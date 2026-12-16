@@ -1,0 +1,7 @@
+# Scripts de Linux: siempre con finales de linea LF
+*.sh   text eol=lf
+*.patch text eol=lf
+*.gn   text eol=lf
+config.env text eol=lf
+# Archivos de Windows: se guardan tal cual (CRLF), sin conversion
+*.bat  -text

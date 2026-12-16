@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Descarga ungoogled-chromium-android en la version fijada y le inyecta
+# las capas de Kiwi Next (parches + flags). No descarga Chromium todavia:
+# eso lo hace 03-compilar.sh.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=../config.env
+source "$ROOT/config.env"
+
+UCA_DIR="$KN_WORKDIR/uca"
+
+case "$KN_ARCH" in
+  arm64|arm|x86|x64) ;;
+  *) echo "KN_ARCH='$KN_ARCH' no es valido (usa arm64, arm, x86 o x64)"; exit 1 ;;
+esac
+if [[ ! "$KN_PACKAGE" =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]]; then
+  echo "KN_PACKAGE='$KN_PACKAGE' no es un nombre de paquete Android valido"; exit 1
+fi
+
+if [[ -e "$UCA_DIR" ]]; then
+  echo "Ya existe $UCA_DIR."
+  echo "Para empezar de cero, borrala tu mismo y vuelve a correr este script:"
+  echo "  rm -rf \"$UCA_DIR\""
+  exit 1
+fi
+
+mkdir -p "$KN_WORKDIR"
+echo "== 1/5 Clonando ungoogled-chromium-android $UCA_TAG"
+git clone --depth 1 --branch "$UCA_TAG" "$UCA_REPO" "$UCA_DIR"
+
+echo "== 2/5 Agregando parches de Kiwi Next"
+mkdir -p "$UCA_DIR/patches/KiwiNext"
+shopt -s nullglob
+added=0
+for p in "$ROOT"/patches/KiwiNext/*.patch; do
+  name="$(basename "$p")"
+  cp "$p" "$UCA_DIR/patches/KiwiNext/$name"
+  echo "KiwiNext/$name" >> "$UCA_DIR/patches/series"
+  echo "   + KiwiNext/$name"
+  added=$((added+1))
+done
+echo "   $added parche(s) agregados al final de patches/series"
+
+echo "== 3/5 Agregando flags de Kiwi Next (paquete: $KN_PACKAGE)"
+sed "s#@KN_PACKAGE@#$KN_PACKAGE#g" "$ROOT/flags/kiwi-next.gn" >> "$UCA_DIR/android_flags.release.gn"
+
+echo "== 4/5 Sin WebView del sistema (Kiwi Next no la necesita: ahorra horas y RAM al compilar)"
+sed -i -E 's#(ninja_build "\$\{output_folder\}" "\$\{TARGET_EXPANDED\}" chrome_public_apk) system_webview(_64)?_apk$#\1#' "$UCA_DIR/build.sh"
+if grep -q 'chrome_public_apk system_webview' "$UCA_DIR/build.sh"; then
+  echo "   No pude quitar la WebView de build.sh (cambio el script de la base). Se compilara igual, solo tarda mas."
+else
+  echo "   WebView fuera"
+fi
+
+echo "== 5/5 Arquitectura: $KN_ARCH"
+if [[ "$KN_ARCH" == "x64" ]]; then
+  # La base solo acepta arm64/arm/x86. Habilitamos x64 (sin probar por ellos).
+  for f in build.sh bundle_generate_apk.sh; do
+    sed -i 's#\[\[ "\$ARCH" != "x86" \]\]; then#[[ "$ARCH" != "x86" ]] \&\& [[ "$ARCH" != "x64" ]]; then#' "$UCA_DIR/$f"
+    grep -q '"\$ARCH" != "x64"' "$UCA_DIR/$f" || { echo "No pude habilitar x64 en $f (cambio el script de la base)"; exit 1; }
+  done
+  echo "   x64 habilitado (experimental)"
+fi
+
+echo
+echo "Listo: $UCA_DIR preparado."
+[[ -n "${KN_TODO_EN_UNO:-}" ]] || echo "Siguiente paso: ./scripts/02-crear-firma.sh"

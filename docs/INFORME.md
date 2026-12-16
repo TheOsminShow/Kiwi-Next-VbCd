@@ -1,0 +1,205 @@
+# Informe: Kiwi Browser Next personal sobre Chromium 158
+
+Fecha del análisis: 16 de diciembre de 2026.
+Todo lo de abajo se verificó leyendo el código y los binarios, salvo donde dice "sin verificar".
+
+## 1. Veredicto en 5 líneas
+
+1. El código público de Kiwi Next está en **Chromium 105** (agosto 2022). Los APK de 124, 132 y 137 se compilaron con código que **nunca se publicó**.
+2. `ungoogled-chromium` (el repo que elegiste) **no compila para Android**: son parches para escritorio. Su hermano `ungoogled-chromium-android` sí, y ya va en **158.0.8127.88** (30 nov 2026).
+3. Chromium 158 **ya trae extensiones para Android** (modo "desktop Android"). Es el mismo motor que usaba Kiwi, 3 años más nuevo; de Kiwi se portan sus comportamientos como parches (ver sección 9).
+4. Manifest V2 **sigue vivo dentro de Chromium 158**: solo está apagado por una función. `ungoogled-chromium` lo reactiva con un parche de 4 archivos, y ese parche ya entra en la base Android.
+5. Ruta recomendada: **base = ungoogled-chromium-android 158.0.8127.88-1**, encima una capa "Kiwi Next" con tus cambios. Compilar requiere una PC Linux potente o un servidor rentado: esta sesión en la nube no alcanza.
+
+## 2. Qué hay en cada repositorio
+
+| Repo | Qué es | Versión de Chromium | Última actividad | ¿Sirve? |
+|---|---|---|---|---|
+| `kiwibrowser/src` | Árbol completo de Chromium con Kiwi clásico | 77.0.3865.116 | 16 ago 2023 | Solo como referencia histórica |
+| `kiwibrowser/extensions` | Prototipo de tienda de extensiones (9 archivos, 1 extensión de prueba) | n/a | 7 mar 2019 | No |
+| `kiwibrowser/src.next` | **Capa** de 8.313 archivos que se monta sobre Chromium | rama `kiwi`: 105.0.5195.24 | 8 abr 2025 (solo README) | Sí, como catálogo de funciones a rescatar |
+
+### 2.1 Cómo está armado `src.next`
+
+- No es un Chromium completo. Tiene solo los archivos que Kiwi tocó (más algunos sin tocar).
+- Rama `chromium`: esos mismos archivos, pero originales de Chromium. Se actualizó a **132.0.6834.83** el 20 ene 2025.
+- Rama `kiwi`: los archivos con cambios de Kiwi. **Nunca se rebasó a 132.** Su último cambio de código es del 29 ago 2022: "Apply Kiwi changes to Chromium version 105.0.5195.24".
+- Diferencia Kiwi vs Chromium 105: **575 archivos, +12.463 / −22.960 líneas** (incluye traducciones).
+- Los workflows de GitHub **no compilan nada**. Llaman a servidores privados (`longbuild.find.kiwi`, almacenamiento por rclone con credenciales secretas) que ya no existen.
+
+### 2.2 Releases de `src.next` vs código publicado
+
+| Release (tag) | Fecha | Versión en notas | Commit del tag |
+|---|---|---|---|
+| 14310011181 ("Latest") | 7 abr 2025 | 137.0.7337.0 | `32dfc33` (solo mensaje de cierre) |
+| 12867802748 | 20 ene 2025 | 132.0.6961.0 | `aa79eb0` (solo workflows) |
+| 8822657649 | 24 abr 2024 | 124.0.6327.3 | `64f705f` (solo workflows) |
+
+Conclusión: el código de 124, 132 y 137 no está en el repo. El README de Kiwi dice que su código de extensiones pasó a **Microsoft Edge Canary**, que es cerrado.
+
+### 2.3 Tu APK (`com.kiwibrowser.browser-x64-14310011181-github.apk`)
+
+- Paquete `com.kiwibrowser.browser`, versión **137.0.7337.0**, versionCode 733700009.
+- minSdk 24 (Android 7), targetSdk 34.
+- `libchrome.so` x86_64 de unos 166 MB. Trae mensajes internos `[Kiwi] DeveloperPrivate...`, `SandboxedUnpacker`, y el buscador `kiwisearchservices`.
+- Es la build "Latest" del README. Sirve como **referencia de comportamiento**, no como código.
+
+## 3. ungoogled-chromium y su versión Android
+
+### 3.1 `ungoogled-chromium` (escritorio)
+
+- No es un fork con código propio: es una **lista de 109 parches + listas de limpieza** que se aplican sobre Chromium oficial.
+- Tags disponibles en la rama 158: `158.0.8127.36-1` (la que elegiste), `.88-1` y `.107-1`. Master ya va en **159.0.8154.58**.
+- 158.0.8127.36 es la primera build de la rama 158: le faltan arreglos de seguridad que sí traen .88 y .107.
+- Parche clave: `patches/core/ungoogled-chromium/extensions-manifestv2.patch` (4 archivos). Hace que `ShouldDisableLegacyExtensions()` devuelva `false` y quita los avisos de "MV2 obsoleto".
+
+### 3.2 `ungoogled-chromium-android` (la base que recomiendo)
+
+- Tag `158.0.8127.88-1`, del 30 nov 2026. Activo: último commit el 3 dic 2026.
+- Aplica **todos** los parches de ungoogled-chromium (incluido el de MV2) y luego ~108 parches propios (Bromite, Cromite, Vanadium).
+- Parches de extensiones que ya trae:
+  - `Extensions/android-extensions-support.patch` (6.115 líneas): activa en teléfonos el modo "desktop Android" de Chromium, que es donde Google puso las extensiones.
+  - `Extensions/Ultimatum/load-crx.patch`: permite instalar archivos `.crx` desde `chrome://extensions`.
+  - `Own/enable-extensions-by-default.patch`: extensiones encendidas sin tocar flags.
+- Compila `arm` y `arm64`. **No compila x64 de fábrica** (los scripts de Kiwi Next lo habilitan, sin garantía).
+- Según su changelog, el soporte de extensiones volvió en la 152 y su README todavía dice "en progreso". Funcionamiento real en teléfono: **sin verificar**.
+
+## 4. Estado de Manifest V2 en Chromium 158 oficial (verificado en el código)
+
+| Pieza de MV2 | Estado en 158.0.8127.107 |
+|---|---|
+| `kMinimumSupportedManifestVersion` | Sigue en **2** (`extensions/common/extension.cc`) |
+| `webRequestBlocking` | Permitido con `max_manifest_version: 2` |
+| `background.page` / `background.persistent` | Siguen declarados para MV2 |
+| `ManifestV2Handler::ShouldDisableLegacyExtensions()` | Devuelve `true`: **apagado en tiempo de ejecución** |
+
+Traducción: el motor MV2 está completo; solo hay un interruptor apagado. El parche de ungoogled lo enciende. MV3 funciona igual, sin cambios.
+
+**Riesgo principal:** cuando Google borre ese código (background pages, webRequest bloqueante), el parche de 4 archivos ya no alcanza. Ese día toca congelar la versión o cargar parches más grandes.
+
+### 4.1 Extensiones en Android dentro de Chromium oficial
+
+En `extensions/buildflags/buildflags.gni` de la 158:
+
+- `enable_desktop_android_extensions = is_desktop_android`
+- `enable_extensions_core = enable_extensions || enable_desktop_android_extensions`
+- El propio archivo explica que la mayoría del código de extensiones ya se portó a Android.
+
+Esto es lo que reemplaza el trabajo de Kiwi de 2019 a 2022.
+
+### 4.2 Sobre "preferir MV2"
+
+MV2 y MV3 conviven; no hay que elegir uno. "Preferir MV2" en la práctica significa:
+
+1. Instalar la versión MV2 cuando una extensión tenga las dos (ej.: uBlock Origin en vez de uBlock Origin Lite).
+2. Conseguir los MV2 fuera de la Chrome Web Store, que ya no los ofrece. Fuente práctica: los `.zip`/`.crx` que publica cada autor (uBlock Origin publica un `.zip` para Chromium en sus releases de GitHub).
+
+## 5. Qué rescatar de Kiwi (src.next) y qué no
+
+### 5.1 Ya viene en Chromium 158 (no portar)
+
+| Función de Kiwi | Dónde está en 158 |
+|---|---|
+| Extensiones en Android | Modo desktop Android + parches de la base |
+| Barra de direcciones abajo | `toolbar/settings/AddressBarSettingsFragment.java` |
+| Modo oscuro para páginas | Flags `chrome://flags/#enable-force-dark` y `#darken-websites-checkbox-in-themes-setting` |
+
+### 5.2 Portar en la fase 2 (prioridad de arriba abajo)
+
+| Prioridad | Función | Archivos de Kiwi (rama `kiwi` de src.next) |
+|---|---|---|
+| 1 | Extensiones en el menú principal | `chrome/android/.../appmenu/AppMenuPropertiesDelegateImpl.java` (+280 líneas) |
+| 2 | Instalar extensión desde `.zip` y desde archivos del teléfono | `extensions/browser/zipfile_installer.cc`, `DeveloperPrivateLoadUnpackedFunction` |
+| 3 | Ajustes de descargas propios | `chrome/browser/download/.../DownloadSettings.java` (+82) |
+| 4 | Ajustes del selector de pestañas | `settings/TabSwitcherSettings.java`, `RadioButtonGroupTabSwitcherPreference.java` |
+| 5 | Ajustes de traducción | `translate/settings/TranslateSettings.java` |
+
+### 5.3 No portar
+
+| Función | Motivo |
+|---|---|
+| Buscador `kiwisearchservices` (`PersonalizeResults.java`, `components/search/search_url_fetcher.cc`) | Servicio externo de Kiwi, ya no existe y choca con la idea "ungoogled" |
+| Bloqueador de anuncios interno en Blink (`base_fetch_context.cc` +699, `layout_object.cc` +451) | Mejor usar uBlock Origin MV2; tocar Blink rompe cada actualización |
+| Cambios de user-agent por sitio | Frágil; se puede hacer con una extensión |
+
+## 6. Por qué no compilé aquí
+
+Esta sesión en la nube tiene 4 núcleos, 15 GB de RAM, ~60 GB de disco y su red bloquea `chromium.googlesource.com` y `chrome-infra-packages.appspot.com`, que son obligatorios para bajar Chromium. Aunque se abriera la red, el disco y la RAM no alcanzan.
+
+## 7. Requisitos para compilar (estimados, no medidos)
+
+| Recurso | Mínimo | Recomendado |
+|---|---|---|
+| Sistema | Linux x86_64 (Ubuntu 22.04/24.04) o WSL2 | Ubuntu 24.04 nativo |
+| CPU | 8 núcleos | 16 o más |
+| RAM | 16 GB + 16 GB de swap | 32 a 64 GB |
+| Disco libre (SSD) | 150 GB | 250 GB |
+| Descarga | ~40 a 60 GB | Conexión estable |
+
+Tiempo de la primera compilación, aproximado: 3 a 5 h con 16 núcleos y 64 GB; 8 a 12 h con 8 núcleos y 32 GB. Las siguientes son mucho más rápidas gracias a `ccache`.
+
+## 8. Plan por fases
+
+| Fase | Resultado | Esfuerzo estimado |
+|---|---|---|
+| 1. Build base | APK "Kiwi Next" = ungoogled-chromium-android 158 con tu nombre de paquete y tu firma | 30 min de tu tiempo + horas de máquina |
+| 2. Prueba MV2/MV3 | Lista de extensiones que funcionan (uBlock Origin MV2, Violentmonkey, Dark Reader, Bitwarden) | 1 a 2 bloques de 25 min |
+| 3. Alma Kiwi | Parches de la tabla 5.2, uno por uno. Los 3 de extensiones de la sección 9 ya están hechos | 1 parche por sesión |
+| 4. Mantenimiento | Subir de versión cuando salga un tag nuevo de ungoogled-chromium-android | 1 compilación por versión |
+
+Plan B si la base Android se abandona: Chromium 158 oficial + `is_desktop_android = true` en `args.gn` + el parche MV2 de ungoogled-chromium.
+
+## 9. Segunda revisión (16 dic 2026): extensiones de Kiwi, Galaxy Note 9 y scripts
+
+### 9.1 Qué es "el sistema de extensiones de Kiwi"
+
+Comparé la rama `kiwi` de src.next contra Chromium 105 (commit `7011172b` de la rama `chromium`). En extensiones, Kiwi cambia unos 25 archivos y pocas líneas en cada uno. El motor (carga de extensiones, background pages de MV2, webRequest bloqueante, service workers de MV3) es el motor de extensiones de Chromium de escritorio compilado para Android.
+
+Chromium 158 trae ese mismo motor para Android de forma oficial, con 3 años más de arreglos. El código de Kiwi 105 copiado encima no compila en 158 y quitaría esos arreglos. Por eso, en este proyecto, "usar el sistema de Kiwi" significa: motor de 158 + los comportamientos de Kiwi portados como parches.
+
+### 9.2 Ajustes de Kiwi y qué se hizo con cada uno
+
+| Ajuste de Kiwi 105 | Archivo principal | Estado en Kiwi Next |
+|---|---|---|
+| Instalar `.zip` desde `chrome://extensions` | `toolbar.html`, `developer_private` | **Portado**: botón "+ .crx / .zip" (la base solo traía `.crx`) |
+| `.zip` con `manifest.json` dentro de una subcarpeta | `zipfile_installer.cc` | **Portado**, sin la variable global que usaba Kiwi |
+| Reiniciar una extensión cuando su proceso muere | `extension_registrar.cc` | **Portado**, con tope de 3 por sesión y sin revivir una que desactivaste |
+| Extensiones en el menú | `AppMenuPropertiesDelegateImpl.java` | La base ya trae un menú de extensiones (más el parche `extensions-menu-null-guard`) |
+| Aceptar instalaciones sin preguntar | `extension_install_prompt.cc` | No portado: Kiwi lo dejó como "TO DO" y aceptaba cualquier permiso |
+| Quitar el chequeo de `web_accessible_resources` | `extension_protocols.cc` | No portado: deja que cualquier web lea archivos internos de tus extensiones |
+| `'wasm-eval'` en la CSP por defecto de MV2 | `csp_info.cc` | Pendiente: portar solo si una extensión MV2 falla por WebAssembly |
+| Esquema `chrome-search` y mensajes `[Kiwi]` | varios | No portado: eran del buscador de Kiwi y de depuración |
+
+### 9.3 Verificación de los parches
+
+- Los 4 parches de `patches/KiwiNext/` se aplicaron sobre los archivos reales de Chromium 158.0.8127.88, después de toda la serie de ungoogled-chromium y de ungoogled-chromium-android, con el mismo comando de la compilación (`patch -p1 --ignore-whitespace --forward`). Aplican sin "fuzz".
+- Ninguno de esos archivos está en las listas de sustitución de dominios, así que ese paso no los altera.
+- **Sin verificar:** que compilen (necesita el árbol completo de Chromium) y cómo se comportan en el teléfono.
+
+### 9.4 Galaxy Note 9 (SM-N960U1, Snapdragon 845, 6 GB)
+
+- Chromium 158 tiene `default_min_sdk_version = 29` en `build/config/android/config.gni`: **Android 10 mínimo** (verificado en el código).
+- El Note 9 recibió Android 10 como su última versión mayor (dato conocido, sin verificar aquí). Confírmalo en tu teléfono; `04-instalar-en-telefono.sh` también lo revisa.
+- Snapdragon 845 = `arm64`, que es la arquitectura por defecto de `config.env`.
+- 6 GB de RAM: el reinicio automático ayuda cuando Android cierra procesos de extensiones para liberar memoria. La base activa el aislamiento estricto de sitios (parche Vanadium `0050`): más seguro, pero más procesos y más RAM. Si el Note 9 se queda corto, es candidato a revertir en la fase 3. Para medir: `adb shell dumpsys meminfo org.kiwinext.browser`.
+
+### 9.5 Cambios en los scripts
+
+| Script | Cambio | Motivo |
+|---|---|---|
+| `03-compilar.sh` | Con `--instalar-deps` ahora hace: herramientas básicas, descarga, dependencias de Chromium con tu contraseña, compilación con `--reanudar` | La base revisaba "sudo sin contraseña" **después** de 1 a 3 h de descarga; si fallaba, había que descargar todo otra vez |
+| `03-compilar.sh` | Revisa `ccache`, `zip`, `unzip`, `getopt` y demás antes de empezar | Mismo problema: la base los revisa después de la descarga |
+| `01-preparar.sh` | Ya no compila la WebView del sistema | La base la agrega en `arm64`; Kiwi Next no la usa y alarga la compilación |
+| `04-instalar-en-telefono.sh` | Nuevo | Revisa Android 10, `arm64` y RAM del teléfono, e instala por USB |
+
+Probado en esta sesión: `01-preparar.sh` real (clona la base y deja la serie, los flags y `build.sh` como se espera); `03-compilar.sh` en sus 4 modos y `04-instalar-en-telefono.sh` con programas simulados (un Note 9 con Android 10 instala; con Android 9 se detiene con aviso).
+
+### 9.6 ¿Se puede compilar con estos archivos?
+
+- **En esta sesión en la nube: no.** 4 núcleos, 15 GB de RAM, 60 GB libres, y la red sigue bloqueando `chromium.googlesource.com` y `chrome-infra-packages.appspot.com` (comprobado de nuevo).
+- **En una PC Linux que cumpla la sección 7: sí.** El paquete trae todo lo propio; el código de Chromium (40 a 60 GB) se descarga solo en el paso 5.
+- Si tu PC no alcanza: un servidor Linux rentado por horas con 16 núcleos y 64 GB sirve igual. Al terminar, solo bajas el APK y la carpeta `uc_keystore`.
+
+### 9.7 Versión 156 o 158
+
+El tag `156.0.8078.79-1` existe, pero recomiendo `158.0.8127.88-1`: es más nuevo y trae más arreglos de seguridad. Los parches de Kiwi Next se comprobaron solo contra 158.

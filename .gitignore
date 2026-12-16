@@ -1,0 +1,14 @@
+# Carpeta de trabajo y llaves: nunca al repo
+kiwi-next-work/
+uc_keystore/
+kiwi-next-firma/
+*.keystore
+*.jks
+keystore_pass
+keystore.gn
+KEYSTORE_B64.txt
+*.apk
+
+# Lo que generan los .bat de Windows
+resultado/
+windows/servidor-ip.txt

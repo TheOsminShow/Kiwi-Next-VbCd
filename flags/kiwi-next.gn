@@ -1,0 +1,5 @@
+
+# ---- Kiwi Next (build personal) ----
+# Se agrega al final de android_flags.release.gn de ungoogled-chromium-android.
+# El nombre del paquete lo pone scripts/01-preparar.sh desde config.env (KN_PACKAGE).
+chrome_public_manifest_package = "@KN_PACKAGE@"

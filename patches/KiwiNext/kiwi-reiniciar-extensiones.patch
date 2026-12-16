@@ -1,0 +1,87 @@
+description: Kiwi Next - reinicia sola una extension cuando Android mata su proceso (como Kiwi Browser), maximo 3 veces por sesion
+author: Kiwi Next (build personal)
+
+---
+--- a/extensions/browser/extension_registrar.cc
++++ b/extensions/browser/extension_registrar.cc
+@@ -7,14 +7,18 @@
+ #include "base/check_is_test.h"
+ #include "base/check_op.h"
+ #include "base/command_line.h"
++#include "base/containers/flat_map.h"
+ #include "base/debug/alias.h"
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback_helpers.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/histogram_macros.h"
++#include "base/no_destructor.h"
+ #include "base/notreached.h"
+ #include "base/stl_util.h"
++#include "base/task/sequenced_task_runner.h"
++#include "base/time/time.h"
+ #include "base/version_info/version_info.h"
+ #include "build/chromeos_buildflags.h"
+ #include "content/public/browser/browser_context.h"
+@@ -938,6 +942,19 @@ void ExtensionRegistrar::AddDisableFlagExemptedExtension(
+   disable_flag_exempted_extensions_.insert(extension_id);
+ }
+ 
++namespace {
++
++// Kiwi Next: how many times each extension was brought back after its process
++// died in this session, so an extension that keeps crashing cannot loop.
++constexpr int kMaxAutoReloadsPerExtension = 3;
++
++int& AutoReloadCount(const ExtensionId& extension_id) {
++  static base::NoDestructor<base::flat_map<ExtensionId, int>> counts;
++  return (*counts)[extension_id];
++}
++
++}  // namespace
++
+ void ExtensionRegistrar::TerminateExtension(const ExtensionId& extension_id) {
+   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
+ 
+@@ -956,6 +973,28 @@ void ExtensionRegistrar::TerminateExtension(const ExtensionId& extension_id) {
+   registry_->AddTerminated(extension);
+   registry_->RemoveEnabled(extension_id);
+   DeactivateExtension(extension.get(), UnloadedExtensionReason::TERMINATE);
++
++  // Kiwi Next: Android can kill an extension's process to free memory and has
++  // no "extension crashed, reload?" balloon. Like Kiwi Browser, bring it back
++  // on its own after a short pause, at most 3 times per extension per session.
++  int& reloads = AutoReloadCount(extension->id());
++  if (reloads < kMaxAutoReloadsPerExtension) {
++    ++reloads;
++    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
++        FROM_HERE,
++        base::BindOnce(&ExtensionRegistrar::ReloadIfStillTerminated,
++                       weak_factory_.GetWeakPtr(), extension->id()),
++        base::Seconds(5));
++  }
++}
++
++void ExtensionRegistrar::ReloadIfStillTerminated(
++    const ExtensionId& extension_id) {
++  // Kiwi Next: skip it if the user disabled or removed it in the meantime.
++  if (!registry_->terminated_extensions().Contains(extension_id)) {
++    return;
++  }
++  ReloadExtensionWithQuietFailure(extension_id);
+ }
+ 
+ void ExtensionRegistrar::UntrackTerminatedExtension(
+--- a/extensions/browser/extension_registrar.h
++++ b/extensions/browser/extension_registrar.h
+@@ -412,6 +412,10 @@ class ExtensionRegistrar : public KeyedService,
+   void DeactivateExtension(const Extension* extension,
+                            UnloadedExtensionReason reason);
+ 
++  // Kiwi Next: reloads an extension whose process died, unless the user
++  // disabled or removed it after that.
++  void ReloadIfStillTerminated(const ExtensionId& extension_id);
++
+   // Attempts to reload the specified extension by disabling it if it is enabled
+   // and requesting the Delegate load it again.
+   // Because reloading can invalidate a reference to the ID. So make a copy of
