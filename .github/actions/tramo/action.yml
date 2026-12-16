@@ -1,0 +1,108 @@
+name: 'Tramo de compilacion de Kiwi Next'
+description: >
+  Un tramo del relevo: prepara la base con la capa Kiwi Next, recupera el arbol
+  del tramo anterior, compila hasta 4.5 h y guarda el arbol (o firma el APK si ya termino).
+  Usa los scripts .github/scripts/hosted-*.sh de ungoogled-chromium-android.
+
+inputs:
+  architecture:
+    required: true
+  source_run_id:
+    required: false
+    default: ''
+  sin_llave:
+    required: false
+    default: 'false'
+  keystore_b64:
+    required: false
+  keystore_pass:
+    required: false
+
+outputs:
+  status:
+    description: 'running (falta compilar), completed (APK listo) o vacio (fallo)'
+    value: ${{ steps.build.outputs.status }}
+
+runs:
+  using: composite
+  steps:
+    - name: Base + capa Kiwi Next
+      shell: bash
+      env:
+        KN_ARCH: ${{ inputs.architecture }}
+        KN_TODO_EN_UNO: '1'
+      run: |
+        export KN_WORKDIR="$RUNNER_TEMP/knw"
+        bash "$GITHUB_WORKSPACE/scripts/01-preparar.sh"
+        echo "KN_UCA=$KN_WORKDIR/uca" >> "$GITHUB_ENV"
+
+    - name: Liberar disco y agregar swap
+      shell: bash
+      env:
+        UGC_WORK: /mnt/ugc
+      run: bash "$KN_UCA/.github/scripts/hosted-prepare.sh"
+
+    - name: Recuperar el arbol del tramo anterior
+      shell: bash
+      env:
+        UGC_WORK: /mnt/ugc
+        ARCH: ${{ inputs.architecture }}
+        SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        GH_TOKEN: ${{ github.token }}
+      run: bash "$KN_UCA/.github/scripts/hosted-import.sh"
+
+    - name: Compilar (maximo 4.5 h por tramo)
+      id: build
+      shell: bash
+      env:
+        UGC_WORK: /mnt/ugc
+        NINJA_TIMEOUT: '16200s'
+        DEBIAN_FRONTEND: noninteractive
+        CHROMIUM_SOURCE: https://github.com/chromium/chromium.git
+      # hosted-build.sh copia $GITHUB_WORKSPACE a /mnt/ugc: se le pasa la base preparada.
+      run: >
+        GITHUB_WORKSPACE="$KN_UCA" bash "$KN_UCA/.github/scripts/hosted-build.sh"
+        --install-deps --resume
+        --arch "${{ inputs.architecture }}"
+        --target chrome_modern_target
+
+    - name: Empacar el arbol para el siguiente tramo
+      if: steps.build.outputs.status == 'running'
+      shell: bash
+      env:
+        UGC_WORK: /mnt/ugc
+      run: bash "$KN_UCA/.github/scripts/hosted-export.sh"
+
+    - name: Guardar el arbol
+      if: steps.build.outputs.status == 'running'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: build-tree-${{ inputs.architecture }}
+        path: build-tree.tar.zst
+        retention-days: 3
+        overwrite: true
+        compression-level: 0
+
+    - name: Firmar el APK
+      if: steps.build.outputs.status == 'completed'
+      shell: bash
+      env:
+        UGC_WORK: /mnt/ugc
+        SIN_LLAVE: ${{ inputs.sin_llave }}
+        KEYSTORE_B64: ${{ inputs.keystore_b64 }}
+        KEYSTORE_PASS: ${{ inputs.keystore_pass }}
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/kn-firmar.sh" "${{ inputs.architecture }}"
+
+    - name: Borrar la llave del runner
+      if: always()
+      shell: bash
+      run: rm -rf "$RUNNER_TEMP/ks"
+
+    - name: Subir el APK
+      if: steps.build.outputs.status == 'completed'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: KiwiNext-${{ inputs.architecture }}
+        path: resultado/
+        retention-days: 30
+        overwrite: true

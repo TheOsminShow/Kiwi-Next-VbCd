@@ -1,8 +1,14 @@
 # Kiwi Next (build personal)
 
-**¿Primera vez y sin saber programar?** Abre [`GUIA-PASO-A-PASO.md`](GUIA-PASO-A-PASO.md): compilas en un servidor rentado con 4 archivos de doble clic (Windows).
+## Elige cómo compilar
 
-**¿Tienes PC Linux potente?** Corre `./scripts/00-revisar-equipo.sh`. Te dice en 1 minuto si tu máquina puede compilar esto.
+| Ruta | Costo | Tiempo hasta el APK | Guía |
+|---|---|---|---|
+| **GitHub Actions** (recomendada) | 0 | 1 a 2 días, solo | [`GUIA-GITHUB-GRATIS.md`](GUIA-GITHUB-GRATIS.md) |
+| Servidor rentado | 5 a 8 € | 4 a 6 h | [`GUIA-PASO-A-PASO.md`](GUIA-PASO-A-PASO.md) |
+| Tu PC Linux potente | 0 | 4 a 15 h | sección **Pasos** de abajo |
+
+Las tres usan los mismos parches y dan el mismo navegador.
 
 Navegador personal para Android con el espíritu de Kiwi Browser Next: extensiones de Chrome, **Manifest V2 activo** y MV3 también.
 
@@ -16,11 +22,6 @@ Navegador personal para Android con el espíritu de Kiwi Browser Next: extension
 - **Necesita Android 10.** Chromium 158 no instala en Android 9 o anterior. Revísalo en Ajustes > Acerca del teléfono > Información de software.
 - El APK de Kiwi 137 que tienes (`...-x64-...apk`) es para PC/emulador x86_64: **no instala en el Note 9**. Para comparar, baja el `arm64` de la misma release.
 
-## ¿Sin PC Linux potente?
-
-- Servidor rentado, para principiantes: [`GUIA-PASO-A-PASO.md`](GUIA-PASO-A-PASO.md).
-- Gratis con GitHub Actions (más lento, más pasos): `docs/SERVIDOR.md`, ruta A.
-
 ## Requisitos de la PC (estimados)
 
 | | Mínimo | Recomendado |
@@ -30,7 +31,9 @@ Navegador personal para Android con el espíritu de Kiwi Browser Next: extension
 | RAM | 16 GB + 16 GB swap | 32 a 64 GB |
 | Disco libre (SSD) | 150 GB | 250 GB |
 
-## Pasos
+## Pasos (PC Linux propia)
+
+Primero corre `./scripts/00-revisar-equipo.sh`: te dice en 1 minuto si tu máquina alcanza.
 
 | # | Comando | Qué hace | Tiempo aprox. |
 |---|---|---|---|
@@ -68,9 +71,13 @@ patches/KiwiNext/                  parches propios:
   kiwi-zip-con-subcarpeta            .zip con manifest.json dentro de una carpeta (como en Kiwi)
   kiwi-reiniciar-extensiones         si Android mata una extensión, vuelve sola (máx. 3 veces)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
-scripts/05-preparar-fork-github   ruta gratis: deja tu fork de GitHub listo para compilar
+scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
+.github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
+.github/actions/tramo/             un tramo: recupera, compila, guarda o firma
+.github/scripts/kn-*.sh            revisión previa (repo público, llave) y firma final
 servidor/                          todo en uno para el servidor rentado (lo usan los .bat)
 windows/                           4 archivos de doble clic: llave SSH, subir y compilar, ver progreso, bajar APK
+GUIA-GITHUB-GRATIS.md              guía para principiantes (GitHub, gratis)
 GUIA-PASO-A-PASO.md                guía para principiantes (servidor rentado)
 docs/INFORME.md                    análisis de los repos y del plan
 docs/SERVIDOR.md                   compilar sin PC: GitHub Actions o servidor rentado

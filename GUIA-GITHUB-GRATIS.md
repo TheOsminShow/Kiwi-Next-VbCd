@@ -1,0 +1,95 @@
+# Guía: compilar Kiwi Next GRATIS en GitHub
+
+Para alguien que nunca ha programado. Todo se hace en el navegador: no necesitas Linux, ni servidor, ni tarjeta.
+
+**Resultado:** un archivo `KiwiNext-arm64.apk` que instalas en tu Galaxy Note 9.
+
+| | |
+|---|---|
+| Costo | **0** (GitHub Actions es gratis en repos públicos) |
+| Tu tiempo | Unos **30 minutos**, en 2 ratos |
+| Espera | **1 a 2 días** en los que GitHub compila solo (estimado, no medido) |
+| Necesitas | Tu cuenta de GitHub, una PC con navegador y tu Note 9 con **Android 10** |
+
+Cómo funciona: un servidor gratis de GitHub solo puede trabajar 6 horas seguidas, y Chromium tarda más. Por eso la compilación va en **tramos**: cada tramo compila hasta 4.5 horas, guarda su avance y el siguiente sigue donde quedó. Es el mismo sistema que usa ungoogled-chromium-android para publicar sus versiones.
+
+## Fase 0. Dejar listo el repo (5 minutos, una sola vez)
+
+1. **Une los cambios a `main`.** Abre el pull request de la rama `claude/trusting-hawking-8zw2hp` en tu repo y toca **Merge pull request** > **Confirm merge**. GitHub solo muestra el botón para compilar cuando el archivo del flujo está en `main`.
+2. **Haz público el repo.** En tu repo: **Settings** > **General** > baja hasta **Danger Zone** > **Change visibility** > **Change to public** y confirma.
+   - Queda visible: el código, las guías, el historial de cambios y los registros de cada compilación. Cualquiera con cuenta de GitHub podría bajar tu APK.
+   - Sigue privado: tus secretos (la llave y su contraseña). GitHub los oculta también en los registros.
+   - Si el repo sigue privado, el primer paso de la compilación se detiene en 1 minuto y te avisa: GitHub solo regala 2000 minutos al mes y 500 MB a los repos privados, y esto necesita unas 30 horas y varios GB.
+
+## Fase 1. Crear tu llave de firma (10 minutos, una sola vez)
+
+La llave "firma" tu Kiwi Next. Sin ella no podrás instalar actualizaciones encima sin borrar tus extensiones.
+
+1. En la página de tu repo: botón verde **Code** > pestaña **Codespaces** > **Create codespace on main**.
+2. Espera 1 o 2 minutos: se abre un editor en el navegador. Abajo está la **Terminal**.
+3. Haz clic en la Terminal, pega este comando (clic derecho > Pegar) y presiona Enter:
+   ```bash
+   bash scripts/05-llave-para-github.sh
+   ```
+4. Inventa una contraseña (mínimo 6 letras o números, sin comillas). Mientras escribes **no se ve nada**: es normal. Te la pide 2 veces. **Anótala en papel.**
+5. Debes ver `LISTO. Tu llave esta en:` y se abre el archivo `KEYSTORE_B64.txt` con un texto largo. Deja el codespace abierto.
+
+¿Ya tienes una llave del servidor rentado (`uc-release-key.keystore`)? Arrástrala al codespace y corre `bash scripts/05-llave-para-github.sh uc-release-key.keystore`: así usas la misma.
+
+## Fase 2. Guardar 2 secretos en GitHub (5 minutos)
+
+1. En otra pestaña, abre tu repo > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**.
+2. Primer secreto:
+   - **Name:** `KEYSTORE_B64`
+   - **Secret:** vuelve al codespace, haz clic dentro del texto de `KEYSTORE_B64.txt`, **Ctrl+A**, **Ctrl+C**, y pégalo aquí con **Ctrl+V**.
+   - **Add secret**.
+3. Segundo secreto: **New repository secret** > Name `KEYSTORE_PASS` > Secret: tu contraseña > **Add secret**.
+4. **Respaldo (no te lo saltes):** en el codespace, en la lista de archivos de la izquierda, abre `resultado` > `llave-github`. Clic derecho en `kiwi-next-llave.keystore` > **Download**. Guárdalo en Google Drive o en una USB junto con tu contraseña.
+5. Borra el codespace: abre `github.com/codespaces` > los 3 puntos de tu codespace > **Delete**.
+
+## Fase 3. Arrancar la compilación (2 minutos)
+
+1. En tu repo, pestaña **Actions**. Si aparece un botón para activar los workflows, tócalo.
+2. A la izquierda, toca **Compilar Kiwi Next**.
+3. A la derecha, **Run workflow** > deja `Branch: main` y `arm64` > **Run workflow**.
+4. Recarga la página. En 1 minuto, el trabajo **Revisar repo y llave** debe salir con una palomita verde.
+   - Si sale con X roja, ábrelo: dice exactamente qué corregir. Corrígelo y repite el paso 3.
+
+## Fase 4. Esperar (1 a 2 días)
+
+Puedes cerrar todo. GitHub te avisa por correo si algo falla.
+
+Para mirar cómo va: **Actions** > toca la compilación en curso. Verás esta lista:
+
+- `Preparar`: baja Chromium y le aplica los parches (2 a 5 horas).
+- `Tramo 1 de 10`, `Tramo 2 de 10`...: palomita verde = terminado; círculo amarillo = trabajando ahora.
+- Lo normal es que termine antes del tramo 10. Los tramos que no hagan falta salen en gris (saltados).
+
+Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi Next esta listo`.
+
+## Fase 5. Bajar e instalar (10 minutos)
+
+1. En la página de esa compilación, baja hasta **Artifacts** y toca **KiwiNext-arm64**. Se baja un `.zip` (tienes que estar con tu sesión de GitHub iniciada; se borra a los 30 días).
+2. Descomprímelo: trae `KiwiNext-arm64.apk`, `LEEME.txt` y `sha256.txt`.
+3. Pasa `KiwiNext-arm64.apk` al Note 9: por cable USB a la carpeta **Download**, o por Google Drive.
+4. En el teléfono: **Mis archivos** > **Descargas** > toca el APK. Si pide permiso: **Ajustes** > **Permitir de esta fuente** > vuelve > **Instalar**.
+
+## Fase 6. Probar Manifest V2 (5 minutos)
+
+1. En el teléfono, en GitHub, busca las releases de **uBlock Origin** (`gorhill/uBlock`) y baja el archivo que termina en **`chromium.zip`** (versión MV2, no "Lite").
+2. En Kiwi Next abre `chrome://extensions` y activa **Modo de desarrollador**.
+3. Toca **+ .crx / .zip** y elige ese `.zip`.
+4. Si aparece uBlock Origin sin el aviso "ya no es compatible", **MV2 funciona**.
+
+## Si algo sale mal
+
+| Ves esto | Qué hacer |
+|---|---|
+| En **Actions** no aparece "Compilar Kiwi Next" | Falta la Fase 0, paso 1: unir los cambios a `main` |
+| X roja en **Revisar repo y llave** | Ábrelo y lee el mensaje rojo: dice qué secreto falta o si el repo sigue privado |
+| `La contrasena no abre la llave` | Borra el secreto `KEYSTORE_PASS` y créalo otra vez con la contraseña correcta |
+| El **Resumen** dice `Se acabaron los 10 tramos` | No se perdió nada. **Run workflow** otra vez y en **continuar_run** pon el número que te muestra el Resumen. Hazlo antes de 3 días |
+| X roja en `Preparar` o en un `Tramo` | Primero toca **Re-run failed jobs** (arriba a la derecha): a veces es un corte de red. Si vuelve a fallar, abre el paso en rojo, copia las últimas 60 líneas y mándaselas a Claude con la dirección de la página |
+| El teléfono dice "App no instalada" | Revisa que tenga Android 10. Si ya tenías otro Kiwi Next firmado con otra llave, desinstálalo primero |
+
+¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Sale `KiwiNext-arm64-SIN-LLAVE.apk`: sirve para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.

@@ -7,43 +7,27 @@
 | Costo | **0** (Actions es gratis en repos públicos) | Unos 5 a 8 € por compilación (cerca de 1 €/h con IVA, precio tras el aumento de junio 2026) |
 | Tiempo hasta el APK | 1 a 2 días, sin tocar nada | 4 a 6 h |
 | Máquina | 4 vCPU, 16 GB, en tramos de 4.5 h encadenados | 32 vCPU, 128 GB |
-| Lo que necesitas | Cuenta de GitHub y un navegador | Tarjeta o PayPal, y una terminal con `ssh` (PowerShell de Windows sirve) |
-| Script | `scripts/05-preparar-fork-github.sh` | `scripts/00` a `03` (los mismos de una PC) |
+| Lo que necesitas | Cuenta de GitHub, un navegador y **este repo en público** | Tarjeta o PayPal, y una terminal con `ssh` (PowerShell de Windows sirve) |
+| Archivos | `.github/workflows/compilar.yml` + `scripts/05-llave-para-github.sh` | `scripts/00` a `03` (los mismos de una PC) |
 
 Recomendación: **empieza por A**. Si falla o lo quieres el mismo día, usa B.
 
-Sin verificar: la base trae el flujo de A y es el que se dispara cuando publican un tag, pero no pude ver su historial para confirmar que la 158 terminó bien ahí.
-
 ## Ruta A: GitHub Actions (gratis)
 
-### Ahora (unos 20 minutos)
+Paso a paso para principiantes: [`GUIA-GITHUB-GRATIS.md`](../GUIA-GITHUB-GRATIS.md). Ya no hace falta hacer fork de la base: el flujo vive en este repo.
 
-1. En GitHub abre `ungoogled-software/ungoogled-chromium-android` y toca **Fork**. Déjalo **público**: solo así Actions es gratis.
-2. En tu fork: **Code > Codespaces > Create codespace on master**. Se abre un VS Code en el navegador.
-3. Arrastra `kiwi-next-vbcd.zip` al explorador de archivos del codespace y en la terminal corre:
-   ```bash
-   mv kiwi-next-vbcd.zip /workspaces/ && cd /workspaces && unzip -q kiwi-next-vbcd.zip && bash ./kiwi-next-vbcd/scripts/05-preparar-fork-github.sh /workspaces/ungoogled-chromium-android
-   ```
-   Te pide una contraseña para la llave de firma. Crea la rama `kiwi-next` y la sube a tu fork.
-4. Abre la llave en texto con `code ~/kiwi-next-firma/KEYSTORE_B64.txt`, selecciona todo y cópialo.
-   - Pégalo en tu fork: **Settings > Secrets and variables > Actions > New repository secret**, nombre `KEYSTORE_B64`.
-   - Crea otro secreto `KEYSTORE_PASS` con la contraseña.
-   - Guarda ese mismo texto y la contraseña en un lugar privado (gestor de contraseñas). **Ese es tu respaldo de la llave.**
-5. Pestaña **Actions** > activa los workflows si lo pide > **release build** > **Run workflow**:
-   `Use workflow from: kiwi-next`, `architecture: arm64`, `chromium source: github`. Deja lo demás vacío.
+Resumen técnico:
 
-### Después
-
-1. Puedes cerrar todo. Borra el codespace (github.com/codespaces) cuando ya tengas el respaldo del paso 4.
-2. El run avanza solo por `prep`, `part-01`, `part-02`... Cada tramo dura hasta 4.5 h.
-3. Al terminar, abre el run y baja el artefacto **release-arm64** (pide estar con tu sesión de GitHub; se borra a los 14 días). Trae `ChromePublic_arm64.apk`.
-4. Pásalo al Note 9 e instálalo (Android te pedirá permitir "fuentes desconocidas"). Ignora `SystemWebView_arm64.apk`.
-5. Si `part-08` termina sin APK: **Run workflow** otra vez con el mismo branch y en **run id** el número del run anterior. Sigue donde quedó.
+1. `revisar` (1 min): falla de inmediato si el repo es privado o si `KEYSTORE_B64` / `KEYSTORE_PASS` no abren una llave.
+2. `preparar` (2 a 5 h): clona ungoogled-chromium-android `UCA_TAG`, le agrega la capa Kiwi Next con `scripts/01-preparar.sh` (sin WebView), baja Chromium desde `github.com/chromium/chromium`, aplica todos los parches y corre `gn gen`. Guarda el árbol como artefacto `build-tree-arm64`.
+3. `tramo-01` a `tramo-10`: cada uno recupera el árbol, compila con `ninja` hasta 4.5 h y lo vuelve a guardar. Usa los scripts `hosted-*.sh` de la base sin cambios.
+4. El tramo que termina firma con `build/release.sh` de la base (el alias de la llave se detecta solo) y sube el artefacto `KiwiNext-arm64` (30 días).
+5. Si se acaban los 10 tramos: **Run workflow** con `continuar_run` = número del run anterior (el árbol guardado dura 3 días).
 
 Notas:
-- El fork público deja ver tus parches y bajar el APK a cualquiera con cuenta de GitHub. La llave queda privada en Secrets.
-- En esta ruta sí se compila la WebView: el flujo de la base la espera al firmar.
-- La llave de la ruta A (alias `key0`) es distinta de la de `02-crear-firma.sh` (alias `uc`). Elige una ruta y quédate con ella, o las actualizaciones no instalarán encima.
+- El repo público deja ver los parches, los registros y bajar el APK a cualquiera con cuenta de GitHub. La llave queda privada en Secrets.
+- Una llave del servidor (`uc-release-key.keystore`, alias `uc`) sirve aquí: `bash scripts/05-llave-para-github.sh RUTA/uc-release-key.keystore`. Al revés no es automático: `02-crear-firma.sh` no reusa una llave sin su `keystore.gn`.
+- Sin verificar: una corrida completa en este repo (la sesión que lo armó no puede lanzar Actions). Evidencia indirecta: la release `158.0.8127.88-1` de la base la publicó `github-actions` con 7 archivos, lo que cuadra con su flujo gratuito para arm64 + arm, no con el de servidor propio.
 
 ## Ruta B: servidor rentado por horas
 
