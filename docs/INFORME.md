@@ -203,3 +203,52 @@ Probado en esta sesión: `01-preparar.sh` real (clona la base y deja la serie, l
 ### 9.7 Versión 156 o 158
 
 El tag `156.0.8078.79-1` existe, pero recomiendo `158.0.8127.88-1`: es más nuevo y trae más arreglos de seguridad. Los parches de Kiwi Next se comprobaron solo contra 158.
+
+## 10. Tercera revisión (16 dic 2026): compilar gratis en GitHub Actions
+
+### 10.1 Veredicto
+
+**Sí se puede compilar gratis en GitHub, con una condición: el repo tiene que ser público.** El flujo nuevo vive en este mismo repo (`.github/workflows/compilar.yml`); ya no hace falta fork de la base. Tarda de 1 a 2 días (estimado, no medido).
+
+### 10.2 Límites de GitHub que deciden todo
+
+| | Repo público | Repo privado (cuenta gratis) |
+|---|---|---|
+| Minutos | Gratis, sin tope, en runners estándar | 2000 al mes |
+| Máquina | 4 vCPU, 16 GB de RAM | 2 vCPU |
+| Artefactos | Sin cobro | 500 MB en total |
+| Tiempo máximo por trabajo | 6 h | 6 h |
+| ¿Alcanza para Chromium? | **Sí**, por tramos | **No**: el árbol que pasa entre tramos pesa varios GB |
+
+Fuentes: documentación de facturación de GitHub Actions y el changelog del 1 de enero de 2026, que confirma que los runners estándar siguen gratis en repos públicos.
+
+### 10.3 Cómo se resolvió
+
+- La base ya trae un sistema de relevos para runners gratis (`build-steps.yml` + `.github/scripts/hosted-*.sh`): un trabajo descarga y parchea, y cada tramo compila 4.5 h y guarda el árbol como artefacto.
+- El workflow de Kiwi Next reusa esos scripts **sin modificarlos**, desde el tag fijado en `config.env`. Antes de cada tramo arma la base con `scripts/01-preparar.sh` (la misma capa que en PC y servidor) y le pasa esa carpeta a `hosted-build.sh`.
+- Cambios frente al flujo de la base: sin WebView (menos trabajo), 10 tramos en vez de 8, revisión de 1 minuto al inicio (repo público y llave válida), alias de la llave detectado solo, artefacto final `KiwiNext-arm64` con el APK renombrado, y un trabajo `Resumen` que dice en español qué sigue.
+- La llave se crea una vez en GitHub Codespaces con `scripts/05-llave-para-github.sh` y se guarda como secretos `KEYSTORE_B64` y `KEYSTORE_PASS`.
+
+### 10.4 Qué se probó y qué no
+
+Probado en esta sesión:
+
+1. `actionlint` y `shellcheck`: sin errores en el workflow, la acción y los scripts.
+2. `01-preparar.sh` en modo CI, dos veces en carpetas distintas: la huella que usa `build.sh --resume` sale idéntica. Sin eso, cada tramo rechazaría el árbol del anterior.
+3. `kn-revisar.sh` con 6 casos: todo bien, texto pegado con saltos de línea, contraseña mala, repo privado sin secretos, texto roto y compilación sin llave. Cada uno da el mensaje esperado.
+4. `kn-firmar.sh` contra el `build/release.sh` real de la base, con un `apksigner` simulado: firma con la llave correcta, sale `KiwiNext-arm64.apk`, y con contraseña mala se detiene con aviso.
+5. `05-llave-para-github.sh`: crea la llave (alias `uc`), la reusa si ya existe, y git no la ve.
+
+Sin verificar:
+
+- Una corrida real en GitHub. Esta sesión no puede lanzar ni leer GitHub Actions (su red lo bloquea).
+- Cuántos tramos hacen falta. Evidencia indirecta de que el sistema funciona: la release `158.0.8127.88-1` de la base la publicó `github-actions` con 7 archivos, lo que coincide con su flujo gratuito para arm64 + arm (5 archivos + 2 de código fuente). El flujo con servidor propio publicaría 4.
+
+### 10.5 Riesgos
+
+| Riesgo | Qué pasa | Qué hacer |
+|---|---|---|
+| Un tramo no alcanza a enlazar `libchrome.so` en 4.5 h | El enlazado se repite en cada tramo | El caché de ThinLTO viaja dentro del árbol, así que cada intento avanza. Si aun así no termina: `use_thin_lto = false` en `flags/kiwi-next.gn` (APK algo más grande y lento) |
+| GitHub cambia sus condiciones | Se pierde la ruta gratis | Ruta B (servidor rentado), con los mismos parches |
+| Se pasan los 10 tramos | El run termina sin APK, sin perder nada | `continuar_run` con el número del run, antes de 3 días |
+| El repo público expone el historial | Se ven parches, registros y el correo de los commits | La llave nunca se ve: va en Secrets |

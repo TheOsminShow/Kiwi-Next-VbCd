@@ -4,6 +4,8 @@ Para alguien que nunca ha programado. No vas a escribir código: vas a hacer dob
 
 **Resultado:** un archivo `KiwiNext-arm64.apk` que instalas en tu Galaxy Note 9.
 
+¿Prefieres no pagar y puedes esperar 1 a 2 días? Usa [`GUIA-GITHUB-GRATIS.md`](GUIA-GITHUB-GRATIS.md): compila gratis en GitHub, solo con el navegador.
+
 ## Antes de empezar
 
 | Necesitas | Detalle |

@@ -1,0 +1,332 @@
+# Compila Kiwi Next GRATIS en GitHub Actions (repo publico).
+# Como se usa: GUIA-GITHUB-GRATIS.md
+#
+# Un runner gratis da 4 vCPU, 16 GB de RAM y maximo 6 h por trabajo. Chromium no
+# cabe en 6 h, asi que se compila por relevos: "preparar" baja Chromium y lo parchea,
+# y cada "tramo" compila hasta 4.5 h y le pasa el arbol al siguiente como artefacto.
+# Es el mismo sistema que usa ungoogled-chromium-android para sus releases; aqui se
+# le agrega la capa Kiwi Next y se quita la WebView (Kiwi Next no la necesita).
+name: Compilar Kiwi Next
+
+on:
+  workflow_dispatch:
+    inputs:
+      arquitectura:
+        description: 'Arquitectura (Galaxy Note 9 = arm64)'
+        required: true
+        default: 'arm64'
+        type: choice
+        options: [arm64, arm]
+      continuar_run:
+        description: 'Para continuar una compilacion cortada: numero del run anterior (vacio = empezar de cero)'
+        required: false
+        default: ''
+        type: string
+      sin_llave:
+        description: 'Compilar sin mi llave (solo para probar: no podras instalar actualizaciones encima)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: compilar-kiwi-next-${{ inputs.arquitectura }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  revisar:
+    name: Revisar repo y llave (1 min)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Revisar
+        shell: bash
+        env:
+          REPO_PRIVADO: ${{ github.event.repository.private }}
+          SIN_LLAVE: ${{ inputs.sin_llave }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          CONTINUAR_RUN: ${{ inputs.continuar_run }}
+        run: |
+          if [[ -n "$CONTINUAR_RUN" && ! "$CONTINUAR_RUN" =~ ^[0-9]+$ ]]; then
+            echo "::error title=continuar_run::Escribe solo el numero del run (lo que sale despues de /runs/ en la direccion)."
+            exit 1
+          fi
+          bash .github/scripts/kn-revisar.sh
+
+  preparar:
+    name: Preparar (descarga y parches, 2 a 5 h)
+    needs: revisar
+    if: inputs.continuar_run == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Base + capa Kiwi Next
+        shell: bash
+        env:
+          KN_ARCH: ${{ inputs.arquitectura }}
+          KN_TODO_EN_UNO: '1'
+        run: |
+          export KN_WORKDIR="$RUNNER_TEMP/knw"
+          bash scripts/01-preparar.sh
+          echo "KN_UCA=$KN_WORKDIR/uca" >> "$GITHUB_ENV"
+      - name: Liberar disco y agregar swap
+        shell: bash
+        env:
+          UGC_WORK: /mnt/ugc
+        run: bash "$KN_UCA/.github/scripts/hosted-prepare.sh"
+      - name: Bajar Chromium, aplicar parches y configurar
+        shell: bash
+        env:
+          UGC_WORK: /mnt/ugc
+          DEBIAN_FRONTEND: noninteractive
+          CHROMIUM_SOURCE: https://github.com/chromium/chromium.git
+        run: >
+          GITHUB_WORKSPACE="$KN_UCA" bash "$KN_UCA/.github/scripts/hosted-build.sh"
+          --install-deps --prepare-only
+          --arch "${{ inputs.arquitectura }}"
+          --target chrome_modern_target
+      - name: Empacar el arbol
+        shell: bash
+        env:
+          UGC_WORK: /mnt/ugc
+        run: bash "$KN_UCA/.github/scripts/hosted-export.sh"
+      - name: Guardar el arbol
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: build-tree-${{ inputs.arquitectura }}
+          path: build-tree.tar.zst
+          retention-days: 3
+          overwrite: true
+          compression-level: 0
+
+  tramo-01:
+    name: Tramo 1 de 10 (hasta 4.5 h)
+    needs: [revisar, preparar]
+    if: ${{ !cancelled() && needs.revisar.result == 'success' && (needs.preparar.result == 'success' || needs.preparar.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          source_run_id: ${{ inputs.continuar_run }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-02:
+    name: Tramo 2 de 10 (hasta 4.5 h)
+    needs: tramo-01
+    if: needs.tramo-01.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-03:
+    name: Tramo 3 de 10 (hasta 4.5 h)
+    needs: tramo-02
+    if: needs.tramo-02.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-04:
+    name: Tramo 4 de 10 (hasta 4.5 h)
+    needs: tramo-03
+    if: needs.tramo-03.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-05:
+    name: Tramo 5 de 10 (hasta 4.5 h)
+    needs: tramo-04
+    if: needs.tramo-04.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-06:
+    name: Tramo 6 de 10 (hasta 4.5 h)
+    needs: tramo-05
+    if: needs.tramo-05.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-07:
+    name: Tramo 7 de 10 (hasta 4.5 h)
+    needs: tramo-06
+    if: needs.tramo-06.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-08:
+    name: Tramo 8 de 10 (hasta 4.5 h)
+    needs: tramo-07
+    if: needs.tramo-07.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-09:
+    name: Tramo 9 de 10 (hasta 4.5 h)
+    needs: tramo-08
+    if: needs.tramo-08.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  tramo-10:
+    name: Tramo 10 de 10 (hasta 4.5 h)
+    needs: tramo-09
+    if: needs.tramo-09.outputs.status == 'running'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      status: ${{ steps.tramo.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - id: tramo
+        uses: ./.github/actions/tramo
+        with:
+          architecture: ${{ inputs.arquitectura }}
+          sin_llave: ${{ inputs.sin_llave }}
+          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
+          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  resumen:
+    name: Resumen
+    needs: [revisar, preparar, tramo-01, tramo-02, tramo-03, tramo-04, tramo-05, tramo-06, tramo-07, tramo-08, tramo-09, tramo-10]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Que sigue
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          ARCH: ${{ inputs.arquitectura }}
+        run: |
+          estado=$(python3 -c '
+          import json, os
+          n = json.loads(os.environ["NEEDS"])
+          st = [n[k]["outputs"].get("status", "") for k in sorted(n) if k.startswith("tramo-")]
+          res = [n[k]["result"] for k in sorted(n)]
+          if "completed" in st: print("listo")
+          elif st and st[-1] == "running": print("continuar")
+          elif "failure" in res: print("fallo")
+          else: print("detenido")
+          ')
+          {
+            echo "## Resumen"
+            case "$estado" in
+              listo)
+                echo "**Kiwi Next esta listo.** Baja el artefacto **KiwiNext-$ARCH** al final de esta pagina (seccion *Artifacts*). Se borra en 30 dias." ;;
+              continuar)
+                echo "Se acabaron los 10 tramos y todavia falta compilar. **Nada se perdio.**"
+                echo
+                echo "1. Arriba toca **Run workflow**."
+                echo "2. En *continuar_run* escribe: \`$RUN_ID\`"
+                echo "3. Toca **Run workflow**. Hazlo antes de 3 dias: despues se borra el arbol guardado." ;;
+              fallo)
+                echo "**Algo fallo.** Abre el primer trabajo con la X roja, copia las ultimas 60 lineas del paso en rojo y mandaselas a Claude junto con esta direccion: $RUN_URL" ;;
+              *)
+                echo "La compilacion se cancelo o no empezo. Revisa el trabajo *Revisar repo y llave*." ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "estado: $estado"
+          [[ "$estado" == "listo" || "$estado" == "continuar" ]]
