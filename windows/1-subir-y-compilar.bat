@@ -18,7 +18,13 @@ set "SSHOPT=-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o Con
 
 echo.
 echo [1/3] Probando la conexion con %IP% ...
+ssh %SSHOPT% root@%IP% "echo Conectado." && goto :conectado
+echo.
+echo No pude entrar como root. Pruebo con el usuario ubuntu, que es como
+echo entran OVHcloud y otros proveedores. Tarda unos segundos...
+ssh %SSHOPT% ubuntu@%IP% "sudo mkdir -p /root/.ssh /etc/ssh/sshd_config.d && sudo cp ~/.ssh/authorized_keys /root/.ssh/authorized_keys && sudo chmod 700 /root/.ssh && sudo chmod 600 /root/.ssh/authorized_keys && echo 'PermitRootLogin prohibit-password' | sudo tee /etc/ssh/sshd_config.d/00-kiwi-next-root.conf >/dev/null && (sudo systemctl restart ssh || sudo systemctl restart sshd) && echo Root habilitado." || goto :noconecta
 ssh %SSHOPT% root@%IP% "echo Conectado." || goto :noconecta
+:conectado
 
 ssh %SSHOPT% root@%IP% "tmux has-session -t kiwi" >nul 2>&1 && goto :yacorre
 
