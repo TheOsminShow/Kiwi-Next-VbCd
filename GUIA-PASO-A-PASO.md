@@ -105,7 +105,7 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`**, Enter (recuerda la 
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | Pasa con un servidor nuevo que repite IP. Abre "Símbolo del sistema", escribe `ssh-keygen -R LA_IP` y Enter |
 | `[ERROR]` en la pantalla del servidor | Abre `2-ver-progreso.bat`, copia las últimas líneas y mándaselas a Claude. Ya corregido, vuelve a abrir `1-subir-y-compilar.bat`: sigue donde quedó |
 | Hetzner no te deja crear CCX53 | Usa **CCX43** (16 vCPU, 64 GB, 360 GB): tarda unas 2 h más |
-| Hetzner no acepta tu cuenta | Sirve cualquier proveedor con **Ubuntu 24.04, x86, 16+ vCPU, 64+ GB de RAM, 300+ GB de disco y acceso root por SSH**. Los pasos son los mismos |
+| Hetzner no acepta tu cuenta | Usa [`GUIA-OVHCLOUD.md`](GUIA-OVHCLOUD.md). Sirve cualquier proveedor con **Ubuntu 24.04, x86, 16+ vCPU, 64+ GB de RAM, 300+ GB de disco y acceso por SSH como `root` o como `ubuntu`** (el `.bat` habilita root solo) |
 
 Mientras esperas ayuda, el servidor sigue cobrando. Si vas a tardar más de un día, bórralo: volver a empezar cuesta otros 5 a 8 €.
 

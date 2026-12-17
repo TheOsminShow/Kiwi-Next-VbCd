@@ -5,7 +5,8 @@
 | Ruta | Costo | Tiempo hasta el APK | Guía |
 |---|---|---|---|
 | **GitHub Actions** (recomendada) | 0 | 1 a 2 días, solo | [`GUIA-GITHUB-GRATIS.md`](GUIA-GITHUB-GRATIS.md) |
-| Servidor rentado | 5 a 8 € | 4 a 6 h | [`GUIA-PASO-A-PASO.md`](GUIA-PASO-A-PASO.md) |
+| Servidor rentado en Hetzner | 5 a 8 € | 4 a 6 h | [`GUIA-PASO-A-PASO.md`](GUIA-PASO-A-PASO.md) |
+| Servidor rentado en OVHcloud | 3 a 6 US$ (0 con su crédito de prueba) | 4 a 8 h | [`GUIA-OVHCLOUD.md`](GUIA-OVHCLOUD.md) |
 | Tu PC Linux potente | 0 | 4 a 15 h | sección **Pasos** de abajo |
 
 Las tres usan los mismos parches y dan el mismo navegador.
@@ -78,7 +79,8 @@ scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Code
 servidor/                          todo en uno para el servidor rentado (lo usan los .bat)
 windows/                           4 archivos de doble clic: llave SSH, subir y compilar, ver progreso, bajar APK
 GUIA-GITHUB-GRATIS.md              guía para principiantes (GitHub, gratis)
-GUIA-PASO-A-PASO.md                guía para principiantes (servidor rentado)
+GUIA-PASO-A-PASO.md                guía para principiantes (servidor rentado en Hetzner)
+GUIA-OVHCLOUD.md                   guía para principiantes (servidor rentado en OVHcloud)
 docs/INFORME.md                    análisis de los repos y del plan
 docs/SERVIDOR.md                   compilar sin PC: GitHub Actions o servidor rentado
 ```

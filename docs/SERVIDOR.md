@@ -31,7 +31,7 @@ Notas:
 
 ## Ruta B: servidor rentado por horas
 
-**Si es tu primera vez, usa [`GUIA-PASO-A-PASO.md`](../GUIA-PASO-A-PASO.md)**: hace lo mismo con 4 archivos de doble clic en Windows. Lo de abajo es la versión manual.
+**Si es tu primera vez, usa [`GUIA-PASO-A-PASO.md`](../GUIA-PASO-A-PASO.md)** (Hetzner) **o [`GUIA-OVHCLOUD.md`](../GUIA-OVHCLOUD.md)** (OVHcloud: modelo `c3-64` o `b3-64`, Ubuntu 24.04, cobro por hora; entra como `ubuntu` y el `.bat` habilita root solo): hace lo mismo con 4 archivos de doble clic en Windows. Lo de abajo es la versión manual.
 
 1. Crea un servidor: **Ubuntu 24.04**, **x86**, tipo **CCX53** (o cualquiera con 16+ vCPU, 64+ GB de RAM y 300+ GB de disco), con tu llave SSH.
 2. Desde la carpeta del proyecto en tu PC, sube lo necesario y arranca (cambia `IP` por la de tu servidor):
