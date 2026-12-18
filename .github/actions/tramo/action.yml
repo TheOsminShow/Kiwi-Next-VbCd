@@ -51,6 +51,14 @@ runs:
         GH_TOKEN: ${{ github.token }}
       run: bash "$KN_UCA/.github/scripts/hosted-import.sh"
 
+    # Si se corrigio un parche de Kiwi Next, cambia solo ese parche en el arbol
+    # para poder seguir (continuar_run) sin empezar de cero.
+    - name: Poner al dia los parches del arbol
+      shell: bash
+      env:
+        UGC_WORK: /mnt/ugc
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/kn-actualizar-arbol.sh"
+
     - name: Compilar (maximo 4.5 h por tramo)
       id: build
       shell: bash
@@ -66,15 +74,18 @@ runs:
         --arch "${{ inputs.architecture }}"
         --target chrome_modern_target
 
+    # Tambien si la compilacion falla: asi un arreglo sigue desde aqui y no se
+    # pierde lo que este tramo ya compilo.
     - name: Empacar el arbol para el siguiente tramo
-      if: steps.build.outputs.status == 'running'
+      id: export
+      if: steps.build.outputs.status == 'running' || (failure() && steps.build.outcome == 'failure')
       shell: bash
       env:
         UGC_WORK: /mnt/ugc
       run: bash "$KN_UCA/.github/scripts/hosted-export.sh"
 
     - name: Guardar el arbol
-      if: steps.build.outputs.status == 'running'
+      if: ${{ !cancelled() && steps.export.outcome == 'success' }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: build-tree-${{ inputs.architecture }}
