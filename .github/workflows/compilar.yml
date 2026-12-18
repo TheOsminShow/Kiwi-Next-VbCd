@@ -323,7 +323,9 @@ jobs:
                 echo "2. En *continuar_run* escribe: \`$RUN_ID\`"
                 echo "3. Toca **Run workflow**. Hazlo antes de 3 dias: despues se borra el arbol guardado." ;;
               fallo)
-                echo "**Algo fallo.** Abre el primer trabajo con la X roja, copia las ultimas 60 lineas del paso en rojo y mandaselas a Claude junto con esta direccion: $RUN_URL" ;;
+                echo "**Algo fallo.** Abre el primer trabajo con la X roja, copia las ultimas 60 lineas del paso en rojo y mandaselas a Claude junto con esta direccion: $RUN_URL"
+                echo
+                echo "Cuando Claude te diga que ya esta corregido: **Run workflow** con *continuar_run* = \`$RUN_ID\` (antes de 3 dias). Sigue desde lo ultimo guardado." ;;
               *)
                 echo "La compilacion se cancelo o no empezo. Revisa el trabajo *Revisar repo y llave*." ;;
             esac

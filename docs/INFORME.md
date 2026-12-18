@@ -252,3 +252,13 @@ Sin verificar:
 | GitHub cambia sus condiciones | Se pierde la ruta gratis | Ruta B (servidor rentado), con los mismos parches |
 | Se pasan los 10 tramos | El run termina sin APK, sin perder nada | `continuar_run` con el número del run, antes de 3 días |
 | El repo público expone el historial | Se ven parches, registros y el correo de los commits | La llave nunca se ve: va en Secrets |
+
+### 10.6 Primera corrida real (17 y 18 dic 2026)
+
+- `revisar` y `preparar` pasaron: la llave abre, Chromium se descargó y **todos los parches aplicaron** en GitHub.
+- La compilación se detuvo en el paso **25806 de 36394** con un error de C++ en `kiwi-zip-con-subcarpeta.patch`: la función nueva `IsManifestAtRootOrFirstLevel`, que está fuera de la clase, llamaba a `ZipFileInstaller::IsManifestFile`, que es privada.
+- Causa: en la sección 9.3 los parches se comprobaron **aplicando**, no **compilando**. Ese error solo lo detecta el compilador.
+- Arreglo: la función ya no llama al método privado: hace la misma comparación por su cuenta. Se probó con un `FilePath` de reemplazo, con `-Wall -Wextra -Wshadow -Werror`, en 7 casos.
+- Revisión de los otros 3 parches contra los archivos reales de la 158, con toda la cadena de parches anterior: `extension_registrar` ya compiló en la corrida real; `developer_private` usa solo funciones que ese mismo archivo ya usa (`display_name` es `base::FilePath` en la 158); los otros dos cambios son solo de texto.
+- Para no empezar de cero: `kn-actualizar-arbol.sh` cambia en el árbol guardado la versión vieja del parche (`patches/KiwiNext/anteriores/`) por la nueva y actualiza la huella. Probado: el árbol resultante es idéntico a uno limpio con el parche nuevo, y si no reconoce el árbol no lo toca.
+- Para que no se vuelva a perder un tramo: si la compilación falla, el tramo ahora guarda lo que alcanzó a compilar.

@@ -89,7 +89,7 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi Next
 | X roja en **Revisar repo y llave** | Ábrelo y lee el mensaje rojo: dice qué secreto falta o si el repo sigue privado |
 | `La contrasena no abre la llave` | Borra el secreto `KEYSTORE_PASS` y créalo otra vez con la contraseña correcta |
 | El **Resumen** dice `Se acabaron los 10 tramos` | No se perdió nada. **Run workflow** otra vez y en **continuar_run** pon el número que te muestra el Resumen. Hazlo antes de 3 días |
-| X roja en `Preparar` o en un `Tramo` | Primero toca **Re-run failed jobs** (arriba a la derecha): a veces es un corte de red. Si vuelve a fallar, abre el paso en rojo, copia las últimas 60 líneas y mándaselas a Claude con la dirección de la página |
+| X roja en `Preparar` o en un `Tramo` | Primero toca **Re-run failed jobs** (arriba a la derecha): a veces es un corte de red. Si vuelve a fallar, abre el paso en rojo, copia las últimas 60 líneas y mándaselas a Claude con la dirección de la página. Cuando esté corregido, **Run workflow** con **continuar_run** = el número de ese run: sigue desde lo último guardado, sin empezar de cero |
 | El teléfono dice "App no instalada" | Revisa que tenga Android 10. Si ya tenías otro Kiwi Next firmado con otra llave, desinstálalo primero |
 
 ¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Sale `KiwiNext-arm64-SIN-LLAVE.apk`: sirve para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.

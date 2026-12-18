@@ -14,21 +14,20 @@ author: Kiwi Next (build personal)
  #include "base/files/file_util.h"
  #include "base/functional/bind.h"
  #include "base/functional/callback_helpers.h"
-@@ -85,6 +87,39 @@ std::optional<std::string> ReadFileContent(const base::FilePath& path) {
+@@ -85,6 +87,38 @@ std::optional<std::string> ReadFileContent(const base::FilePath& path) {
                                                  : std::optional<std::string>();
  }
  
 +// Kiwi Next: like Kiwi Browser, accept zips whose manifest.json sits inside a
 +// single top-level folder (e.g. uBlock0.chromium/manifest.json), which is how
 +// most GitHub releases are packed.
++// Same check as ZipFileInstaller::IsManifestFile() (private), plus one level.
 +bool IsManifestAtRootOrFirstLevel(const base::FilePath& file_path) {
-+  if (ZipFileInstaller::IsManifestFile(file_path)) {
-+    return true;
-+  }
 +  const std::vector<base::FilePath::StringType> parts =
 +      file_path.GetComponents();
-+  return parts.size() == 2 &&
-+         base::FilePath::CompareEqualIgnoreCase(parts[1], kManifestFilename);
++  return (parts.size() == 1 || parts.size() == 2) &&
++         base::FilePath::CompareEqualIgnoreCase(parts.back(),
++                                                kManifestFilename);
 +}
 +
 +// Returns the folder that holds manifest.json: `unzip_dir` itself, or its only
