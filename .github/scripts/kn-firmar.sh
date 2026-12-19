@@ -63,6 +63,12 @@ cp -f "$APK_IN" "$SALIDA/$NOMBRE"
 ( cd "$SALIDA" && sha256sum "$NOMBRE" > sha256.txt )
 
 APKSIGNER="$(find src/third_party/android_sdk/public/build-tools -name apksigner 2>/dev/null | sort -V | tail -1 || true)"
+# apksigner necesita Java, y "Liberar disco" borra el del runner: usa el de Chromium (como release.sh).
+if [[ -x src/third_party/jdk/current/bin/java ]]; then
+  JAVA_HOME="$(cd src/third_party/jdk/current && pwd)"
+  export JAVA_HOME
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
 CERT=""
 if [[ -x "$APKSIGNER" ]]; then
   CERTS="$("$APKSIGNER" verify --print-certs "$SALIDA/$NOMBRE" 2>/dev/null || true)"
