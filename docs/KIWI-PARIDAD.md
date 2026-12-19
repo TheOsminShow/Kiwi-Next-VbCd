@@ -30,7 +30,7 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 | Iconos propios de Kiwi en cada opción | 🔧 Prioridad 2 | Kiwi usa PNG; en NXT se harían en vector, como el logo |
 | "Activar modo noche" directo en el menú | 🔧 Prioridad 4 | Kiwi: `night_mode_switcher_id` |
 | Borrar datos desde el menú | 🔧 Prioridad 7 | Kiwi: `main_menu_clear_data` |
-| Herramientas para desarrolladores | ⛔ por ahora | Chromium para Android no trae DevTools; Kiwi tenía código propio |
+| Herramientas para desarrolladores | 🔧 en partes | **Throttling de red: ✅** con la extensión `extensiones/kiwi-velocidad-de-red.zip`, probada en Chromium 158. **DevTools completas:** el código de Kiwi en `src.next` está incompleto (el menú llama a `AppMenuBridge.openDevTools` y `FixDevToolsWindow`, que no están publicados, y no trae `devtools-frontend`). Se investiga reescribirlas para la 158 |
 | Bloqueador de anuncios integrado (interruptor) | ⛔ | Se usa uBlock Origin MV2: no rompe cada actualización |
 | Desactivar proxy / VPN de Kiwi | ⛔ | Era un servicio de Kiwi que ya no existe |
 
