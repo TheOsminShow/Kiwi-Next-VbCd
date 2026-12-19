@@ -294,3 +294,11 @@ Sin verificar:
 - **Probado aquí:** el parche entra limpio en los archivos reales de la 158 y en la cadena completa (`06-probar-version.sh`). Las variables nuevas no tapan otras con el mismo nombre (Chromium compila con `-Wshadow -Werror`). Las funciones usadas existen en la 158 con esas firmas.
 - **Sin probar:** que compile (necesita el árbol completo) y el comportamiento en el teléfono. Dot Bypasser está ofuscado: no pude confirmar en su código qué función usa.
 - **Continuar sin empezar de cero:** `kn-actualizar-arbol.sh` ahora reconoce también árboles viejos sin nota, probando las combinaciones de versiones de `anteriores/`. Probado con los árboles reales de tus compilaciones: la del logo (PR #5), la anterior (`50458732948`) y una con nota (PR #6). Los 3 quedan idénticos a un árbol limpio.
+
+### 10.10 DevTools y simulación de redes lentas (20 dic 2026)
+
+- **DevTools de Kiwi:** el código publicado en `src.next` llama a `AppMenuBridge.openDevTools()` y a `FixDevToolsWindow.Execute()`, pero esos dos archivos no están en el repo (revisados sus 8,313 archivos). Tampoco está `third_party/devtools-frontend`. `kiwibrowser/extensions` solo es un prototipo de tienda de 2019. No hay nada completo que portar.
+- **Lemur y Mises:** no encontré código publicado de sus DevTools.
+- **Lo que se necesitaba ahora (simular 2G/3G/4G/LTE):** `extensiones/kiwi-velocidad-de-red`, una extensión MV3 que usa `chrome.debugger` con `Network.emulateNetworkConditionsByRule` + `Network.overrideNetworkState`, y cae a `Network.emulateNetworkConditions` en versiones viejas. Las firmas son las de `Network.pdl` de la 158 y los perfiles son los de WebPageTest.
+- **Probada** con Playwright sobre Chromium 158.0.8127.88. Con 100 KB: sin límite 4 ms, 2G 3720 ms, 3G lento 2460 ms, 3G rápido 665 ms, 4G 265 ms, LTE 146 ms. Sin conexión, `fetch` falla y `navigator.onLine` es `false`. Al volver a "sin límite", 3 ms. El popup carga sin errores.
+- **Pendiente:** DevTools completas dentro del navegador. La 158 ya compila partes de DevTools para "desktop Android" (`windows_api.cc` incluye `devtools_window.h` también en Android); se investiga como función aparte.
