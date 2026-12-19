@@ -81,6 +81,16 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi Next
 3. Toca **+ .crx / .zip** y elige ese `.zip`.
 4. Si aparece uBlock Origin sin el aviso "ya no es compatible", **MV2 funciona**.
 
+## Actualizar tu Kiwi Next con un cambio chico (nombre, icono, un parche)
+
+No hace falta compilar todo otra vez si la compilación anterior es de hace menos de 3 días.
+
+1. Une a `main` el pull request con el cambio.
+2. Copia el número de tu última compilación (en la dirección, después de `/actions/runs/`).
+3. **Run workflow** > en **continuar_run** pega ese número > **Run workflow**.
+4. En **Tramo 1**, el paso **Poner al dia los parches del arbol** debe decir `Lo cambio por la version actual`.
+5. Instala el APK nuevo **encima** del que tienes: como lleva tu misma llave, conservas tus extensiones y datos.
+
 ## Si algo sale mal
 
 | Ves esto | Qué hacer |

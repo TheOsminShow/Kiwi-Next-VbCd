@@ -67,7 +67,7 @@ Copia `~/kiwi-next-work/uc_keystore/` fuera de la máquina. Sin esa carpeta no p
 config.env                         versiones, paquete, arquitectura
 flags/kiwi-next.gn                 flags GN propios (nombre del paquete)
 patches/KiwiNext/                  parches propios:
-  kiwi-next-branding                 nombre "Kiwi Next"
+  kiwi-next-branding                 nombre "Kiwi Next Browser 2027" e icono propio (vector, Android 10+, con tema en 13+)
   kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip
   kiwi-zip-con-subcarpeta            .zip con manifest.json dentro de una carpeta (como en Kiwi)
   kiwi-reiniciar-extensiones         si Android mata una extensión, vuelve sola (máx. 3 veces)
@@ -82,6 +82,7 @@ GUIA-GITHUB-GRATIS.md              guía para principiantes (GitHub, gratis)
 GUIA-PASO-A-PASO.md                guía para principiantes (servidor rentado en Hetzner)
 GUIA-OVHCLOUD.md                   guía para principiantes (servidor rentado en OVHcloud)
 docs/INFORME.md                    análisis de los repos y del plan
+docs/icono/                        dibujo del icono (icono.py) y vista previa
 docs/SERVIDOR.md                   compilar sin PC: GitHub Actions o servidor rentado
 ```
 

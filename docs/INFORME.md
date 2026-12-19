@@ -262,3 +262,12 @@ Sin verificar:
 - Revisión de los otros 3 parches contra los archivos reales de la 158, con toda la cadena de parches anterior: `extension_registrar` ya compiló en la corrida real; `developer_private` usa solo funciones que ese mismo archivo ya usa (`display_name` es `base::FilePath` en la 158); los otros dos cambios son solo de texto.
 - Para no empezar de cero: `kn-actualizar-arbol.sh` cambia en el árbol guardado la versión vieja del parche (`patches/KiwiNext/anteriores/`) por la nueva y actualiza la huella. Probado: el árbol resultante es idéntico a uno limpio con el parche nuevo, y si no reconoce el árbol no lo toca.
 - Para que no se vuelva a perder un tramo: si la compilación falla, el tramo ahora guarda lo que alcanzó a compilar.
+
+### 10.7 Nombre e icono (19 dic 2026)
+
+- El APK traía el logo azul de Chromium (de la base). Ahora se llama **Kiwi Next Browser 2027** y tiene un icono propio: un kiwi blanco sobre un degradado turquesa-azul, en el estilo del logo de Kiwi Browser pero dibujado aquí (`docs/icono/icono.py`, vista previa en `docs/icono/vista-previa.png`).
+- No se usó el icono exacto de Kiwi Browser por dos razones. Solo existe como imagen PNG antigua, que en Android 8+ queda como un círculo encogido dentro del icono y no tiene capa para iconos con tema. Además, es la marca de otro proyecto, y este repo y su APK son públicos.
+- El icono va en vector dentro de `ic_launcher.xml` e `ic_launcher_round.xml`, con 3 capas: fondo, kiwi y una capa monocromática para los iconos con tema de Android 13+. Como solo cambia texto, entra por `kiwi-next-branding.patch`, sin archivos binarios ni cambios en `BUILD.gn`.
+- Validado con `aapt2` (compilar y enlazar contra los recursos de Android 11): el nombre y el icono quedan bien, y las partes internas del icono no aparecen en `R.java`.
+- Compatibilidad: `minSdk 29` (Android 10) y `targetSdk 36`. Instala en Android 10, 11, 12, 13, 14, 15 y 16. Android solo bloquea apps con `targetSdk` muy viejo (Android 14 bloquea menos de 23), así que también debería instalar en versiones futuras.
+- Pendiente, si se quiere: los textos internos que dicen "Chromium" (por ejemplo "Acerca de Chromium") y el icono pequeño de notificaciones siguen siendo los de la base.

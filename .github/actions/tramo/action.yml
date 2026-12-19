@@ -26,6 +26,10 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Anotar la hora de inicio
+      shell: bash
+      run: echo "KN_INICIO=$(date +%s)" >> "$GITHUB_ENV"
+
     - name: Base + capa Kiwi Next
       shell: bash
       env:
@@ -117,3 +121,33 @@ runs:
         path: resultado/
         retention-days: 30
         overwrite: true
+
+    # Ya con el APK a salvo: si sobra tiempo, guarda tambien el arbol terminado.
+    # Asi un cambio chico (nombre, icono, un parche) se compila con continuar_run
+    # en una hora y no en un tramo entero. Si no alcanza el tiempo, no pasa nada.
+    - name: Empacar el arbol terminado (si alcanza el tiempo)
+      id: export_final
+      if: steps.build.outputs.status == 'completed'
+      continue-on-error: true
+      shell: bash
+      env:
+        UGC_WORK: /mnt/ugc
+      run: |
+        usados=$(( ($(date +%s) - KN_INICIO) / 60 ))
+        if (( usados > 270 )); then
+          echo "Van ${usados} min de 350: no alcanza para guardar el arbol. El APK ya esta guardado."
+          exit 0
+        fi
+        bash "$KN_UCA/.github/scripts/hosted-export.sh"
+        echo "guardado=si" >> "$GITHUB_OUTPUT"
+
+    - name: Guardar el arbol terminado
+      if: steps.export_final.outputs.guardado == 'si'
+      continue-on-error: true
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: build-tree-${{ inputs.architecture }}
+        path: build-tree.tar.zst
+        retention-days: 3
+        overwrite: true
+        compression-level: 0
