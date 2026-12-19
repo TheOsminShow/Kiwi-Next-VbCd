@@ -78,6 +78,7 @@ patches/KiwiNext/                  parches propios:
   kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip
   kiwi-zip-con-subcarpeta            .zip con manifest.json dentro de una carpeta (como en Kiwi)
   kiwi-reiniciar-extensiones         si Android mata una extensión, vuelve sola (máx. 3 veces)
+  kiwi-ventanas-de-extension-...     las ventanas emergentes de extensiones se abren como pestaña nueva (como en Kiwi)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
 scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base

@@ -81,6 +81,8 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi Brow
 3. Toca **+ .crx / .zip** y elige ese `.zip`.
 4. Si aparece uBlock Origin sin el aviso "ya no es compatible", **MV2 funciona**.
 
+**Extensiones que abren su propia ventana** (Tamper Dev, Dot Bypasser...): en Kiwi Browser NXT se abren en una **pestaña nueva**, como en Kiwi. Si alguna funciona mejor como ventana flotante: `chrome://flags`, busca **Extension popup windows (Kiwi Browser NXT)**, ponlo en **Enabled** y toca **Relaunch**. Los menús que salen al tocar un icono de extensión (como User Agent Switcher) no cambian.
+
 ## Actualizar tu Kiwi Browser NXT con un cambio chico (nombre, icono, un parche)
 
 No hace falta compilar todo otra vez si la compilación anterior es de hace menos de 3 días.

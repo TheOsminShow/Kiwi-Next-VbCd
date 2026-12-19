@@ -10,7 +10,10 @@
 #
 # Como sabe que parches tiene el arbol:
 #   1. La nota que deja kn-empacar.sh dentro del arbol (arboles nuevos).
-#   2. Si no hay nota (arboles de antes), patches/KiwiNext/anteriores/<nombre>.vN.patch.
+#   2. Si no hay nota (arboles de antes), prueba las combinaciones posibles: solo
+#      los parches de anteriores/sin-nota.txt, cada uno en su version actual o en
+#      una de anteriores/<nombre>.vN.patch. Si una da la huella del arbol, escribe
+#      esa nota y sigue como en el caso 1.
 #
 # Entradas (variables de entorno):
 #   UGC_WORK   arbol recuperado (/mnt/ugc)
@@ -31,6 +34,17 @@ huella() {
     eval "$(sed -n '/^build_fingerprint() {/,/^}/p' build.sh)"
     build_fingerprint | sha256sum | cut -d' ' -f1
   )
+}
+
+# Copia en $2 solo lo que entra en la huella de la base $1.
+copia_ligera() {
+  local f
+  mkdir -p "$2"
+  cp -a "$1/patches" "$2/"
+  for f in build.sh .build_config .gclient android_flags.gn android_flags.release.gn android_flags.debug.gn; do
+    [[ -e "$1/$f" ]] && cp -a "$1/$f" "$2/"
+  done
+  return 0
 }
 
 # Archivos que toca un parche.
@@ -59,10 +73,56 @@ if [[ "$TIENE" == "$QUIERE" ]]; then
   exit 0
 fi
 
+# ---------- 0. Arboles sin nota: averiguar que parches tienen ----------
+intentar() { # $@ = archivo elegido para cada nombre de SIN_NOTA, en orden
+  local prueba i linea
+  local elegidos=("$@")
+  prueba="$(mktemp -d)"
+  copia_ligera "$KN_UCA" "$prueba"
+  rm -f "$prueba"/patches/KiwiNext/*.patch
+  for i in "${!SIN_NOTA[@]}"; do
+    cp "${elegidos[$i]}" "$prueba/patches/KiwiNext/${SIN_NOTA[$i]}"
+  done
+  grep -v '^KiwiNext/' "$KN_UCA/patches/series" > "$prueba/patches/series" || true
+  grep '^KiwiNext/' "$KN_UCA/patches/series" | while read -r linea; do
+    if grep -qxF "${linea#KiwiNext/}" < <(printf '%s\n' "${SIN_NOTA[@]}"); then echo "$linea"; fi
+  done >> "$prueba/patches/series"
+  if [[ "$(huella "$prueba")" == "$TIENE" ]]; then
+    rm -rf "$NOTA"
+    mkdir -p "$NOTA"
+    cp "$prueba/patches/series" "$NOTA/series"
+    cp "$prueba"/patches/KiwiNext/*.patch "$NOTA/"
+    rm -rf "$prueba"
+    return 0
+  fi
+  rm -rf "$prueba"
+  return 1
+}
+combinar() { # $1 = indice en SIN_NOTA; resto = archivos ya elegidos
+  local i=$1 n f
+  shift
+  if (( i == ${#SIN_NOTA[@]} )); then
+    intentar "$@"
+    return
+  fi
+  n="${SIN_NOTA[$i]}"
+  for f in "$KN_UCA/patches/KiwiNext/$n" "$ANTERIORES/${n%.patch}".v[0-9]*.patch; do
+    [[ -f "$f" ]] || continue
+    combinar $(( i + 1 )) "$@" "$f" && return 0
+  done
+  return 1
+}
+if [[ ! -f "$NOTA/series" && -f "$ANTERIORES/sin-nota.txt" ]]; then
+  mapfile -t SIN_NOTA < <(grep -v -E '^\s*(#|$)' "$ANTERIORES/sin-nota.txt")
+  if combinar 0; then
+    echo "Arbol sin nota: reconoci con que parches se compilo."
+  fi
+fi
+
 # ---------- 1. Arboles con nota: cualquier cambio en los parches de Kiwi ----------
 if [[ -f "$NOTA/series" ]]; then
   prueba="$(mktemp -d)"
-  cp -a "$KN_UCA/." "$prueba/"
+  copia_ligera "$KN_UCA" "$prueba"
   rm -f "$prueba"/patches/KiwiNext/*.patch
   cp "$NOTA"/*.patch "$prueba/patches/KiwiNext/"
   cp "$NOTA/series" "$prueba/patches/series"
@@ -122,34 +182,6 @@ if [[ -f "$NOTA/series" ]]; then
     exit 0
   fi
 fi
-
-# ---------- 2. Arboles sin nota: versiones guardadas en anteriores/ ----------
-shopt -s nullglob
-for vieja in "$ANTERIORES"/*.v[0-9]*.patch; do
-  nombre="$(basename "$vieja")"
-  nombre="${nombre%.v[0-9]*.patch}.patch"
-  nueva="$KN_UCA/patches/KiwiNext/$nombre"
-  [[ -f "$nueva" ]] || continue
-
-  prueba="$(mktemp -d)"
-  cp -a "$KN_UCA/." "$prueba/"
-  cp "$vieja" "$prueba/patches/KiwiNext/$nombre"
-  ANTES="$(huella "$prueba")"
-  rm -rf "$prueba"
-  [[ "$ANTES" == "$TIENE" ]] || continue
-
-  echo "El arbol se compilo con $(basename "$vieja"). Lo cambio por la version actual de $nombre."
-  "${P[@]}" -R --dry-run < "$vieja" || { echo "::error title=Arbol::No pude quitar la version anterior de $nombre."; exit 1; }
-  "${P[@]}" -R < "$vieja"
-  if ! "${P[@]}" --dry-run < "$nueva"; then
-    "${P[@]}" < "$vieja"
-    echo "::error title=Arbol::La version nueva de $nombre no aplica sobre el arbol. Hay que empezar de cero (sin continuar_run)."
-    exit 1
-  fi
-  "${P[@]}" < "$nueva"
-  sellar "$nombre"
-  exit 0
-done
 
 echo "::error title=Parches distintos::Este arbol se compilo con otros parches o con otra version de Chromium y no se puede poner al dia solo. Corre Run workflow SIN continuar_run para empezar de cero."
 exit 1

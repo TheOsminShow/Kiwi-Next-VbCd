@@ -1,0 +1,227 @@
+description: Kiwi Browser NXT - las ventanas emergentes de extensiones (chrome.windows.create type popup/panel y window.open desde paginas de extension) se abren como pestana nueva, como en Kiwi Browser. Interruptor: chrome://flags/#kiwi-extension-popup-windows
+author: Kiwi Browser NXT (build personal)
+
+---
+--- a/chrome/browser/extensions/api/tabs/windows_api.cc
++++ b/chrome/browser/extensions/api/tabs/windows_api.cc
+@@ -9,12 +9,15 @@
+ #include <algorithm>
+ #include <memory>
+ #include <optional>
++#include <set>
+ #include <string>
+ #include <utility>
+ #include <vector>
+ 
++#include "base/command_line.h"
+ #include "base/memory/raw_ref.h"
+ #include "base/memory/weak_ptr.h"
++#include "base/no_destructor.h"
+ #include "base/types/expected.h"
+ #include "base/types/optional_util.h"
+ #include "chrome/browser/devtools/devtools_window.h"
+@@ -22,6 +25,7 @@
+ #include "chrome/browser/extensions/api/tabs/tabs_util.h"
+ #include "chrome/browser/extensions/api/tabs/windows_util.h"
+ #include "chrome/browser/extensions/browser_extension_window_controller.h"
++#include "chrome/browser/extensions/browser_window_util.h"
+ #include "chrome/browser/extensions/extension_tab_util.h"
+ #include "chrome/browser/extensions/open_tab_helper.h"
+ #include "chrome/browser/extensions/window_controller.h"
+@@ -36,7 +40,9 @@
+ #include "chrome/browser/ui/navigator/browser_navigator_params.h"
+ #include "chrome/browser/web_applications/web_app_helpers.h"
+ #include "components/sessions/core/session_id.h"
++#include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_handle.h"
++#include "content/public/browser/web_contents.h"
+ #include "extensions/common/extension.h"
+ #include "extensions/common/mojom/api_permission_id.mojom-shared.h"
+ #include "extensions/common/permissions/permissions_data.h"
+@@ -46,6 +52,8 @@
+ #include "ui/base/window_open_disposition.h"
+ #include "ui/display/screen.h"
+ #include "ui/gfx/geometry/rect.h"
++#include "url/gurl.h"
++#include "url/origin.h"
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+ #include "base/strings/stringprintf.h"
+@@ -75,6 +83,37 @@ namespace windows = api::windows;
+ 
+ namespace {
+ 
++#if BUILDFLAG(IS_ANDROID)
++// Kiwi Browser NXT: like in Kiwi Browser, an extension's popup window
++// (windows.create with type "popup" or "panel") opens as a new tab in the
++// current window, so pages such as Tamper Dev work as a full tab instead of a
++// small floating window. chrome://flags/#kiwi-extension-popup-windows turns
++// this off. For an extension that had a popup window opened as a tab, its own
++// pages in a tab stand for "its window": windows.remove() and windows.update()
++// on that window act on those tabs and never close or reorder the user's other
++// tabs.
++bool KiwiPopupWindowsAsTabs() {
++  return !base::CommandLine::ForCurrentProcess()->HasSwitch(
++      "kiwi-extension-popup-windows");
++}
++
++std::set<ExtensionId>& KiwiExtensionsWithPopupTabs() {
++  static base::NoDestructor<std::set<ExtensionId>> ids;
++  return *ids;
++}
++
++bool IsKiwiPopupTab(const Extension* extension,
++                    content::WebContents* contents) {
++  if (!extension || !contents ||
++      !KiwiExtensionsWithPopupTabs().contains(extension->id())) {
++    return false;
++  }
++  return url::Origin::Create(contents->GetLastCommittedURL()) ==
++             extension->origin() ||
++         url::Origin::Create(contents->GetVisibleURL()) == extension->origin();
++}
++#endif  // BUILDFLAG(IS_ANDROID)
++
+ constexpr char kMissingLockWindowFullscreenPrivatePermission[] =
+     "Cannot lock window to fullscreen or close a locked fullscreen window "
+     "without lockWindowFullscreenPrivate manifest permission";
+@@ -707,6 +746,40 @@ ExtensionFunction::ResponseAction WindowsCreateFunction::Run() {
+   return RespondNow(std::move(response));
+ #else
+ 
++  // Kiwi Browser NXT: open an extension's popup window as tabs (see top).
++  if (!extension_id.empty() && !urls_.empty() && KiwiPopupWindowsAsTabs() &&
++      !(create_data_ && create_data_->tab_id)) {
++    BrowserWindowInterface* browser =
++        browser_window_util::GetLastActiveNormalBrowserWithProfile(
++            *window_profile, /*include_incognito_or_parent=*/false);
++    if (browser) {
++      KiwiExtensionsWithPopupTabs().insert(extension()->id());
++      for (const GURL& url : urls_) {
++        NavigateParams navigate_params(browser, url, ui::PAGE_TRANSITION_LINK);
++        navigate_params.disposition = WindowOpenDisposition::kNewForegroundTab;
++        navigate_params.web_app_navigation_data.emplace();
++        navigate_params.web_app_navigation_data->SetNavigationCapturingForceOff(
++            true);
++        if (set_self_as_opener_) {
++          navigate_params.initiator_origin = extension()->origin();
++          navigate_params.opener = render_frame_host();
++          navigate_params.source_site_instance =
++              render_frame_host()->GetSiteInstance();
++        }
++        Navigate(&navigate_params);
++      }
++      if (browser->GetProfile()->IsOffTheRecord() &&
++          !browser_context()->IsOffTheRecord() &&
++          !include_incognito_information()) {
++        return RespondNow(WithArguments(base::Value()));
++      }
++      return RespondNow(
++          WithArguments(ExtensionTabUtil::CreateWindowValueForExtension(
++              *browser, extension(), WindowController::kPopulateTabs,
++              source_context_type())));
++    }
++  }
++
+   CHECK(create_params.type == BrowserWindowInterface::TYPE_NORMAL ||
+         create_params.type == BrowserWindowInterface::TYPE_POPUP)
+       << "Unexpected window type: " << static_cast<int>(create_params.type);
+@@ -1059,6 +1132,25 @@ ExtensionFunction::ResponseAction WindowsUpdateFunction::Run() {
+   }
+   ui::BaseWindow* browser_window = browser->GetWindow();
+ 
++#if BUILDFLAG(IS_ANDROID)
++  // Kiwi Browser NXT: focusing "the popup window" of an extension that was
++  // opened as a tab brings that tab to the front.
++  if (KiwiPopupWindowsAsTabs() && params->update_info.focused &&
++      *params->update_info.focused) {
++    if (TabListInterface* kiwi_tab_list = TabListInterface::From(browser)) {
++      tabs::TabInterface* kiwi_tab = nullptr;
++      for (tabs::TabInterface* tab : kiwi_tab_list->GetAllTabs()) {
++        if (IsKiwiPopupTab(extension(), tab->GetContents())) {
++          kiwi_tab = tab;
++        }
++      }
++      if (kiwi_tab && !kiwi_tab->IsActivated()) {
++        kiwi_tab_list->ActivateTab(kiwi_tab->GetHandle());
++      }
++    }
++  }
++#endif  // BUILDFLAG(IS_ANDROID)
++
+   // Before changing any of a window's state, validate the update parameters.
+   // This prevents Chrome from performing "half" an update.
+ 
+@@ -1255,6 +1347,31 @@ ExtensionFunction::ResponseAction WindowsRemoveFunction::Run() {
+   if (tab_list && !tab_list->IsThisTabListEditable()) {
+     return RespondNow(Error(ExtensionTabUtil::kTabStripNotEditableError));
+   }
++#if BUILDFLAG(IS_ANDROID)
++  // Kiwi Browser NXT: if this window holds pages of this extension that were
++  // opened as tabs instead of popup windows, "closing the window" closes those
++  // tabs only: the one asking, or else all of them. The rest of the user's tabs
++  // stay open.
++  if (KiwiPopupWindowsAsTabs() && tab_list) {
++    content::WebContents* sender = GetSenderWebContents();
++    std::vector<tabs::TabHandle> kiwi_tabs;
++    for (tabs::TabInterface* tab : tab_list->GetAllTabs()) {
++      if (IsKiwiPopupTab(extension(), tab->GetContents())) {
++        if (tab->GetContents() == sender) {
++          kiwi_tabs = {tab->GetHandle()};
++          break;
++        }
++        kiwi_tabs.push_back(tab->GetHandle());
++      }
++    }
++    if (!kiwi_tabs.empty()) {
++      for (const tabs::TabHandle& handle : kiwi_tabs) {
++        tab_list->CloseTab(handle);
++      }
++      return RespondNow(NoArguments());
++    }
++  }
++#endif  // BUILDFLAG(IS_ANDROID)
+   window_controller->window()->Close();  // nocheck
+   return RespondNow(NoArguments());
+ }
+--- a/chrome/browser/extensions/chrome_extension_host_delegate.cc
++++ b/chrome/browser/extensions/chrome_extension_host_delegate.cc
+@@ -7,6 +7,7 @@
+ #include <memory>
+ #include <string>
+ 
++#include "base/command_line.h"
+ #include "base/functional/bind.h"
+ #include "chrome/browser/extensions/browser_window_util.h"
+ #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
+@@ -76,6 +77,19 @@ void ChromeExtensionHostDelegate::CreateTab(
+       Profile::FromBrowserContext(web_contents->GetBrowserContext());
+   CHECK(profile);
+ #if BUILDFLAG(IS_ANDROID)
++  // Kiwi Browser NXT: like Kiwi Browser, a window.open() popup from an
++  // extension page (for example a Manifest V2 background page) opens as a new
++  // tab, not as a floating window. As a tab it also keeps this same
++  // WebContents (see NavigateBrowser()), so the page stays connected to the
++  // extension that opened it. chrome://flags/#kiwi-extension-popup-windows
++  // turns this off.
++  if ((disposition == WindowOpenDisposition::kNewPopup ||
++       disposition == WindowOpenDisposition::kNewWindow) &&
++      !base::CommandLine::ForCurrentProcess()->HasSwitch(
++          "kiwi-extension-popup-windows")) {
++    disposition = WindowOpenDisposition::kNewForegroundTab;
++  }
++
+   // On Android, tab creation is asynchronous, but `CreateNewWindow()`
+   // immediately starts navigation. Attach early helpers synchronously so
+   // observers like `RequestDesktopSiteWebContentsObserverAndroid` are present
+--- a/chrome/browser/ungoogled_flag_entries.h
++++ b/chrome/browser/ungoogled_flag_entries.h
+@@ -160,1 +160,8 @@
++    {"kiwi-extension-popup-windows",
++     "Extension popup windows (Kiwi Browser NXT)",
++     "Opens the popup windows of extensions (chrome.windows.create with type "
++     "popup, or window.open from an extension page) as floating windows, like "
++     "Chromium. By default Kiwi Browser NXT opens them as new tabs, like Kiwi "
++     "Browser. Kiwi Browser NXT flag.",
++     kOsAndroid, SINGLE_VALUE_TYPE("kiwi-extension-popup-windows")},
+ #endif  // CHROME_BROWSER_UNGOOGLED_FLAG_ENTRIES_H_

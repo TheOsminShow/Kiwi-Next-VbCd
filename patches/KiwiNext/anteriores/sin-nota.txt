@@ -1,0 +1,7 @@
+# Parches de Kiwi que existian antes de que los arboles guardaran su nota
+# (kn-empacar.sh). Un arbol sin nota solo puede tener estos, en su version
+# actual o en una de las de esta carpeta. NO agregar parches nuevos aqui.
+kiwi-instalar-zip-desde-boton.patch
+kiwi-next-branding.patch
+kiwi-reiniciar-extensiones.patch
+kiwi-zip-con-subcarpeta.patch

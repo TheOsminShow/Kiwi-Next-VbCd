@@ -76,7 +76,7 @@ SRC="$TMP/src"
 mkdir -p "$SRC"
 for f in "${ARCHIVOS[@]}"; do
   mkdir -p "$SRC/$(dirname "$f")"
-  if ! curl -fsSL --retry 3 -o "$SRC/$f" "https://raw.githubusercontent.com/chromium/chromium/$chromium_version/$f"; then
+  if ! curl -fsSL --retry 3 -o "$SRC/$f" 2>/dev/null "https://raw.githubusercontent.com/chromium/chromium/$chromium_version/$f"; then
     rm -f "$SRC/$f"
     echo "   (no existe en Chromium $chromium_version: $f; si un parche lo crea, esta bien)"
   fi

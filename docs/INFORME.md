@@ -278,3 +278,19 @@ Sin verificar:
 - **Chromium más nuevo:** ungoogled-chromium-android sigue en `158.0.8127.88-1` (tag y rama `master`); Chromium 159 solo existe por ahora para escritorio. `scripts/06-probar-version.sh` prueba en unos segundos, sin bajar Chromium, si los parches de Kiwi entran en otra versión. Lo hace bajando solo los archivos que tocan y aplicándoles en orden los parches de ungoogled-chromium, de la base y de Kiwi. El workflow lo corre siempre antes de compilar, y acepta `version_base` = `ultima`.
 - **Puesta al día general:** cada árbol guardado anota qué parches de Kiwi tiene. `kn-actualizar-arbol.sh` cambia solo los parches que cambiaron, sean nuevos, quitados o modificados. Se probó en 6 casos: cambio de nombre, parche agregado, parche quitado, parches que comparten archivos (no toca nada), árbol viejo sin nota (usa `anteriores/`) y árbol desconocido (no toca nada).
 - **Parecido con el Kiwi original:** inventario en `docs/KIWI-PARIDAD.md`, sacado de la diferencia entre `src.next` y su Chromium 105. La parte de extensiones ya está casi completa. Del menú y los ajustes de Kiwi faltan unas 20 funciones; se portan una por parche, en el orden de esa tabla.
+
+### 10.9 Extensiones que abren su ventana (20 dic 2026)
+
+- **Problema reportado en el Note 9:** Tamper Dev MV2 (`crx_2.0.9`), Tamper Dev MV3 (2.1.0) y Dot Bypasser 4.6.6 abren una ventana flotante en vez de una pestaña. Con Tamper Dev MV2 además no llegan las peticiones HTTP.
+- **Causa en Chromium 158 para Android:**
+  - `chrome.windows.create({type: "popup"})` crea una ventana real; en un Samsung se ve como ventana emergente que se mueve.
+  - `window.open(url, nombre, "innerWidth=...")` desde un background page llega como popup. En `ChromeExtensionHostDelegate::NavigateBrowser`, Android solo conserva la página original para pestañas; para popups la vuelve a cargar por URL (el propio código dice *"This effectively reloads the URL, which is wrong"*). Por eso Tamper Dev MV2 pierde la conexión con su ventana.
+- **Arreglo** (`kiwi-ventanas-de-extension-como-pestanas.patch`, como hacía Kiwi):
+  - `window.open` desde páginas de extensión: popup o ventana pasan a pestaña nueva. Así también se conserva la página original y la extensión sigue conectada a ella.
+  - `windows.create` tipo popup o panel: abre las URLs como pestañas en la ventana actual.
+  - `windows.remove` sobre "su ventana": cierra solo las pestañas de esa extensión (la que lo pide, o todas las suyas), nunca la ventana con las pestañas del usuario. Tamper Dev MV3 hace `windows.getCurrent()` + `windows.remove()` al cerrarse.
+  - `windows.update(..., {focused: true})`: trae al frente la pestaña de esa extensión.
+  - Interruptor `chrome://flags/#kiwi-extension-popup-windows` para volver a ventanas flotantes. Los popups de acción (`default_popup`, por ejemplo User Agent Switcher) no cambian.
+- **Probado aquí:** el parche entra limpio en los archivos reales de la 158 y en la cadena completa (`06-probar-version.sh`). Las variables nuevas no tapan otras con el mismo nombre (Chromium compila con `-Wshadow -Werror`). Las funciones usadas existen en la 158 con esas firmas.
+- **Sin probar:** que compile (necesita el árbol completo) y el comportamiento en el teléfono. Dot Bypasser está ofuscado: no pude confirmar en su código qué función usa.
+- **Continuar sin empezar de cero:** `kn-actualizar-arbol.sh` ahora reconoce también árboles viejos sin nota, probando las combinaciones de versiones de `anteriores/`. Probado con los árboles reales de tus compilaciones: la del logo (PR #5), la anterior (`50458732948`) y una con nota (PR #6). Los 3 quedan idénticos a un árbol limpio.
