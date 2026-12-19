@@ -14,7 +14,7 @@ export KN_TODO_EN_UNO=1
 
 UCA_DIR="$KN_WORKDIR/uca"
 STAMP="$UCA_DIR/src/out/Default/.build-stamp"
-APK_FINAL="$HOME/KiwiNext-$KN_ARCH.apk"
+APK_FINAL="$HOME/$KN_APK-$KN_ARCH.apk"
 REGISTRO="$HOME/kiwi-next-registro.txt"
 
 paso()  { printf '\n========== %s ==========\n' "$*"; }
@@ -29,7 +29,7 @@ listo() {
   cat <<EOF
 
 ##################################################################
-  LISTO. Kiwi Next esta compilado:  $APK_FINAL
+  LISTO. $KN_NOMBRE esta compilado:  $APK_FINAL
 
   Ahora, en tu PC:
     1. Doble clic en  windows\\3-bajar-apk-y-llave.bat

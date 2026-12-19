@@ -1,4 +1,4 @@
-# Compilar Kiwi Next sin PC Linux propia
+# Compilar Kiwi Browser NXT sin PC Linux propia
 
 ## Las dos rutas
 
@@ -19,9 +19,9 @@ Paso a paso para principiantes: [`GUIA-GITHUB-GRATIS.md`](../GUIA-GITHUB-GRATIS.
 Resumen técnico:
 
 1. `revisar` (1 min): falla de inmediato si el repo es privado o si `KEYSTORE_B64` / `KEYSTORE_PASS` no abren una llave.
-2. `preparar` (2 a 5 h): clona ungoogled-chromium-android `UCA_TAG`, le agrega la capa Kiwi Next con `scripts/01-preparar.sh` (sin WebView), baja Chromium desde `github.com/chromium/chromium`, aplica todos los parches y corre `gn gen`. Guarda el árbol como artefacto `build-tree-arm64`.
+2. `preparar` (2 a 5 h): clona ungoogled-chromium-android `UCA_TAG`, le agrega la capa Kiwi Browser NXT con `scripts/01-preparar.sh` (sin WebView), baja Chromium desde `github.com/chromium/chromium`, aplica todos los parches y corre `gn gen`. Guarda el árbol como artefacto `build-tree-arm64`.
 3. `tramo-01` a `tramo-10`: cada uno recupera el árbol, compila con `ninja` hasta 4.5 h y lo vuelve a guardar. Usa los scripts `hosted-*.sh` de la base sin cambios.
-4. El tramo que termina firma con `build/release.sh` de la base (el alias de la llave se detecta solo) y sube el artefacto `KiwiNext-arm64` (30 días).
+4. El tramo que termina firma con `build/release.sh` de la base (el alias de la llave se detecta solo) y sube el artefacto `KiwiBrowserNXT-arm64` (30 días).
 5. Si se acaban los 10 tramos: **Run workflow** con `continuar_run` = número del run anterior (el árbol guardado dura 3 días).
 
 Notas:
@@ -45,7 +45,7 @@ Notas:
    ```
 4. Al terminar, baja el APK y la llave:
    ```bash
-   mkdir -p resultado && scp "root@IP:/root/KiwiNext-*.apk" resultado/ && scp -r root@IP:/root/kiwi-next-work/uc_keystore resultado/
+   mkdir -p resultado && scp "root@IP:/root/*.apk" resultado/ && scp -r root@IP:/root/kiwi-next-work/uc_keystore resultado/
    ```
 
 **Al terminar, BORRA el servidor** en la consola de Hetzner. Apagarlo no basta: se sigue cobrando.

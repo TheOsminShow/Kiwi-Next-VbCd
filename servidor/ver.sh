@@ -4,8 +4,8 @@ if command -v tmux >/dev/null 2>&1 && tmux has-session -t kiwi 2>/dev/null; then
   exec tmux attach -t kiwi
 fi
 echo "No hay ninguna compilacion abierta en el servidor."
-if ls "$HOME"/KiwiNext-*.apk >/dev/null 2>&1; then
-  ls -lh "$HOME"/KiwiNext-*.apk
+if ls "$HOME"/*.apk >/dev/null 2>&1; then
+  ls -lh "$HOME"/*.apk
   echo "El APK ya esta listo: usa 3-bajar-apk-y-llave.bat en tu PC."
 elif [[ -f "$HOME"/kiwi-next-registro.txt ]]; then
   echo "Ultimas lineas del registro:"

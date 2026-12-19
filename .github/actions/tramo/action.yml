@@ -1,4 +1,4 @@
-name: 'Tramo de compilacion de Kiwi Next'
+name: 'Tramo de compilacion de Kiwi Browser NXT'
 description: >
   Un tramo del relevo: prepara la base con la capa Kiwi Next, recupera el arbol
   del tramo anterior, compila hasta 4.5 h y guarda el arbol (o firma el APK si ya termino).
@@ -13,6 +13,9 @@ inputs:
   sin_llave:
     required: false
     default: 'false'
+  uca_tag:
+    description: 'Version de la base (la decide el trabajo revisar)'
+    required: true
   keystore_b64:
     required: false
   keystore_pass:
@@ -34,6 +37,7 @@ runs:
       shell: bash
       env:
         KN_ARCH: ${{ inputs.architecture }}
+        UCA_TAG: ${{ inputs.uca_tag }}
         KN_TODO_EN_UNO: '1'
       run: |
         export KN_WORKDIR="$RUNNER_TEMP/knw"
@@ -86,7 +90,7 @@ runs:
       shell: bash
       env:
         UGC_WORK: /mnt/ugc
-      run: bash "$KN_UCA/.github/scripts/hosted-export.sh"
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/kn-empacar.sh"
 
     - name: Guardar el arbol
       if: ${{ !cancelled() && steps.export.outcome == 'success' }}
@@ -117,7 +121,7 @@ runs:
       if: steps.build.outputs.status == 'completed'
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
-        name: KiwiNext-${{ inputs.architecture }}
+        name: ${{ env.KN_APK }}-${{ inputs.architecture }}
         path: resultado/
         retention-days: 30
         overwrite: true
@@ -138,7 +142,7 @@ runs:
           echo "Van ${usados} min de 350: no alcanza para guardar el arbol. El APK ya esta guardado."
           exit 0
         fi
-        bash "$KN_UCA/.github/scripts/hosted-export.sh"
+        bash "$GITHUB_WORKSPACE/.github/scripts/kn-empacar.sh"
         echo "guardado=si" >> "$GITHUB_OUTPUT"
 
     - name: Guardar el arbol terminado

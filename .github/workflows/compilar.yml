@@ -1,4 +1,4 @@
-# Compila Kiwi Next GRATIS en GitHub Actions (repo publico).
+# Compila Kiwi Browser NXT GRATIS en GitHub Actions (repo publico).
 # Como se usa: GUIA-GITHUB-GRATIS.md
 #
 # Un runner gratis da 4 vCPU, 16 GB de RAM y maximo 6 h por trabajo. Chromium no
@@ -6,7 +6,7 @@
 # y cada "tramo" compila hasta 4.5 h y le pasa el arbol al siguiente como artefacto.
 # Es el mismo sistema que usa ungoogled-chromium-android para sus releases; aqui se
 # le agrega la capa Kiwi Next y se quita la WebView (Kiwi Next no la necesita).
-name: Compilar Kiwi Next
+name: Compilar Kiwi Browser NXT
 
 on:
   workflow_dispatch:
@@ -27,6 +27,11 @@ on:
         required: false
         default: false
         type: boolean
+      version_base:
+        description: 'Version de la base: vacio = la de config.env; "ultima" = la mas nueva publicada; o un tag (ej. 159.0.8154.58-1)'
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: compilar-kiwi-next-${{ inputs.arquitectura }}
@@ -38,9 +43,11 @@ permissions:
 
 jobs:
   revisar:
-    name: Revisar repo y llave (1 min)
+    name: Revisar repo, llave y parches (2 min)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    outputs:
+      uca_tag: ${{ steps.version.outputs.uca_tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - name: Revisar
@@ -57,6 +64,17 @@ jobs:
             exit 1
           fi
           bash .github/scripts/kn-revisar.sh
+      - name: Probar los parches de Kiwi en la version de la base
+        id: version
+        shell: bash
+        env:
+          VERSION_BASE: ${{ inputs.version_base }}
+        run: |
+          if [[ -n "$VERSION_BASE" && "$VERSION_BASE" != "ultima" && ! "$VERSION_BASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]; then
+            echo "::error title=version_base::Escribe ultima, un tag como 158.0.8127.88-1, o dejalo vacio."
+            exit 1
+          fi
+          bash scripts/06-probar-version.sh "$VERSION_BASE" | tee -a "$GITHUB_STEP_SUMMARY"
 
   preparar:
     name: Preparar (descarga y parches, 2 a 5 h)
@@ -70,6 +88,7 @@ jobs:
         shell: bash
         env:
           KN_ARCH: ${{ inputs.arquitectura }}
+          UCA_TAG: ${{ needs.revisar.outputs.uca_tag }}
           KN_TODO_EN_UNO: '1'
         run: |
           export KN_WORKDIR="$RUNNER_TEMP/knw"
@@ -95,7 +114,7 @@ jobs:
         shell: bash
         env:
           UGC_WORK: /mnt/ugc
-        run: bash "$KN_UCA/.github/scripts/hosted-export.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/kn-empacar.sh"
       - name: Guardar el arbol
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -121,12 +140,13 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           source_run_id: ${{ inputs.continuar_run }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-02:
     name: Tramo 2 de 10 (hasta 4.5 h)
-    needs: tramo-01
+    needs: [revisar, tramo-01]
     if: needs.tramo-01.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -139,12 +159,13 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-03:
     name: Tramo 3 de 10 (hasta 4.5 h)
-    needs: tramo-02
+    needs: [revisar, tramo-02]
     if: needs.tramo-02.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -157,12 +178,13 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-04:
     name: Tramo 4 de 10 (hasta 4.5 h)
-    needs: tramo-03
+    needs: [revisar, tramo-03]
     if: needs.tramo-03.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -175,12 +197,13 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-05:
     name: Tramo 5 de 10 (hasta 4.5 h)
-    needs: tramo-04
+    needs: [revisar, tramo-04]
     if: needs.tramo-04.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -193,12 +216,13 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-06:
     name: Tramo 6 de 10 (hasta 4.5 h)
-    needs: tramo-05
+    needs: [revisar, tramo-05]
     if: needs.tramo-05.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -211,12 +235,13 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-07:
     name: Tramo 7 de 10 (hasta 4.5 h)
-    needs: tramo-06
+    needs: [revisar, tramo-06]
     if: needs.tramo-06.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -229,12 +254,13 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-08:
     name: Tramo 8 de 10 (hasta 4.5 h)
-    needs: tramo-07
+    needs: [revisar, tramo-07]
     if: needs.tramo-07.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -247,12 +273,13 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-09:
     name: Tramo 9 de 10 (hasta 4.5 h)
-    needs: tramo-08
+    needs: [revisar, tramo-08]
     if: needs.tramo-08.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -265,12 +292,13 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-10:
     name: Tramo 10 de 10 (hasta 4.5 h)
-    needs: tramo-09
+    needs: [revisar, tramo-09]
     if: needs.tramo-09.outputs.status == 'running'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -283,6 +311,7 @@ jobs:
         with:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
+          uca_tag: ${{ needs.revisar.outputs.uca_tag }}
           keystore_b64: ${{ secrets.KEYSTORE_B64 }}
           keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
@@ -293,6 +322,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - name: Que sigue
         shell: bash
         env:
@@ -301,6 +331,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           ARCH: ${{ inputs.arquitectura }}
         run: |
+          source ./config.env
           estado=$(python3 -c '
           import json, os
           n = json.loads(os.environ["NEEDS"])
@@ -315,7 +346,7 @@ jobs:
             echo "## Resumen"
             case "$estado" in
               listo)
-                echo "**Kiwi Next esta listo.** Baja el artefacto **KiwiNext-$ARCH** al final de esta pagina (seccion *Artifacts*). Se borra en 30 dias." ;;
+                echo "**$KN_NOMBRE esta listo.** Baja el artefacto **$KN_APK-$ARCH** al final de esta pagina (seccion *Artifacts*). Se borra en 30 dias." ;;
               continuar)
                 echo "Se acabaron los 10 tramos y todavia falta compilar. **Nada se perdio.**"
                 echo

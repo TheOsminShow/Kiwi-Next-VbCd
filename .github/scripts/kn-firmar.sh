@@ -55,11 +55,12 @@ APK_IN="$REL/ChromePublic_${ARCH}.apk"
 [[ -f "$APK_IN" ]] || { echo "::error title=Sin APK::No encuentro $APK_IN"; exit 1; }
 
 if (( CON_LLAVE )); then
-  NOMBRE="KiwiNext-${ARCH}.apk"
+  NOMBRE="${KN_APK}-${ARCH}.apk"
 else
-  NOMBRE="KiwiNext-${ARCH}-SIN-LLAVE.apk"
+  NOMBRE="${KN_APK}-${ARCH}-SIN-LLAVE.apk"
 fi
 cp -f "$APK_IN" "$SALIDA/$NOMBRE"
+echo "KN_APK=${KN_APK}" >> "${GITHUB_ENV:-/dev/null}"   # nombre del artefacto
 ( cd "$SALIDA" && sha256sum "$NOMBRE" > sha256.txt )
 
 APKSIGNER="$(find src/third_party/android_sdk/public/build-tools -name apksigner 2>/dev/null | sort -V | tail -1 || true)"
@@ -77,7 +78,7 @@ fi
 CERT="${CERT:-desconocido}"
 
 cat > "$SALIDA/LEEME.txt" <<EOF
-Kiwi Next ${chromium_version} (base ungoogled-chromium-android ${chromium_version}-${ungoogled_chromium_android_revision})
+${KN_NOMBRE} ${chromium_version} (base ungoogled-chromium-android ${chromium_version}-${ungoogled_chromium_android_revision})
 Paquete:       ${KN_PACKAGE}
 Arquitectura:  ${ARCH}  (Galaxy Note 9 = arm64, necesita Android 10)
 Firma:         $( (( CON_LLAVE )) && echo "tu llave (alias ${UGC_KEYSTORE_ALIAS})" || echo "llave de PRUEBA de Chromium: no podras instalar encima una version firmada con tu llave" )
@@ -91,9 +92,9 @@ EOF
 echo "=== resultado ==="
 ls -lh "$SALIDA"
 {
-  echo "## Kiwi Next listo"
+  echo "## ${KN_NOMBRE} listo"
   echo
-  echo "Baja el artefacto **KiwiNext-${ARCH}** al final de esta pagina (seccion *Artifacts*)."
+  echo "Baja el artefacto **${KN_APK}-${ARCH}** al final de esta pagina (seccion *Artifacts*)."
   echo "Adentro esta \`${NOMBRE}\`."
   echo
   echo "Certificado SHA-256: \`${CERT}\`"
