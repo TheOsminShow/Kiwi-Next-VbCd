@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Kiwi Next - Paso 3: bajar el APK y tu llave
+title Kiwi Browser NXT - Paso 3: bajar el APK y tu llave
 where scp >nul 2>&1 || goto :sinssh
 pushd "%~dp0.."
 set "PROY=%CD%"
@@ -20,7 +20,7 @@ set "DEST=%PROY%\resultado"
 if not exist "%DEST%" mkdir "%DEST%"
 echo.
 echo [1/2] Bajando el APK, puede tardar unos minutos...
-scp %SSHOPT% "root@%IP%:/root/KiwiNext-*.apk" "%DEST%" || goto :noapk
+scp %SSHOPT% "root@%IP%:/root/*.apk" "%DEST%" || goto :noapk
 echo [2/2] Bajando tu llave de firma...
 scp %SSHOPT% -r "root@%IP%:/root/kiwi-next-work/uc_keystore" "%DEST%" || goto :nollave
 scp %SSHOPT% "root@%IP%:/root/kiwi-next-registro.txt" "%DEST%" >nul 2>&1

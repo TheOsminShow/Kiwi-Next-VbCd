@@ -1,8 +1,8 @@
-# Guía paso a paso: compilar Kiwi Next en OVHcloud
+# Guía paso a paso: compilar Kiwi Browser NXT en OVHcloud
 
 Es la misma idea que la guía de Hetzner: rentas por horas una computadora potente en OVHcloud, la usas con 4 archivos de doble clic y la borras al terminar. No escribes código.
 
-**Resultado:** un archivo `KiwiNext-arm64.apk` que instalas en tu Galaxy Note 9.
+**Resultado:** un archivo `KiwiBrowserNXT-arm64.apk` que instalas en tu Galaxy Note 9.
 
 ## Antes de empezar
 
@@ -20,7 +20,7 @@ Palabras que vas a ver:
 - **Instancia:** así le dice OVHcloud al servidor que rentas.
 - **IP:** la "dirección" del servidor, unos números como `51.79.123.45`.
 - **Llave SSH:** un archivo en tu PC que le demuestra al servidor que eres tú.
-- **Llave de firma:** otro archivo que "firma" tu Kiwi Next. Sin él no podrás instalar actualizaciones encima.
+- **Llave de firma:** otro archivo que "firma" tu Kiwi Browser NXT. Sin él no podrás instalar actualizaciones encima.
 - **Cuota:** el máximo de núcleos y RAM que OVHcloud te deja usar. A las cuentas nuevas les pone un límite.
 
 Los nombres de botones de esta guía son los del panel de OVHcloud en inglés. Si tu panel está en español, cambian un poco.
@@ -89,10 +89,10 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 
 ## Fase 5. Bajar tu APK y tu llave (5 minutos)
 
-1. Cuando `2-ver-progreso.bat` muestre **`LISTO. Kiwi Next esta compilado`**, cierra esa ventana.
+1. Cuando `2-ver-progreso.bat` muestre **`LISTO. Kiwi Browser NXT esta compilado`**, cierra esa ventana.
 2. Doble clic en **`3-bajar-apk-y-llave.bat`** > Enter.
 3. Se abre la carpeta **`resultado`** con:
-   - `KiwiNext-arm64.apk`: tu navegador.
+   - `KiwiBrowserNXT-arm64.apk`: tu navegador.
    - `uc_keystore`: tu llave de firma. **No la compartas.**
 4. Copia la carpeta `resultado` **completa** a Google Drive o a una USB.
 
@@ -105,8 +105,8 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 
 ## Fase 7. Instalar en el Note 9 (5 minutos)
 
-1. Pasa `KiwiNext-arm64.apk` al teléfono: por cable USB a la carpeta **Download**, o súbelo a Google Drive y descárgalo en el teléfono.
-2. Abre **Mis archivos** > **Descargas** > toca `KiwiNext-arm64.apk`.
+1. Pasa `KiwiBrowserNXT-arm64.apk` al teléfono: por cable USB a la carpeta **Download**, o súbelo a Google Drive y descárgalo en el teléfono.
+2. Abre **Mis archivos** > **Descargas** > toca `KiwiBrowserNXT-arm64.apk`.
 3. Si dice que no puede instalar apps de esta fuente: **Ajustes** > activa **Permitir de esta fuente** > vuelve > **Instalar**.
 
 Para probar Manifest V2 con uBlock Origin, sigue la Fase 7 de `GUIA-PASO-A-PASO.md`: es igual.
@@ -155,5 +155,5 @@ ssh -t root@IP "bash /root/kiwi-next/servidor/ver.sh"
 Bajar el APK y la llave:
 
 ```bash
-mkdir -p resultado && scp "root@IP:/root/KiwiNext-*.apk" resultado/ && scp -r root@IP:/root/kiwi-next-work/uc_keystore resultado/
+mkdir -p resultado && scp "root@IP:/root/*.apk" resultado/ && scp -r root@IP:/root/kiwi-next-work/uc_keystore resultado/
 ```

@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Kiwi Next - Paso 0: crear tu llave SSH
+title Kiwi Browser NXT - Paso 0: crear tu llave SSH
 where ssh-keygen >nul 2>&1 || goto :sinssh
 if not exist "%USERPROFILE%\.ssh" mkdir "%USERPROFILE%\.ssh"
 if exist "%USERPROFILE%\.ssh\id_ed25519.pub" goto :copiar

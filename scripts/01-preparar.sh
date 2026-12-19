@@ -17,6 +17,10 @@ esac
 if [[ ! "$KN_PACKAGE" =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]]; then
   echo "KN_PACKAGE='$KN_PACKAGE' no es un nombre de paquete Android valido"; exit 1
 fi
+# El nombre va dentro de un XML de Android: solo letras, numeros, espacios y . - ( )
+if [[ ! "$KN_NOMBRE" =~ ^[A-Za-z0-9][A-Za-z0-9\ .()-]{0,39}$ ]]; then
+  echo "KN_NOMBRE='$KN_NOMBRE' no sirve: usa hasta 40 letras, numeros, espacios, puntos, guiones o parentesis"; exit 1
+fi
 
 if [[ -e "$UCA_DIR" ]]; then
   echo "Ya existe $UCA_DIR."
@@ -29,13 +33,13 @@ mkdir -p "$KN_WORKDIR"
 echo "== 1/5 Clonando ungoogled-chromium-android $UCA_TAG"
 git clone --depth 1 --branch "$UCA_TAG" "$UCA_REPO" "$UCA_DIR"
 
-echo "== 2/5 Agregando parches de Kiwi Next"
+echo "== 2/5 Agregando parches de Kiwi Next (nombre: $KN_NOMBRE)"
 mkdir -p "$UCA_DIR/patches/KiwiNext"
 shopt -s nullglob
 added=0
 for p in "$ROOT"/patches/KiwiNext/*.patch; do
   name="$(basename "$p")"
-  cp "$p" "$UCA_DIR/patches/KiwiNext/$name"
+  sed "s#@KN_NOMBRE@#$KN_NOMBRE#g" "$p" > "$UCA_DIR/patches/KiwiNext/$name"
   echo "KiwiNext/$name" >> "$UCA_DIR/patches/series"
   echo "   + KiwiNext/$name"
   added=$((added+1))

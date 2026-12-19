@@ -271,3 +271,10 @@ Sin verificar:
 - Validado con `aapt2` (compilar y enlazar contra los recursos de Android 11): el nombre y el icono quedan bien, y las partes internas del icono no aparecen en `R.java`.
 - Compatibilidad: `minSdk 29` (Android 10) y `targetSdk 36`. Instala en Android 10, 11, 12, 13, 14, 15 y 16. Android solo bloquea apps con `targetSdk` muy viejo (Android 14 bloquea menos de 23), así que también debería instalar en versiones futuras.
 - Pendiente, si se quiere: los textos internos que dicen "Chromium" (por ejemplo "Acerca de Chromium") y el icono pequeño de notificaciones siguen siendo los de la base.
+
+### 10.8 Kiwi Browser NXT y versiones futuras (20 dic 2026)
+
+- **Nombre:** "Kiwi Browser NXT", definido en `config.env` (`KN_NOMBRE`). `01-preparar.sh` lo pone en el parche de branding. El APK sale como `KiwiBrowserNXT-arm64.apk`. El paquete `org.kiwinext.browser` no cambia, para que cada versión se instale encima.
+- **Chromium más nuevo:** ungoogled-chromium-android sigue en `158.0.8127.88-1` (tag y rama `master`); Chromium 159 solo existe por ahora para escritorio. `scripts/06-probar-version.sh` prueba en unos segundos, sin bajar Chromium, si los parches de Kiwi entran en otra versión. Lo hace bajando solo los archivos que tocan y aplicándoles en orden los parches de ungoogled-chromium, de la base y de Kiwi. El workflow lo corre siempre antes de compilar, y acepta `version_base` = `ultima`.
+- **Puesta al día general:** cada árbol guardado anota qué parches de Kiwi tiene. `kn-actualizar-arbol.sh` cambia solo los parches que cambiaron, sean nuevos, quitados o modificados. Se probó en 6 casos: cambio de nombre, parche agregado, parche quitado, parches que comparten archivos (no toca nada), árbol viejo sin nota (usa `anteriores/`) y árbol desconocido (no toca nada).
+- **Parecido con el Kiwi original:** inventario en `docs/KIWI-PARIDAD.md`, sacado de la diferencia entre `src.next` y su Chromium 105. La parte de extensiones ya está casi completa. Del menú y los ajustes de Kiwi faltan unas 20 funciones; se portan una por parche, en el orden de esa tabla.

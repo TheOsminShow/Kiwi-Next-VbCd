@@ -1,4 +1,4 @@
-description: Kiwi Next - nombre "Kiwi Next Browser 2027" e icono propio (kiwi en vector, con capa para iconos con tema)
+description: Kiwi Browser NXT - nombre (KN_NOMBRE de config.env, lo pone 01-preparar.sh) e icono propio (kiwi en vector, con capa para iconos con tema)
 author: Kiwi Next (build personal)
 
 ---
@@ -116,8 +116,8 @@ author: Kiwi Next (build personal)
 -    <string name="bookmark_widget_title" translatable="false">Chromium bookmarks</string>
 -    <string name="search_widget_title" translatable="false">Chromium search</string>
 -    <string name="quick_action_search_widget_title" translatable="false">Chromium quick action search</string>
-+    <string name="app_name" translatable="false">Kiwi Next Browser 2027</string>
-+    <string name="bookmark_widget_title" translatable="false">Kiwi Next bookmarks</string>
-+    <string name="search_widget_title" translatable="false">Kiwi Next search</string>
-+    <string name="quick_action_search_widget_title" translatable="false">Kiwi Next quick action search</string>
++    <string name="app_name" translatable="false">@KN_NOMBRE@</string>
++    <string name="bookmark_widget_title" translatable="false">@KN_NOMBRE@ bookmarks</string>
++    <string name="search_widget_title" translatable="false">@KN_NOMBRE@ search</string>
++    <string name="quick_action_search_widget_title" translatable="false">@KN_NOMBRE@ quick action search</string>
  </resources>

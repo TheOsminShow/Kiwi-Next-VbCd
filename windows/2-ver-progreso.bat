@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Kiwi Next - Ver progreso
+title Kiwi Browser NXT - Ver progreso
 where ssh >nul 2>&1 || goto :sinssh
 set "IPFILE=%~dp0servidor-ip.txt"
 set "ULTIMA="

@@ -1,8 +1,8 @@
-# Guía: compilar Kiwi Next GRATIS en GitHub
+# Guía: compilar Kiwi Browser NXT GRATIS en GitHub
 
 Para alguien que nunca ha programado. Todo se hace en el navegador: no necesitas Linux, ni servidor, ni tarjeta.
 
-**Resultado:** un archivo `KiwiNext-arm64.apk` que instalas en tu Galaxy Note 9.
+**Resultado:** un archivo `KiwiBrowserNXT-arm64.apk` que instalas en tu Galaxy Note 9.
 
 | | |
 |---|---|
@@ -23,7 +23,7 @@ Cómo funciona: un servidor gratis de GitHub solo puede trabajar 6 horas seguida
 
 ## Fase 1. Crear tu llave de firma (10 minutos, una sola vez)
 
-La llave "firma" tu Kiwi Next. Sin ella no podrás instalar actualizaciones encima sin borrar tus extensiones.
+La llave "firma" tu Kiwi Browser NXT. Sin ella no podrás instalar actualizaciones encima sin borrar tus extensiones.
 
 1. En la página de tu repo: botón verde **Code** > pestaña **Codespaces** > **Create codespace on main**.
 2. Espera 1 o 2 minutos: se abre un editor en el navegador. Abajo está la **Terminal**.
@@ -50,7 +50,7 @@ La llave "firma" tu Kiwi Next. Sin ella no podrás instalar actualizaciones enci
 ## Fase 3. Arrancar la compilación (2 minutos)
 
 1. En tu repo, pestaña **Actions**. Si aparece un botón para activar los workflows, tócalo.
-2. A la izquierda, toca **Compilar Kiwi Next**.
+2. A la izquierda, toca **Compilar Kiwi Browser NXT**.
 3. A la derecha, **Run workflow** > deja `Branch: main` y `arm64` > **Run workflow**.
 4. Recarga la página. En 1 minuto, el trabajo **Revisar repo y llave** debe salir con una palomita verde.
    - Si sale con X roja, ábrelo: dice exactamente qué corregir. Corrígelo y repite el paso 3.
@@ -65,23 +65,23 @@ Para mirar cómo va: **Actions** > toca la compilación en curso. Verás esta li
 - `Tramo 1 de 10`, `Tramo 2 de 10`...: palomita verde = terminado; círculo amarillo = trabajando ahora.
 - Lo normal es que termine antes del tramo 10. Los tramos que no hagan falta salen en gris (saltados).
 
-Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi Next esta listo`.
+Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi Browser NXT esta listo`.
 
 ## Fase 5. Bajar e instalar (10 minutos)
 
-1. En la página de esa compilación, baja hasta **Artifacts** y toca **KiwiNext-arm64**. Se baja un `.zip` (tienes que estar con tu sesión de GitHub iniciada; se borra a los 30 días).
-2. Descomprímelo: trae `KiwiNext-arm64.apk`, `LEEME.txt` y `sha256.txt`.
-3. Pasa `KiwiNext-arm64.apk` al Note 9: por cable USB a la carpeta **Download**, o por Google Drive.
+1. En la página de esa compilación, baja hasta **Artifacts** y toca **KiwiBrowserNXT-arm64**. Se baja un `.zip` (tienes que estar con tu sesión de GitHub iniciada; se borra a los 30 días).
+2. Descomprímelo: trae `KiwiBrowserNXT-arm64.apk`, `LEEME.txt` y `sha256.txt`.
+3. Pasa `KiwiBrowserNXT-arm64.apk` al Note 9: por cable USB a la carpeta **Download**, o por Google Drive.
 4. En el teléfono: **Mis archivos** > **Descargas** > toca el APK. Si pide permiso: **Ajustes** > **Permitir de esta fuente** > vuelve > **Instalar**.
 
 ## Fase 6. Probar Manifest V2 (5 minutos)
 
 1. En el teléfono, en GitHub, busca las releases de **uBlock Origin** (`gorhill/uBlock`) y baja el archivo que termina en **`chromium.zip`** (versión MV2, no "Lite").
-2. En Kiwi Next abre `chrome://extensions` y activa **Modo de desarrollador**.
+2. En Kiwi Browser NXT abre `chrome://extensions` y activa **Modo de desarrollador**.
 3. Toca **+ .crx / .zip** y elige ese `.zip`.
 4. Si aparece uBlock Origin sin el aviso "ya no es compatible", **MV2 funciona**.
 
-## Actualizar tu Kiwi Next con un cambio chico (nombre, icono, un parche)
+## Actualizar tu Kiwi Browser NXT con un cambio chico (nombre, icono, un parche)
 
 No hace falta compilar todo otra vez si la compilación anterior es de hace menos de 3 días.
 
@@ -91,15 +91,24 @@ No hace falta compilar todo otra vez si la compilación anterior es de hace meno
 4. En **Tramo 1**, el paso **Poner al dia los parches del arbol** debe decir `Lo cambio por la version actual`.
 5. Instala el APK nuevo **encima** del que tienes: como lleva tu misma llave, conservas tus extensiones y datos.
 
+## Pasar a un Chromium más nuevo
+
+Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva es `158.0.8127.88-1`):
+
+1. **Run workflow** > en **version_base** escribe `ultima` > **Run workflow**. Deja **continuar_run** vacío: con otra versión se compila desde cero (1 a 2 días).
+2. En 2 minutos, **Revisar repo, llave y parches** dice qué versión usó y si cada parche de Kiwi entra (`OK` o `NO ENTRA`).
+3. Si alguno dice `NO ENTRA`, la compilación no arranca y no se gasta nada: mándale a Claude ese resumen para adaptar el parche.
+4. Si todo entra y el APK sale bien, deja esa versión fija: en tu PC o en un codespace corre `./scripts/06-probar-version.sh ultima --aplicar` y sube el cambio de `config.env`.
+
 ## Si algo sale mal
 
 | Ves esto | Qué hacer |
 |---|---|
-| En **Actions** no aparece "Compilar Kiwi Next" | Falta la Fase 0, paso 1: unir los cambios a `main` |
+| En **Actions** no aparece "Compilar Kiwi Browser NXT" | Falta la Fase 0, paso 1: unir los cambios a `main` |
 | X roja en **Revisar repo y llave** | Ábrelo y lee el mensaje rojo: dice qué secreto falta o si el repo sigue privado |
 | `La contrasena no abre la llave` | Borra el secreto `KEYSTORE_PASS` y créalo otra vez con la contraseña correcta |
 | El **Resumen** dice `Se acabaron los 10 tramos` | No se perdió nada. **Run workflow** otra vez y en **continuar_run** pon el número que te muestra el Resumen. Hazlo antes de 3 días |
 | X roja en `Preparar` o en un `Tramo` | Primero toca **Re-run failed jobs** (arriba a la derecha): a veces es un corte de red. Si vuelve a fallar, abre el paso en rojo, copia las últimas 60 líneas y mándaselas a Claude con la dirección de la página. Cuando esté corregido, **Run workflow** con **continuar_run** = el número de ese run: sigue desde lo último guardado, sin empezar de cero |
-| El teléfono dice "App no instalada" | Revisa que tenga Android 10. Si ya tenías otro Kiwi Next firmado con otra llave, desinstálalo primero |
+| El teléfono dice "App no instalada" | Revisa que tenga Android 10. Si ya tenías otro Kiwi Browser NXT firmado con otra llave, desinstálalo primero |
 
-¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Sale `KiwiNext-arm64-SIN-LLAVE.apk`: sirve para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.
+¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Sale `KiwiBrowserNXT-arm64-SIN-LLAVE.apk`: sirve para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.
