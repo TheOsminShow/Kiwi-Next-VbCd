@@ -119,7 +119,7 @@ author: Kiwi NXT
 +#endif  // CHROME_BROWSER_EXTENSIONS_KIWI_EXTENSIONES_INCLUIDAS_H_
 --- /dev/null
 +++ b/chrome/browser/extensions/kiwi_extensiones_incluidas.cc
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,261 @@
 +// Kiwi NXT. Use of this source code is governed by a
 +// BSD-style license that can be found in the LICENSE file.
 +
@@ -152,6 +152,7 @@ author: Kiwi NXT
 +#include "extensions/browser/unpacked_installer.h"
 +#include "extensions/browser/zipfile_installer.h"
 +#include "extensions/common/extension.h"
++#include "extensions/common/extension_set.h"
 +
 +namespace extensions::kiwi {
 +
@@ -170,6 +171,9 @@ author: Kiwi NXT
 +struct Revision {
 +  ExtensionIncluida incluida;
 +  bool instalada = false;
++  // The user has another extension with the same name (for example uBlock
++  // Origin installed from a .zip): theirs is kept and ours is not added.
++  bool mismo_nombre = false;
 +  std::string version_instalada;
 +  base::FilePath carpeta_instalada;
 +};
@@ -207,7 +211,8 @@ author: Kiwi NXT
 +// File thread: decides what to install and writes those .zip files.
 +std::vector<Pendiente> PrepararEnDisco(const base::FilePath& carpeta,
 +                                       std::vector<Revision> revisiones) {
-+  const base::DictValue estado = LeerEstado(carpeta);
++  base::DictValue estado = LeerEstado(carpeta);
++  bool estado_cambio = false;
 +  std::vector<Pendiente> pendientes;
 +  for (const Revision& revision : revisiones) {
 +    const ExtensionIncluida& incluida = revision.incluida;
@@ -224,6 +229,11 @@ author: Kiwi NXT
 +    } else if (nuestra) {
 +      // The user removed it: do not install it again.
 +      continue;
++    } else if (revision.mismo_nombre) {
++      // Remembered like a removal, so it is not added later either.
++      estado.Set(incluida.id, "");
++      estado_cambio = true;
++      continue;
 +    }
 +    std::string zip;
 +    if (!base::Base64Decode(ZipBase64DeExtensionIncluida(incluida.id), &zip)) {
@@ -239,6 +249,9 @@ author: Kiwi NXT
 +    pendientes.push_back(
 +        {incluida.id, incluida.version, ruta,
 +         revision.instalada ? revision.carpeta_instalada : base::FilePath()});
++  }
++  if (estado_cambio) {
++    GuardarEstado(carpeta, estado);
 +  }
 +  return pendientes;
 +}
@@ -330,6 +343,7 @@ author: Kiwi NXT
 +    return;
 +  }
 +  const ExtensionRegistry* registro = ExtensionRegistry::Get(perfil.get());
++  const ExtensionSet instaladas = registro->GenerateInstalledExtensionsSet();
 +  std::vector<Revision> revisiones;
 +  for (ExtensionIncluida& incluida : ExtensionesIncluidas()) {
 +    Revision revision;
@@ -338,6 +352,13 @@ author: Kiwi NXT
 +      revision.instalada = true;
 +      revision.version_instalada = actual->version().GetString();
 +      revision.carpeta_instalada = actual->path();
++    } else {
++      for (const scoped_refptr<const Extension>& otra : instaladas) {
++        if (otra->name() == incluida.nombre) {
++          revision.mismo_nombre = true;
++          break;
++        }
++      }
 +    }
 +    revision.incluida = std::move(incluida);
 +    revisiones.push_back(std::move(revision));

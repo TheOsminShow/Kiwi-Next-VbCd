@@ -1,0 +1,47 @@
+description: Kiwi NXT - aislamiento de sitios como Chrome en Android: la base ponia cada sitio en su propio proceso (aislamiento estricto), que gasta mucha memoria en telefonos de 3 a 4 GB. Se siguen aislando los sitios donde escribes una contrasena o inicias sesion (OAuth), y el modo estricto vuelve a chrome://flags#enable-site-per-process
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/about_flags.cc
++++ b/chrome/browser/about_flags.cc
+@@ -6051,6 +6051,18 @@
+      FEATURE_VALUE_TYPE(features::kNotificationsIgnoreRequireInteraction)},
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
++#if BUILDFLAG(IS_ANDROID)
++    // Kiwi NXT: the two site isolation switches of Chrome on Android, back in
++    // chrome://flags (the base had removed them along with its default).
++    {"enable-site-isolation-for-password-sites",
++     flag_descriptions::kSiteIsolationForPasswordSitesName,
++     flag_descriptions::kSiteIsolationForPasswordSitesDescription, kOsAndroid,
++     FEATURE_VALUE_TYPE(
++         site_isolation::features::kSiteIsolationForPasswordSites)},
++    {"enable-site-per-process", flag_descriptions::kStrictSiteIsolationName,
++     flag_descriptions::kStrictSiteIsolationDescription, kOsAndroid,
++     SINGLE_VALUE_TYPE(switches::kSitePerProcess)},
++#endif
+ 
+     {kEnterpriseIsolatedModeInternalName,
+      flag_descriptions::kEnterpriseIsolatedModeName,
+--- a/chrome/common/chrome_features.cc
++++ b/chrome/common/chrome_features.cc
+@@ -1734,7 +1734,18 @@
+ //
+ // TODO(alexmos): Move this and the other site isolation features below to
+ // browser_features, as they are only used on the browser side.
+-BASE_FEATURE(kSitePerProcess, base::FEATURE_ENABLED_BY_DEFAULT);
++// Kiwi NXT: on Android, as in Chrome. The base turned on strict isolation
++// (every site in its own process), which costs a lot of memory on phones with
++// 3-4 GB. Sites where the user types a password or logs in with OAuth are
++// still isolated (site_isolation::features), and strict isolation can be
++// turned back on at chrome://flags#enable-site-per-process.
++BASE_FEATURE(kSitePerProcess,
++#if BUILDFLAG(IS_ANDROID)
++             base::FEATURE_DISABLED_BY_DEFAULT
++#else
++             base::FEATURE_ENABLED_BY_DEFAULT
++#endif
++);
+ 
+ // The default behavior to opt devtools users out of
+ // kProcessPerSiteUpToMainFrameThreshold.

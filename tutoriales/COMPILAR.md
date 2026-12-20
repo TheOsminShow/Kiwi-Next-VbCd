@@ -66,11 +66,10 @@ Copia `~/kiwi-next-work/uc_keystore/` fuera de la máquina. Sin esa carpeta no p
 
 ## Probar MV2 después de instalar
 
-1. Baja el `.zip` de uBlock Origin para Chromium desde sus releases de GitHub (versión MV2, no "Lite").
-2. Abre `chrome://extensions` y activa "Modo de desarrollador".
-3. Toca **"+ .crx / .zip"** y elige el `.zip`. No hace falta descomprimirlo.
-4. Si carga sin el aviso de "ya no es compatible", MV2 funciona.
-5. Después puedes apagar el Modo de desarrollador: las extensiones .zip siguen funcionando (como en Kiwi). Kiwi NXT DevKit y Tamper Dev ya vienen instaladas.
+1. Abre Kiwi NXT, espera unos segundos y abre `chrome://extensions`.
+2. Deben estar Kiwi NXT DevKit, Tamper Dev y uBlock Origin (MV2, ya incluido).
+3. Si uBlock Origin carga sin el aviso de "ya no es compatible", MV2 funciona.
+4. Otras extensiones: **"+ .crx / .zip"** y elige el `.zip` (no hace falta descomprimirlo). Después puedes apagar el Modo de desarrollador: las extensiones .zip siguen funcionando (como en Kiwi).
 
 ## Qué contiene
 
@@ -82,11 +81,13 @@ patches/KiwiNext/                  parches propios:
   kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip
   kiwi-zip-con-subcarpeta            .zip con manifest.json dentro de una carpeta (como en Kiwi)
   kiwi-reiniciar-extensiones         si Android mata una extensión, vuelve sola (máx. 3 veces)
-  kiwi-extensiones-incluidas         trae Kiwi NXT DevKit y Tamper Dev instaladas; las .zip funcionan sin modo desarrollador
-  kiwi-extensiones-incluidas-datos   los .zip de esas dos (lo genera scripts/07)
+  kiwi-extensiones-incluidas         trae Kiwi NXT DevKit, Tamper Dev y uBlock Origin instaladas; las .zip funcionan sin modo desarrollador
+  kiwi-extensiones-incluidas-datos   los .zip de esas tres (lo genera scripts/07)
   kiwi-ventanas-de-extension-...     las ventanas emergentes de extensiones se abren como pestaña nueva (como en Kiwi)
   kiwi-popups-de-extensiones-sin-fijar  el menú de una extensión (uBlock, User-Agent Switcher) abre aunque no esté fijada en la barra
+  kiwi-aislamiento-como-chrome       aislamiento de sitios como Chrome en Android (menos memoria); el estricto queda en chrome://flags
   kiwi-barra-y-ventanas-adaptables   la ventana de una extensión cabe en la pantalla; la barra del teléfono solo muestra los iconos que caben
+  kiwi-quad9-en-dns-seguro           Quad9 aparece en Ajustes > Privacidad > Usar DNS seguro (no se activa solo)
   kiwi-nxt-independiente             accesos propios en la pestaña nueva (proyecto, uBlock Origin, extensiones, flags)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)

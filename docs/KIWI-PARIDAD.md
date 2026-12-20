@@ -10,6 +10,7 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 |---|---|---|
 | Motor de extensiones de escritorio en Android | ✅ | Chromium 158 (modo "desktop Android") + base |
 | Manifest V2 activo (uBlock Origin, Violentmonkey...) | ✅ | Parche MV2 de ungoogled-chromium |
+| Memoria: aislamiento de sitios como Chrome | ✅ por probar en teléfonos | La base aislaba cada sitio en su proceso. Kiwi NXT (`kiwi-aislamiento-como-chrome`) vuelve a lo de Chrome en Android: se aíslan los sitios con contraseña o inicio de sesión. Estricto en `chrome://flags#enable-site-per-process` |
 | Manifest V3 | ✅ | Chromium 158 |
 | "Extensiones" en el menú principal | ✅ | Base (menú de extensiones, o abre `chrome://extensions`) |
 | Instalar `.crx` desde `chrome://extensions` | ✅ | Base (`load-crx`) |
@@ -37,7 +38,8 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 | "Activar modo noche" directo en el menú | 🔧 Prioridad 4 | Kiwi: `night_mode_switcher_id` |
 | Borrar datos desde el menú | 🔧 Prioridad 7 | Kiwi: `main_menu_clear_data` |
 | Herramientas para desarrolladores | 🔧 en partes | **Kiwi NXT DevKit** (`extensiones/kiwi-devkit.zip`): **Red ✅** (8 perfiles de velocidad, resumen y lista de peticiones), **Aplicación ✅** (cookies con HttpOnly, Local/Session Storage, IndexedDB, Cache Storage, service workers, borrar datos del sitio) **Fuentes ✅** (archivos de la página, scripts en línea y eval, visor con colores, búsqueda y Formatear) y **Rendimiento ✅** (Web Vitals por navegación, también SPA; interacciones lentas; memoria; grabar traza), probados en Chromium 158. **Incluido en el navegador** junto con Tamper Dev (parche `kiwi-extensiones-incluidas`, falta compilarlo). El código de DevTools de Kiwi en `src.next` está incompleto (faltan `AppMenuBridge`, `FixDevToolsWindow` y `devtools-frontend`) |
-| Bloqueador de anuncios integrado (interruptor) | ⛔ | Se usa uBlock Origin MV2: no rompe cada actualización |
+| Bloqueador de anuncios integrado (interruptor) | ✅ distinto | uBlock Origin MV2 viene instalado (`kiwi-extensiones-incluidas`). Se apaga desde su panel y no rompe con cada versión de Chromium |
+| Protección contra sitios peligrosos (Safe Browsing) | ✅ sin Google | La base quita Safe Browsing de raíz. En su lugar: listas de malware de uBlock Origin (activas de fábrica) y Quad9 en Ajustes > Privacidad > Usar DNS seguro (`kiwi-quad9-en-dns-seguro`). Nada se manda a Google |
 | Desactivar proxy / VPN de Kiwi | ⛔ | Era un servicio de Kiwi que ya no existe |
 
 ## 3. Barra, gestos y pantalla

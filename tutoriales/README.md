@@ -11,4 +11,6 @@ Guías para compilar Kiwi NXT por tu cuenta. Para **usarlo** no hace falta nada 
 
 Todas usan los mismos parches y dan el mismo navegador.
 
+Para comparar versiones en tu teléfono: [**Medir cuánta memoria usa Kiwi NXT**](MEDIR-MEMORIA.md) (15 minutos, sin PC).
+
 Más documentación técnica en [`../docs/`](../docs/).

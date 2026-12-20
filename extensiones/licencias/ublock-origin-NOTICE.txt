@@ -1,0 +1,10 @@
+uBlock Origin
+Copyright (C) Raymond Hill y colaboradores
+https://github.com/gorhill/uBlock
+
+Licencia: GNU General Public License v3.0 (ver LICENSE.txt en esta misma carpeta).
+
+Kiwi NXT incluye esta extension tal como la publica su autor
+(uBlock0_<version>.chromium.zip de sus releases de GitHub), con un solo cambio:
+se agrego "key" al manifest.json para que su ID no cambie entre versiones de
+Kiwi NXT. Codigo fuente: https://github.com/gorhill/uBlock

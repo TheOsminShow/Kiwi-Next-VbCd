@@ -2,25 +2,29 @@
 
 ## Incluidas en el navegador
 
-Desde la versión con el parche `kiwi-extensiones-incluidas`, Kiwi NXT trae instaladas **Kiwi NXT DevKit** y **Tamper Dev** (MV3). No hay que bajar nada.
+Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Tamper Dev** (MV3) y **uBlock Origin** (MV2, la versión completa). No hay que bajar nada.
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 1.3.0 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 1.3.1 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
+| uBlock Origin | 1.77.4 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.77.4.chromium.zip` de sus releases, sin cambios) |
 
 **Cómo se comporta:**
 1. La primera vez que abres el navegador, las instala solas (unos segundos después de arrancar).
 2. Si una versión nueva del navegador trae una versión nueva de ellas, las actualiza. Tus datos se conservan: el ID no cambia.
 3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**.
-4. Funcionan con el **Modo de desarrollador apagado**, igual que cualquier extensión que instales desde un `.zip` (como en Kiwi). Para volver a la regla de Chromium (extensiones .zip apagadas sin modo desarrollador): `chrome://flags/#kiwi-unpacked-require-developer-mode`.
+4. **Si ya tenías una con el mismo nombre** (por ejemplo, uBlock Origin instalado desde su `.zip`), se queda la tuya y no se agrega otra.
+5. Funcionan con el **Modo de desarrollador apagado**, igual que cualquier extensión que instales desde un `.zip` (como en Kiwi). Para volver a la regla de Chromium (extensiones .zip apagadas sin modo desarrollador): `chrome://flags/#kiwi-unpacked-require-developer-mode`.
 
-**Para cambiar lo que viene incluido** (por ejemplo, una versión nueva de Tamper Dev):
-1. Reemplaza `extensiones/tamper-dev-mv3.zip` por el nuevo (o cambia la carpeta `kiwi-devkit/`).
+**Para cambiar lo que viene incluido** (por ejemplo, una versión nueva de Tamper Dev o de uBlock Origin):
+1. Reemplaza `extensiones/tamper-dev-mv3.zip` o `extensiones/ublock-origin.zip` por el nuevo (o cambia la carpeta `kiwi-devkit/`). El de uBlock Origin es el archivo `uBlock0_<versión>.chromium.zip` de [sus releases](https://github.com/gorhill/uBlock/releases); anota la dirección en `origen` dentro de `incluidas.json`.
 2. Corre `./scripts/07-extensiones-incluidas.py`. Regenera `patches/KiwiNext/kiwi-extensiones-incluidas-datos.patch`.
 3. Sube los dos cambios. Si se te olvida el paso 2, la compilación de GitHub se detiene en el primer trabajo ("Revisar") y te dice qué falta.
 
 La lista y las llaves fijas están en `incluidas.json`. A Tamper Dev se le agregan su licencia (Apache 2.0, de Tamper Chrome de Google) y un aviso con el crédito (`licencias/`), y se le quitan los 3 archivos `es5` que solo cargan navegadores viejos: su zip baja de 542 KB a 304 KB.
+
+**uBlock Origin** va tal como lo publica su autor (GPL-3.0, ya trae su `LICENSE.txt`). Solo se le agrega la `key` al manifest y un aviso (`KIWI-NXT-NOTICE.txt`) que dice ese cambio y dónde está su código. Trae sus listas de fábrica, incluidas las de **malware** (*Online Malicious URL Blocklist* y *uBlock filters – Badware risks*), y las actualiza solo. Pesa 6 MB: es lo que más crece el APK. La lista de **phishing** (*Phishing URL Blocklist*) queda apagada como la deja uBlock, porque es grande y gasta memoria. Quien la quiera: panel de uBlock > ⚙ > **Listas de filtros** > **Malware y seguridad** > marcarla > **Aplicar cambios**. Para phishing también está Quad9 en Ajustes > Privacidad > **Usar DNS seguro**.
 
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 

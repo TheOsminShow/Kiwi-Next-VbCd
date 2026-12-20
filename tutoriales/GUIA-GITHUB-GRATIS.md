@@ -74,15 +74,15 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT 
 3. Pasa `KiwiNXT-arm64.apk` al Note 9: por cable USB a la carpeta **Download**, o por Google Drive.
 4. En el teléfono: **Mis archivos** > **Descargas** > toca el APK. Si pide permiso: **Ajustes** > **Permitir de esta fuente** > vuelve > **Instalar**.
 
-## Fase 6. Probar Manifest V2 (5 minutos)
+## Fase 6. Revisar las extensiones incluidas (2 minutos)
 
-1. En el teléfono, en GitHub, busca las releases de **uBlock Origin** (`gorhill/uBlock`) y baja el archivo que termina en **`chromium.zip`** (versión MV2, no "Lite").
-2. En Kiwi NXT abre `chrome://extensions` y activa **Modo de desarrollador**.
-3. Toca **+ .crx / .zip** y elige ese `.zip`.
-4. Si aparece uBlock Origin sin el aviso "ya no es compatible", **MV2 funciona**.
-5. Ya puedes apagar el **Modo de desarrollador**: las extensiones .zip siguen funcionando, como en Kiwi.
+1. Abre Kiwi NXT y espera unos segundos.
+2. Abre `chrome://extensions`: deben estar **Kiwi NXT DevKit**, **Tamper Dev** y **uBlock Origin**.
+3. Si uBlock Origin aparece sin el aviso "ya no es compatible", **MV2 funciona**.
+4. Para instalar otras: **+ .crx / .zip** y elige el `.zip` (con el **Modo de desarrollador** activado la primera vez; después puedes apagarlo, como en Kiwi).
+5. Opcional: activa **Quad9** en Ajustes > Privacidad y seguridad > **Usar DNS seguro**.
 
-**Ya vienen instaladas:** Kiwi NXT DevKit (herramientas de desarrollo) y Tamper Dev. Aparecen solas unos segundos después de abrir el navegador por primera vez. Si quitas una, no vuelve; para recuperarla, instala su zip de `extensiones/` con **+ .crx / .zip**.
+**Ya vienen instaladas:** Kiwi NXT DevKit (herramientas de desarrollo), Tamper Dev y uBlock Origin. Aparecen solas unos segundos después de abrir el navegador por primera vez. Si quitas una, no vuelve; para recuperarla, instala su zip de `extensiones/` con **+ .crx / .zip**.
 
 **Extensiones que abren su propia ventana** (Tamper Dev, Dot Bypasser...): en Kiwi NXT se abren en una **pestaña nueva**, como en Kiwi. Si alguna funciona mejor como ventana flotante: `chrome://flags`, busca **Extension popup windows (Kiwi NXT)**, ponlo en **Enabled** y toca **Relaunch**. Los menús que salen al tocar un icono de extensión (como User Agent Switcher) no cambian, y se abren aunque la extensión no esté fijada en la barra: en ese caso salen junto al botón ⋮.
 
