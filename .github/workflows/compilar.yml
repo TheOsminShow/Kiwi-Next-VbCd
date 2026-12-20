@@ -350,7 +350,9 @@ jobs:
             echo "## Resumen"
             case "$estado" in
               listo)
-                echo "**$KN_NOMBRE esta listo.** Baja el artefacto **$KN_APK-$ARCH** al final de esta pagina (seccion *Artifacts*). Se borra en 30 dias." ;;
+                echo "**$KN_NOMBRE esta listo.** Baja el artefacto **$KN_APK-$ARCH** al final de esta pagina (seccion *Artifacts*). Se borra en 30 dias."
+                echo
+                echo "Si lo pruebas y te gusta, publicalo en Releases: **Actions** > **Publicar en Releases** > **Run workflow** > en *run* escribe \`$RUN_ID\`." ;;
               continuar)
                 echo "Se acabaron los 10 tramos y todavia falta compilar. **Nada se perdio.**"
                 echo

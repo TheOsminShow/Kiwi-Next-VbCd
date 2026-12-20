@@ -86,6 +86,19 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT 
 
 **Extensiones que abren su propia ventana** (Tamper Dev, Dot Bypasser...): en Kiwi NXT se abren en una **pestaña nueva**, como en Kiwi. Si alguna funciona mejor como ventana flotante: `chrome://flags`, busca **Extension popup windows (Kiwi NXT)**, ponlo en **Enabled** y toca **Relaunch**. Los menús que salen al tocar un icono de extensión (como User Agent Switcher) no cambian, y se abren aunque la extensión no esté fijada en la barra: en ese caso salen junto al botón ⋮.
 
+## Fase 7. Publicar en Releases (2 minutos)
+
+Cuando un APK te guste, publícalo para que cualquiera lo baje desde **Releases** (el botón "Descargar el APK" del README apunta ahí).
+
+1. Copia el número de esa compilación: el que sale después de `/actions/runs/` en la dirección, o el `#6` de la lista de **Actions**.
+2. **Actions** > **Publicar en Releases** > **Run workflow**.
+3. En **run** pega ese número. En **notas** escribe qué cambió (opcional). Marca **prueba** si es una versión para probar.
+4. **Run workflow**. En 1 o 2 minutos aparece la release `v158.0.8127.88-r1` con el APK `KiwiNXT-arm64.apk` y sus datos. La siguiente con la misma base será `-r2`.
+
+Antes de publicar revisa que el APK lleve tu llave y la misma firma de la release anterior: así nadie pierde sus datos al actualizar. No publica un APK `-SIN-LLAVE`, uno vencido (los artefactos duran 30 días) ni un run que ya esté publicado. Si algo no cuadra, no publica nada y el **Resumen** dice por qué.
+
+Para cambiar el texto después: abre la release y toca el lápiz.
+
 ## Actualizar tu Kiwi NXT con un cambio chico (nombre, icono, un parche)
 
 No hace falta compilar todo otra vez si la compilación anterior es de hace menos de 3 días.
@@ -109,11 +122,13 @@ Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva
 
 | Ves esto | Qué hacer |
 |---|---|
-| En **Actions** no aparece "Compilar Kiwi NXT" | Falta la Fase 0, paso 1: unir los cambios a `main` |
+| En **Actions** no aparece "Compilar Kiwi NXT" o "Publicar en Releases" | Falta la Fase 0, paso 1: unir los cambios a `main` |
 | X roja en **Revisar repo y llave** | Ábrelo y lee el mensaje rojo: dice qué secreto falta o si el repo sigue privado |
 | `La contrasena no abre la llave` | Borra el secreto `KEYSTORE_PASS` y créalo otra vez con la contraseña correcta |
 | El **Resumen** dice `Se acabaron los 10 tramos` | No se perdió nada. **Run workflow** otra vez y en **continuar_run** pon el número que te muestra el Resumen. Hazlo antes de 3 días |
 | X roja en `Preparar` o en un `Tramo` | Primero toca **Re-run failed jobs** (arriba a la derecha): a veces es un corte de red. Si vuelve a fallar, abre el paso en rojo, copia las últimas 60 líneas y mándaselas a Claude con la dirección de la página. Cuando esté corregido, **Run workflow** con **continuar_run** = el número de ese run: sigue desde lo último guardado, sin empezar de cero |
+| **Publicar en Releases** dice `Otra llave` o `Firma distinta` | Ese APK no lleva tu llave. Compila otra vez sin marcar **Compilar sin mi llave** y publica ese run |
+| **Publicar en Releases** dice `APK vencido` | Pasaron más de 30 días. Compila otra vez y publica el run nuevo |
 | El teléfono dice "App no instalada" | Revisa que tenga Android 10. Si ya tenías otro Kiwi NXT firmado con otra llave, desinstálalo primero |
 
 ¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Sale `KiwiNXT-arm64-SIN-LLAVE.apk`: sirve para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.
