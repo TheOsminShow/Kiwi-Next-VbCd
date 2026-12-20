@@ -1,0 +1,29 @@
+body { padding-bottom: 24px; }
+header { padding: 12px 14px 4px; position: sticky; top: 0; background: Canvas; z-index: 2; border-bottom: 1px solid var(--borde); }
+.fila { display: flex; align-items: center; justify-content: space-between; }
+.marca { font-size: 16px; background: linear-gradient(135deg, var(--acento2), var(--acento)); -webkit-background-clip: text; color: transparent; }
+.punto { width: 12px; height: 12px; border-radius: 50%; background: #999; }
+.punto.si { background: var(--verde); } .punto.no { background: var(--rojo); }
+#pagina { display: flex; flex-direction: column; margin-top: 4px; }
+#titulo { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#url { font-size: 12px; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+nav { display: flex; gap: 4px; padding: 8px 14px 0; overflow-x: auto; }
+nav button { border: 0; background: transparent; padding: 8px 14px; border-bottom: 3px solid transparent; font-weight: 600; min-height: 44px; }
+nav button[aria-selected="true"] { border-bottom-color: var(--acento); color: var(--acento); }
+main { padding: 0 14px; }
+h2 { font-size: 15px; margin: 16px 0 8px; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.acciones { display: flex; gap: 8px; margin-top: 12px; }
+.acciones .primario { flex: 2; }
+.secundario { flex: 1; border: 1px solid var(--borde); border-radius: 10px; background: transparent; min-height: 48px; }
+.opcion { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; }
+.resumen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 10px 0; }
+.resumen div { background: var(--suave); border-radius: 10px; padding: 8px 10px; }
+.resumen dt { font-size: 12px; opacity: .7; } .resumen dd { margin: 0; font-weight: 700; font-size: 17px; }
+#filtro { width: 100%; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; font: inherit; background: transparent; color: inherit; min-height: 44px; }
+.peticiones { list-style: none; padding: 0; margin: 8px 0 0; }
+.peticiones li { padding: 8px 2px; border-bottom: 1px solid var(--borde); }
+.peticiones .nombre { display: block; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.peticiones .datos { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; opacity: .8; margin-top: 2px; }
+.peticiones .error .nombre, .peticiones .error .estado { color: var(--rojo); }
+.vacio { opacity: .6; font-size: 14px; padding: 12px 0; }

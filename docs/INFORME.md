@@ -302,3 +302,12 @@ Sin verificar:
 - **Lo que se necesitaba ahora (simular 2G/3G/4G/LTE):** `extensiones/kiwi-velocidad-de-red`, una extensión MV3 que usa `chrome.debugger` con `Network.emulateNetworkConditionsByRule` + `Network.overrideNetworkState`, y cae a `Network.emulateNetworkConditions` en versiones viejas. Las firmas son las de `Network.pdl` de la 158 y los perfiles son los de WebPageTest.
 - **Probada** con Playwright sobre Chromium 158.0.8127.88. Con 100 KB: sin límite 4 ms, 2G 3720 ms, 3G lento 2460 ms, 3G rápido 665 ms, 4G 265 ms, LTE 146 ms. Sin conexión, `fetch` falla y `navigator.onLine` es `false`. Al volver a "sin límite", 3 ms. El popup carga sin errores.
 - **Pendiente:** DevTools completas dentro del navegador. La 158 ya compila partes de DevTools para "desktop Android" (`windows_api.cc` incluye `devtools_window.h` también en Android); se investiga como función aparte.
+
+### 10.11 Kiwi NXT DevKit, fase 1 (20 dic 2026)
+
+- Reemplaza a "Velocidad de red". Tiene 8 perfiles (sin modificación, 5G, 4G+, 4G, 3G+ HSPA+, 3G UMTS, 2G y modo avión), un menú rápido y una pestaña propia con el panel **Red**: velocidad, recargar, resumen de peticiones, transferido, DOMContentLoaded y carga, y una lista de peticiones filtrable.
+- Para quitar la simulación hace lo mismo que DevTools: `emulateNetworkConditionsByRule` sin reglas y `overrideNetworkState` sin límites. Se desconecta de la página cuando no hay perfil ni DevKit abierto.
+- **Bug encontrado en las pruebas y corregido:** Chrome borra la insignia de la extensión cada vez que la página navega. Ahora se vuelve a poner en cada carga.
+- **Probado** con Playwright en Chromium 158.0.8127.88: 16 de 16 comprobaciones. Con 100 KB: 5G 35 ms, 4G+ 65 ms, 4G 267 ms, 3G+ 665 ms, 3G 2.46 s y 2G 3.73 s. La página de prueba carga en 2.98 s con 3G y en 17 ms sin perfil.
+- Antes de empezar se comprobó que `DOMStorage`, `IndexedDB` y `ServiceWorker` del protocolo están bloqueados para extensiones en la 158. La fase 2 los leerá desde la página con `Runtime.evaluate`.
+- Plan completo y avance: `docs/PLAN-DEVKIT.md`.

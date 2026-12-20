@@ -3,15 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Velocidad de red</title>
+  <title>Kiwi NXT DevKit</title>
+  <link rel="stylesheet" href="comun.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>Velocidad de red</h1>
+  <h1>Kiwi NXT DevKit</h1>
   <p id="sitio">Pestaña actual</p>
-  <div id="perfiles" role="radiogroup" aria-label="Velocidad"></div>
+  <button id="abrir" class="primario">Abrir DevKit</button>
+  <h2>Velocidad de red</h2>
+  <div id="perfiles" role="radiogroup" aria-label="Velocidad de red"></div>
   <label class="recargar"><input type="checkbox" id="recargar" checked> Recargar la página al cambiar</label>
-  <p id="aviso" role="status"></p>
+  <p id="aviso" class="aviso" role="status"></p>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

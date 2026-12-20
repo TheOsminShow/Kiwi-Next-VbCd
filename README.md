@@ -93,7 +93,8 @@ GUIA-OVHCLOUD.md                   guía para principiantes (servidor rentado en
 docs/INFORME.md                    análisis de los repos y del plan
 docs/icono/                        dibujo del icono (icono.py) y vista previa
 docs/KIWI-PARIDAD.md               funciones del Kiwi original y su estado en NXT
-extensiones/                       extensiones propias, listas para instalar (ej. simular 2G/3G/4G/LTE)
+extensiones/                       extensiones propias listas para instalar: Kiwi NXT DevKit (herramientas de desarrollo)
+docs/PLAN-DEVKIT.md                plan y avance del DevKit y de las extensiones incluidas
 docs/SERVIDOR.md                   compilar sin PC: GitHub Actions o servidor rentado
 ```
 

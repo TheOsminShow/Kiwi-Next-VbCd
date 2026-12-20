@@ -1,36 +1,45 @@
 # Extensiones propias de Kiwi Browser NXT
 
-## Kiwi NXT Velocidad de red (`kiwi-velocidad-de-red.zip`)
+## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 
-Simula redes lentas en la pestaña actual, como el *throttling* de DevTools: **2G, 3G lento, 3G rápido, 4G, LTE** o **sin conexión**. Usa `chrome.debugger`, la misma API que Tamper Dev, así que funciona en Kiwi Browser NXT sin compilar nada.
+Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chromium para Android no trae. Usa `chrome.debugger` (la misma API de Tamper Dev), así que funciona en Kiwi Browser NXT sin compilar nada.
 
-**Instalar (2 minutos):**
-1. Baja `kiwi-velocidad-de-red.zip` al teléfono.
-2. En Kiwi Browser NXT abre `chrome://extensions` > **+ .crx / .zip** > elige el zip.
+![Menú rápido y pestaña del DevKit](kiwi-devkit-vista.png)
+
+**Instalar (2 minutos):** baja `kiwi-devkit.zip` al teléfono > `chrome://extensions` > **+ .crx / .zip** > elige el zip. Si tenías "Kiwi NXT Velocidad de red", quítala: el DevKit la reemplaza.
 
 **Usar:**
-1. Abre la página que quieres probar.
-2. Toca el icono del velocímetro > elige la velocidad. Por defecto recarga la página para medir la carga completa.
-3. Sale una insignia con la velocidad activa (por ejemplo `3G-`). Mientras está activa, Chromium muestra un aviso de que la extensión está depurando la pestaña: es normal.
-4. Para volver a la normalidad: **Sin límite**.
+1. En la página que quieres revisar, toca el icono del DevKit.
+2. **Menú rápido:** elige una velocidad (recarga la página sola) o toca **Abrir DevKit**.
+3. **Pestaña del DevKit > Red:** velocidad, **Recargar la página**, resumen (peticiones, transferido, DOMContentLoaded, carga) y lista de peticiones con estado, tipo, tamaño y tiempo. Se puede filtrar por nombre.
+4. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
 
-**Perfiles** (de WebPageTest, `connectivity.ini`):
+**Perfiles de red**
 
-| Perfil | Bajada / subida | Latencia |
-|---|---|---|
-| 2G | 280 / 256 Kbps | 800 ms |
-| 3G lento | 400 / 400 Kbps | 400 ms |
-| 3G rápido | 1.6 Mbps / 768 Kbps | 150 ms |
-| 4G | 9 / 9 Mbps | 170 ms |
-| LTE | 12 / 12 Mbps | 70 ms |
+| Perfil | Bajada / subida | Latencia | Fuente |
+|---|---|---|---|
+| Sin modificación | velocidad real | n/a | n/a |
+| 5G | 100 / 50 Mbps | 20 ms | Propuesta (no hay perfil estándar) |
+| 4G Rápido (4G+) | 40 / 15 Mbps | 40 ms | Propuesta |
+| 4G Lento (4G) | 9 / 9 Mbps | 170 ms | WebPageTest "4G" |
+| 3G Rápido (HSPA+ 3.5G) | 1.6 Mbps / 768 Kbps | 150 ms | WebPageTest "3G Fast" |
+| 3G Lento (UMTS) | 400 / 400 Kbps | 400 ms | WebPageTest "3G Slow" |
+| 2G | 280 / 256 Kbps | 800 ms | WebPageTest "2G" |
+| Modo avión / Sin conexión | 0 | n/a | n/a |
 
-**Probado** en Chromium 158.0.8127.88 (la misma versión de Kiwi Browser NXT), con un archivo de 100 KB:
+Para cambiar un perfil: `kiwi-devkit/perfiles.js`.
 
-| Perfil | Sin límite | 2G | 3G lento | 3G rápido | 4G | LTE | Sin conexión |
-|---|---|---|---|---|---|---|---|
-| Tiempo | 4 ms | 3720 ms | 2460 ms | 665 ms | 265 ms | 146 ms | falla, `navigator.onLine = false` |
+**Probado** en Chromium 158.0.8127.88 (la misma versión de Kiwi Browser NXT), 16 de 16 comprobaciones:
 
-Si cambias el código, vuelve a crear el zip desde esta carpeta:
+| Descarga de 100 KB | Sin modificación | 5G | 4G+ | 4G | 3G+ | 3G | 2G | Sin conexión |
+|---|---|---|---|---|---|---|---|---|
+| Tiempo | 4 ms | 35 ms | 65 ms | 267 ms | 665 ms | 2.46 s | 3.73 s | falla |
+
+También probado: la insignia sigue después de recargar, la página de prueba carga en 2.98 s con 3G Lento y en 17 ms sin modificación, se lista el 404, y al cerrar el DevKit se suelta la página.
+
+**Próximas fases:** Aplicación (cookies y almacenamiento), Fuentes y Rendimiento (con navegaciones suaves). Ver `docs/PLAN-DEVKIT.md`.
+
+Para volver a crear el zip después de cambiar el código:
 ```bash
-cd extensiones/kiwi-velocidad-de-red && rm -f ../kiwi-velocidad-de-red.zip && zip -q -r -X ../kiwi-velocidad-de-red.zip manifest.json background.js perfiles.js popup.html popup.css popup.js iconos
+cd extensiones/kiwi-devkit && rm -f ../kiwi-devkit.zip && zip -q -r -X ../kiwi-devkit.zip manifest.json *.js *.html *.css iconos
 ```

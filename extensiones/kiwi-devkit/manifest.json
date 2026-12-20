@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Kiwi NXT Velocidad de red",
+  "name": "Kiwi NXT DevKit",
   "version": "1.0.0",
-  "description": "Simula redes lentas (2G, 3G, 4G, LTE o sin conexión) en la pestaña actual, como el throttling de DevTools.",
+  "description": "Herramientas de desarrollo de Kiwi Browser NXT: simula redes (5G a sin conexión) y mide la carga y las peticiones de la página.",
   "permissions": ["debugger", "tabs", "storage"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {
-    "default_title": "Velocidad de red",
+    "default_title": "Kiwi NXT DevKit",
     "default_popup": "popup.html",
     "default_icon": { "16": "iconos/16.png", "32": "iconos/32.png", "48": "iconos/48.png", "128": "iconos/128.png" }
   },
