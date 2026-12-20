@@ -86,6 +86,7 @@ patches/KiwiNext/                  parches propios:
   kiwi-extensiones-incluidas-datos   los .zip de esas tres (lo genera scripts/07)
   kiwi-ventanas-de-extension-...     las ventanas emergentes de extensiones se abren como pestaña nueva (como en Kiwi)
   kiwi-popups-de-extensiones-sin-fijar  el menú de una extensión (uBlock, User-Agent Switcher) abre aunque no esté fijada en la barra
+  kiwi-aislamiento-como-chrome       aislamiento de sitios como Chrome en Android (menos memoria); el estricto queda en chrome://flags
   kiwi-barra-y-ventanas-adaptables   la ventana de una extensión cabe en la pantalla; la barra del teléfono solo muestra los iconos que caben
   kiwi-quad9-en-dns-seguro           Quad9 aparece en Ajustes > Privacidad > Usar DNS seguro (no se activa solo)
   kiwi-nxt-independiente             accesos propios en la pestaña nueva (proyecto, uBlock Origin, extensiones, flags)

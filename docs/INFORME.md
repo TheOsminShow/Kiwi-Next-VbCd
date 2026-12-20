@@ -414,3 +414,13 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 - **Verificado:** el instalador con la revisión de nombre compila limpio con el clang de Chromium y sus 3 plugins (las firmas de `GenerateInstalledExtensionsSet()` y `Extension::name()` se copiaron de los encabezados reales de la 158); el archivo de datos de 9.5 MB también compila. uBlock Origin, tal como va empacado, se probó en un Chromium 136 que todavía acepta MV2 (el de PC de la 158 ya no; Kiwi NXT sí, por el parche MV2 de ungoogled): carga con su ID fijo, bloquea un script de anuncios de EasyList y deja pasar lo demás, trae activas sus listas de malware, su panel abre sin errores y cabe en 384 px (Galaxy A15). Los 11 parches de Kiwi entran en la 158.
 - **Sin probar:** en los teléfonos (necesita compilar).
 
+### 10.21 Menos memoria: aislamiento de sitios como Chrome (20 dic 2026)
+
+- **Qué hacía la base:** un parche de Vanadium (`0050-enable-strict-site-isolation-by-default-on-Android.patch`) encendía el aislamiento **estricto** en Android: cada sitio en su propio proceso, también cada `iframe` de otro sitio (anuncios, botones de redes, mapas). Y quitaba de `chrome://flags` los 2 interruptores de Chrome para Android.
+- **Qué hace Kiwi NXT ahora** (`kiwi-aislamiento-como-chrome.patch`): lo mismo que Chrome en Android. Se aíslan los sitios donde escribes una contraseña o inicias sesión con OAuth (`kSiteIsolationForPasswordSites` y `kSiteIsolationForOAuthSites`, encendidos de fábrica en Android en la 158). Los 2 interruptores vuelven a `chrome://flags`: quien prefiera el estricto lo enciende en `#enable-site-per-process`.
+- **Cuánto se ahorra:** según Google, aislar todos los sitios cuesta del 10 al 13 % de memoria con muchas pestañas, y el modo de Chrome en Android del 3 al 5 % ([Site Isolation, chromium.org](https://www.chromium.org/Home/chromium-security/site-isolation)). Son cifras de Google, no medidas en Kiwi NXT. Para medir en un teléfono: `tutoriales/MEDIR-MEMORIA.md`.
+- **Lo que se pierde:** en sitios donde no inicias sesión, un sitio malicioso con un ataque tipo Spectre tendría menos barreras para leer datos de otro sitio del mismo proceso. Es el mismo equilibrio que eligió Google para Chrome en teléfonos.
+- **Otros ahorros que ya venían de la base:** precarga de páginas apagada (ungoogled-chromium), sincronización en segundo plano apagada y sin servicios de Google en segundo plano.
+- **Verificado:** el parche devuelve exactamente el código de Chromium 158 que quitaba el de Vanadium (la entrada de `chrome_features.cc` y las 2 de `about_flags.cc`, que siguen descritas en `flag_descriptions.h` y `flag-metadata.json`). Los 12 parches de Kiwi entran en la 158.
+- **Sin probar:** la memoria en los teléfonos (necesita compilar).
+

@@ -10,6 +10,7 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 |---|---|---|
 | Motor de extensiones de escritorio en Android | ✅ | Chromium 158 (modo "desktop Android") + base |
 | Manifest V2 activo (uBlock Origin, Violentmonkey...) | ✅ | Parche MV2 de ungoogled-chromium |
+| Memoria: aislamiento de sitios como Chrome | ✅ por probar en teléfonos | La base aislaba cada sitio en su proceso. Kiwi NXT (`kiwi-aislamiento-como-chrome`) vuelve a lo de Chrome en Android: se aíslan los sitios con contraseña o inicio de sesión. Estricto en `chrome://flags#enable-site-per-process` |
 | Manifest V3 | ✅ | Chromium 158 |
 | "Extensiones" en el menú principal | ✅ | Base (menú de extensiones, o abre `chrome://extensions`) |
 | Instalar `.crx` desde `chrome://extensions` | ✅ | Base (`load-crx`) |
