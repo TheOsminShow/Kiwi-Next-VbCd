@@ -7,8 +7,8 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 | Fase | Entrega | Estado |
 |---|---|---|
 | 1 | DevKit: 8 perfiles de red, menú rápido, pestaña del DevKit con **Red** (resumen y lista de peticiones) | ✅ Hecha y probada en Chromium 158 (16/16) |
-| 2 | **Aplicación:** cookies (también HttpOnly, editar/borrar/crear), localStorage, sessionStorage, IndexedDB, Cache Storage, service workers, uso de almacenamiento, borrar datos del sitio | Siguiente |
-| 3 | **Fuentes:** archivos de la página (HTML, JS, CSS), visor con colores y botón Formatear | Pendiente |
+| 2 | **Aplicación:** cookies (también HttpOnly, editar/borrar/crear), localStorage, sessionStorage, IndexedDB, Cache Storage, service workers, uso de almacenamiento, borrar datos del sitio | ✅ Hecha y probada en Chromium 158 (21/21) |
+| 3 | **Fuentes:** archivos de la página (HTML, JS, CSS), visor con colores y botón Formatear | Siguiente |
 | 4 | **Rendimiento:** LCP, CLS, INP, FCP y TTFB por navegación, incluidas las **suaves (SPA)**; interacciones lentas; memoria y nodos; grabar traza para abrir en una PC | Pendiente |
 | 5 | **Incluidas en el navegador:** DevKit y Tamper Dev MV3 preinstaladas (parche C++/GN + compilación) | Pendiente |
 

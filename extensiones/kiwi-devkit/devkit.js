@@ -3,6 +3,8 @@
 import { PERFILES } from './perfiles.js';
 import { conectar, enviar } from './cdp.js';
 import { pintarPerfiles, pedir } from './perfiles-ui.js';
+import { bytes } from './ui.js';
+import { crearPanelAplicacion } from './aplicacion.js';
 
 const tabId = Number(new URLSearchParams(location.search).get('tabId'));
 const $ = (id) => document.getElementById(id);
@@ -21,12 +23,6 @@ let pendiente = false;
 function avisar(texto, error = false) {
   aviso.className = 'aviso' + (error ? ' error' : '');
   aviso.textContent = texto;
-}
-function bytes(n) {
-  if (!n) return '0 B';
-  if (n < 1024) return n + ' B';
-  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
-  return (n / 1024 / 1024).toFixed(2) + ' MB';
 }
 function tiempo(s) {
   if (s === null || s === undefined) return 'n/a';
@@ -132,6 +128,7 @@ chrome.debugger.onEvent.addListener((fuente, metodo, p) => {
       break;
     case 'Page.loadEventFired':
       if (inicioNavegacion !== null) carga = p.timestamp - inicioNavegacion;
+      if (panelAplicacion && !$('panel-app').hidden) panelAplicacion.cargar();
       break;
     case 'Page.frameNavigated':
       if (!p.frame.parentId) marcoPrincipal = p.frame.id;
@@ -206,6 +203,23 @@ $('recargar').addEventListener('click', async () => {
   }
 });
 $('limpiar').addEventListener('click', limpiar);
+
+// Secciones (Red, Aplicacion...)
+let panelAplicacion = null;
+function mostrarSeccion(id) {
+  for (const b of document.querySelectorAll('nav [role="tab"]')) {
+    const activa = b.dataset.panel === id;
+    b.setAttribute('aria-selected', String(activa));
+    $('panel-' + b.dataset.panel).hidden = !activa;
+  }
+  if (id === 'app') {
+    if (!panelAplicacion) panelAplicacion = crearPanelAplicacion({ tabId, contenedor: $('panel-app'), avisar });
+    panelAplicacion.cargar();
+  }
+}
+for (const b of document.querySelectorAll('nav [role="tab"]')) {
+  b.addEventListener('click', () => mostrarSeccion(b.dataset.panel));
+}
 $('filtro').addEventListener('input', repintar);
 
 if (!Number.isInteger(tabId) || tabId <= 0) {
@@ -225,4 +239,4 @@ if (!Number.isInteger(tabId) || tabId <= 0) {
 }
 
 // Para las pruebas automaticas.
-globalThis.kiwiDevKitPagina = { peticiones: () => [...peticiones.values()], tiempos: () => ({ dcl, carga }) };
+globalThis.kiwiDevKitPagina = { peticiones: () => [...peticiones.values()], tiempos: () => ({ dcl, carga }), mostrarSeccion };

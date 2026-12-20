@@ -311,3 +311,14 @@ Sin verificar:
 - **Probado** con Playwright en Chromium 158.0.8127.88: 16 de 16 comprobaciones. Con 100 KB: 5G 35 ms, 4G+ 65 ms, 4G 267 ms, 3G+ 665 ms, 3G 2.46 s y 2G 3.73 s. La página de prueba carga en 2.98 s con 3G y en 17 ms sin perfil.
 - Antes de empezar se comprobó que `DOMStorage`, `IndexedDB` y `ServiceWorker` del protocolo están bloqueados para extensiones en la 158. La fase 2 los leerá desde la página con `Runtime.evaluate`.
 - Plan completo y avance: `docs/PLAN-DEVKIT.md`.
+
+### 10.12 Kiwi NXT DevKit, fase 2: Aplicación (20 dic 2026)
+
+- Panel **Aplicación** con 7 secciones: cookies (también HttpOnly), Local Storage, Session Storage, IndexedDB, Cache Storage, service workers y almacenamiento (uso, cuota y "Borrar datos del sitio").
+- Las cookies y Cache Storage usan el protocolo (`Network.*Cookie*`, `CacheStorage`, `Storage`). Lo que el protocolo bloquea para extensiones (`DOMStorage`, `IndexedDB`, `ServiceWorker`) se lee y modifica dentro de la página con `Page.createIsolatedWorld` + `Runtime.evaluate`. Se comprobó que ese mundo aislado ve el almacenamiento pero no las variables de la página.
+- Al editar una cookie se conservan sus atributos. A las cookies de un solo host se les pasa `url` y no `domain`, para que no se vuelvan cookies de dominio.
+- **Probado** con Playwright en Chromium 158.0.8127.88: 21 de 21 comprobaciones de Aplicación y las 16 de la fase 1 otra vez.
+- **Bugs encontrados en las pruebas y corregidos:**
+  - Las etiquetas (HttpOnly, Sesión...) salían vacías y el título del DevKit se veía como una píldora en blanco: dos estilos CSS compartían el nombre `marca`.
+  - Decía "1 registros".
+- **Límite:** solo el marco principal. Los `iframe` de otros sitios no se muestran.

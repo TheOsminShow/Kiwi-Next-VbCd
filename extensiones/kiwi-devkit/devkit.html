@@ -17,7 +17,8 @@
     <p id="aviso" class="aviso" role="status"></p>
   </header>
   <nav role="tablist" aria-label="Secciones">
-    <button role="tab" id="tab-red" aria-selected="true" aria-controls="panel-red">Red</button>
+    <button role="tab" id="tab-red" data-panel="red" aria-selected="true" aria-controls="panel-red">Red</button>
+    <button role="tab" id="tab-app" data-panel="app" aria-selected="false" aria-controls="panel-app">Aplicación</button>
   </nav>
   <main>
     <section id="panel-red" role="tabpanel" aria-labelledby="tab-red">
@@ -37,6 +38,7 @@
       <input id="filtro" type="search" placeholder="Filtrar por nombre" aria-label="Filtrar peticiones">
       <ol id="peticiones" class="peticiones" aria-label="Peticiones"></ol>
     </section>
+    <section id="panel-app" role="tabpanel" aria-labelledby="tab-app" hidden></section>
   </main>
   <script type="module" src="devkit.js"></script>
 </body>

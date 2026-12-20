@@ -12,7 +12,15 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
 1. En la página que quieres revisar, toca el icono del DevKit.
 2. **Menú rápido:** elige una velocidad (recarga la página sola) o toca **Abrir DevKit**.
 3. **Pestaña del DevKit > Red:** velocidad, **Recargar la página**, resumen (peticiones, transferido, DOMContentLoaded, carga) y lista de peticiones con estado, tipo, tamaño y tiempo. Se puede filtrar por nombre.
-4. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
+4. **Pestaña del DevKit > Aplicación** (como Application de DevTools):
+   - **Cookies**, también las `HttpOnly` que la página no puede ver: editar, borrar, crear (con Secure, HttpOnly, SameSite y días) y borrar todas.
+   - **Local Storage** y **Session Storage**: ver, editar, borrar, agregar y vaciar.
+   - **IndexedDB**: bases, tiendas (keyPath, índices, cantidad), registros de 50 en 50 con fechas y listas, borrar un registro, vaciar una tienda y borrar la base.
+   - **Cache Storage**: cachés y sus entradas; borrar una entrada o la caché.
+   - **Service workers**: alcance, script y estado; buscar actualización y desregistrar.
+   - **Almacenamiento**: uso y cuota con desglose, y **Borrar datos del sitio**.
+   - Lo que borra mucho pide **tocar dos veces**.
+5. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
 
 **Perfiles de red**
 
@@ -37,7 +45,21 @@ Para cambiar un perfil: `kiwi-devkit/perfiles.js`.
 
 También probado: la insignia sigue después de recargar, la página de prueba carga en 2.98 s con 3G Lento y en 17 ms sin modificación, se lista el 404, y al cerrar el DevKit se suelta la página.
 
-**Próximas fases:** Aplicación (cookies y almacenamiento), Fuentes y Rendimiento (con navegaciones suaves). Ver `docs/PLAN-DEVKIT.md`.
+![Panel Aplicación: cookies, IndexedDB y almacenamiento](kiwi-devkit-aplicacion.png)
+
+**Aplicación probada** en Chromium 158.0.8127.88, 21 de 21 comprobaciones contra una página con datos de todo tipo:
+- Cookies: la `HttpOnly` aparece; editar, borrar y crear se reflejan en la página.
+- Local y Session Storage: editar, borrar y agregar se reflejan en la página.
+- IndexedDB: muestra 2 tiendas con su número de registros y valores con fecha y lista; borrar un registro y vaciar una tienda funcionan.
+- Cache Storage: lista 2 entradas y borra una.
+- Service workers: desregistrar funciona.
+- **Borrar datos del sitio** deja todo en cero, incluida la cookie HttpOnly.
+
+Las fases 1 (16 de 16) se repitieron después: siguen pasando.
+
+**Cómo lee el almacenamiento:** en la 158, el protocolo no deja a las extensiones usar `DOMStorage`, `IndexedDB` ni `ServiceWorker`. El DevKit los lee dentro de la página en un "mundo aislado": ve el mismo almacenamiento, pero no las variables de la página, y la página no lo ve a él. Solo cubre el marco principal: los `iframe` de otros sitios no aparecen.
+
+**Próximas fases:** Fuentes y Rendimiento (con navegaciones suaves). Ver `docs/PLAN-DEVKIT.md`.
 
 Para volver a crear el zip después de cambiar el código:
 ```bash
