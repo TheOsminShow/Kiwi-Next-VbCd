@@ -82,6 +82,7 @@ patches/KiwiNext/                  parches propios:
   kiwi-extensiones-incluidas         trae Kiwi NXT DevKit y Tamper Dev instaladas; las .zip funcionan sin modo desarrollador
   kiwi-extensiones-incluidas-datos   los .zip de esas dos (lo genera scripts/07)
   kiwi-ventanas-de-extension-...     las ventanas emergentes de extensiones se abren como pestaña nueva (como en Kiwi)
+  kiwi-popups-de-extensiones-sin-fijar  el menú de una extensión (uBlock, User-Agent Switcher) abre aunque no esté fijada en la barra
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
 scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base

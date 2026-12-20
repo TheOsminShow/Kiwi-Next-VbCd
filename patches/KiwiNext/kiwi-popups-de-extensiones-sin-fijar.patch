@@ -1,0 +1,64 @@
+description: Kiwi Browser NXT - el popup de una extension que no esta fijada en la barra se abre igual (anclado al boton de menu) en vez de perderse en telefonos sin espacio en la barra
+author: Kiwi Browser NXT (build personal)
+
+---
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionListMediator.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionListMediator.java
+@@ -712,7 +712,12 @@
+ 
+         ListMenuButton buttonView =
+                 (ListMenuButton) mRecyclerViewDelegate.getButtonViewForId(actionId);
+-        if (buttonView == null) {
++        // Kiwi Browser NXT: on a phone the toolbar has no room to pop out an action that is not
++        // pinned, so the button never appears and Chromium dropped the popup. Anchor it to a
++        // toolbar button that is always there instead, so it opens like a pinned action.
++        View anchorView =
++                buttonView != null && buttonView.isShown() ? buttonView : findFallbackAnchor();
++        if (anchorView == null) {
+             contents.destroy();
+             mActionState = new ActionState.Idle();
+             undoPopout();
+@@ -730,13 +735,15 @@
+         // the "pressed" look while loading the action popup too. For context menu {@link
+         // ListMenuButton} already handles this, but not for popup where we show the window
+         // ourselves.
+-        buttonView.setIsPressed(true);
++        if (buttonView != null && anchorView == buttonView) {
++            buttonView.setIsPressed(true);
++        }
+ 
+         ExtensionActionPopup popup =
+                 new ExtensionActionPopup(
+                         activity,
+                         mWindowAndroid,
+-                        buttonView,
++                        anchorView,
+                         actionId,
+                         contents,
+                         mContextMenuPopulatorFactory,
+@@ -748,6 +755,25 @@
+         mActionState = new ActionState.PopupActive(popup, actionId);
+     }
+ 
++    /**
++     * Kiwi Browser NXT: a visible toolbar button to anchor the popup of an action that could not be
++     * popped out. The app menu button goes first because it never hides; the extensions menu button
++     * hides when the extensions menu closes (unless it is pinned), which would close the popup.
++     */
++    private @Nullable View findFallbackAnchor() {
++        Activity activity = mWindowAndroid.getActivity().get();
++        if (activity == null) {
++            return null;
++        }
++        for (int id : new int[] {R.id.menu_button, R.id.extensions_menu_button}) {
++            View view = activity.findViewById(id);
++            if (view != null && view.isShown()) {
++                return view;
++            }
++        }
++        return null;
++    }
++
+     private void closePopup() {
+         if (mActionState instanceof ActionState.PopupPending pendingState) {
+             // Handle cancellation of a pending popup.
