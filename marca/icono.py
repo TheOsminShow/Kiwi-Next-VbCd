@@ -35,9 +35,10 @@ CUELLO = "M56.5,47C59.5,44.2 63.5,45.2 66.8,49.4L68.6,50.6C65.2,54.2 62,56.6 59,
 PICO = "M71,45.2Q78.5,50.5 81.2,68.8Q76.2,54.5 69.6,49.4z"
 PATAS = "M41.5,72L39.6,81M39.6,81L35.8,82.6M39.6,81L43.2,82.6M50.5,73.2L50.8,82.2M50.8,82.2L47.2,83.8M50.8,82.2L54.4,83.8"
 GROSOR_PATAS = 2.2
-# Aro sutil alrededor de la cabeza y el cuello; va detras del kiwi (asoma por
+# Aro sutil alrededor de la cabeza y el cuello, en referencia al globo terraqueo
+# del logo original de Kiwi Browser. Fino y tenue; va detras del kiwi (asoma por
 # encima, al frente y detras de la cabeza).
-ARO = dict(cx=62.6, cy=46.2, r=13.2, grosor=1.7, alfa=0.42)
+ARO = dict(cx=62.6, cy=46.2, r=13.2, grosor=1.1, alfa=0.26)
 
 
 def elipse(cx, cy, rx, ry):

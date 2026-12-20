@@ -31,7 +31,7 @@ El fondo del icono es un degradado de turquesa (arriba a la izquierda) a azul (a
 ## Por qué el icono se ve bien en todos los teléfonos
 
 - Es un **icono adaptable** en vector: Android recorta la forma según el launcher (círculo en Pixel, squircle en One UI, cuadrado redondeado en MIUI/HyperOS) y se ve nítido en cualquier pantalla.
-- El kiwi, con su **aro sutil alrededor de la cabeza y el cuello**, queda **dentro de la zona segura** (un círculo de 66 dp de diámetro que todo launcher muestra). Así ninguna máscara le corta las patas, el pico ni el aro. `python3 marca/icono.py medidas` lo comprueba.
+- El kiwi, con su **aro sutil alrededor de la cabeza y el cuello** (en referencia al globo terráqueo del logo original de Kiwi Browser), queda **dentro de la zona segura** (un círculo de 66 dp de diámetro que todo launcher muestra). Así ninguna máscara le corta las patas, el pico ni el aro. `python3 marca/icono.py medidas` lo comprueba.
 - Tiene **capa monocroma** para los iconos con tema (Material You en Android 13+ y One UI 6+), un poco más chica, como piden esos iconos.
 
 ## Cambiar el logo
