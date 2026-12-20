@@ -74,7 +74,7 @@ echo "Run #$NUMERO (id $RUN_ID), commit ${SHA:0:7}"
 
 releases="$(gh api "repos/$REPO/releases?per_page=100")"
 ya="$(jq -r --arg id "$RUN_ID" \
-  '[.[] | select((.body // "") | test("/actions/runs/" + $id + "([^0-9]|$)")) | .tag_name][0] // empty' <<<"$releases")"
+  '[.[] | select(.draft | not) | select((.body // "") | test("/actions/runs/" + $id + "([^0-9]|$)")) | .tag_name][0] // empty' <<<"$releases")"
 [[ -z "$ya" ]] || falla "Ya publicado" "El run #$NUMERO ya esta en la release $ya."
 
 # --- 2. El APK ---------------------------------------------------------------
@@ -178,10 +178,11 @@ done < <(gh api "repos/$REPO/git/matching-refs/tags/v$VERSION-r" --jq '.[].ref' 
 R="r$((max + 1))"
 TAG="v$VERSION-$R"
 
+RAMA="$(gh api "repos/$REPO" --jq .default_branch)"
 TARGET="$SHA"
 if ! gh api "repos/$REPO/commits/$SHA" --silent 2>/dev/null; then
-  TARGET="$(gh api "repos/$REPO" --jq .default_branch)"
-  aviso "Commit" "El commit ${SHA:0:7} ya no esta en el repo: la etiqueta apunta a $TARGET."
+  TARGET="$RAMA"
+  aviso "Commit" "El commit ${SHA:0:7} ya no esta en el repo: la etiqueta apunta a $RAMA."
 fi
 
 ASSET="$TRABAJO/$KN_APK-$ARCH.apk"
@@ -235,9 +236,43 @@ if [[ "${KN_NO_PUBLICAR:-}" == "1" ]]; then
   exit 0
 fi
 
-args=(release create "$TAG" "$ASSET" -R "$REPO" --target "$TARGET" --title "$TITULO" --notes-file "$NOTAS_MD")
-if [[ "${PRUEBA:-false}" == "true" ]]; then args+=(--prerelease); else args+=(--latest); fi
-gh "${args[@]}"
+# Quita borradores con esta etiqueta que hayan quedado de un intento que fallo a medias.
+borrar_borradores() {
+  local id
+  for id in $(gh api "repos/$REPO/releases?per_page=100" \
+                --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" 2>/dev/null || true); do
+    gh api "repos/$REPO/releases/$id" -X DELETE --silent 2>/dev/null || true
+  done
+}
+publicar() {  # destino de la etiqueta
+  local args=(release create "$TAG" "$ASSET" -R "$REPO" --target "$1" --title "$TITULO" --notes-file "$NOTAS_MD")
+  if [[ "${PRUEBA:-false}" == "true" ]]; then args+=(--prerelease); else args+=(--latest); fi
+  local codigo=0
+  gh "${args[@]}" 2> "$TRABAJO/error.txt" || codigo=$?
+  cat "$TRABAJO/error.txt" >&2
+  return "$codigo"
+}
+ultimo_error() { grep -v '^[[:space:]]*$' "$TRABAJO/error.txt" | tail -n 1; }
+
+borrar_borradores
+if ! publicar "$TARGET"; then
+  # GitHub no deja que el token de Actions etiquete un commit viejo (sin rama ni etiqueta)
+  # que cambio archivos de .github/workflows: pide el permiso "workflows", que ese token
+  # no puede tener, y responde 403. Plan B: la etiqueta apunta a la rama principal y las
+  # notas dicen de que commit salio el APK.
+  if [[ "$TARGET" != "$RAMA" ]] && grep -qE 'HTTP 403|not accessible' "$TRABAJO/error.txt"; then
+    aviso "Etiqueta" "GitHub no deja etiquetar el commit ${SHA:0:7} desde Actions (cambio archivos de flujos). La etiqueta apunta a $RAMA; el APK sigue siendo el del run #$NUMERO."
+    borrar_borradores
+    # shellcheck disable=SC2016  # las comillas invertidas son de Markdown
+    printf '\nLa etiqueta apunta a `%s` tal como estaba al publicar; el APK se compiló del commit [`%s`](%s).\n' \
+      "$RAMA" "${SHA:0:7}" "$SERVER/$REPO/commit/$SHA" >> "$NOTAS_MD"
+    TARGET="$RAMA"
+    publicar "$TARGET" \
+      || falla "Releases" "GitHub no dejo crear la release ($(ultimo_error)). Si dice 403: Settings > Actions > General > Workflow permissions > Read and write permissions > Save, y vuelve a correr este flujo."
+  else
+    falla "Releases" "GitHub no dejo crear la release ($(ultimo_error))."
+  fi
+fi
 
 URL="$SERVER/$REPO/releases/tag/$TAG"
 {
@@ -245,7 +280,8 @@ URL="$SERVER/$REPO/releases/tag/$TAG"
   echo
   echo "1. APK: \`$KN_APK-$ARCH.apk\` del run #$NUMERO"
   echo "2. Firma revisada contra $comprobado"
-  echo "3. $( [[ "${PRUEBA:-false}" == "true" ]] && echo "Marcada como version de prueba (pre-release)" || echo "Marcada como la version mas nueva (Latest)")"
+  echo "3. Etiqueta en $( [[ "$TARGET" == "$SHA" ]] && echo "el commit ${SHA:0:7}, del que salio el APK" || echo "$TARGET (el APK salio del commit ${SHA:0:7})")"
+  echo "4. $( [[ "${PRUEBA:-false}" == "true" ]] && echo "Marcada como version de prueba (pre-release)" || echo "Marcada como la version mas nueva (Latest)")"
   echo
   echo "Para cambiar el texto: abre la release y toca el lapiz."
 } >> "$RESUMEN"
