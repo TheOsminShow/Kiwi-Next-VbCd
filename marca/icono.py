@@ -22,8 +22,8 @@ import sys
 VP = 108                      # lienzo de un icono adaptable de Android (dp)
 CENTRO = 54
 ZONA_SEGURA = 33              # todo launcher muestra al menos este circulo
-RADIO_COLOR = 30.0            # el kiwi a color llega hasta aqui (margen de 3)
-RADIO_MONO = 25.0             # la silueta de los iconos con tema, mas chica
+RADIO_COLOR = 32.0            # el kiwi (con su aro) llega hasta aqui: margen de 1 a la zona segura
+RADIO_MONO = 26.0             # la silueta de los iconos con tema, mas chica
 TURQUESA, AZUL = "#4FD8C4", "#2F7FD6"
 TINTA = "#10263F"             # texto y silueta oscura
 
@@ -35,6 +35,9 @@ CUELLO = "M56.5,47C59.5,44.2 63.5,45.2 66.8,49.4L68.6,50.6C65.2,54.2 62,56.6 59,
 PICO = "M71,45.2Q78.5,50.5 81.2,68.8Q76.2,54.5 69.6,49.4z"
 PATAS = "M41.5,72L39.6,81M39.6,81L35.8,82.6M39.6,81L43.2,82.6M50.5,73.2L50.8,82.2M50.8,82.2L47.2,83.8M50.8,82.2L54.4,83.8"
 GROSOR_PATAS = 2.2
+# Aro sutil alrededor de la cabeza y el cuello; va detras del kiwi (asoma por
+# encima, al frente y detras de la cabeza).
+ARO = dict(cx=62.6, cy=46.2, r=13.2, grosor=1.7, alfa=0.42)
 
 
 def elipse(cx, cy, rx, ry):
@@ -51,6 +54,8 @@ def puntos_del_kiwi():
         pts.append((CUERPO["cx"] + x0 * math.cos(g) - y0 * math.sin(g), CUERPO["cy"] + x0 * math.sin(g) + y0 * math.cos(g)))
         pts.append((CABEZA[0] + CABEZA[2] * math.cos(t), CABEZA[1] + CABEZA[2] * math.sin(t)))
     pts += [(81.2, 68.8), (78.5, 50.5), (71, 45.2)]
+    ra = ARO["r"] + ARO["grosor"] / 2
+    pts += [(ARO["cx"] + ra * math.cos(a / 90 * math.pi), ARO["cy"] + ra * math.sin(a / 90 * math.pi)) for a in range(180)]
     r = GROSOR_PATAS / 2
     for x, y in [(39.6, 81), (35.8, 82.6), (43.2, 82.6), (50.8, 82.2), (47.2, 83.8), (54.4, 83.8), (41.5, 72), (50.5, 73.2)]:
         pts += [(x + r * math.cos(a / 8 * math.pi), y + r * math.sin(a / 8 * math.pi)) for a in range(16)]
@@ -99,6 +104,7 @@ def xml_kiwi(color, radio, sangria):
     return "\n".join([
         f'{i}<vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">',
         f'{i}    <group android:pivotX="{CENTRO - tx:.3f}" android:pivotY="{CENTRO - ty:.3f}" android:scaleX="{s:.4f}" android:scaleY="{s:.4f}" android:translateX="{tx:.3f}" android:translateY="{ty:.3f}">',
+        f'{i}        <path android:pathData="{elipse(ARO["cx"], ARO["cy"], ARO["r"], ARO["r"])}" android:strokeColor="{color}" android:strokeAlpha="{ARO["alfa"]}" android:strokeWidth="{ARO["grosor"]}"/>',
         f'{i}        <group android:rotation="{CUERPO["giro"]}" android:pivotX="{CUERPO["cx"]}" android:pivotY="{CUERPO["cy"]}">',
         f'{i}            <path android:pathData="{cuerpo}" android:fillColor="{color}"/>',
         f'{i}        </group>',
@@ -156,6 +162,7 @@ def svg_kiwi(color, radio):
     cuerpo = elipse(CUERPO["cx"], CUERPO["cy"], CUERPO["rx"], CUERPO["ry"])
     cabeza = elipse(CABEZA[0], CABEZA[1], CABEZA[2], CABEZA[2]) + elipse(OJO[0], OJO[1], OJO[2], OJO[2])
     return (f'<g transform="translate({tx + px:.3f} {ty + py:.3f}) scale({s:.4f}) translate({-px:.3f} {-py:.3f})">'
+            f'<circle cx="{ARO["cx"]}" cy="{ARO["cy"]}" r="{ARO["r"]}" fill="none" stroke="{color}" stroke-opacity="{ARO["alfa"]}" stroke-width="{ARO["grosor"]}"/>'
             f'<path d="{cuerpo}" fill="{color}" transform="rotate({CUERPO["giro"]} {CUERPO["cx"]} {CUERPO["cy"]})"/>'
             f'<path d="{CUELLO}" fill="{color}"/>'
             f'<path d="{cabeza}" fill="{color}" fill-rule="evenodd"/>'
@@ -247,17 +254,17 @@ def cabecera(ancho, alto, grande):
   </div>
 </div>
 <style>
-.lienzo{{position:relative;width:{ancho}px;height:{alto}px;background:linear-gradient(135deg,#0B1A2C 0%,#10263F 55%,#0E3550 100%);overflow:hidden}}
-.brillo{{position:absolute;right:-160px;top:-200px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(79,216,196,.30),rgba(47,127,214,0) 70%)}}
+.lienzo{{position:relative;width:{ancho}px;height:{alto}px;background:linear-gradient(135deg,#FFFFFF 0%,#F1F8FB 55%,#E3F4F1 100%);overflow:hidden}}
+.brillo{{position:absolute;right:-180px;top:-220px;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,rgba(79,216,196,.28),rgba(47,127,214,0) 70%)}}
 .fila{{position:absolute;inset:0;display:flex;align-items:center;gap:{56 if grande else 44}px;padding:0 {84 if grande else 64}px}}
-.icono svg{{width:100%;height:100%;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}}
-.nombre{{color:#fff;font-weight:600;letter-spacing:-1px;line-height:1}}
+.icono svg{{width:100%;height:100%;filter:drop-shadow(0 14px 30px rgba(16,38,63,.22))}}
+.nombre{{color:{TINTA};font-weight:600;letter-spacing:-1px;line-height:1}}
 .nombre b{{font-weight:700;background:linear-gradient(135deg,{TURQUESA},{AZUL});-webkit-background-clip:text;color:transparent}}
-.nombre span{{font-weight:400;color:#9FB6CF;font-size:.55em;letter-spacing:0}}
-.lema{{color:#DCE8F5;font-size:{29 if grande else 27}px;margin-top:{18 if grande else 12}px;white-space:nowrap}}
+.nombre span{{font-weight:400;color:#5F7B96;font-size:.55em;letter-spacing:0}}
+.lema{{color:#2B3A4D;font-size:{29 if grande else 27}px;margin-top:{18 if grande else 12}px;white-space:nowrap}}
 .chips{{display:flex;flex-wrap:{'nowrap' if grande else 'wrap'};gap:10px;margin-top:{30 if grande else 20}px;max-width:960px}}
-.chip{{color:#CFE9F2;font-size:{16 if grande else 16}px;padding:6px 16px;border:1px solid rgba(79,216,196,.45);border-radius:999px;background:rgba(79,216,196,.08);white-space:nowrap;flex-shrink:0}}
-</style>''', ancho, alto, "#0B1A2C")
+.chip{{color:#0E4A5C;font-size:{16 if grande else 16}px;padding:6px 16px;border:1px solid rgba(47,127,214,.30);border-radius:999px;background:rgba(79,216,196,.14);white-space:nowrap;flex-shrink:0}}
+</style>''', ancho, alto, "#FFFFFF")
 
 
 if __name__ == "__main__":

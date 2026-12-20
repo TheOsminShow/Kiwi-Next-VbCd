@@ -1,9 +1,11 @@
+<p align="right"><b>Español</b> · <a href="README.en.md">English</a></p>
+
 <p align="center">
   <img src="marca/kiwi-nxt-banner.png" alt="Kiwi NXT Browser: el navegador enfocado en extensiones para Android" width="100%">
 </p>
 
 <h1 align="center">Kiwi NXT Browser</h1>
-<p align="center"><b>El Navegador enfocado en Extensiones para Android</b></p>
+<p align="center"><b>El Navegador enfocado en Extensiones para Android</b><br>Kiwi vuelve: más moderno, más liviano y abierto a todos.</p>
 
 <p align="center">
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
@@ -13,25 +15,40 @@
   <img alt="Licencia GPL-3.0" src="https://img.shields.io/badge/licencia-GPL--3.0-blue">
 </p>
 
-**Kiwi NXT** es un navegador de código abierto para Android, rescatado y modernizado a partir de **Kiwi Browser** y de su proyecto de mantenimiento **src.next**. Su meta es la misma que hizo querido al Kiwi original: **usar extensiones de escritorio en el teléfono**, ahora sobre un Chromium actual, sin el peso de los servicios de Google y con las funciones de Kiwi rescatadas por caminos nuevos.
+<p align="center">
+  <a href="../../releases"><b>⬇️ Descargar el APK</b></a> &nbsp;·&nbsp;
+  <a href="#funciones"><b>✨ Funciones</b></a> &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md"><b>🤝 Aportar</b></a>
+</p>
 
-Kiwi NXT es **independiente y abierto**: cualquiera puede aportar, reportar errores o hacer su propio fork. Ya está listo para su lanzamiento.
+> 🚀 **Kiwi NXT está listo para su lanzamiento.** Un navegador de código abierto, independiente y hecho para una sola cosa: que tus extensiones favoritas funcionen en tu teléfono Android.
+
+## ¿Extrañas Kiwi Browser?
+
+Kiwi Browser fue durante años **el** navegador para usar extensiones de escritorio en Android. **Kiwi NXT lo rescata y lo moderniza**, partiendo de Kiwi Browser y de su proyecto de mantenimiento **src.next**: un Chromium actual, sin el peso de los servicios de Google, y las funciones que hicieron querido a Kiwi traídas de vuelta por caminos nuevos.
+
+Y esta vez es **de todos**: el código está abierto, cualquiera puede aportar y cada quien puede hacer su propio fork.
 
 ## Por qué Kiwi NXT
 
 | | |
 |---|---|
-| 🧩 **Extensiones primero** | Instala extensiones de Chrome desde un `.zip` o `.crx`, con **Manifest V2 activo** (lo que Chrome quitó) y Manifest V3. Siguen funcionando aunque apagues el modo desarrollador. |
-| 🪶 **Liviano, como el Kiwi original** | Basado en [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android): sin cuenta de Google, sin sincronización ni servicios de Google cargando en segundo plano. |
-| 📱 **Hecho para teléfonos modernos** | Compilado para **arm64-v8a** (ARMv8, 64 bits): el formato de casi todos los teléfonos desde 2017, para mayor compatibilidad y rendimiento. |
-| 🛠️ **DevKit incluido** | Herramientas de desarrollo en el teléfono, como las F12 de la PC: velocidad de red, cookies y almacenamiento, código de la página y rendimiento (Web Vitals). |
-| 🔧 **Tamper Dev incluido** | Intercepta y edita peticiones HTTP/HTTPS sin proxy. Funcionan las versiones de Manifest V2 y V3. |
-| 🛡️ **Listo para uBlock Origin** | El bloqueador recomendado para probar Kiwi NXT: su versión MV2 completa se instala en segundos. |
-| 🐞 **Menos errores con extensiones** | Arreglos propios: los menús de extensiones abren aunque no estén fijadas, las ventanas de extensiones se abren como pestañas, y una extensión que Android cierra vuelve sola. |
+| 🧩 **Extensiones primero** | Instala extensiones de Chrome desde un `.zip` o `.crx`, con **Manifest V2 activo** (el que Chrome quitó) y también Manifest V3. Siguen funcionando con el modo desarrollador apagado. |
+| 🪶 **Liviano, como el Kiwi original** | Basado en [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android): sin cuenta de Google, sin sincronización y sin servicios de Google cargando en segundo plano. Más memoria para tus pestañas. |
+| 📱 **Hecho para teléfonos modernos** | Compilado para **arm64-v8a** (ARMv8, 64 bits), el formato de casi todos los teléfonos desde 2017. |
+| 🛠️ **DevKit incluido** | Las F12 de la PC, en el teléfono: velocidad de red, cookies y almacenamiento, código de la página y rendimiento (Web Vitals). |
+| 🔧 **Tamper Dev incluido** | Intercepta y edita peticiones HTTP/HTTPS sin proxy. Funcionan sus versiones Manifest V2 y V3. |
+| 🛡️ **Listo para uBlock Origin** | El bloqueador recomendado para estrenar Kiwi NXT: su versión MV2 completa se instala en segundos. |
+| 🐞 **Menos errores con extensiones** | Los menús de extensiones abren aunque no estén fijadas, las ventanas de extensiones se abren como pestañas, y una extensión que Android cierra vuelve sola. |
+
+## Míralo en acción
+
+<p align="center"><img src="docs/capturas.png" alt="Kiwi NXT DevKit (velocidad de red, rendimiento y fuentes) y Tamper Dev" width="100%"></p>
+<p align="center"><sub>Kiwi NXT DevKit y Tamper Dev, tal como vienen incluidos, en Chromium 158 a tamaño de teléfono.</sub></p>
 
 ## Funciones
 
-**Kiwi NXT DevKit** (viene instalado): ábrelo desde el icono de extensiones, en la página que quieras revisar.
+**Kiwi NXT DevKit** viene instalado: ábrelo desde el icono de extensiones, en la página que quieras revisar.
 
 | Panel | Qué hace |
 |---|---|
@@ -40,11 +57,9 @@ Kiwi NXT es **independiente y abierto**: cualquiera puede aportar, reportar erro
 | **Fuentes** | Archivos de la página con colores, búsqueda y botón **Formatear** para leer código minificado |
 | **Rendimiento** | LCP, INP, CLS, FCP y TTFB por navegación (también en apps de una sola página), interacciones lentas con el script culpable, memoria y trazas para abrir en DevTools de una PC |
 
-<p align="center"><img src="extensiones/kiwi-devkit-rendimiento.png" alt="Panel Rendimiento del DevKit" width="90%"></p>
+**Lo que Kiwi NXT rescata de Kiwi Browser:** instalar `.zip` y `.crx` desde `chrome://extensions` (también `.zip` con el `manifest.json` dentro de una carpeta), extensiones sin modo desarrollador, ventanas de extensiones como pestañas y recuperación de extensiones que Android cierra. El detalle, función por función: [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md).
 
-**Lo que Kiwi NXT rescata de Kiwi Browser:** instalar `.zip` y `.crx` desde `chrome://extensions` (también `.zip` con el `manifest.json` dentro de una carpeta), extensiones sin modo desarrollador, ventanas de extensiones como pestañas y recuperación de extensiones cerradas por Android. El detalle, función por función: [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md).
-
-## Instalar
+## Instálalo en un minuto
 
 1. Revisa tu teléfono: **Android 10 o más nuevo** y **64 bits** (arm64-v8a). Casi todos los teléfonos desde 2017 lo son.
 2. Baja `KiwiNXT-arm64.apk` de [**Releases**](../../releases).
@@ -53,12 +68,12 @@ Kiwi NXT es **independiente y abierto**: cualquiera puede aportar, reportar erro
 
 Las versiones nuevas se instalan encima y conservan tus datos: baja el APK nuevo de Releases y ábrelo.
 
-## Primeros pasos: uBlock Origin
+## Estrénalo con uBlock Origin
 
 1. Baja de los [releases de uBlock Origin](https://github.com/gorhill/uBlock/releases) el archivo que termina en **`chromium.zip`** (la versión MV2 completa, no "Lite").
 2. En Kiwi NXT abre `chrome://extensions`, activa **Modo de desarrollador** y toca **+ .crx / .zip**.
 3. Elige el `.zip`. No hace falta descomprimirlo.
-4. Listo. Puedes volver a apagar el modo desarrollador: la extensión sigue funcionando.
+4. Listo, navega sin anuncios. Puedes volver a apagar el modo desarrollador: uBlock sigue funcionando.
 
 Para fijar una extensión en la barra, tócala en el menú de extensiones. Aunque no esté fijada, su menú se abre igual.
 
@@ -75,14 +90,14 @@ Para fijar una extensión en la barra, tócala en el menú de extensiones. Aunqu
 ## Estado del proyecto
 
 - ✅ Compila gratis en GitHub Actions y en servidores propios; probado en un Galaxy Note 9.
-- ✅ DevKit, Tamper Dev incluido y los arreglos de extensiones están probados en Chromium 158: 90 pruebas de punta a punta, ver [`docs/INFORME.md`](docs/INFORME.md).
-- 🔜 Cada versión nueva de ungoogled-chromium-android se prueba en minutos con `scripts/06-probar-version.sh` antes de compilarla.
+- ✅ DevKit, Tamper Dev incluido y los arreglos de extensiones, probados en Chromium 158: 90 pruebas de punta a punta ([`docs/INFORME.md`](docs/INFORME.md)).
+- 🔜 Cada versión nueva de ungoogled-chromium-android se revisa en minutos con `scripts/06-probar-version.sh` antes de compilarla.
 
-## Aportar y hacer forks
+## Únete
 
-Kiwi NXT está abierto a aportes: reportes de errores, extensiones que no funcionan, traducciones, código y documentación. Lee [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Kiwi NXT crece con su comunidad. Todo suma: reportar un error, avisar de una extensión que no funciona, traducir, mejorar la documentación o escribir código. Empieza por [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-¿Quieres tu propio navegador? Haz un fork: cambia el nombre, el paquete y el repositorio en [`config.env`](config.env) y compílalo gratis en tu cuenta de GitHub. Los accesos de la pestaña nueva de tu fork llevan a tu repositorio, no a este.
+¿Quieres tu propio navegador? **Haz un fork**: cambia el nombre, el paquete y el repositorio en [`config.env`](config.env) y compílalo gratis en tu cuenta de GitHub. Los accesos de la pestaña nueva de tu fork llevan a tu repositorio, no a este.
 
 ## Documentación
 
