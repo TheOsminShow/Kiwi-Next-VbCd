@@ -34,12 +34,25 @@ async function soltarSiNadieLaUsa(tabId) {
     await desconectar(tabId);
     return;
   }
-  // Sigue conectada por el perfil de red: se apaga lo que solo usaba el panel Fuentes.
-  try {
-    await enviar(tabId, 'Debugger.disable');
-  } catch (e) {
-    // No estaba activo.
+  // Sigue conectada por el perfil de red: se apaga lo que solo usaban Fuentes y Rendimiento.
+  const colectores = (await chrome.storage.session.get('colectores')).colectores || {};
+  const pasos = [['Debugger.disable'], ['Performance.disable'], ['Tracing.end']];
+  if (colectores[tabId]) pasos.push(['Page.removeScriptToEvaluateOnNewDocument', { identifier: colectores[tabId] }]);
+  for (const [metodo, params] of pasos) {
+    try {
+      await enviar(tabId, metodo, params);
+    } catch (e) {
+      // No estaba activo.
+    }
   }
+  await olvidarColector(tabId);
+}
+
+async function olvidarColector(tabId) {
+  const colectores = (await chrome.storage.session.get('colectores')).colectores || {};
+  if (colectores[tabId] === undefined) return;
+  delete colectores[tabId];
+  await chrome.storage.session.set({ colectores });
 }
 
 export async function aplicar(tabId, id) {
@@ -100,6 +113,7 @@ chrome.runtime.onConnect.addListener((puerto) => {
 
 chrome.debugger.onDetach.addListener(async (fuente) => {
   if (fuente.tabId !== undefined) {
+    await olvidarColector(fuente.tabId);
     await guardarEstado(fuente.tabId, null);
     await mostrarInsignia(fuente.tabId, null);
   }

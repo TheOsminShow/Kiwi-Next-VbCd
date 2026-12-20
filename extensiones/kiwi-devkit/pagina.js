@@ -4,10 +4,12 @@
 // no deja hacer a las extensiones (DOMStorage, IndexedDB, ServiceWorker).
 import { enviar } from './cdp.js';
 
+export const MUNDO = 'Kiwi NXT DevKit';
+
 export async function ejecutarEnPagina(tabId, funcion, ...args) {
   const { frameTree } = await enviar(tabId, 'Page.getFrameTree');
   const { executionContextId } = await enviar(tabId, 'Page.createIsolatedWorld', {
-    frameId: frameTree.frame.id, worldName: 'Kiwi NXT DevKit',
+    frameId: frameTree.frame.id, worldName: MUNDO,
   });
   const r = await enviar(tabId, 'Runtime.evaluate', {
     expression: `(${funcion.toString()})(...${JSON.stringify(args)})`,

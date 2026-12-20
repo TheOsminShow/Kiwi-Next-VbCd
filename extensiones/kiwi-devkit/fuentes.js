@@ -1,7 +1,7 @@
 // Panel Fuentes (como "Sources" de DevTools): archivos de la pagina, scripts en
 // linea y eval, y un visor con colores, numeros de linea, busqueda y Formatear.
 import { enviar } from './cdp.js';
-import { el, bytes } from './ui.js';
+import { el, bytes, descargarBlob } from './ui.js';
 import { lenguajeDe } from './lexico.js';
 import { formatear } from './formatear.js';
 import { resaltar, LIMITE_COLORES } from './resaltar.js';
@@ -417,13 +417,9 @@ export function crearPanelFuentes({ tabId, contenedor, avisar, idDeRed = () => n
     if (!abierto || abierto.texto === undefined) return;
     const tipo = (abierto.mime || 'text/plain') + (abierto.base64 ? '' : ';charset=utf-8');
     const blob = new Blob([abierto.base64 ? bytesDeBase64(abierto.texto) : textoParaGuardar()], { type: tipo });
-    const url = URL.createObjectURL(blob);
-    const enlace = el('a', { href: url, download: nombreDescarga(abierto, abierto.lenguaje), clase: 'oculto' });
-    document.body.append(enlace);
-    enlace.click();
-    enlace.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    avisar('Descarga iniciada: ' + enlace.download);
+    const nombre = nombreDescarga(abierto, abierto.lenguaje);
+    descargarBlob(blob, nombre);
+    avisar('Descarga iniciada: ' + nombre);
   }
 
   function cerrarVisor() {

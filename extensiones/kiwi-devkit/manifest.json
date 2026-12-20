@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Kiwi NXT DevKit",
-  "version": "1.2.0",
-  "description": "Herramientas de desarrollo de Kiwi Browser NXT: velocidad de red, peticiones, cookies, almacenamiento y código de la página.",
+  "version": "1.3.0",
+  "description": "Herramientas de desarrollo de Kiwi Browser NXT: red, cookies, almacenamiento, código de la página y rendimiento (Web Vitals).",
   "permissions": ["debugger", "tabs", "storage"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {

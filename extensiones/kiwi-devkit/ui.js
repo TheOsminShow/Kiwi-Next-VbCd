@@ -61,3 +61,13 @@ export function botonConfirmar(texto, accion, clase = 'peligro') {
   });
   return b;
 }
+
+// Descarga un Blob con un nombre (funciona en la pestana del DevKit, tambien en Android).
+export function descargarBlob(blob, nombre) {
+  const url = URL.createObjectURL(blob);
+  const enlace = el('a', { href: url, download: nombre, clase: 'oculto' });
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

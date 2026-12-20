@@ -6,6 +6,7 @@ import { pintarPerfiles, pedir } from './perfiles-ui.js';
 import { bytes } from './ui.js';
 import { crearPanelAplicacion } from './aplicacion.js';
 import { crearPanelFuentes } from './fuentes.js';
+import { crearPanelRendimiento } from './rendimiento.js';
 
 const tabId = Number(new URLSearchParams(location.search).get('tabId'));
 const $ = (id) => document.getElementById(id);
@@ -205,9 +206,10 @@ $('recargar').addEventListener('click', async () => {
 });
 $('limpiar').addEventListener('click', limpiar);
 
-// Secciones (Red, Aplicacion, Fuentes)
+// Secciones (Red, Aplicacion, Fuentes, Rendimiento)
 let panelAplicacion = null;
 let panelFuentes = null;
+let panelRendimiento = null;
 function mostrarSeccion(id) {
   for (const b of document.querySelectorAll('nav [role="tab"]')) {
     const activa = b.dataset.panel === id;
@@ -224,6 +226,10 @@ function mostrarSeccion(id) {
       panelFuentes = crearPanelFuentes({ tabId, contenedor: $('panel-fuentes'), avisar, idDeRed });
     }
     panelFuentes.cargar();
+  }
+  if (id === 'rend') {
+    if (!panelRendimiento) panelRendimiento = crearPanelRendimiento({ tabId, contenedor: $('panel-rend'), avisar });
+    panelRendimiento.cargar();
   }
 }
 for (const b of document.querySelectorAll('nav [role="tab"]')) {
@@ -249,4 +255,4 @@ if (!Number.isInteger(tabId) || tabId <= 0) {
 
 // Para las pruebas automaticas.
 globalThis.kiwiDevKitPagina = { peticiones: () => [...peticiones.values()], tiempos: () => ({ dcl, carga }), mostrarSeccion,
-  fuentes: () => panelFuentes };
+  fuentes: () => panelFuentes, rendimiento: () => panelRendimiento };

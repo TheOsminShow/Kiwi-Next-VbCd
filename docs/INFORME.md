@@ -336,3 +336,12 @@ Sin verificar:
   - Los SVG llegaban en base64 y no se veía su código.
   - Los números de línea tapaban la barra de búsqueda.
 - Al cerrar el DevKit con una velocidad activa se manda `Debugger.disable`: la página no sigue con el depurador de scripts encendido.
+
+### 10.14 Kiwi NXT DevKit, fase 4: Rendimiento (20 dic 2026)
+
+- Panel **Rendimiento** con 4 secciones: Métricas (LCP, INP, CLS, FCP y TTFB por navegación, también las suaves de una SPA), Interacciones (espera, código, pintado y script culpable), Memoria (memoria JS, nodos, hilo ocupado, con gráfico) y Grabar traza.
+- **Lo que se comprobó en la 158 antes de escribirlo:** todas las entradas de rendimiento traen `navigationId`; después de una navegación suave Chromium ya no da LCP sino `interaction-contentful-paint`; el mundo aislado del DevKit ve todo (también el elemento y los scripts de `long-animation-frame`); `HeapProfiler` y `Memory` están bloqueados para extensiones.
+- El medidor vive en el mundo aislado y se instala al inicio de cada página con `Page.addScriptToEvaluateOnNewDocument`. Al cerrar el DevKit con una velocidad activa se quita, y se apagan Performance y Tracing.
+- **Traza:** desde una extensión solo trae el proceso de la página y le falta `TracingStartedInBrowser`. Con el motor de trazas de DevTools (`@paulirish/trace_engine`) se comprobó que sin ese evento no encuentra la página; el DevKit lo agrega y así se leen la página, la navegación, FCP y LCP.
+- **Probado** con Playwright en Chromium 158.0.8127.88: 18 de 18 de Rendimiento, y otra vez 16 de Red, 21 de Aplicación y 29 de Fuentes.
+- **Detalles corregidos en las pruebas:** el gráfico de memoria se apretaba a la izquierda los primeros minutos y la etiqueta de tiempo de cada interacción salía sin su color.

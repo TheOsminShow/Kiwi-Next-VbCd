@@ -9,8 +9,8 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 | 1 | DevKit: 8 perfiles de red, menú rápido, pestaña del DevKit con **Red** (resumen y lista de peticiones) | ✅ Hecha y probada en Chromium 158 (16/16) |
 | 2 | **Aplicación:** cookies (también HttpOnly, editar/borrar/crear), localStorage, sessionStorage, IndexedDB, Cache Storage, service workers, uso de almacenamiento, borrar datos del sitio | ✅ Hecha y probada en Chromium 158 (21/21) |
 | 3 | **Fuentes:** archivos de la página (HTML, JS, CSS, imágenes, tipografías), scripts en línea y eval, visor con colores, búsqueda y botón Formatear | ✅ Hecha y probada en Chromium 158 (29/29) |
-| 4 | **Rendimiento:** LCP, CLS, INP, FCP y TTFB por navegación, incluidas las **suaves (SPA)**; interacciones lentas; memoria y nodos; grabar traza para abrir en una PC | Siguiente |
-| 5 | **Incluidas en el navegador:** DevKit y Tamper Dev MV3 preinstaladas (parche C++/GN + compilación) | Pendiente |
+| 4 | **Rendimiento:** LCP, CLS, INP, FCP y TTFB por navegación, incluidas las **suaves (SPA)**; interacciones lentas con el script culpable; memoria y nodos; grabar traza para abrir en una PC | ✅ Hecha y probada en Chromium 158 (18/18) |
+| 5 | **Incluidas en el navegador:** DevKit y Tamper Dev MV3 preinstaladas (parche C++/GN + compilación) | Siguiente |
 
 ## Lo comprobado en Chromium 158.0.8127.88 antes de empezar
 
@@ -25,6 +25,10 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 | `debugger;` en la página (fase 3) | ✅ No la detiene | `Debugger.setSkipAllPauses` y, por si acaso, `Debugger.resume` al recibir `Debugger.paused` |
 | Navegaciones suaves | ✅ Activas por defecto en la 158 | `PerformanceObserver` tipo `soft-navigation` |
 | Métricas y traza | ✅ | `Performance.getMetrics`, `Tracing.start/end` |
+| Métricas tras una navegación suave (fase 4) | ✅ Todas las entradas traen `navigationId`. Tras una navegación suave **no hay LCP**: Chromium da `interaction-contentful-paint` de la interacción que la causó | El DevKit usa esa entrada como LCP de la navegación suave y `soft-navigation.presentationTime` como su FCP |
+| Medir desde la página (fase 4) | ✅ El mundo aislado ve todas las entradas, el elemento y los scripts de `long-animation-frame` | `Page.addScriptToEvaluateOnNewDocument` con `worldName` |
+| Liberar memoria (fase 4) | ❌ `HeapProfiler` y `Memory` bloqueados para extensiones | Solo se muestra la memoria (`Performance.getMetrics`) |
+| Traza desde una extensión (fase 4) | ⚠️ Solo trae el proceso de la página, sin `TracingStartedInBrowser`: el motor de DevTools no encuentra la página | El DevKit agrega ese evento; con él, el motor de DevTools lee la página, la navegación, FCP y LCP |
 
 ## Fase 5: cómo se incluirán en el navegador
 

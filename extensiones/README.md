@@ -27,7 +27,13 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
    - **{ } Formatear:** reparte el código minificado en líneas con sangría. Solo cambia espacios y saltos de línea: el código hace exactamente lo mismo.
    - **Copiar** y **Descargar** lo que se ve (formateado o no). Imágenes con sus medidas y tipografías con una muestra.
    - Un `debugger;` en la página no la detiene.
-6. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
+6. **Pestaña del DevKit > Rendimiento** (como Performance de DevTools):
+   - **Métricas:** LCP, INP, CLS, FCP y TTFB de cada navegación, también de las **navegaciones suaves** de una SPA (cambian la URL sin recargar). Verde, naranja o rojo con los umbrales de web.dev, y qué elemento fue el LCP y qué toque fue el INP.
+   - **Interacciones:** cada toque o tecla con su tiempo repartido en espera, código y pintado, y el **script culpable** (por ejemplo `BUTTON#comprar.onclick · app.js · 300 ms`). Filtro "solo las lentas".
+   - **Memoria:** memoria JS, nodos del DOM, listeners, hilo principal ocupado, layouts y estilos, con gráfico de los últimos 3 minutos.
+   - **Grabar traza:** "Grabar" o "Grabar recarga". Guarda un `.json` que se abre en una PC con DevTools > Rendimiento > Cargar perfil, o en ui.perfetto.dev.
+   - **Recargar y medir** mide desde el inicio. Si abres el panel tarde, avisa que los toques rápidos de antes no cuentan.
+7. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
 
 **Perfiles de red**
 
@@ -79,7 +85,22 @@ Las 16 comprobaciones de la fase 1 se repitieron después: siguen pasando.
 
 Red (16 de 16) y Aplicación (21 de 21) se repitieron después: siguen pasando.
 
-**Próxima fase:** Rendimiento (con navegaciones suaves). Ver `docs/PLAN-DEVKIT.md`.
+![Panel Rendimiento: métricas por navegación, interacciones y memoria](kiwi-devkit-rendimiento.png)
+
+**Rendimiento probado** en Chromium 158.0.8127.88 con una SPA de prueba, 18 de 18 comprobaciones:
+- TTFB, FCP y LCP de la carga son **iguales** a los que mide la propia página (en una corrida: 12.3 / 56.0 / 452.0 ms). El LCP señala la imagen correcta.
+- Navegación suave detectada sola (`/pagina2`, tipo push) con su FCP, LCP y CLS. Su CLS (0.199) es igual al que calcula la página, y no se mezcla con el de la carga (0).
+- Toque lento: INP 304 ms (mejorable), repartido en espera 1 ms, código 301 ms y pintado 3 ms, con el script `BUTTON#lento.onclick`.
+- "Recargar y medir" empieza a medir desde el inicio (a los 18 ms en una corrida) y guarda la carga anterior.
+- Memoria: los nodos suben de 105 a 5,107 al agregar 5,000.
+- Las 2 trazas se abrieron con el motor de trazas de DevTools: encuentra la página, el clic y en "Grabar recarga" la navegación con FCP y LCP.
+- Al cerrar el DevKit con una velocidad activa, se quita el medidor de la página y se apaga Performance; la velocidad sigue.
+
+Red (16 de 16), Aplicación (21 de 21) y Fuentes (29 de 29) se repitieron después: siguen pasando.
+
+**Límites de Chromium 158 para extensiones:** no hay botón para liberar memoria (`HeapProfiler` y `Memory` están bloqueados) y la traza solo trae el proceso de la página (las capturas de pantalla y el proceso del navegador no entran). DevTools la abre igual: el DevKit le agrega el evento de inicio que falta.
+
+**Próxima fase:** incluir el DevKit y Tamper Dev MV3 en el navegador. Ver `docs/PLAN-DEVKIT.md`.
 
 Para volver a crear el zip después de cambiar el código:
 ```bash
