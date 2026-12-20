@@ -101,12 +101,12 @@ Para cambiar el texto después: abre la release y toca el lápiz.
 
 ## Actualizar tu Kiwi NXT con un cambio chico (nombre, icono, un parche)
 
-No hace falta compilar todo otra vez si la compilación anterior es de hace menos de 3 días.
+No hace falta compilar todo otra vez si la compilación anterior es de hace menos de 3 días y sigue en **Actions** (si borras un run, su árbol guardado se borra con él).
 
 1. Une a `main` el pull request con el cambio.
 2. Copia el número de tu última compilación (en la dirección, después de `/actions/runs/`).
 3. **Run workflow** > en **continuar_run** pega ese número > **Run workflow**.
-4. En **Tramo 1**, el paso **Poner al dia los parches del arbol** debe decir `Lo cambio por la version actual`.
+4. En **Tramo 1**, el paso **Poner al dia los parches del arbol** dice qué parches y archivos cambian (`Cambian: ...`) y termina con `Listo: ninja recompila solo lo que cambio`. Solo se recompila lo que tocan esos archivos: unas horas en vez de 1 a 2 días.
 5. Instala el APK nuevo **encima** del que tienes: como lleva tu misma llave, conservas tus extensiones y datos.
 
 ## Pasar a un Chromium más nuevo
@@ -129,6 +129,7 @@ Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva
 | X roja en `Preparar` o en un `Tramo` | Primero toca **Re-run failed jobs** (arriba a la derecha): a veces es un corte de red. Si vuelve a fallar, abre el paso en rojo, copia las últimas 60 líneas y mándaselas a Claude con la dirección de la página. Cuando esté corregido, **Run workflow** con **continuar_run** = el número de ese run: sigue desde lo último guardado, sin empezar de cero |
 | **Publicar en Releases** dice `Otra llave` o `Firma distinta` | Ese APK no lleva tu llave. Compila otra vez sin marcar **Compilar sin mi llave** y publica ese run |
 | **Publicar en Releases** dice `APK vencido` | Pasaron más de 30 días. Compila otra vez y publica el run nuevo |
+| `Parches cruzados` al continuar | Un archivo que cambió también lo toca otro parche que no cambió, y el orden importa. Compila de cero: **Run workflow** con **continuar_run** vacío |
 | El teléfono dice "App no instalada" | Revisa que tenga Android 10. Si ya tenías otro Kiwi NXT firmado con otra llave, desinstálalo primero |
 
 ¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Sale `KiwiNXT-arm64-SIN-LLAVE.apk`: sirve para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.

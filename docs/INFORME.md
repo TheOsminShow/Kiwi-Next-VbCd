@@ -431,3 +431,15 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 - **Guía nueva:** `tutoriales/MEDIR-MEMORIA.md`.
 - **Verificado:** 73 enlaces relativos de los `.md`, 0 rotos; sin rayas largas en lo nuevo.
 
+### 10.23 Puesta al día del árbol, archivo por archivo (20 dic 2026)
+
+- **Problema:** el árbol del run #7 (compilado con los parches de `dfc9937`) no se podía continuar con los parches de las fases 1 a 4. `kn-actualizar-arbol.sh` comparaba parches enteros: `kiwi-extensiones-incluidas` cambió (solo en `kiwi_extensiones_incluidas.cc`, por uBlock) y comparte `ungoogled_flag_entries.h` con `kiwi-ventanas-de-extension-como-pestanas`, que no cambió. Se detenía con "Parches cruzados" y pedía compilar de cero (1 a 2 días).
+- **Ahora:** compara cada parche archivo por archivo (`filterdiff`). Solo quita la parte vieja y pone la nueva en los archivos que de verdad cambian; los demás archivos del parche se quedan como están. Frena solo si un archivo que cambia también lo toca otro parche cuya parte ahí no cambia (ahí el orden sí importa). Quita en orden inverso y pone en orden; si una pieza no entra, deshace todo y el árbol queda como estaba. Si falta `filterdiff`, instala `patchutils`.
+- **Verificado** con una copia del árbol del run #7 armada desde Chromium 158 (ungoogled-chromium, sustitución de dominios, la base y los parches de Kiwi de `dfc9937`):
+  1. Con los parches de hoy: cambian 5 parches en 9 archivos y el árbol queda **idéntico** al de compilar de cero con los parches nuevos; la huella del sello pasa a la nueva. El script anterior, con el mismo árbol, frenaba con "Parches cruzados".
+  2. Si de verdad cambia la parte de `ungoogled_flag_entries.h`: frena con "Parches cruzados" y no toca nada.
+  3. Si la versión nueva de un parche no entra: lo dice, deshace lo hecho y el árbol queda sin tocar con la huella vieja.
+  4. Si no cambió nada: "El arbol ya tiene los parches actuales".
+  5. `shellcheck` limpio.
+- **Ojo:** al borrar un run en Actions se borra su árbol guardado. Al 20 dic no queda ninguno, así que la próxima compilación es de cero; las siguientes ya pueden continuar.
+

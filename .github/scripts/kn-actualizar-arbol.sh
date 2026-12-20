@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Pone al dia un arbol guardado cuando cambiaron parches de Kiwi (nombre, icono,
 # un arreglo, un parche nuevo), para seguir con continuar_run sin empezar de cero.
+# Compara cada parche archivo por archivo: solo quita y pone lo que de verdad
+# cambio, asi un parche que cambia en un archivo no choca con otro parche que
+# comparte un archivo distinto.
 #
 # build.sh --resume rechaza un arbol si cambio cualquier parche (compara una
 # "huella"). Este script quita del codigo las versiones viejas de los parches
@@ -49,6 +52,24 @@ copia_ligera() {
 
 # Archivos que toca un parche.
 archivos() { sed -n -E 's#^(\+\+\+ b/|--- a/)([^[:space:]]+).*#\2#p' "$1" | sort -u; }
+
+# La parte de un parche ($1) que toca un archivo ($2); nada si el parche no
+# existe o no toca ese archivo.
+parte() {
+  if [[ -n "$1" && -f "$1" ]]; then filterdiff -p1 -i "$2" "$1"; fi
+}
+
+# filterdiff (paquete patchutils) separa un parche por archivo.
+hay_filterdiff() {
+  command -v filterdiff > /dev/null 2>&1 && return 0
+  local sudo=""
+  [[ "$(id -u)" == 0 ]] || sudo="sudo"
+  $sudo apt-get install -y -qq patchutils > /dev/null 2>&1 || true
+  command -v filterdiff > /dev/null 2>&1 || {
+    echo "::error title=Arbol::Falta filterdiff (paquete patchutils). Corre Run workflow SIN continuar_run."
+    exit 1
+  }
+}
 
 # Deja la nota igual a los parches actuales y la huella nueva en el sello.
 sellar() {
@@ -131,54 +152,85 @@ if [[ -f "$NOTA/series" ]]; then
   if [[ "$ANTES" == "$TIENE" ]]; then
     mapfile -t viejos < <(grep '^KiwiNext/' "$NOTA/series" | sed 's#^KiwiNext/##')
     mapfile -t nuevos < <(grep '^KiwiNext/' "$KN_UCA/patches/series" | sed 's#^KiwiNext/##')
-    quitar=(); poner=(); quedan=()
-    for n in "${viejos[@]}"; do
-      if [[ -f "$KN_UCA/patches/KiwiNext/$n" ]] && cmp -s "$NOTA/$n" "$KN_UCA/patches/KiwiNext/$n"; then
-        quedan+=("$n")
-      else
-        quitar+=("$n")
+    hay_filterdiff
+    declare -A V=() N=() DIF=() CAMBIA=() IGUAL_EN=()
+    for n in "${viejos[@]}"; do V[$n]="$NOTA/$n"; done
+    for n in "${nuevos[@]}"; do N[$n]="$KN_UCA/patches/KiwiNext/$n"; done
+    # Se compara archivo por archivo: si un parche cambio solo en un archivo, sus
+    # otros archivos se quedan como estan y no estorban a otros parches.
+    cambiados=()
+    while read -r n; do
+      v="${V[$n]:-}"
+      w="${N[$n]:-}"
+      if [[ -n "$v" && -n "$w" ]] && cmp -s "$v" "$w"; then
+        for f in $(archivos "$v"); do IGUAL_EN[$f]+="$n "; done
+        continue
       fi
+      cambiados+=("$n")
+      for f in $( { if [[ -n "$v" ]]; then archivos "$v"; fi
+                    if [[ -n "$w" ]]; then archivos "$w"; fi; } | sort -u); do
+        if cmp -s <(parte "$v" "$f") <(parte "$w" "$f"); then
+          IGUAL_EN[$f]+="$n "
+        else
+          DIF[$n]+="$f "
+          CAMBIA[$f]=1
+        fi
+      done
+    done < <(printf '%s\n' "${viejos[@]}" "${nuevos[@]}" | awk '!visto[$0]++')
+    # Si otro parche toca un archivo que cambia y su parte ahi no cambia, el orden
+    # importa y no es seguro tocar solo una parte: mejor empezar de cero.
+    for f in "${!CAMBIA[@]}"; do
+      if [[ -n "${IGUAL_EN[$f]:-}" ]]; then
+        echo "::error title=Parches cruzados::$f cambia en un parche y tambien lo toca ${IGUAL_EN[$f]% } (sin cambios ahi). Corre Run workflow SIN continuar_run."
+        exit 1
+      fi
+    done
+    resumen=()
+    for n in "${cambiados[@]}"; do resumen+=("$n (${DIF[$n]% })"); done
+    echo "Cambian: ${resumen[*]:-nada}"
+    # Quitar las partes viejas en orden inverso y poner las nuevas en orden.
+    trabajo="$(mktemp -d)"
+    quitadas=()
+    puestas=()
+    k=0
+    deshacer() {
+      local i
+      for (( i=${#puestas[@]}-1; i>=0; i-- )); do "${P[@]}" -R < "${puestas[$i]}" || true; done
+      for (( i=${#quitadas[@]}-1; i>=0; i-- )); do "${P[@]}" < "${quitadas[$i]}" || true; done
+    }
+    for (( i=${#viejos[@]}-1; i>=0; i-- )); do
+      n="${viejos[$i]}"
+      for f in ${DIF[$n]:-}; do
+        k=$((k + 1))
+        pieza="$trabajo/$k.patch"
+        parte "${V[$n]}" "$f" > "$pieza"
+        [[ -s "$pieza" ]] || continue
+        if ! "${P[@]}" -R --dry-run < "$pieza" > /dev/null; then
+          deshacer
+          echo "::error title=Arbol::No pude quitar la version anterior de $n en $f. Corre Run workflow SIN continuar_run."
+          exit 1
+        fi
+        "${P[@]}" -R < "$pieza"
+        quitadas+=("$pieza")
+      done
     done
     for n in "${nuevos[@]}"; do
-      if [[ ! -f "$NOTA/$n" ]] || ! cmp -s "$NOTA/$n" "$KN_UCA/patches/KiwiNext/$n"; then
-        poner+=("$n")
-      fi
+      for f in ${DIF[$n]:-}; do
+        k=$((k + 1))
+        pieza="$trabajo/$k.patch"
+        parte "${N[$n]}" "$f" > "$pieza"
+        [[ -s "$pieza" ]] || continue
+        if ! "${P[@]}" --dry-run < "$pieza" > /dev/null; then
+          deshacer
+          echo "::error title=Arbol::La version nueva de $n no aplica en $f. Corre Run workflow SIN continuar_run."
+          exit 1
+        fi
+        "${P[@]}" < "$pieza"
+        puestas+=("$pieza")
+      done
     done
-    # Si un parche que cambia comparte archivos con uno que no cambia, el orden
-    # importa y no es seguro tocar solo una parte: mejor empezar de cero.
-    tocados="$( { for n in "${quitar[@]}"; do archivos "$NOTA/$n"; done
-                  for n in "${poner[@]}"; do archivos "$KN_UCA/patches/KiwiNext/$n"; done; } | sort -u)"
-    for n in "${quedan[@]}"; do
-      comun="$(comm -12 <(echo "$tocados") <(archivos "$KN_UCA/patches/KiwiNext/$n"))"
-      if [[ -n "$comun" ]]; then
-        echo "::error title=Parches cruzados::$n comparte archivos con un parche que cambio ($comun). Corre Run workflow SIN continuar_run."
-        exit 1
-      fi
-    done
-    echo "Cambian: quitar [${quitar[*]:-}] poner [${poner[*]:-}]"
-    hechos=()
-    for (( i=${#quitar[@]}-1; i>=0; i-- )); do
-      n="${quitar[$i]}"
-      if ! "${P[@]}" -R --dry-run < "$NOTA/$n"; then
-        for h in "${hechos[@]}"; do "${P[@]}" < "$NOTA/$h"; done
-        echo "::error title=Arbol::No pude quitar la version anterior de $n. Corre Run workflow SIN continuar_run."
-        exit 1
-      fi
-      "${P[@]}" -R < "$NOTA/$n"
-      hechos=("$n" "${hechos[@]}")
-    done
-    puestos=()
-    for n in "${poner[@]}"; do
-      if ! "${P[@]}" --dry-run < "$KN_UCA/patches/KiwiNext/$n"; then
-        for (( j=${#puestos[@]}-1; j>=0; j-- )); do "${P[@]}" -R < "$KN_UCA/patches/KiwiNext/${puestos[$j]}"; done
-        for h in "${hechos[@]}"; do "${P[@]}" < "$NOTA/$h"; done
-        echo "::error title=Arbol::La version nueva de $n no aplica sobre el arbol. Corre Run workflow SIN continuar_run."
-        exit 1
-      fi
-      "${P[@]}" < "$KN_UCA/patches/KiwiNext/$n"
-      puestos+=("$n")
-    done
-    sellar "${poner[*]:-ninguno}"
+    rm -rf "$trabajo"
+    sellar "${cambiados[*]:-ninguno}"
     exit 0
   fi
 fi
