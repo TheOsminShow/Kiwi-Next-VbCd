@@ -5,6 +5,7 @@ import { conectar, enviar } from './cdp.js';
 import { pintarPerfiles, pedir } from './perfiles-ui.js';
 import { bytes } from './ui.js';
 import { crearPanelAplicacion } from './aplicacion.js';
+import { crearPanelFuentes } from './fuentes.js';
 
 const tabId = Number(new URLSearchParams(location.search).get('tabId'));
 const $ = (id) => document.getElementById(id);
@@ -204,8 +205,9 @@ $('recargar').addEventListener('click', async () => {
 });
 $('limpiar').addEventListener('click', limpiar);
 
-// Secciones (Red, Aplicacion...)
+// Secciones (Red, Aplicacion, Fuentes)
 let panelAplicacion = null;
+let panelFuentes = null;
 function mostrarSeccion(id) {
   for (const b of document.querySelectorAll('nav [role="tab"]')) {
     const activa = b.dataset.panel === id;
@@ -215,6 +217,13 @@ function mostrarSeccion(id) {
   if (id === 'app') {
     if (!panelAplicacion) panelAplicacion = crearPanelAplicacion({ tabId, contenedor: $('panel-app'), avisar });
     panelAplicacion.cargar();
+  }
+  if (id === 'fuentes') {
+    if (!panelFuentes) {
+      const idDeRed = (url) => { let id = null; for (const [k, r] of peticiones) if (r.url === url) id = k; return id; };
+      panelFuentes = crearPanelFuentes({ tabId, contenedor: $('panel-fuentes'), avisar, idDeRed });
+    }
+    panelFuentes.cargar();
   }
 }
 for (const b of document.querySelectorAll('nav [role="tab"]')) {
@@ -239,4 +248,5 @@ if (!Number.isInteger(tabId) || tabId <= 0) {
 }
 
 // Para las pruebas automaticas.
-globalThis.kiwiDevKitPagina = { peticiones: () => [...peticiones.values()], tiempos: () => ({ dcl, carga }), mostrarSeccion };
+globalThis.kiwiDevKitPagina = { peticiones: () => [...peticiones.values()], tiempos: () => ({ dcl, carga }), mostrarSeccion,
+  fuentes: () => panelFuentes };

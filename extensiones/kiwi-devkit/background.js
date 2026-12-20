@@ -29,8 +29,16 @@ async function mostrarInsignia(tabId, id) {
 }
 
 async function soltarSiNadieLaUsa(tabId) {
-  if ((inspectores.get(tabId) || 0) === 0 && (await perfilDe(tabId)) === SIN_MODIFICACION) {
+  if ((inspectores.get(tabId) || 0) > 0) return;
+  if ((await perfilDe(tabId)) === SIN_MODIFICACION) {
     await desconectar(tabId);
+    return;
+  }
+  // Sigue conectada por el perfil de red: se apaga lo que solo usaba el panel Fuentes.
+  try {
+    await enviar(tabId, 'Debugger.disable');
+  } catch (e) {
+    // No estaba activo.
   }
 }
 

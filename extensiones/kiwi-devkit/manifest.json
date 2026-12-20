@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Kiwi NXT DevKit",
-  "version": "1.1.0",
-  "description": "Herramientas de desarrollo de Kiwi Browser NXT: simula redes (5G a sin conexión), mide la carga y las peticiones, y revisa cookies y almacenamiento de la página.",
+  "version": "1.2.0",
+  "description": "Herramientas de desarrollo de Kiwi Browser NXT: velocidad de red, peticiones, cookies, almacenamiento y código de la página.",
   "permissions": ["debugger", "tabs", "storage"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {

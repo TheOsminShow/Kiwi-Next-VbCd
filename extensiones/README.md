@@ -20,7 +20,14 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
    - **Service workers**: alcance, script y estado; buscar actualización y desregistrar.
    - **Almacenamiento**: uso y cuota con desglose, y **Borrar datos del sitio**.
    - Lo que borra mucho pide **tocar dos veces**.
-5. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
+5. **Pestaña del DevKit > Fuentes** (como Sources de DevTools):
+   - Archivos de la página agrupados por servidor: HTML, JS, CSS, imágenes, tipografías e `iframe`. Filtros por tipo y buscador.
+   - **Scripts en línea y eval**, también los que no tienen archivo propio.
+   - **Visor** con colores, números de línea y **Buscar en el archivo** (↑ ↓, sin importar mayúsculas).
+   - **{ } Formatear:** reparte el código minificado en líneas con sangría. Solo cambia espacios y saltos de línea: el código hace exactamente lo mismo.
+   - **Copiar** y **Descargar** lo que se ve (formateado o no). Imágenes con sus medidas y tipografías con una muestra.
+   - Un `debugger;` en la página no la detiene.
+6. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
 
 **Perfiles de red**
 
@@ -55,11 +62,24 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 - Service workers: desregistrar funciona.
 - **Borrar datos del sitio** deja todo en cero, incluida la cookie HttpOnly.
 
-Las fases 1 (16 de 16) se repitieron después: siguen pasando.
+Las 16 comprobaciones de la fase 1 se repitieron después: siguen pasando.
 
 **Cómo lee el almacenamiento:** en la 158, el protocolo no deja a las extensiones usar `DOMStorage`, `IndexedDB` ni `ServiceWorker`. El DevKit los lee dentro de la página en un "mundo aislado": ve el mismo almacenamiento, pero no las variables de la página, y la página no lo ve a él. Solo cubre el marco principal: los `iframe` de otros sitios no aparecen.
 
-**Próximas fases:** Fuentes y Rendimiento (con navegaciones suaves). Ver `docs/PLAN-DEVKIT.md`.
+![Panel Fuentes: archivos de la página y visor con código formateado](kiwi-devkit-fuentes.png)
+
+**Fuentes probado** en Chromium 158.0.8127.88, 29 de 29 comprobaciones:
+- Lista los 8 archivos de la página de prueba (también el `iframe`), sus scripts en línea y el `eval`. Filtros y buscador funcionan.
+- **Formatear no cambia el significado:** el árbol sintáctico queda igual en lodash, jQuery, Preact, Vue, Moment, D3 y Bootstrap (JS y CSS), y en casos difíciles: código sin punto y coma, plantillas con líneas vacías, regex con llaves. En HTML, el árbol DOM queda igual.
+- D3 (274 KB): formatear, colorear y mostrar sus 9,220 líneas tarda 0.47 s en la PC de pruebas. En el Note 9 tardará más. Desde 1.5 MB se muestra sin colores.
+- Un `<img onerror>` dentro del código se ve como texto: en el DevKit no se crea ni se ejecuta nada.
+- HTML con `Cache-Control: no-store` (Chromium no lo guarda): el DevKit lo vuelve a pedir con las cookies de la página y avisa que puede no ser idéntico. Si el DevKit estaba abierto durante la carga, usa la respuesta original que vio Red.
+- Al recargar con Fuentes abierto, el `debugger;` de la página no la detiene y la lista se actualiza sola.
+- Al cerrar el DevKit con una velocidad activa, se apaga la lectura de scripts y la velocidad sigue.
+
+Red (16 de 16) y Aplicación (21 de 21) se repitieron después: siguen pasando.
+
+**Próxima fase:** Rendimiento (con navegaciones suaves). Ver `docs/PLAN-DEVKIT.md`.
 
 Para volver a crear el zip después de cambiar el código:
 ```bash

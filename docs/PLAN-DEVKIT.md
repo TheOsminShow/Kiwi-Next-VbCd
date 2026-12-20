@@ -8,8 +8,8 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 |---|---|---|
 | 1 | DevKit: 8 perfiles de red, menú rápido, pestaña del DevKit con **Red** (resumen y lista de peticiones) | ✅ Hecha y probada en Chromium 158 (16/16) |
 | 2 | **Aplicación:** cookies (también HttpOnly, editar/borrar/crear), localStorage, sessionStorage, IndexedDB, Cache Storage, service workers, uso de almacenamiento, borrar datos del sitio | ✅ Hecha y probada en Chromium 158 (21/21) |
-| 3 | **Fuentes:** archivos de la página (HTML, JS, CSS), visor con colores y botón Formatear | Siguiente |
-| 4 | **Rendimiento:** LCP, CLS, INP, FCP y TTFB por navegación, incluidas las **suaves (SPA)**; interacciones lentas; memoria y nodos; grabar traza para abrir en una PC | Pendiente |
+| 3 | **Fuentes:** archivos de la página (HTML, JS, CSS, imágenes, tipografías), scripts en línea y eval, visor con colores, búsqueda y botón Formatear | ✅ Hecha y probada en Chromium 158 (29/29) |
+| 4 | **Rendimiento:** LCP, CLS, INP, FCP y TTFB por navegación, incluidas las **suaves (SPA)**; interacciones lentas; memoria y nodos; grabar traza para abrir en una PC | Siguiente |
 | 5 | **Incluidas en el navegador:** DevKit y Tamper Dev MV3 preinstaladas (parche C++/GN + compilación) | Pendiente |
 
 ## Lo comprobado en Chromium 158.0.8127.88 antes de empezar
@@ -21,6 +21,8 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 | Cache Storage, uso y borrar datos | ✅ | `CacheStorage`, `Storage` |
 | localStorage, sessionStorage, IndexedDB, service workers | ⚠️ Esos dominios están **bloqueados para extensiones** (`'DOMStorage.enable' wasn't found`, igual `IndexedDB` y `ServiceWorker`) | Se leen dentro de la página con `Runtime.evaluate` (✅ funciona) |
 | Archivos de la página | ✅ | `Page.getResourceTree / getResourceContent`, `Debugger` |
+| Archivos con `Cache-Control: no-store` (comprobado en la fase 3) | ⚠️ `Page.getResourceContent` responde "Resource was not cached" | `Network.getResponseBody` si Red vio la carga; si no, `Network.loadNetworkResource` + `IO.read` (✅ funciona para extensiones y manda las cookies) |
+| `debugger;` en la página (fase 3) | ✅ No la detiene | `Debugger.setSkipAllPauses` y, por si acaso, `Debugger.resume` al recibir `Debugger.paused` |
 | Navegaciones suaves | ✅ Activas por defecto en la 158 | `PerformanceObserver` tipo `soft-navigation` |
 | Métricas y traza | ✅ | `Performance.getMetrics`, `Tracing.start/end` |
 

@@ -322,3 +322,17 @@ Sin verificar:
   - Las etiquetas (HttpOnly, Sesión...) salían vacías y el título del DevKit se veía como una píldora en blanco: dos estilos CSS compartían el nombre `marca`.
   - Decía "1 registros".
 - **Límite:** solo el marco principal. Los `iframe` de otros sitios no se muestran.
+
+### 10.13 Kiwi NXT DevKit, fase 3: Fuentes (20 dic 2026)
+
+- Panel **Fuentes**: archivos de la página por servidor (`Page.getResourceTree`), scripts en línea y eval (`Debugger.scriptParsed`, solo del mundo de la página, sin los de otras extensiones) y un visor con colores, números de línea, búsqueda, **Formatear**, Copiar y Descargar. Imágenes con medidas y tipografías con muestra.
+- Colores y Formatear están hechos a mano, sin librerías (`lexico.js`, `resaltar.js`, `formatear.js`). Todo el texto se escapa antes de mostrarse.
+- **Formatear verificado** con acorn y postcss: el árbol sintáctico queda igual en 7 librerías reales, 8 casos difíciles y la hoja de Bootstrap. En HTML se comparó el árbol DOM con parse5.
+- **Probado** con Playwright en Chromium 158.0.8127.88: 29 de 29 comprobaciones de Fuentes, y otra vez las 16 de Red y las 21 de Aplicación.
+- **Bugs encontrados en las pruebas y corregidos:**
+  - Formatear quitaba las líneas vacías dentro de las plantillas `` `...` ``, y eso cambiaba el texto.
+  - La primera versión de Formatear tardaba 26 s con D3. Ahora tarda 60 ms.
+  - Un HTML con `Cache-Control: no-store` no se podía leer. Ahora se vuelve a pedir (`Network.loadNetworkResource`) y se avisa.
+  - Los SVG llegaban en base64 y no se veía su código.
+  - Los números de línea tapaban la barra de búsqueda.
+- Al cerrar el DevKit con una velocidad activa se manda `Debugger.disable`: la página no sigue con el depurador de scripts encendido.
