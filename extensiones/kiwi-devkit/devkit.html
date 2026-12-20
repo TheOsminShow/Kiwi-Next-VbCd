@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiwi NXT DevKit</title>
+  <link rel="stylesheet" href="comun.css">
+  <link rel="stylesheet" href="devkit.css">
+</head>
+<body>
+  <header>
+    <div class="fila">
+      <strong class="marca">Kiwi NXT DevKit</strong>
+      <span id="conexion" class="punto" title="Conexión con la página"></span>
+    </div>
+    <div id="pagina"><span id="titulo">Conectando...</span><span id="url"></span></div>
+    <p id="aviso" class="aviso" role="status"></p>
+  </header>
+  <nav role="tablist" aria-label="Secciones">
+    <button role="tab" id="tab-red" data-panel="red" aria-selected="true" aria-controls="panel-red">Red</button>
+    <button role="tab" id="tab-app" data-panel="app" aria-selected="false" aria-controls="panel-app">Aplicación</button>
+    <button role="tab" id="tab-fuentes" data-panel="fuentes" aria-selected="false" aria-controls="panel-fuentes">Fuentes</button>
+    <button role="tab" id="tab-rend" data-panel="rend" aria-selected="false" aria-controls="panel-rend">Rendimiento</button>
+  </nav>
+  <main>
+    <section id="panel-red" role="tabpanel" aria-labelledby="tab-red">
+      <h2>Velocidad de red</h2>
+      <div id="perfiles" class="rejilla" role="radiogroup" aria-label="Velocidad de red"></div>
+      <div class="acciones">
+        <button id="recargar" class="primario">Recargar la página</button>
+        <button id="limpiar" class="secundario">Limpiar lista</button>
+      </div>
+      <label class="opcion"><input type="checkbox" id="conservar"> Conservar la lista al recargar</label>
+      <dl id="resumen" class="resumen">
+        <div><dt>Peticiones</dt><dd id="r-peticiones">0</dd></div>
+        <div><dt>Transferido</dt><dd id="r-transferido">0 B</dd></div>
+        <div><dt>DOMContentLoaded</dt><dd id="r-dcl">n/a</dd></div>
+        <div><dt>Carga</dt><dd id="r-carga">n/a</dd></div>
+      </dl>
+      <input id="filtro" type="search" placeholder="Filtrar por nombre" aria-label="Filtrar peticiones">
+      <ol id="peticiones" class="peticiones" aria-label="Peticiones"></ol>
+    </section>
+    <section id="panel-app" role="tabpanel" aria-labelledby="tab-app" hidden></section>
+    <section id="panel-fuentes" role="tabpanel" aria-labelledby="tab-fuentes" hidden></section>
+    <section id="panel-rend" role="tabpanel" aria-labelledby="tab-rend" hidden></section>
+  </main>
+  <script type="module" src="devkit.js"></script>
+</body>
+</html>

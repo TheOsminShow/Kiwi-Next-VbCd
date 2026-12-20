@@ -1,0 +1,20 @@
+{
+  "_leeme": "Extensiones que vienen incluidas en Kiwi Browser NXT. Despues de cambiar algo aqui, en extensiones/kiwi-devkit o en el zip de Tamper Dev, corre: ./scripts/07-extensiones-incluidas.py",
+  "extensiones": [
+    {
+      "nombre": "Kiwi NXT DevKit",
+      "carpeta": "kiwi-devkit",
+      "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0jOHVtuqaHHL29cST9Q4b59jdhgeyo9UN0cpgprOXU8TNmgVAq5RzF7ZrGaeNsPKr7vqsKR9hW4AewebZMmrA1qKZuii8zui2PKNIAOOVpHjFxozd9a2KHQIESVASNF4jo9tfrA5b6GH//9fyJIfJM1lLU4oFUIJ1aS2Z4gZBx3wNWrp9L1xc3rSOzv6bB0ENF/GI3HLDHlzdEoMdkhu5kAn4XmJxCEgiNZKGprMe92NY8zXOMkFPQw+5siPTNj198Re6RORuta9HUGqdXQ9Iy5zjPQ+KYoPnu9D8CgFcUFq3A42K4I4fp2ilZP4J0rR2U/S7o1iibiyDW0HT5801wIDAQAB"
+    },
+    {
+      "nombre": "Tamper Dev",
+      "zip": "tamper-dev-mv3.zip",
+      "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwzNL2x0ZYyNcaa8A4/906Dn10FAerXQOTV5HLyoEHwa2dnRg5rKnKmhWWs7HP3pblTbKZVB6ugbVA3qbxxYBhD8lXZ/6ELLYFtuKLt2Eg03mv0wVNSv0yqshNzwgvEHmQDyjOst7nZ6zvWV1m0X7D/GL7+rfQZI+U2PuzO294e8g2uQXjsIW8BYe2YXFmlTJKTWK9AuNAhmqzhUtY3/Vm6XnXKwa7V4UwsoPqFB6n5Y0L+H6dLekSYNc9tS9H+HXdeqLtcjJfCMP+Up39P5fpZAV3MYbA261Eqzsq5f0sA3a2Ykhh3F0WwJRS5RmA1PUNVY9238nvOMrQiIrur8vFQIDAQAB",
+      "quitar_nomodule": true,
+      "agregar": {
+        "LICENSE": "licencias/Apache-2.0.txt",
+        "NOTICE": "licencias/tamper-dev-NOTICE.txt"
+      }
+    }
+  ]
+}

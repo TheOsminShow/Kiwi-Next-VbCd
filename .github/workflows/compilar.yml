@@ -64,6 +64,9 @@ jobs:
             exit 1
           fi
           bash .github/scripts/kn-revisar.sh
+      - name: Revisar que las extensiones incluidas esten al dia en su parche
+        shell: bash
+        run: python3 scripts/07-extensiones-incluidas.py --revisar | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Probar los parches de Kiwi en la version de la base
         id: version
         shell: bash

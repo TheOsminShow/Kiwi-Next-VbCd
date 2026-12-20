@@ -302,3 +302,62 @@ Sin verificar:
 - **Lo que se necesitaba ahora (simular 2G/3G/4G/LTE):** `extensiones/kiwi-velocidad-de-red`, una extensión MV3 que usa `chrome.debugger` con `Network.emulateNetworkConditionsByRule` + `Network.overrideNetworkState`, y cae a `Network.emulateNetworkConditions` en versiones viejas. Las firmas son las de `Network.pdl` de la 158 y los perfiles son los de WebPageTest.
 - **Probada** con Playwright sobre Chromium 158.0.8127.88. Con 100 KB: sin límite 4 ms, 2G 3720 ms, 3G lento 2460 ms, 3G rápido 665 ms, 4G 265 ms, LTE 146 ms. Sin conexión, `fetch` falla y `navigator.onLine` es `false`. Al volver a "sin límite", 3 ms. El popup carga sin errores.
 - **Pendiente:** DevTools completas dentro del navegador. La 158 ya compila partes de DevTools para "desktop Android" (`windows_api.cc` incluye `devtools_window.h` también en Android); se investiga como función aparte.
+
+### 10.11 Kiwi NXT DevKit, fase 1 (20 dic 2026)
+
+- Reemplaza a "Velocidad de red". Tiene 8 perfiles (sin modificación, 5G, 4G+, 4G, 3G+ HSPA+, 3G UMTS, 2G y modo avión), un menú rápido y una pestaña propia con el panel **Red**: velocidad, recargar, resumen de peticiones, transferido, DOMContentLoaded y carga, y una lista de peticiones filtrable.
+- Para quitar la simulación hace lo mismo que DevTools: `emulateNetworkConditionsByRule` sin reglas y `overrideNetworkState` sin límites. Se desconecta de la página cuando no hay perfil ni DevKit abierto.
+- **Bug encontrado en las pruebas y corregido:** Chrome borra la insignia de la extensión cada vez que la página navega. Ahora se vuelve a poner en cada carga.
+- **Probado** con Playwright en Chromium 158.0.8127.88: 16 de 16 comprobaciones. Con 100 KB: 5G 35 ms, 4G+ 65 ms, 4G 267 ms, 3G+ 665 ms, 3G 2.46 s y 2G 3.73 s. La página de prueba carga en 2.98 s con 3G y en 17 ms sin perfil.
+- Antes de empezar se comprobó que `DOMStorage`, `IndexedDB` y `ServiceWorker` del protocolo están bloqueados para extensiones en la 158. La fase 2 los leerá desde la página con `Runtime.evaluate`.
+- Plan completo y avance: `docs/PLAN-DEVKIT.md`.
+
+### 10.12 Kiwi NXT DevKit, fase 2: Aplicación (20 dic 2026)
+
+- Panel **Aplicación** con 7 secciones: cookies (también HttpOnly), Local Storage, Session Storage, IndexedDB, Cache Storage, service workers y almacenamiento (uso, cuota y "Borrar datos del sitio").
+- Las cookies y Cache Storage usan el protocolo (`Network.*Cookie*`, `CacheStorage`, `Storage`). Lo que el protocolo bloquea para extensiones (`DOMStorage`, `IndexedDB`, `ServiceWorker`) se lee y modifica dentro de la página con `Page.createIsolatedWorld` + `Runtime.evaluate`. Se comprobó que ese mundo aislado ve el almacenamiento pero no las variables de la página.
+- Al editar una cookie se conservan sus atributos. A las cookies de un solo host se les pasa `url` y no `domain`, para que no se vuelvan cookies de dominio.
+- **Probado** con Playwright en Chromium 158.0.8127.88: 21 de 21 comprobaciones de Aplicación y las 16 de la fase 1 otra vez.
+- **Bugs encontrados en las pruebas y corregidos:**
+  - Las etiquetas (HttpOnly, Sesión...) salían vacías y el título del DevKit se veía como una píldora en blanco: dos estilos CSS compartían el nombre `marca`.
+  - Decía "1 registros".
+- **Límite:** solo el marco principal. Los `iframe` de otros sitios no se muestran.
+
+### 10.13 Kiwi NXT DevKit, fase 3: Fuentes (20 dic 2026)
+
+- Panel **Fuentes**: archivos de la página por servidor (`Page.getResourceTree`), scripts en línea y eval (`Debugger.scriptParsed`, solo del mundo de la página, sin los de otras extensiones) y un visor con colores, números de línea, búsqueda, **Formatear**, Copiar y Descargar. Imágenes con medidas y tipografías con muestra.
+- Colores y Formatear están hechos a mano, sin librerías (`lexico.js`, `resaltar.js`, `formatear.js`). Todo el texto se escapa antes de mostrarse.
+- **Formatear verificado** con acorn y postcss: el árbol sintáctico queda igual en 7 librerías reales, 8 casos difíciles y la hoja de Bootstrap. En HTML se comparó el árbol DOM con parse5.
+- **Probado** con Playwright en Chromium 158.0.8127.88: 29 de 29 comprobaciones de Fuentes, y otra vez las 16 de Red y las 21 de Aplicación.
+- **Bugs encontrados en las pruebas y corregidos:**
+  - Formatear quitaba las líneas vacías dentro de las plantillas `` `...` ``, y eso cambiaba el texto.
+  - La primera versión de Formatear tardaba 26 s con D3. Ahora tarda 60 ms.
+  - Un HTML con `Cache-Control: no-store` no se podía leer. Ahora se vuelve a pedir (`Network.loadNetworkResource`) y se avisa.
+  - Los SVG llegaban en base64 y no se veía su código.
+  - Los números de línea tapaban la barra de búsqueda.
+- Al cerrar el DevKit con una velocidad activa se manda `Debugger.disable`: la página no sigue con el depurador de scripts encendido.
+
+### 10.14 Kiwi NXT DevKit, fase 4: Rendimiento (20 dic 2026)
+
+- Panel **Rendimiento** con 4 secciones: Métricas (LCP, INP, CLS, FCP y TTFB por navegación, también las suaves de una SPA), Interacciones (espera, código, pintado y script culpable), Memoria (memoria JS, nodos, hilo ocupado, con gráfico) y Grabar traza.
+- **Lo que se comprobó en la 158 antes de escribirlo:** todas las entradas de rendimiento traen `navigationId`; después de una navegación suave Chromium ya no da LCP sino `interaction-contentful-paint`; el mundo aislado del DevKit ve todo (también el elemento y los scripts de `long-animation-frame`); `HeapProfiler` y `Memory` están bloqueados para extensiones.
+- El medidor vive en el mundo aislado y se instala al inicio de cada página con `Page.addScriptToEvaluateOnNewDocument`. Al cerrar el DevKit con una velocidad activa se quita, y se apagan Performance y Tracing.
+- **Traza:** desde una extensión solo trae el proceso de la página y le falta `TracingStartedInBrowser`. Con el motor de trazas de DevTools (`@paulirish/trace_engine`) se comprobó que sin ese evento no encuentra la página; el DevKit lo agrega y así se leen la página, la navegación, FCP y LCP.
+- **Probado** con Playwright en Chromium 158.0.8127.88: 18 de 18 de Rendimiento, y otra vez 16 de Red, 21 de Aplicación y 29 de Fuentes.
+- **Detalles corregidos en las pruebas:** el gráfico de memoria se apretaba a la izquierda los primeros minutos y la etiqueta de tiempo de cada interacción salía sin su color.
+
+### 10.15 Kiwi NXT DevKit y Tamper Dev incluidas en el navegador, fase 5 (20 dic 2026)
+
+- **Dos parches nuevos:** `kiwi-extensiones-incluidas.patch` (instalador, regla del modo desarrollador e interruptor en flags) y `kiwi-extensiones-incluidas-datos.patch` (los dos `.zip` en base64, generado por `scripts/07-extensiones-incluidas.py`).
+- **Instalador:** al terminar de cargar las extensiones instala las que faltan con la misma ruta que un `.zip` de chrome://extensions. Recuerda qué instaló en `<perfil>/Kiwi Extensiones Incluidas/estado.json`: si el usuario quita una, no vuelve; si el navegador trae una versión nueva, actualiza solo las copias que instaló y borra la carpeta vieja.
+- **Modo desarrollador:** en la 158, `IsAllowedByUnpackedDeveloperModePolicy` apaga en cada arranque las extensiones "unpacked" (así se instalan los .zip) si el modo desarrollador está apagado. En Android ya no lo hace; `chrome://flags/#kiwi-unpacked-require-developer-mode` lo devuelve. La exención que Chromium ya tiene (`INSTALLED_VIA_CDP`) no servía: esas extensiones se borran en cada arranque.
+- **IDs fijos** con una `key` en el manifest: DevKit `daeaildgcdpanmpafgjopdcddbljnclm`, Tamper Dev `daaabidocimgmoahfgmiekilfmenicke`. Solo se guardó la parte pública de las llaves: para instalar desde .zip no hace falta la privada.
+- **Tamper Dev 2.1.0** (tu zip): se le agregan `LICENSE` (Apache 2.0) y `NOTICE`, y se quitan sus 3 archivos `es5` (`nomodule`), que Chromium 158 nunca carga: 542 KB a 304 KB.
+- **Verificado:**
+  - Los 7 parches de Kiwi entran limpios en la 158 (`06-probar-version.sh`).
+  - El código nuevo compila sin errores ni avisos con el clang de Chromium 158, `-Werror` y sus plugins `find-bad-constructs`, `raw-ptr-plugin` y `unsafe-buffers`, contra el `base` real de la 158 (con copias mínimas de 6 clases de extensiones, hechas con sus firmas reales). Un archivo trampa confirmó que los 3 plugins sí reportan (4 de 4).
+  - El archivo de datos compila con clang y gcc y devuelve los zips exactos.
+  - En Chromium 158: IDs fijos correctos, el DevKit carga y Tamper Dev sin es5 arranca y lista las peticiones de la pestaña (6 de 6). Red 16/16, Aplicación 21/21, Fuentes 29/29 y Rendimiento 18/18 siguen pasando con la `key` nueva del DevKit.
+- **El workflow** ahora revisa en el primer trabajo que el parche de datos esté al día (`07-extensiones-incluidas.py --revisar`).
+- **Sin probar:** compilar el navegador completo y la instalación en el Note 9.
+- **Bug de las pruebas corregido:** dos carreras en la prueba de Rendimiento (leía el LCP de la página antes de que se pintara la imagen, y buscaba la imagen en el documento viejo durante la recarga). El DevKit medía bien.
