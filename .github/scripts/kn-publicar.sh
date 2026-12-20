@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# Publica en Releases el APK de un run de "Compilar Kiwi NXT" que ya probaste.
+# Lo corre .github/workflows/publicar.yml. Antes de publicar revisa que:
+#   1. el run sea de compilar.yml, ya haya terminado y su APK siga guardado;
+#   2. el APK no sea de prueba (SIN-LLAVE), no este danado y pase la firma de Android;
+#   3. la firma sea la de tu llave (secretos KEYSTORE_B64 y KEYSTORE_PASS) y la misma
+#      de la release anterior: si cambia, nadie podria actualizar encima;
+#   4. ese run no este publicado ya.
+# Si algo no cuadra no publica nada y dice por que en el resumen del run.
+#
+# Entradas (variables de entorno):
+#   RUN             el run: su numero (#6), lo que sale despues de /runs/ o la direccion
+#   NOTAS           texto opcional para la release
+#   PRUEBA          "true" = marcarla como pre-release (version de prueba)
+#   KEYSTORE_B64, KEYSTORE_PASS   los mismos secretos que usa compilar.yml
+#   GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL, RUNNER_TEMP   los pone GitHub Actions
+#   KN_NO_PUBLICAR  "1" = revisar todo y armar las notas sin publicar (para probar)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=../../config.env
+source "$ROOT/config.env"
+
+REPO="${GITHUB_REPOSITORY:?falta GITHUB_REPOSITORY}"
+SERVER="${GITHUB_SERVER_URL:-https://github.com}"
+RESUMEN="${GITHUB_STEP_SUMMARY:-/dev/null}"
+TRABAJO="$(mktemp -d "${RUNNER_TEMP:-/tmp}/publicar.XXXXXX")"
+trap 'rm -rf "$TRABAJO"' EXIT
+
+falla() {  # titulo, mensaje
+  echo "::error title=$1::$2"
+  { echo "## No se publico nada"; echo; echo "**$1.** $2"; } >> "$RESUMEN"
+  exit 1
+}
+aviso() { echo "::warning title=$1::$2"; }
+
+# --- 1. El run ---------------------------------------------------------------
+entrada="$(printf '%s' "${RUN:-}" | tr -d '[:space:]')"
+entrada="${entrada#\#}"
+[[ "$entrada" =~ /runs/([0-9]+) ]] && entrada="${BASH_REMATCH[1]}"
+[[ "$entrada" =~ ^[0-9]+$ ]] \
+  || falla "Run" "Escribe el numero del run (por ejemplo 6), lo que sale despues de /runs/ en su direccion, o la direccion completa."
+
+FLUJO=".github/workflows/compilar.yml"
+if (( ${#entrada} <= 6 )); then
+  # Numero corto: es el #N que muestra la lista de Actions. Se busca su id.
+  numero=$((10#$entrada))
+  RUN_ID=""
+  for pagina in $(seq 1 20); do
+    lote="$(gh api "repos/$REPO/actions/workflows/compilar.yml/runs?per_page=100&page=$pagina")"
+    RUN_ID="$(jq -r --argjson n "$numero" '[.workflow_runs[] | select(.run_number == $n) | .id][0] // empty' <<<"$lote")"
+    [[ -n "$RUN_ID" ]] && break
+    (( $(jq '.workflow_runs | length' <<<"$lote") == 100 )) || break
+  done
+  [[ -n "$RUN_ID" ]] || falla "Run" "No encuentro el run #$numero de Compilar Kiwi NXT."
+else
+  RUN_ID="$entrada"
+fi
+
+datos="$(gh api "repos/$REPO/actions/runs/$RUN_ID" 2>/dev/null)" \
+  || falla "Run" "No encuentro el run $RUN_ID en este repositorio."
+ruta="$(jq -r '.path // ""' <<<"$datos")"
+[[ "${ruta%%@*}" == "$FLUJO" ]] \
+  || falla "Run" "El run $RUN_ID no es de Compilar Kiwi NXT."
+[[ "$(jq -r .status <<<"$datos")" == "completed" ]] \
+  || falla "Run" "El run todavia no termina. Espera a que acabe y vuelve a intentarlo."
+NUMERO="$(jq -r .run_number <<<"$datos")"
+SHA="$(jq -r .head_sha <<<"$datos")"
+RUN_URL="$(jq -r .html_url <<<"$datos")"
+conclusion="$(jq -r '.conclusion // ""' <<<"$datos")"
+[[ "$conclusion" == "success" ]] \
+  || aviso "Run" "El run #$NUMERO termino como '$conclusion'. Sigo porque lo que cuenta es el APK, y lo reviso abajo."
+echo "Run #$NUMERO (id $RUN_ID), commit ${SHA:0:7}"
+
+releases="$(gh api "repos/$REPO/releases?per_page=100")"
+ya="$(jq -r --arg id "$RUN_ID" \
+  '[.[] | select((.body // "") | test("/actions/runs/" + $id + "([^0-9]|$)")) | .tag_name][0] // empty' <<<"$releases")"
+[[ -z "$ya" ]] || falla "Ya publicado" "El run #$NUMERO ya esta en la release $ya."
+
+# --- 2. El APK ---------------------------------------------------------------
+arts="$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?per_page=100")"
+apk_arts="$(jq -c '[.artifacts[] | select(.name | test("-(arm64|arm)$")) | select(.name | startswith("build-tree") | not)]' <<<"$arts")"
+cuantos="$(jq 'length' <<<"$apk_arts")"
+(( cuantos > 0 )) \
+  || falla "Sin APK" "El run #$NUMERO no tiene APK. Si su Resumen dice que falta compilar, siguelo con continuar_run y publica el run que termine."
+(( cuantos == 1 )) || falla "Varios APK" "El run #$NUMERO tiene $cuantos APK y espero uno."
+[[ "$(jq -r '.[0].expired' <<<"$apk_arts")" == "false" ]] \
+  || falla "APK vencido" "El APK del run #$NUMERO ya se borro (se guarda 30 dias). Compila de nuevo y publica ese run."
+ART_ID="$(jq -r '.[0].id' <<<"$apk_arts")"
+ART_NOMBRE="$(jq -r '.[0].name' <<<"$apk_arts")"
+ARCH="${ART_NOMBRE##*-}"
+
+echo "Bajo el artefacto $ART_NOMBRE"
+gh api "repos/$REPO/actions/artifacts/$ART_ID/zip" > "$TRABAJO/apk.zip"
+mkdir "$TRABAJO/apk"
+unzip -q "$TRABAJO/apk.zip" -d "$TRABAJO/apk"
+mapfile -t apks < <(find "$TRABAJO/apk" -maxdepth 1 -type f -name '*.apk')
+(( ${#apks[@]} == 1 )) || falla "Sin APK" "El artefacto $ART_NOMBRE no trae exactamente un APK."
+APK="${apks[0]}"
+[[ "$(basename "$APK")" != *SIN-LLAVE* ]] \
+  || falla "APK de prueba" "Este APK esta firmado con la llave de prueba de Chromium. Compila sin marcar 'Compilar sin mi llave' y publica ese run."
+if [[ -f "$TRABAJO/apk/sha256.txt" ]]; then
+  ( cd "$TRABAJO/apk" && sha256sum --quiet -c sha256.txt ) \
+    || falla "APK danado" "El APK no coincide con su sha256.txt."
+fi
+
+# Version y paquete: del LEEME.txt que deja kn-firmar.sh; si no esta, del propio APK.
+BASE=""
+PAQUETE=""
+LEEME="$TRABAJO/apk/LEEME.txt"
+if [[ -f "$LEEME" ]]; then
+  BASE="$(sed -n 's/.*(base ungoogled-chromium-android \([0-9][0-9.]*-[0-9][0-9]*\)).*/\1/p;T;q' "$LEEME")"
+  PAQUETE="$(sed -n 's/^Paquete:[[:space:]]*\([A-Za-z0-9_.]*\).*/\1/p;T;q' "$LEEME")"
+fi
+VERSION="${BASE%-*}"
+if [[ -z "$VERSION" ]]; then
+  AAPT="$(command -v aapt2 || command -v aapt || true)"
+  [[ -n "$AAPT" ]] && VERSION="$("$AAPT" dump badging "$APK" 2>/dev/null \
+    | sed -n "s/.*versionName='\([0-9][0-9.]*\)'.*/\1/p;T;q" || true)"
+fi
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] || falla "Version" "No pude leer la version de Chromium del APK."
+PAQUETE="${PAQUETE:-$KN_PACKAGE}"
+
+# --- 3. La firma -------------------------------------------------------------
+APKSIGNER=""
+for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk; do
+  [[ -n "$sdk" && -d "$sdk/build-tools" ]] || continue
+  APKSIGNER="$(find "$sdk/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
+  [[ -n "$APKSIGNER" ]] && break
+done
+[[ -n "$APKSIGNER" ]] || APKSIGNER="$(command -v apksigner || true)"
+if [[ -z "$APKSIGNER" ]] && command -v sudo >/dev/null; then
+  sudo apt-get install -y -qq apksigner >/dev/null 2>&1 || true
+  APKSIGNER="$(command -v apksigner || true)"
+fi
+[[ -n "$APKSIGNER" ]] || falla "Firma" "No encontre apksigner para revisar la firma."
+
+firma="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)" \
+  || falla "Firma" "El APK no pasa la revision de firma de Android."
+CERT="$(awk '/certificate SHA-256 digest/ {print tolower($NF); exit}' <<<"$firma")"
+[[ "$CERT" =~ ^[0-9a-f]{64}$ ]] || falla "Firma" "No pude leer el certificado del APK."
+echo "Certificado del APK: $CERT"
+
+comprobado=""
+if [[ -n "${KEYSTORE_B64:-}" && -n "${KEYSTORE_PASS:-}" ]]; then
+  KEYTOOL="$(command -v keytool || echo "${JAVA_HOME:-/usr}/bin/keytool")"
+  printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > "$TRABAJO/llave.jks" 2>/dev/null \
+    || falla "Llave" "El secreto KEYSTORE_B64 no es una llave en base64."
+  CERT_LLAVE="$(LC_ALL=C "$KEYTOOL" -list -v -keystore "$TRABAJO/llave.jks" -storepass:env KEYSTORE_PASS 2>/dev/null \
+    | awk '/^Entry type: PrivateKeyEntry/ {f=1} f && $1 == "SHA256:" {gsub(":", "", $2); print tolower($2); exit}' || true)"
+  rm -f "$TRABAJO/llave.jks"
+  [[ -n "$CERT_LLAVE" ]] || falla "Llave" "La contrasena (KEYSTORE_PASS) no abre la llave (KEYSTORE_B64)."
+  [[ "$CERT" == "$CERT_LLAVE" ]] \
+    || falla "Otra llave" "El APK no esta firmado con tu llave (el APK trae ${CERT:0:12}..., tu llave es ${CERT_LLAVE:0:12}...). Compila con tu llave y publica ese run."
+  comprobado="tu llave"
+fi
+
+anterior="$(jq -c '[.[] | select(.draft | not)
+  | {tag: .tag_name, c: ((.body // "") | [match("Certificado SHA-256[^0-9A-Fa-f]*([0-9A-Fa-f]{64})").captures[0].string][0])}
+  | select(.c != null)][0] // empty' <<<"$releases")"
+TAG_ANTERIOR=""
+if [[ -n "$anterior" ]]; then
+  TAG_ANTERIOR="$(jq -r .tag <<<"$anterior")"
+  CERT_ANTERIOR="$(jq -r '.c | ascii_downcase' <<<"$anterior")"
+  [[ "$CERT" == "$CERT_ANTERIOR" ]] \
+    || falla "Firma distinta" "La release $TAG_ANTERIOR usa otra firma. Con este APK, quien ya tenga Kiwi NXT no podria actualizar encima."
+  comprobado="${comprobado:+$comprobado y }la release $TAG_ANTERIOR"
+fi
+[[ -n "$comprobado" ]] \
+  || falla "Sin llave para comparar" "Agrega los secretos KEYSTORE_B64 y KEYSTORE_PASS (Fase 2 de tutoriales/GUIA-GITHUB-GRATIS.md) para confirmar que el APK lleva tu llave."
+echo "La firma coincide con $comprobado"
+
+# --- 4. Etiqueta, notas y publicacion (las notas llevan acentos: son publicas) ----------------------------------------
+max=0
+while read -r ref; do
+  [[ "$ref" =~ -r([0-9]+)$ ]] && (( 10#${BASH_REMATCH[1]} > max )) && max=$((10#${BASH_REMATCH[1]}))
+done < <(gh api "repos/$REPO/git/matching-refs/tags/v$VERSION-r" --jq '.[].ref' 2>/dev/null || true)
+R="r$((max + 1))"
+TAG="v$VERSION-$R"
+
+TARGET="$SHA"
+if ! gh api "repos/$REPO/commits/$SHA" --silent 2>/dev/null; then
+  TARGET="$(gh api "repos/$REPO" --jq .default_branch)"
+  aviso "Commit" "El commit ${SHA:0:7} ya no esta en el repo: la etiqueta apunta a $TARGET."
+fi
+
+ASSET="$TRABAJO/$KN_APK-$ARCH.apk"
+cp "$APK" "$ASSET"
+SHA_APK="$(sha256sum "$ASSET" | cut -d' ' -f1)"
+BITS="64 bits (arm64)"
+[[ "$ARCH" == "arm" ]] && BITS="32 bits (arm)"
+TITULO="$KN_NOMBRE $VERSION ($R)"
+[[ "${PRUEBA:-false}" == "true" ]] && TITULO="$TITULO, versión de prueba"
+
+NOTAS_MD="$TRABAJO/notas.md"
+{
+  echo "## $TITULO"
+  echo
+  if [[ -n "${NOTAS:-}" ]]; then
+    printf '%s\n' "$NOTAS"
+  else
+    echo "Compilación de $KN_NOMBRE sobre Chromium $VERSION."
+  fi
+  if [[ -n "$TAG_ANTERIOR" ]]; then
+    echo
+    echo "Cambios desde $TAG_ANTERIOR: [ver commits]($SERVER/$REPO/compare/$TAG_ANTERIOR...$TAG)"
+  fi
+  echo
+  echo "### Instalar"
+  echo
+  echo "1. Baja **$KN_APK-$ARCH.apk** (abajo, en *Assets*)."
+  echo "2. Ábrelo desde **Mis archivos** y permite instalar apps de esa fuente si lo pide."
+  echo "3. Si ya tienes $KN_NOMBRE, se instala encima y conservas tus extensiones y datos."
+  echo
+  echo "Necesita Android 10 o más nuevo y un teléfono de $BITS."
+  echo
+  echo "### Datos de la compilación"
+  echo
+  echo "| | |"
+  echo "|---|---|"
+  echo "| Base | ungoogled-chromium-android ${BASE:-$VERSION} |"
+  echo "| Paquete | \`$PAQUETE\` |"
+  echo "| Certificado SHA-256 | \`$CERT\` |"
+  echo "| SHA-256 del APK | \`$SHA_APK\` |"
+  echo "| Compilado en | [run #$NUMERO]($RUN_URL) |"
+  echo "| Código | [\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA) |"
+} > "$NOTAS_MD"
+
+echo "=== notas de $TAG ==="
+cat "$NOTAS_MD"
+
+if [[ "${KN_NO_PUBLICAR:-}" == "1" ]]; then
+  { echo "## Revision lista ($TAG)"; echo; echo "No publique nada (KN_NO_PUBLICAR=1)."; } >> "$RESUMEN"
+  echo "KN_NO_PUBLICAR=1: no publico."
+  exit 0
+fi
+
+args=(release create "$TAG" "$ASSET" -R "$REPO" --target "$TARGET" --title "$TITULO" --notes-file "$NOTAS_MD")
+if [[ "${PRUEBA:-false}" == "true" ]]; then args+=(--prerelease); else args+=(--latest); fi
+gh "${args[@]}"
+
+URL="$SERVER/$REPO/releases/tag/$TAG"
+{
+  echo "## Publicado: [$TAG]($URL)"
+  echo
+  echo "1. APK: \`$KN_APK-$ARCH.apk\` del run #$NUMERO"
+  echo "2. Firma revisada contra $comprobado"
+  echo "3. $( [[ "${PRUEBA:-false}" == "true" ]] && echo "Marcada como version de prueba (pre-release)" || echo "Marcada como la version mas nueva (Latest)")"
+  echo
+  echo "Para cambiar el texto: abre la release y toca el lapiz."
+} >> "$RESUMEN"
+echo "Publicado: $URL"

@@ -92,8 +92,9 @@ scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Code
 scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base
 scripts/07-extensiones-incluidas.py  regenera el parche de las extensiones incluidas (después de cambiarlas)
 .github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
+.github/workflows/publicar.yml     publica en Releases el APK de una compilación que te gustó
 .github/actions/tramo/             un tramo: recupera, compila, guarda o firma
-.github/scripts/kn-*.sh            revisión previa, firma, empaque y puesta al día del árbol
+.github/scripts/kn-*.sh            revisión previa, firma, empaque, puesta al día del árbol y publicación
 servidor/                          todo en uno para el servidor rentado (lo usan los .bat)
 windows/                           4 archivos de doble clic: llave SSH, subir y compilar, ver progreso, bajar APK
 scripts/kn-marca-textos.py         cambia Chrome/Chromium por el nombre en los textos, al compilar

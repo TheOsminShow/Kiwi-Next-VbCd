@@ -1,0 +1,53 @@
+# Publica en Releases el APK de un run de "Compilar Kiwi NXT" que ya probaste.
+# Como se usa: tutoriales/GUIA-GITHUB-GRATIS.md (Fase 7).
+#
+# No compila nada: baja el APK que ya hizo ese run, revisa que lleve tu llave (la
+# misma de la release anterior), le pone etiqueta (v<version>-r1, -r2...) y lo
+# publica con sus datos. Si algo no cuadra, no publica y dice por que.
+name: Publicar en Releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'Run de "Compilar Kiwi NXT" a publicar: su numero (ej. 6), lo que sale despues de /runs/ o la direccion'
+        required: true
+        type: string
+      notas:
+        description: 'Que cambio en esta version (opcional; luego puedes editarlo en la release)'
+        required: false
+        default: ''
+        type: string
+      prueba:
+        description: 'Marcar como version de prueba (pre-release)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: publicar-en-releases
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publicar:
+    name: Revisar y publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Revisar el APK y publicarlo
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+          NOTAS: ${{ inputs.notas }}
+          PRUEBA: ${{ inputs.prueba }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: bash .github/scripts/kn-publicar.sh
