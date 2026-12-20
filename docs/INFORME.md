@@ -345,3 +345,19 @@ Sin verificar:
 - **Traza:** desde una extensión solo trae el proceso de la página y le falta `TracingStartedInBrowser`. Con el motor de trazas de DevTools (`@paulirish/trace_engine`) se comprobó que sin ese evento no encuentra la página; el DevKit lo agrega y así se leen la página, la navegación, FCP y LCP.
 - **Probado** con Playwright en Chromium 158.0.8127.88: 18 de 18 de Rendimiento, y otra vez 16 de Red, 21 de Aplicación y 29 de Fuentes.
 - **Detalles corregidos en las pruebas:** el gráfico de memoria se apretaba a la izquierda los primeros minutos y la etiqueta de tiempo de cada interacción salía sin su color.
+
+### 10.15 Kiwi NXT DevKit y Tamper Dev incluidas en el navegador, fase 5 (20 dic 2026)
+
+- **Dos parches nuevos:** `kiwi-extensiones-incluidas.patch` (instalador, regla del modo desarrollador e interruptor en flags) y `kiwi-extensiones-incluidas-datos.patch` (los dos `.zip` en base64, generado por `scripts/07-extensiones-incluidas.py`).
+- **Instalador:** al terminar de cargar las extensiones instala las que faltan con la misma ruta que un `.zip` de chrome://extensions. Recuerda qué instaló en `<perfil>/Kiwi Extensiones Incluidas/estado.json`: si el usuario quita una, no vuelve; si el navegador trae una versión nueva, actualiza solo las copias que instaló y borra la carpeta vieja.
+- **Modo desarrollador:** en la 158, `IsAllowedByUnpackedDeveloperModePolicy` apaga en cada arranque las extensiones "unpacked" (así se instalan los .zip) si el modo desarrollador está apagado. En Android ya no lo hace; `chrome://flags/#kiwi-unpacked-require-developer-mode` lo devuelve. La exención que Chromium ya tiene (`INSTALLED_VIA_CDP`) no servía: esas extensiones se borran en cada arranque.
+- **IDs fijos** con una `key` en el manifest: DevKit `daeaildgcdpanmpafgjopdcddbljnclm`, Tamper Dev `daaabidocimgmoahfgmiekilfmenicke`. Solo se guardó la parte pública de las llaves: para instalar desde .zip no hace falta la privada.
+- **Tamper Dev 2.1.0** (tu zip): se le agregan `LICENSE` (Apache 2.0) y `NOTICE`, y se quitan sus 3 archivos `es5` (`nomodule`), que Chromium 158 nunca carga: 542 KB a 304 KB.
+- **Verificado:**
+  - Los 7 parches de Kiwi entran limpios en la 158 (`06-probar-version.sh`).
+  - El código nuevo compila sin errores ni avisos con el clang de Chromium 158, `-Werror` y sus plugins `find-bad-constructs`, `raw-ptr-plugin` y `unsafe-buffers`, contra el `base` real de la 158 (con copias mínimas de 6 clases de extensiones, hechas con sus firmas reales). Un archivo trampa confirmó que los 3 plugins sí reportan (4 de 4).
+  - El archivo de datos compila con clang y gcc y devuelve los zips exactos.
+  - En Chromium 158: IDs fijos correctos, el DevKit carga y Tamper Dev sin es5 arranca y lista las peticiones de la pestaña (6 de 6). Red 16/16, Aplicación 21/21, Fuentes 29/29 y Rendimiento 18/18 siguen pasando con la `key` nueva del DevKit.
+- **El workflow** ahora revisa en el primer trabajo que el parche de datos esté al día (`07-extensiones-incluidas.py --revisar`).
+- **Sin probar:** compilar el navegador completo y la instalación en el Note 9.
+- **Bug de las pruebas corregido:** dos carreras en la prueba de Rendimiento (leía el LCP de la página antes de que se pintara la imagen, y buscaba la imagen en el documento viejo durante la recarga). El DevKit medía bien.

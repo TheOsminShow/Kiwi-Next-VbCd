@@ -67,6 +67,7 @@ Copia `~/kiwi-next-work/uc_keystore/` fuera de la máquina. Sin esa carpeta no p
 2. Abre `chrome://extensions` y activa "Modo de desarrollador".
 3. Toca **"+ .crx / .zip"** y elige el `.zip`. No hace falta descomprimirlo.
 4. Si carga sin el aviso de "ya no es compatible", MV2 funciona.
+5. Después puedes apagar el Modo de desarrollador: las extensiones .zip siguen funcionando (como en Kiwi). Kiwi NXT DevKit y Tamper Dev ya vienen instaladas.
 
 ## Qué contiene
 
@@ -78,10 +79,13 @@ patches/KiwiNext/                  parches propios:
   kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip
   kiwi-zip-con-subcarpeta            .zip con manifest.json dentro de una carpeta (como en Kiwi)
   kiwi-reiniciar-extensiones         si Android mata una extensión, vuelve sola (máx. 3 veces)
+  kiwi-extensiones-incluidas         trae Kiwi NXT DevKit y Tamper Dev instaladas; las .zip funcionan sin modo desarrollador
+  kiwi-extensiones-incluidas-datos   los .zip de esas dos (lo genera scripts/07)
   kiwi-ventanas-de-extension-...     las ventanas emergentes de extensiones se abren como pestaña nueva (como en Kiwi)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
 scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base
+scripts/07-extensiones-incluidas.py  regenera el parche de las extensiones incluidas (después de cambiarlas)
 .github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
 .github/actions/tramo/             un tramo: recupera, compila, guarda o firma
 .github/scripts/kn-*.sh            revisión previa, firma, empaque y puesta al día del árbol
@@ -93,7 +97,7 @@ GUIA-OVHCLOUD.md                   guía para principiantes (servidor rentado en
 docs/INFORME.md                    análisis de los repos y del plan
 docs/icono/                        dibujo del icono (icono.py) y vista previa
 docs/KIWI-PARIDAD.md               funciones del Kiwi original y su estado en NXT
-extensiones/                       extensiones propias listas para instalar: Kiwi NXT DevKit (herramientas de desarrollo)
+extensiones/                       Kiwi NXT DevKit, Tamper Dev MV3 y la lista de las que vienen incluidas (incluidas.json)
 docs/PLAN-DEVKIT.md                plan y avance del DevKit y de las extensiones incluidas
 docs/SERVIDOR.md                   compilar sin PC: GitHub Actions o servidor rentado
 ```

@@ -80,6 +80,9 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi Brow
 2. En Kiwi Browser NXT abre `chrome://extensions` y activa **Modo de desarrollador**.
 3. Toca **+ .crx / .zip** y elige ese `.zip`.
 4. Si aparece uBlock Origin sin el aviso "ya no es compatible", **MV2 funciona**.
+5. Ya puedes apagar el **Modo de desarrollador**: las extensiones .zip siguen funcionando, como en Kiwi.
+
+**Ya vienen instaladas:** Kiwi NXT DevKit (herramientas de desarrollo) y Tamper Dev. Aparecen solas unos segundos después de abrir el navegador por primera vez. Si quitas una, no vuelve; para recuperarla, instala su zip de `extensiones/` con **+ .crx / .zip**.
 
 **Extensiones que abren su propia ventana** (Tamper Dev, Dot Bypasser...): en Kiwi Browser NXT se abren en una **pestaña nueva**, como en Kiwi. Si alguna funciona mejor como ventana flotante: `chrome://flags`, busca **Extension popup windows (Kiwi Browser NXT)**, ponlo en **Enabled** y toca **Relaunch**. Los menús que salen al tocar un icono de extensión (como User Agent Switcher) no cambian.
 

@@ -1,12 +1,34 @@
 # Extensiones propias de Kiwi Browser NXT
 
+## Incluidas en el navegador
+
+Desde la versión con el parche `kiwi-extensiones-incluidas`, Kiwi Browser NXT trae instaladas **Kiwi NXT DevKit** y **Tamper Dev** (MV3). No hay que bajar nada.
+
+| Extensión | Versión | ID fijo | De dónde sale |
+|---|---|---|---|
+| Kiwi NXT DevKit | 1.3.0 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
+
+**Cómo se comporta:**
+1. La primera vez que abres el navegador, las instala solas (unos segundos después de arrancar).
+2. Si una versión nueva del navegador trae una versión nueva de ellas, las actualiza. Tus datos se conservan: el ID no cambia.
+3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**.
+4. Funcionan con el **Modo de desarrollador apagado**, igual que cualquier extensión que instales desde un `.zip` (como en Kiwi). Para volver a la regla de Chromium (extensiones .zip apagadas sin modo desarrollador): `chrome://flags/#kiwi-unpacked-require-developer-mode`.
+
+**Para cambiar lo que viene incluido** (por ejemplo, una versión nueva de Tamper Dev):
+1. Reemplaza `extensiones/tamper-dev-mv3.zip` por el nuevo (o cambia la carpeta `kiwi-devkit/`).
+2. Corre `./scripts/07-extensiones-incluidas.py`. Regenera `patches/KiwiNext/kiwi-extensiones-incluidas-datos.patch`.
+3. Sube los dos cambios. Si se te olvida el paso 2, la compilación de GitHub se detiene en el primer trabajo ("Revisar") y te dice qué falta.
+
+La lista y las llaves fijas están en `incluidas.json`. A Tamper Dev se le agregan su licencia (Apache 2.0, de Tamper Chrome de Google) y un aviso con el crédito (`licencias/`), y se le quitan los 3 archivos `es5` que solo cargan navegadores viejos: su zip baja de 542 KB a 304 KB.
+
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 
 Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chromium para Android no trae. Usa `chrome.debugger` (la misma API de Tamper Dev), así que funciona en Kiwi Browser NXT sin compilar nada.
 
 ![Menú rápido y pestaña del DevKit](kiwi-devkit-vista.png)
 
-**Instalar (2 minutos):** baja `kiwi-devkit.zip` al teléfono > `chrome://extensions` > **+ .crx / .zip** > elige el zip. Si tenías "Kiwi NXT Velocidad de red", quítala: el DevKit la reemplaza.
+**Instalar:** ya viene en Kiwi Browser NXT (ver arriba). En otro navegador, o si lo quitaste: baja `kiwi-devkit.zip` al teléfono > `chrome://extensions` > **+ .crx / .zip** > elige el zip. Si tenías "Kiwi NXT Velocidad de red", quítala: el DevKit la reemplaza.
 
 **Usar:**
 1. En la página que quieres revisar, toca el icono del DevKit.
@@ -100,7 +122,7 @@ Red (16 de 16), Aplicación (21 de 21) y Fuentes (29 de 29) se repitieron despu�
 
 **Límites de Chromium 158 para extensiones:** no hay botón para liberar memoria (`HeapProfiler` y `Memory` están bloqueados) y la traza solo trae el proceso de la página (las capturas de pantalla y el proceso del navegador no entran). DevTools la abre igual: el DevKit le agrega el evento de inicio que falta.
 
-**Próxima fase:** incluir el DevKit y Tamper Dev MV3 en el navegador. Ver `docs/PLAN-DEVKIT.md`.
+**Fase 5 (incluidas en el navegador):** ver la sección del principio y `docs/PLAN-DEVKIT.md`.
 
 Para volver a crear el zip después de cambiar el código:
 ```bash

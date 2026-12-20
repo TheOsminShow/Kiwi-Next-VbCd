@@ -10,7 +10,7 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 | 2 | **Aplicación:** cookies (también HttpOnly, editar/borrar/crear), localStorage, sessionStorage, IndexedDB, Cache Storage, service workers, uso de almacenamiento, borrar datos del sitio | ✅ Hecha y probada en Chromium 158 (21/21) |
 | 3 | **Fuentes:** archivos de la página (HTML, JS, CSS, imágenes, tipografías), scripts en línea y eval, visor con colores, búsqueda y botón Formatear | ✅ Hecha y probada en Chromium 158 (29/29) |
 | 4 | **Rendimiento:** LCP, CLS, INP, FCP y TTFB por navegación, incluidas las **suaves (SPA)**; interacciones lentas con el script culpable; memoria y nodos; grabar traza para abrir en una PC | ✅ Hecha y probada en Chromium 158 (18/18) |
-| 5 | **Incluidas en el navegador:** DevKit y Tamper Dev MV3 preinstaladas (parche C++/GN + compilación) | Siguiente |
+| 5 | **Incluidas en el navegador:** DevKit y Tamper Dev MV3 preinstaladas, y extensiones .zip sin modo desarrollador | ✅ Parches listos y verificados (ver abajo). Falta compilar en GitHub y probar en el Note 9 |
 
 ## Lo comprobado en Chromium 158.0.8127.88 antes de empezar
 
@@ -30,15 +30,24 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 | Liberar memoria (fase 4) | ❌ `HeapProfiler` y `Memory` bloqueados para extensiones | Solo se muestra la memoria (`Performance.getMetrics`) |
 | Traza desde una extensión (fase 4) | ⚠️ Solo trae el proceso de la página, sin `TracingStartedInBrowser`: el motor de DevTools no encuentra la página | El DevKit agrega ese evento; con él, el motor de DevTools lee la página, la navegación, FCP y LCP |
 
-## Fase 5: cómo se incluirán en el navegador
+## Fase 5: cómo quedó
 
-1. **Archivos de las extensiones:** van como texto (base64) en un parche de `patches/KiwiNext/`. Al compilar, una acción de GN los convierte en `.zip` dentro del APK (`android_assets`, sin comprimir). Un script los regenera desde `extensiones/`.
-2. **Instalador** (C++ nuevo en `chrome/browser/extensions/`): al abrir el navegador, instala las dos con `ZipFileInstaller` si faltan o si traen una versión nueva. Si el usuario quita una, la respeta y no la vuelve a poner.
-3. **ID fijo:** `key` en cada `manifest.json`, para conservar datos entre versiones.
-4. **Modo desarrollador:** en la 158, `ExtensionManagement::IsAllowedByUnpackedDeveloperModePolicy` desactiva las extensiones instaladas por .zip si el modo desarrollador está apagado. Recomendado: que todas las instaladas por .zip/.crx funcionen sin él, como en Kiwi.
-5. **Licencia:** Tamper Dev viene de Tamper Chrome de Google (Apache 2.0): se incluye con su licencia y crédito.
+| Pieza | Cómo |
+|---|---|
+| Archivos de las extensiones | `scripts/07-extensiones-incluidas.py` las empaca y genera `kiwi-extensiones-incluidas-datos.patch`, que crea un `.cc` con cada `.zip` en base64 (trozos de 72 caracteres). **Cambio sobre el plan:** sin acción de GN ni `android_assets`; es más simple y no depende de cómo se arme el APK. Suma unos 0.5 MB al navegador. |
+| Instalador | `kiwi-extensiones-incluidas.patch`: `chrome/browser/extensions/kiwi_extensiones_incluidas.cc`. Arranca desde `ChromeExtensionSystem::Shared::Init` y espera al evento `ready` (no frena el arranque). Usa la misma ruta que un `.zip` de chrome://extensions: `ZipFileInstaller` + `UnpackedInstaller`. |
+| Quitar o actualizar | Guarda en `<perfil>/Kiwi Extensiones Incluidas/estado.json` qué versión instaló. Si falta y está en ese archivo, la quitó el usuario: no la vuelve a poner. Solo actualiza las copias que instaló él, y borra la carpeta de la copia vieja. |
+| ID fijo | `key` en el manifest (`extensiones/incluidas.json`). DevKit `daeaildgcdpanmpafgjopdcddbljnclm`, Tamper Dev `daaabidocimgmoahfgmiekilfmenicke`. |
+| Modo desarrollador | En `ExtensionManagement::IsAllowedByUnpackedDeveloperModePolicy`, en Android ya no apaga las extensiones .zip. Interruptor `chrome://flags/#kiwi-unpacked-require-developer-mode` para volver a la regla de Chromium. **Cambio sobre el plan:** la marca `INSTALLED_VIA_CDP` (que Chromium ya exenta) no sirve: Chromium borra esas extensiones en cada arranque (`CleanUpCdpInstalledExtensions`). |
+| Licencia | Tamper Dev lleva `LICENSE` (Apache 2.0) y `NOTICE` con el crédito a Tamper Chrome de Google. |
 
-Alternativas descartadas: extensiones de componente (no se ven ni se pueden fijar como las demás, y su carga desde el pak en Android es incierta) y CRX externos (requieren firmar CRX y el proveedor externo en Android no es seguro).
+**Verificado aquí:**
+- Los 7 parches de Kiwi entran limpios en la cadena real de la 158 (`06-probar-version.sh`).
+- El instalador y el archivo de datos compilan **sin errores ni avisos** con el clang de Chromium 158 (`llvmorg-24-init-14453`), `-Werror` y sus 3 plugins (`find-bad-constructs`, `raw-ptr-plugin`, `unsafe-buffers`), contra el `base` real de la 158. Se comprobó que los plugins sí detectan errores con un archivo trampa (4 de 4).
+- El archivo de datos devuelve los dos zips byte por byte (clang y gcc).
+- En Chromium 158 de escritorio, las extensiones tal como van incluidas tienen los ID fijos; el DevKit carga y Tamper Dev (sin los archivos es5) arranca y lista las peticiones de una página.
+
+**Sin probar:** que compile el navegador completo (solo se puede en GitHub, días) y la instalación en el teléfono.
 
 ## Fuera de alcance
 
