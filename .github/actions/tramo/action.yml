@@ -1,4 +1,4 @@
-name: 'Tramo de compilacion de Kiwi Browser NXT'
+name: 'Tramo de compilacion de Kiwi NXT'
 description: >
   Un tramo del relevo: prepara la base con la capa Kiwi Next, recupera el arbol
   del tramo anterior, compila hasta 4.5 h y guarda el arbol (o firma el APK si ya termino).
@@ -37,6 +37,7 @@ runs:
       shell: bash
       env:
         KN_ARCH: ${{ inputs.architecture }}
+        KN_REPO: ${{ github.repository }}
         UCA_TAG: ${{ inputs.uca_tag }}
         KN_TODO_EN_UNO: '1'
       run: |

@@ -1,0 +1,123 @@
+description: Kiwi Browser NXT - nombre (KN_NOMBRE de config.env, lo pone 01-preparar.sh) e icono propio (kiwi en vector, con capa para iconos con tema)
+author: Kiwi Next (build personal)
+
+---
+--- a/chrome/android/java/res_base/drawable/ic_launcher.xml
++++ b/chrome/android/java/res_base/drawable/ic_launcher.xml
+@@ -5,8 +5,45 @@ Use of this source code is governed by a BSD-style license that can be
+ found in the LICENSE file.
+ -->
+ 
+-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android" >
+-    <background android:drawable="@android:color/white"/>
+-    <foreground android:drawable="@mipmap/layered_app_icon"/>
+-    <monochrome android:drawable="@drawable/themed_app_icon"/>
++<!-- Kiwi Next: icono propio (kiwi sobre degradado turquesa-azul), en vector
++     para que se vea nitido en Android 10+ y en iconos con tema (Android 13+). -->
++<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt">
++    <background>
++        <aapt:attr name="android:drawable">
++            <shape android:shape="rectangle">
++                <gradient
++                    android:angle="315"
++                    android:startColor="#FF4FD8C4"
++                    android:endColor="#FF2F7FD6"/>
++            </shape>
++        </aapt:attr>
++    </background>
++    <foreground>
++        <aapt:attr name="android:drawable">
++                <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
++                    <path android:pathData="M54,25a29,29 0 1,0 0.01,0z" android:strokeColor="#FFFFFF" android:strokeAlpha="0.22" android:strokeWidth="1.6"/>
++                    <group android:rotation="-14" android:pivotX="47" android:pivotY="58">
++                        <path android:pathData="M26.00,58.00a21,16.5 0 1,0 42,0a21,16.5 0 1,0 -42,0z" android:fillColor="#FFFFFF"/>
++                    </group>
++                    <path android:pathData="M56.5,47C59.5,44.2 63.5,45.2 66.8,49.4L68.6,50.6C65.2,54.2 62,56.6 59,58.2L52.6,51.2z" android:fillColor="#FFFFFF"/>
++                    <path android:pathData="M57.00,43.50a8,8 0 1,0 16,0a8,8 0 1,0 -16,0zM65.30,41.60a2.0,2.0 0 1,0 4.0,0a2.0,2.0 0 1,0 -4.0,0z" android:fillColor="#FFFFFF" android:fillType="evenOdd"/>
++                    <path android:pathData="M71,45.2Q78.5,50.5 81.2,68.8Q76.2,54.5 69.6,49.4z" android:fillColor="#FFFFFF"/>
++                    <path android:pathData="M41.5,72L39.6,81M39.6,81L35.8,82.6M39.6,81L43.2,82.6M50.5,73.2L50.8,82.2M50.8,82.2L47.2,83.8M50.8,82.2L54.4,83.8" android:strokeColor="#FFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
++                </vector>
++        </aapt:attr>
++    </foreground>
++    <monochrome>
++        <aapt:attr name="android:drawable">
++                <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
++                    <group android:rotation="-14" android:pivotX="47" android:pivotY="58">
++                        <path android:pathData="M26.00,58.00a21,16.5 0 1,0 42,0a21,16.5 0 1,0 -42,0z" android:fillColor="#000000"/>
++                    </group>
++                    <path android:pathData="M56.5,47C59.5,44.2 63.5,45.2 66.8,49.4L68.6,50.6C65.2,54.2 62,56.6 59,58.2L52.6,51.2z" android:fillColor="#000000"/>
++                    <path android:pathData="M57.00,43.50a8,8 0 1,0 16,0a8,8 0 1,0 -16,0zM65.30,41.60a2.0,2.0 0 1,0 4.0,0a2.0,2.0 0 1,0 -4.0,0z" android:fillColor="#000000" android:fillType="evenOdd"/>
++                    <path android:pathData="M71,45.2Q78.5,50.5 81.2,68.8Q76.2,54.5 69.6,49.4z" android:fillColor="#000000"/>
++                    <path android:pathData="M41.5,72L39.6,81M39.6,81L35.8,82.6M39.6,81L43.2,82.6M50.5,73.2L50.8,82.2M50.8,82.2L47.2,83.8M50.8,82.2L54.4,83.8" android:strokeColor="#000000" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
++                </vector>
++        </aapt:attr>
++    </monochrome>
+ </adaptive-icon>
+--- a/chrome/android/java/res_base/drawable/ic_launcher_round.xml
++++ b/chrome/android/java/res_base/drawable/ic_launcher_round.xml
+@@ -5,8 +5,45 @@ Use of this source code is governed by a BSD-style license that can be
+ found in the LICENSE file.
+ -->
+ 
+-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android" >
+-    <background android:drawable="@mipmap/layered_app_icon_background"/>
+-    <foreground android:drawable="@mipmap/layered_app_icon_foreground"/>
+-    <monochrome android:drawable="@drawable/themed_app_icon"/>
++<!-- Kiwi Next: icono propio (kiwi sobre degradado turquesa-azul), en vector
++     para que se vea nitido en Android 10+ y en iconos con tema (Android 13+). -->
++<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt">
++    <background>
++        <aapt:attr name="android:drawable">
++            <shape android:shape="rectangle">
++                <gradient
++                    android:angle="315"
++                    android:startColor="#FF4FD8C4"
++                    android:endColor="#FF2F7FD6"/>
++            </shape>
++        </aapt:attr>
++    </background>
++    <foreground>
++        <aapt:attr name="android:drawable">
++                <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
++                    <path android:pathData="M54,25a29,29 0 1,0 0.01,0z" android:strokeColor="#FFFFFF" android:strokeAlpha="0.22" android:strokeWidth="1.6"/>
++                    <group android:rotation="-14" android:pivotX="47" android:pivotY="58">
++                        <path android:pathData="M26.00,58.00a21,16.5 0 1,0 42,0a21,16.5 0 1,0 -42,0z" android:fillColor="#FFFFFF"/>
++                    </group>
++                    <path android:pathData="M56.5,47C59.5,44.2 63.5,45.2 66.8,49.4L68.6,50.6C65.2,54.2 62,56.6 59,58.2L52.6,51.2z" android:fillColor="#FFFFFF"/>
++                    <path android:pathData="M57.00,43.50a8,8 0 1,0 16,0a8,8 0 1,0 -16,0zM65.30,41.60a2.0,2.0 0 1,0 4.0,0a2.0,2.0 0 1,0 -4.0,0z" android:fillColor="#FFFFFF" android:fillType="evenOdd"/>
++                    <path android:pathData="M71,45.2Q78.5,50.5 81.2,68.8Q76.2,54.5 69.6,49.4z" android:fillColor="#FFFFFF"/>
++                    <path android:pathData="M41.5,72L39.6,81M39.6,81L35.8,82.6M39.6,81L43.2,82.6M50.5,73.2L50.8,82.2M50.8,82.2L47.2,83.8M50.8,82.2L54.4,83.8" android:strokeColor="#FFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
++                </vector>
++        </aapt:attr>
++    </foreground>
++    <monochrome>
++        <aapt:attr name="android:drawable">
++                <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
++                    <group android:rotation="-14" android:pivotX="47" android:pivotY="58">
++                        <path android:pathData="M26.00,58.00a21,16.5 0 1,0 42,0a21,16.5 0 1,0 -42,0z" android:fillColor="#000000"/>
++                    </group>
++                    <path android:pathData="M56.5,47C59.5,44.2 63.5,45.2 66.8,49.4L68.6,50.6C65.2,54.2 62,56.6 59,58.2L52.6,51.2z" android:fillColor="#000000"/>
++                    <path android:pathData="M57.00,43.50a8,8 0 1,0 16,0a8,8 0 1,0 -16,0zM65.30,41.60a2.0,2.0 0 1,0 4.0,0a2.0,2.0 0 1,0 -4.0,0z" android:fillColor="#000000" android:fillType="evenOdd"/>
++                    <path android:pathData="M71,45.2Q78.5,50.5 81.2,68.8Q76.2,54.5 69.6,49.4z" android:fillColor="#000000"/>
++                    <path android:pathData="M41.5,72L39.6,81M39.6,81L35.8,82.6M39.6,81L43.2,82.6M50.5,73.2L50.8,82.2M50.8,82.2L47.2,83.8M50.8,82.2L54.4,83.8" android:strokeColor="#000000" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
++                </vector>
++        </aapt:attr>
++    </monochrome>
+ </adaptive-icon>
+--- a/chrome/android/java/res_chromium_base/values/channel_constants.xml
++++ b/chrome/android/java/res_chromium_base/values/channel_constants.xml
+@@ -7,8 +7,8 @@ found in the LICENSE file.
+ 
+ <resources xmlns:android="http://schemas.android.com/apk/res/android">
+     <!-- The application name displayed to the user. -->
+-    <string name="app_name" translatable="false">Ungoogled Chromium</string>
+-    <string name="bookmark_widget_title" translatable="false">Chromium bookmarks</string>
+-    <string name="search_widget_title" translatable="false">Chromium search</string>
+-    <string name="quick_action_search_widget_title" translatable="false">Chromium quick action search</string>
++    <string name="app_name" translatable="false">@KN_NOMBRE@</string>
++    <string name="bookmark_widget_title" translatable="false">@KN_NOMBRE@ bookmarks</string>
++    <string name="search_widget_title" translatable="false">@KN_NOMBRE@ search</string>
++    <string name="quick_action_search_widget_title" translatable="false">@KN_NOMBRE@ quick action search</string>
+ </resources>

@@ -1,0 +1,49 @@
+# Marca de Kiwi NXT
+
+<p align="center"><img src="kiwi-nxt-icono-512.png" alt="Icono de Kiwi NXT" width="160"></p>
+
+**Nombre:** Kiwi NXT. **Nombre completo:** Kiwi NXT Browser: El Navegador enfocado en Extensiones para Android.
+
+## Archivos
+
+| Archivo | Para qué |
+|---|---|
+| `kiwi-nxt-icono.svg`, `kiwi-nxt-icono-512.png`, `kiwi-nxt-icono-192.png` | Icono completo (fondo + kiwi) para README, redes y tiendas |
+| `kiwi-nxt-monocromo.svg` | Silueta en un color (impresión, marcas de agua) |
+| `kiwi-nxt-banner.png` | Cabecera del README (1280 x 400), fondo claro |
+| `kiwi-nxt-social.png` | Vista al compartir el enlace del repositorio (1280 x 640). Súbela en GitHub: **Settings > General > Social preview** |
+| `vista-previa-iconos.png` | Cómo se ve el icono en cada launcher y con tema |
+| `icono.py` | Genera todo lo anterior y el icono del navegador (parche `kiwi-next-branding`) |
+| `renderizar.js` | Saca los PNG con Chromium |
+
+![Vista previa de los iconos](vista-previa-iconos.png)
+
+## Colores
+
+| | |
+|---|---|
+| Turquesa | `#4FD8C4` |
+| Azul | `#2F7FD6` |
+| Tinta (texto y silueta) | `#10263F` |
+
+El fondo del icono es un degradado de turquesa (arriba a la izquierda) a azul (abajo a la derecha). Tipografía de las imágenes: Poppins.
+
+## Por qué el icono se ve bien en todos los teléfonos
+
+- Es un **icono adaptable** en vector: Android recorta la forma según el launcher (círculo en Pixel, squircle en One UI, cuadrado redondeado en MIUI/HyperOS) y se ve nítido en cualquier pantalla.
+- El kiwi, con su **aro sutil alrededor de la cabeza y el cuello** (en referencia al globo terráqueo del logo original de Kiwi Browser), queda **dentro de la zona segura** (un círculo de 66 dp de diámetro que todo launcher muestra). Así ninguna máscara le corta las patas, el pico ni el aro. `python3 marca/icono.py medidas` lo comprueba.
+- Tiene **capa monocroma** para los iconos con tema (Material You en Android 13+ y One UI 6+), un poco más chica, como piden esos iconos.
+
+## Cambiar el logo
+
+1. Edita las formas o colores en `icono.py`.
+2. Comprueba que el kiwi siga dentro de la zona segura: `python3 marca/icono.py medidas` (debe ser menor que 33).
+3. Saca las imágenes (necesita Playwright y la fuente Poppins de Google Fonts en una carpeta):
+   ```bash
+   node marca/renderizar.js /ruta/a/poppins
+   ```
+4. Para el navegador, regenera el parche `kiwi-next-branding.patch` con la salida de `python3 marca/icono.py ic_launcher` (archivos `ic_launcher.xml` e `ic_launcher_round.xml`) y guarda la versión anterior en `patches/KiwiNext/anteriores/`.
+
+## Uso del nombre y el logo
+
+El nombre y el logo identifican al proyecto oficial. Los forks son bienvenidos, pero deben usar su propio nombre y logo para no confundirse con Kiwi NXT.

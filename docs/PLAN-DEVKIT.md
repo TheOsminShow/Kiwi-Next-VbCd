@@ -1,6 +1,6 @@
 # Plan: Kiwi NXT DevKit + Tamper Dev incluidas en el navegador
 
-Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de DevTools (F12) más útiles y fáciles de emular, y que el DevKit y Tamper Dev MV3 vengan instaladas en Kiwi Browser NXT.
+Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de DevTools (F12) más útiles y fáciles de emular, y que el DevKit y Tamper Dev MV3 vengan instaladas en Kiwi NXT.
 
 ## Avance
 

@@ -1,6 +1,6 @@
-# Kiwi Browser NXT frente al Kiwi Browser original
+# Kiwi NXT frente al Kiwi Browser original
 
-Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) y en qué estado está en Kiwi Browser NXT (Chromium 158). Fuente: diferencia entre la rama `kiwi` y su base de Chromium 105 (commit `7011172b`), en los archivos de interfaz, menú y ajustes.
+Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) y en qué estado está en Kiwi NXT (Chromium 158). Fuente: diferencia entre la rama `kiwi` y su base de Chromium 105 (commit `7011172b`), en los archivos de interfaz, menú y ajustes.
 
 **Estado:** ✅ ya está · 🔧 por portar · ⛔ no se porta · ❓ por verificar en el teléfono
 
@@ -13,12 +13,15 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 | Manifest V3 | ✅ | Chromium 158 |
 | "Extensiones" en el menú principal | ✅ | Base (menú de extensiones, o abre `chrome://extensions`) |
 | Instalar `.crx` desde `chrome://extensions` | ✅ | Base (`load-crx`) |
-| Instalar `.zip`, también con `manifest.json` en una subcarpeta | ✅ | Kiwi Browser NXT (`kiwi-instalar-zip-desde-boton`, `kiwi-zip-con-subcarpeta`) |
-| Reiniciar una extensión si Android la cierra | ✅ | Kiwi Browser NXT (`kiwi-reiniciar-extensiones`) |
+| Instalar `.zip`, también con `manifest.json` en una subcarpeta | ✅ | Kiwi NXT (`kiwi-instalar-zip-desde-boton`, `kiwi-zip-con-subcarpeta`) |
+| Reiniciar una extensión si Android la cierra | ✅ | Kiwi NXT (`kiwi-reiniciar-extensiones`) |
 | "Mostrar extensiones primero" en el menú | 🔧 Prioridad 2 | Kiwi: `AppMenuPropertiesDelegateImpl.java`, ajuste `show_extensions_first` |
 | Instalar desde la Chrome Web Store con "Añadir a Chrome" | 🔧 Prioridad 3 | Kiwi: ajuste `cws_mobile_friendly`. La base trae el interruptor `extension-mime-request-handling` de ungoogled: falta dejarlo encendido por defecto |
-| Extensiones (MV2 y MV3) que abren su ventana en una pestaña nueva | ✅ por probar en el Note 9 | Kiwi Browser NXT (`kiwi-ventanas-de-extension-como-pestanas`): `chrome.windows.create` tipo popup y `window.open` desde páginas de extensión abren pestaña. Para volver a ventanas flotantes: `chrome://flags/#kiwi-extension-popup-windows` |
-| Menú (popup) de una extensión que no está fijada en la barra | ✅ por probar en el Note 9 | Chromium 158 lo descartaba en teléfonos: no hay espacio en la barra para sacar su botón. Kiwi Browser NXT (`kiwi-popups-de-extensiones-sin-fijar`) lo abre anclado al botón de menú ⋮ |
+| Extensiones (MV2 y MV3) que abren su ventana en una pestaña nueva | ✅ por probar en el Note 9 | Kiwi NXT (`kiwi-ventanas-de-extension-como-pestanas`): `chrome.windows.create` tipo popup y `window.open` desde páginas de extensión abren pestaña. Para volver a ventanas flotantes: `chrome://flags/#kiwi-extension-popup-windows` |
+| Nombre propio en todo el navegador (sin "Chrome" ni "Chromium") | ✅ por probar en el Note 9 | `scripts/kn-marca-textos.py` en la compilación: textos de Chrome/Chromium a Kiwi NXT en los 81 idiomas, respetando créditos y Chrome Web Store |
+| Avisos de versión nueva | ❌ no hay | La base desactivó su aviso (que mandaba a bajar el APK de ungoogled-chromium-android). Las versiones nuevas se bajan de Releases |
+| Accesos propios en la pestaña nueva | ✅ por probar en el Note 9 | `kiwi-nxt-independiente`: Kiwi NXT (el repo), uBlock Origin, Extensiones y Kiwi NXT Flags |
+| Menú (popup) de una extensión que no está fijada en la barra | ✅ por probar en el Note 9 | Chromium 158 lo descartaba en teléfonos: no hay espacio en la barra para sacar su botón. Kiwi NXT (`kiwi-popups-de-extensiones-sin-fijar`) lo abre anclado al botón de menú ⋮ |
 
 ## 2. Menú principal
 

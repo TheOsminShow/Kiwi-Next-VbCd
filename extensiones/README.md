@@ -1,8 +1,8 @@
-# Extensiones propias de Kiwi Browser NXT
+# Extensiones propias de Kiwi NXT
 
 ## Incluidas en el navegador
 
-Desde la versión con el parche `kiwi-extensiones-incluidas`, Kiwi Browser NXT trae instaladas **Kiwi NXT DevKit** y **Tamper Dev** (MV3). No hay que bajar nada.
+Desde la versión con el parche `kiwi-extensiones-incluidas`, Kiwi NXT trae instaladas **Kiwi NXT DevKit** y **Tamper Dev** (MV3). No hay que bajar nada.
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
@@ -24,11 +24,11 @@ La lista y las llaves fijas están en `incluidas.json`. A Tamper Dev se le agreg
 
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 
-Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chromium para Android no trae. Usa `chrome.debugger` (la misma API de Tamper Dev), así que funciona en Kiwi Browser NXT sin compilar nada.
+Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chromium para Android no trae. Usa `chrome.debugger` (la misma API de Tamper Dev), así que funciona en Kiwi NXT sin compilar nada.
 
 ![Menú rápido y pestaña del DevKit](kiwi-devkit-vista.png)
 
-**Instalar:** ya viene en Kiwi Browser NXT (ver arriba). En otro navegador, o si lo quitaste: baja `kiwi-devkit.zip` al teléfono > `chrome://extensions` > **+ .crx / .zip** > elige el zip. Si tenías "Kiwi NXT Velocidad de red", quítala: el DevKit la reemplaza.
+**Instalar:** ya viene en Kiwi NXT (ver arriba). En otro navegador, o si lo quitaste: baja `kiwi-devkit.zip` al teléfono > `chrome://extensions` > **+ .crx / .zip** > elige el zip. Si tenías "Kiwi NXT Velocidad de red", quítala: el DevKit la reemplaza.
 
 **Usar:**
 1. En la página que quieres revisar, toca el icono del DevKit.
@@ -72,7 +72,7 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
 
 Para cambiar un perfil: `kiwi-devkit/perfiles.js`.
 
-**Probado** en Chromium 158.0.8127.88 (la misma versión de Kiwi Browser NXT), 16 de 16 comprobaciones:
+**Probado** en Chromium 158.0.8127.88 (la misma versión de Kiwi NXT), 16 de 16 comprobaciones:
 
 | Descarga de 100 KB | Sin modificación | 5G | 4G+ | 4G | 3G+ | 3G | 2G | Sin conexión |
 |---|---|---|---|---|---|---|---|---|

@@ -45,7 +45,7 @@ if [[ "${SIN_LLAVE:-false}" == "true" ]]; then
   printf -- '- OJO: compilas **sin tu llave** (solo para probar).\n' >> "$RESUMEN"
 else
   if [[ -z "${KEYSTORE_B64:-}" ]]; then
-    error "Falta el secreto KEYSTORE_B64" "Sigue la Fase 2 de GUIA-GITHUB-GRATIS.md. Si solo quieres probar, vuelve a correr marcando 'Compilar sin mi llave'."
+    error "Falta el secreto KEYSTORE_B64" "Sigue la Fase 2 de tutoriales/GUIA-GITHUB-GRATIS.md. Si solo quieres probar, vuelve a correr marcando 'Compilar sin mi llave'."
   fi
   if [[ -z "${KEYSTORE_PASS:-}" ]]; then
     error "Falta el secreto KEYSTORE_PASS" "Crealo en Settings > Secrets and variables > Actions con la contrasena de tu llave."

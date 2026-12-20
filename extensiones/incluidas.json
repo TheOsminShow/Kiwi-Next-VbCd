@@ -1,5 +1,5 @@
 {
-  "_leeme": "Extensiones que vienen incluidas en Kiwi Browser NXT. Despues de cambiar algo aqui, en extensiones/kiwi-devkit o en el zip de Tamper Dev, corre: ./scripts/07-extensiones-incluidas.py",
+  "_leeme": "Extensiones que vienen incluidas en Kiwi NXT. Despues de cambiar algo aqui, en extensiones/kiwi-devkit o en el zip de Tamper Dev, corre: ./scripts/07-extensiones-incluidas.py",
   "extensiones": [
     {
       "nombre": "Kiwi NXT DevKit",

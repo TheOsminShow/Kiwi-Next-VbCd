@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Kiwi Browser NXT - Paso 3: bajar el APK y tu llave
+title Kiwi NXT - Paso 3: bajar el APK y tu llave
 where scp >nul 2>&1 || goto :sinssh
 pushd "%~dp0.."
 set "PROY=%CD%"

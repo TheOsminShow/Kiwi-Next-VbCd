@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepara las extensiones que vienen incluidas en Kiwi Browser NXT y genera su parche.
+"""Prepara las extensiones que vienen incluidas en Kiwi NXT y genera su parche.
 
 Lee extensiones/incluidas.json. Por cada extension:
   1. Toma su carpeta (extensiones/<carpeta>) o su zip (extensiones/<zip>).
@@ -143,7 +143,7 @@ def empacar(archivos):
 
 def generar_cc(extensiones):
     l = [
-        '// Kiwi Browser NXT (personal build). Use of this source code is governed by a',
+        '// Kiwi NXT. Use of this source code is governed by a',
         '// BSD-style license that can be found in the LICENSE file.',
         '',
         '// Generado por scripts/07-extensiones-incluidas.py a partir de',
@@ -193,9 +193,9 @@ def generar_parche(extensiones):
     cc = generar_cc(extensiones).split('\n')[:-1]
     resumen = ', '.join('%s %s' % (e['nombre'], e['version']) for e in extensiones)
     cabecera = [
-        'description: Kiwi Browser NXT - datos de las extensiones incluidas (%s). '
+        'description: Kiwi NXT - datos de las extensiones incluidas (%s). '
         'Generado por scripts/07-extensiones-incluidas.py: no editar a mano.' % resumen,
-        'author: Kiwi Browser NXT (build personal)',
+        'author: Kiwi NXT',
         '',
         '---',
         '--- /dev/null',
