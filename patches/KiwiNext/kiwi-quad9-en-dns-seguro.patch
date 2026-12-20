@@ -1,0 +1,20 @@
+description: Kiwi NXT - Quad9 aparece en Ajustes > Privacidad > Usar DNS seguro para elegirlo con un toque (bloquea dominios de malware y phishing sin mandar datos a Google). Chromium lo deja apagado hasta que un experimento remoto lo activa, y la base apaga esos experimentos. No se activa solo: solo aparece en la lista.
+author: Kiwi NXT
+
+---
+--- a/net/dns/public/doh_provider_entry.cc
++++ b/net/dns/public/doh_provider_entry.cc
+@@ -313,8 +313,12 @@
+        },
+        {
+            "Quad9Secure",
++           // Kiwi NXT: listed in Settings > Privacy > Use secure DNS, so it can
++           // be chosen with one tap. Quad9 blocks domains known for malware and
++           // phishing, without sending data to Google. It is not turned on by
++           // default: only listed.
+            MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderQuad9Secure,
+-                                            base::FEATURE_DISABLED_BY_DEFAULT),
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
+            {"9.9.9.9", "149.112.112.112", "2620:fe::fe", "2620:fe::9"},
+            /*dns_over_tls_hostnames=*/{"dns.quad9.net", "dns9.quad9.net"},
+            "https://dns.quad9.net/dns-query",
