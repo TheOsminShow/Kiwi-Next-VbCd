@@ -86,6 +86,7 @@ patches/KiwiNext/                  parches propios:
   kiwi-extensiones-incluidas-datos   los .zip de esas dos (lo genera scripts/07)
   kiwi-ventanas-de-extension-...     las ventanas emergentes de extensiones se abren como pestaña nueva (como en Kiwi)
   kiwi-popups-de-extensiones-sin-fijar  el menú de una extensión (uBlock, User-Agent Switcher) abre aunque no esté fijada en la barra
+  kiwi-barra-y-ventanas-adaptables   la ventana de una extensión cabe en la pantalla; la barra del teléfono solo muestra los iconos que caben
   kiwi-nxt-independiente             accesos propios en la pestaña nueva (proyecto, uBlock Origin, extensiones, flags)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
