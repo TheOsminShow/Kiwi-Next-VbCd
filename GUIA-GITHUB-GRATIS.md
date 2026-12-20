@@ -84,7 +84,7 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi Brow
 
 **Ya vienen instaladas:** Kiwi NXT DevKit (herramientas de desarrollo) y Tamper Dev. Aparecen solas unos segundos después de abrir el navegador por primera vez. Si quitas una, no vuelve; para recuperarla, instala su zip de `extensiones/` con **+ .crx / .zip**.
 
-**Extensiones que abren su propia ventana** (Tamper Dev, Dot Bypasser...): en Kiwi Browser NXT se abren en una **pestaña nueva**, como en Kiwi. Si alguna funciona mejor como ventana flotante: `chrome://flags`, busca **Extension popup windows (Kiwi Browser NXT)**, ponlo en **Enabled** y toca **Relaunch**. Los menús que salen al tocar un icono de extensión (como User Agent Switcher) no cambian.
+**Extensiones que abren su propia ventana** (Tamper Dev, Dot Bypasser...): en Kiwi Browser NXT se abren en una **pestaña nueva**, como en Kiwi. Si alguna funciona mejor como ventana flotante: `chrome://flags`, busca **Extension popup windows (Kiwi Browser NXT)**, ponlo en **Enabled** y toca **Relaunch**. Los menús que salen al tocar un icono de extensión (como User Agent Switcher) no cambian, y se abren aunque la extensión no esté fijada en la barra: en ese caso salen junto al botón ⋮.
 
 ## Actualizar tu Kiwi Browser NXT con un cambio chico (nombre, icono, un parche)
 

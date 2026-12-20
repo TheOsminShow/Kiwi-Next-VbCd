@@ -361,3 +361,13 @@ Sin verificar:
 - **El workflow** ahora revisa en el primer trabajo que el parche de datos esté al día (`07-extensiones-incluidas.py --revisar`).
 - **Sin probar:** compilar el navegador completo y la instalación en el Note 9.
 - **Bug de las pruebas corregido:** dos carreras en la prueba de Rendimiento (leía el LCP de la página antes de que se pintara la imagen, y buscaba la imagen en el documento viejo durante la recarga). El DevKit medía bien.
+
+### 10.16 Menú de una extensión que no está fijada en la barra (20 dic 2026)
+
+- **Bug reportado en el Note 9:** con User-Agent Switcher and Manager 0.7.3 (MV3) y uBlock Origin 1.77.4 (MV2), si la extensión no está fijada en la barra, tocarla en el menú de extensiones no abre nada. Fijada, sí abre.
+- **Es de Chromium 158, no de los parches de Kiwi** (ninguno toca ese código). En `ExtensionActionListMediator.java`, para abrir el menú de una extensión sin fijar, Chromium "saca" su botón un momento a la barra y ancla el menú ahí. En un teléfono no hay espacio (`setCanShowPoppedOutAction` lo niega), el botón no aparece y `showPopupOnAnchor` destruye el menú sin avisar. Está pensado para pantallas anchas (tabletas, Android de escritorio).
+- **Arreglo** (`kiwi-popups-de-extensiones-sin-fijar.patch`): si el botón de la extensión no existe o no se ve, el menú se ancla al botón ⋮ de la barra, que siempre está; si no se ve, al botón de extensiones. Va primero el ⋮ porque el de extensiones se esconde al cerrarse su menú (si no está fijado), y un menú anclado a un botón que se esconde se cierra solo.
+- **Se descartó abrirlo como pestaña:** los dos menús buscan la pestaña activa (`tabs.query` con `active: true`). En una pestaña propia verían su propia página y no el sitio.
+- **No cambia:** el menú contextual de una extensión que no puede funcionar en la página. Anclarlo a otro botón le cambiaría el comportamiento a ese botón.
+- **Verificado:** el parche entra limpio en la 158 con los otros 7 (`06-probar-version.sh`); el texto exacto de los métodos parchados compila con `javac -Xlint:all -Werror` y se comporta bien en 5 casos (fijada, sin fijar y sin espacio, sin botón ⋮, botón oculto, sin ningún botón visible).
+- **Sin probar:** en el teléfono (necesita compilar).
