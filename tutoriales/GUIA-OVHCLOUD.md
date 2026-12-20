@@ -109,7 +109,7 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 2. Abre **Mis archivos** > **Descargas** > toca `KiwiNXT-arm64.apk`.
 3. Si dice que no puede instalar apps de esta fuente: **Ajustes** > activa **Permitir de esta fuente** > vuelve > **Instalar**.
 
-Para probar Manifest V2 con uBlock Origin, sigue la Fase 7 de `GUIA-PASO-A-PASO.md`: es igual.
+Para revisar las extensiones incluidas (uBlock Origin es MV2), sigue la Fase 7 de `GUIA-PASO-A-PASO.md`: es igual.
 
 ## Si algo sale mal
 

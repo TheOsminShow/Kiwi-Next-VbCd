@@ -34,12 +34,13 @@ And this time it belongs to everyone: the code is open, anyone can contribute, a
 | | |
 |---|---|
 | 🧩 **Extensions first** | Install Chrome extensions from a `.zip` or `.crx`, with **Manifest V2 still working** (the one Chrome removed) as well as Manifest V3. They keep working with developer mode turned off. |
-| 🪶 **Light, like the original Kiwi** | Built on [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android): no Google account, no sync and no Google services running in the background. More memory for your tabs. |
-| 📱 **Made for modern phones** | Built for **arm64-v8a** (ARMv8, 64-bit), the format of almost every phone since 2017. |
+| 🪶 **Light, like the original Kiwi** | Built on [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android): no Google account, no sync and no Google services running in the background. Sites are isolated the way Chrome for Android does it, not all of them: more memory for your tabs. |
+| 📱 **Made for modern phones** | Built for **arm64-v8a** (ARMv8, 64-bit), the format of almost every phone since 2017. The toolbar and extension windows adapt to each screen size. |
 | 🛠️ **Built-in DevKit** | Desktop F12 tools on your phone: network throttling, cookies and storage, page source and performance (Web Vitals). |
 | 🔧 **Built-in Tamper Dev** | Intercept and edit HTTP/HTTPS requests without a proxy. Both its Manifest V2 and V3 versions work. |
-| 🛡️ **Ready for uBlock Origin** | The recommended blocker to try Kiwi NXT with: its full MV2 version installs in seconds. |
-| 🐞 **Fewer extension bugs** | Extension menus open even when not pinned, extension windows open as tabs, and an extension that Android kills comes back on its own. |
+| 🛡️ **uBlock Origin built in** | Comes installed in its full MV2 version, with its lists against ads, trackers and malware. Pages load less and use less data and battery. |
+| 🔒 **Protection without Google** | No Safe Browsing and no data for Google: you're covered by uBlock's malware lists and, if you want, **Quad9** (secure DNS that blocks malware and phishing), one tap away in Settings. |
+| 🐞 **Fewer extension bugs** | Extension menus open even when not pinned and fit on the screen, extension windows open as tabs, and an extension that Android kills comes back on its own. |
 
 ## See it in action
 
@@ -66,18 +67,19 @@ The DevKit interface is in Spanish for now; translations are welcome.
 1. Check your phone: **Android 10 or newer** and **64-bit** (arm64-v8a). Almost every phone since 2017 is.
 2. Download `KiwiNXT-arm64.apk` from [**Releases**](../../releases).
 3. Open it on your phone. If Android asks, allow installing apps from that source.
-4. Open Kiwi NXT: after a few seconds, **Kiwi NXT DevKit** and **Tamper Dev** show up in `chrome://extensions`.
+4. Open Kiwi NXT: after a few seconds, **Kiwi NXT DevKit**, **Tamper Dev** and **uBlock Origin** show up in `chrome://extensions`.
 
 New versions install on top and keep your data: download the new APK from Releases and open it.
 
-## Start with uBlock Origin
+## Protected from day one
 
-1. From the [uBlock Origin releases](https://github.com/gorhill/uBlock/releases), download the file ending in **`chromium.zip`** (the full MV2 version, not "Lite").
-2. In Kiwi NXT, open `chrome://extensions`, turn on **Developer mode** and tap **+ .crx / .zip**.
-3. Pick the `.zip`. No need to unzip it.
-4. Done: browse without ads. You can turn developer mode back off; uBlock keeps working.
+1. **uBlock Origin comes installed.** It blocks ads, trackers and malware sites. Tap it in the extensions menu to see what it blocked or to turn it off on a site.
+2. **Quad9 (optional, 1 minute):** Settings > Privacy and security > **Use secure DNS** > choose another provider > **Quad9 (9.9.9.9)**. It blocks malware and phishing domains on every page. If no page loads on some network (some schools and offices block secure DNS), switch back to your connection's provider.
+3. **More against phishing (optional):** uBlock panel > ⚙ > **Filter lists** > **Malware protection, security** > check **Phishing URL Blocklist** > **Apply changes**. It uses a bit more memory.
 
-To pin an extension to the toolbar, tap it in the extensions menu. Even when it's not pinned, its menu still opens.
+Already had uBlock Origin installed from its `.zip`? Yours stays and it isn't duplicated.
+
+To pin an extension to the toolbar, tap it in the extensions menu. The phone toolbar fits 1 or 2 pinned icons (more in landscape); the rest stay in the extensions menu, and their menus still open.
 
 ## Under the hood
 
@@ -91,8 +93,9 @@ To pin an extension to the toolbar, tap it in the extensions menu. Even when it'
 
 ## Project status
 
-- ✅ Builds for free on GitHub Actions and on rented servers; tested on a Galaxy Note 9.
+- ✅ Builds for free on GitHub Actions and on rented servers; tested on Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15.
 - ✅ DevKit, bundled Tamper Dev and the extension fixes are tested on Chromium 158: 90 end-to-end tests ([`docs/INFORME.md`](docs/INFORME.md), in Spanish).
+- 🧪 New, to be tested on phones: toolbar and windows that adapt to each screen, uBlock Origin built in, Quad9 in secure DNS and less memory with Chrome's site isolation. They build and apply on 158; uBlock was tested packed exactly as it ships.
 - 🔜 Every new ungoogled-chromium-android release is checked in minutes with `scripts/06-probar-version.sh` before building it.
 
 ## Join us
@@ -105,8 +108,8 @@ Want your own browser? **Fork it**: change the name, the package and the reposit
 
 | | |
 |---|---|
-| [`tutoriales/`](tutoriales/) | Step-by-step guides: build for free on GitHub, on a rented server or on your PC |
-| [`extensiones/README.md`](extensiones/README.md) | DevKit and Tamper Dev: usage, tests and how to update the bundled ones |
+| [`tutoriales/`](tutoriales/) | Step-by-step guides: build for free on GitHub, on a rented server or on your PC, and [measure memory](tutoriales/MEDIR-MEMORIA.md) |
+| [`extensiones/README.md`](extensiones/README.md) | DevKit, Tamper Dev and uBlock Origin: usage, tests and how to update the bundled ones |
 | [`marca/`](marca/) | Logo, icons, banner and how to regenerate them |
 | [`docs/`](docs/) | Technical report, parity with Kiwi Browser and DevKit plan |
 
@@ -115,6 +118,7 @@ Want your own browser? **Fork it**: change the name, the package and the reposit
 - **[Kiwi Browser](https://github.com/kiwibrowser)** by Arnaud Granal and its community, and its **src.next** project: the idea and the path Kiwi NXT continues.
 - **[Chromium](https://www.chromium.org/)** (BSD-3-Clause), **[ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium)** (BSD-3-Clause) and **[ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android)** (GPL-3.0).
 - **Tamper Dev**, based on Tamper Chrome by Google LLC (Apache 2.0, see [`extensiones/licencias/`](extensiones/licencias/)).
+- **[uBlock Origin](https://github.com/gorhill/uBlock)** by Raymond Hill and contributors (GPL-3.0), included unchanged except for its `key`.
 - The brand images use the Poppins font (SIL Open Font License).
 
 The code in this repository is released under the **GPL-3.0** license ([`LICENSE`](LICENSE)). Chrome and Chromium are trademarks of Google LLC. Kiwi NXT is an independent project, not affiliated with Google or the authors of the original Kiwi Browser.

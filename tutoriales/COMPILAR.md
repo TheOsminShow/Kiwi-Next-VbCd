@@ -66,11 +66,10 @@ Copia `~/kiwi-next-work/uc_keystore/` fuera de la máquina. Sin esa carpeta no p
 
 ## Probar MV2 después de instalar
 
-1. Baja el `.zip` de uBlock Origin para Chromium desde sus releases de GitHub (versión MV2, no "Lite").
-2. Abre `chrome://extensions` y activa "Modo de desarrollador".
-3. Toca **"+ .crx / .zip"** y elige el `.zip`. No hace falta descomprimirlo.
-4. Si carga sin el aviso de "ya no es compatible", MV2 funciona.
-5. Después puedes apagar el Modo de desarrollador: las extensiones .zip siguen funcionando (como en Kiwi). Kiwi NXT DevKit y Tamper Dev ya vienen instaladas.
+1. Abre Kiwi NXT, espera unos segundos y abre `chrome://extensions`.
+2. Deben estar Kiwi NXT DevKit, Tamper Dev y uBlock Origin (MV2, ya incluido).
+3. Si uBlock Origin carga sin el aviso de "ya no es compatible", MV2 funciona.
+4. Otras extensiones: **"+ .crx / .zip"** y elige el `.zip` (no hace falta descomprimirlo). Después puedes apagar el Modo de desarrollador: las extensiones .zip siguen funcionando (como en Kiwi).
 
 ## Qué contiene
 

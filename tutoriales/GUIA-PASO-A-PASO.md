@@ -88,12 +88,12 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`**, Enter (recuerda la 
 3. Si dice que no puede instalar apps de esta fuente: **Ajustes** > activa **Permitir de esta fuente** > vuelve > **Instalar**.
 4. Abre **Kiwi NXT** desde tus apps.
 
-## Fase 7. Probar Manifest V2 (5 minutos)
+## Fase 7. Revisar las extensiones incluidas (2 minutos)
 
-1. En el teléfono, en GitHub, busca las releases de **uBlock Origin** (`gorhill/uBlock`) y baja el archivo que termina en **`chromium.zip`** (versión MV2, no "Lite").
-2. En Kiwi NXT abre `chrome://extensions` y activa **Modo de desarrollador**.
-3. Toca **+ .crx / .zip** y elige ese `.zip`.
-4. Si aparece uBlock Origin sin el aviso "ya no es compatible", **MV2 funciona**.
+1. Abre Kiwi NXT y espera unos segundos.
+2. Abre `chrome://extensions`: deben estar **Kiwi NXT DevKit**, **Tamper Dev** y **uBlock Origin**.
+3. Si uBlock Origin aparece sin el aviso "ya no es compatible", **MV2 funciona**.
+4. Opcional: activa **Quad9** en Ajustes > Privacidad y seguridad > **Usar DNS seguro**.
 
 ## Si algo sale mal
 

@@ -424,3 +424,10 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 - **Verificado:** el parche devuelve exactamente el código de Chromium 158 que quitaba el de Vanadium (la entrada de `chrome_features.cc` y las 2 de `about_flags.cc`, que siguen descritas en `flag_descriptions.h` y `flag-metadata.json`). Los 12 parches de Kiwi entran en la 158.
 - **Sin probar:** la memoria en los teléfonos (necesita compilar).
 
+### 10.22 README y guías para la versión con uBlock Origin incluido (20 dic 2026)
+
+- **README (español e inglés):** uBlock Origin pasa de "recomendado" a "incluido"; filas nuevas de **Protección sin Google** (listas de malware de uBlock y Quad9) y de pantallas que se adaptan; la sección "Estrénalo con uBlock Origin" ahora es **"Protegido desde el primer día"** (uBlock ya instalado, Quad9 opcional en un minuto y la lista de phishing opcional). Estado: probado en Note 9, S10, Redmi Note 13 y A15, y lo nuevo marcado como "por probar en teléfonos".
+- **Guías:** el paso de bajar uBlock a mano ahora es **revisar las extensiones incluidas** (Fase 6 de la guía de GitHub, Fase 7 de la de Hetzner, `COMPILAR.md` y la de OVHcloud). El `LEEME.txt` de cada compilación apunta a ese paso.
+- **Guía nueva:** `tutoriales/MEDIR-MEMORIA.md`.
+- **Verificado:** 73 enlaces relativos de los `.md`, 0 rotos; sin rayas largas en lo nuevo.
+
