@@ -1,5 +1,5 @@
-description: Kiwi Browser NXT - las ventanas emergentes de extensiones (chrome.windows.create type popup/panel y window.open desde paginas de extension) se abren como pestana nueva, como en Kiwi Browser. Interruptor: chrome://flags/#kiwi-extension-popup-windows
-author: Kiwi Browser NXT (build personal)
+description: Kiwi NXT - las ventanas emergentes de extensiones (chrome.windows.create type popup/panel y window.open desde paginas de extension) se abren como pestana nueva, como en Kiwi Browser. Interruptor: chrome://flags/#kiwi-extension-popup-windows
+author: Kiwi NXT
 
 ---
 --- a/chrome/browser/extensions/api/tabs/windows_api.cc
@@ -52,7 +52,7 @@ author: Kiwi Browser NXT (build personal)
  namespace {
  
 +#if BUILDFLAG(IS_ANDROID)
-+// Kiwi Browser NXT: like in Kiwi Browser, an extension's popup window
++// Kiwi NXT: like in Kiwi Browser, an extension's popup window
 +// (windows.create with type "popup" or "panel") opens as a new tab in the
 +// current window, so pages such as Tamper Dev work as a full tab instead of a
 +// small floating window. chrome://flags/#kiwi-extension-popup-windows turns
@@ -89,7 +89,7 @@ author: Kiwi Browser NXT (build personal)
    return RespondNow(std::move(response));
  #else
  
-+  // Kiwi Browser NXT: open an extension's popup window as tabs (see top).
++  // Kiwi NXT: open an extension's popup window as tabs (see top).
 +  if (!extension_id.empty() && !urls_.empty() && KiwiPopupWindowsAsTabs() &&
 +      !(create_data_ && create_data_->tab_id)) {
 +    BrowserWindowInterface* browser =
@@ -131,7 +131,7 @@ author: Kiwi Browser NXT (build personal)
    ui::BaseWindow* browser_window = browser->GetWindow();
  
 +#if BUILDFLAG(IS_ANDROID)
-+  // Kiwi Browser NXT: focusing "the popup window" of an extension that was
++  // Kiwi NXT: focusing "the popup window" of an extension that was
 +  // opened as a tab brings that tab to the front.
 +  if (KiwiPopupWindowsAsTabs() && params->update_info.focused &&
 +      *params->update_info.focused) {
@@ -157,7 +157,7 @@ author: Kiwi Browser NXT (build personal)
      return RespondNow(Error(ExtensionTabUtil::kTabStripNotEditableError));
    }
 +#if BUILDFLAG(IS_ANDROID)
-+  // Kiwi Browser NXT: if this window holds pages of this extension that were
++  // Kiwi NXT: if this window holds pages of this extension that were
 +  // opened as tabs instead of popup windows, "closing the window" closes those
 +  // tabs only: the one asking, or else all of them. The rest of the user's tabs
 +  // stay open.
@@ -198,7 +198,7 @@ author: Kiwi Browser NXT (build personal)
        Profile::FromBrowserContext(web_contents->GetBrowserContext());
    CHECK(profile);
  #if BUILDFLAG(IS_ANDROID)
-+  // Kiwi Browser NXT: like Kiwi Browser, a window.open() popup from an
++  // Kiwi NXT: like Kiwi Browser, a window.open() popup from an
 +  // extension page (for example a Manifest V2 background page) opens as a new
 +  // tab, not as a floating window. As a tab it also keeps this same
 +  // WebContents (see NavigateBrowser()), so the page stays connected to the
@@ -218,10 +218,10 @@ author: Kiwi Browser NXT (build personal)
 +++ b/chrome/browser/ungoogled_flag_entries.h
 @@ -160,1 +160,8 @@
 +    {"kiwi-extension-popup-windows",
-+     "Extension popup windows (Kiwi Browser NXT)",
++     "Extension popup windows (Kiwi NXT)",
 +     "Opens the popup windows of extensions (chrome.windows.create with type "
 +     "popup, or window.open from an extension page) as floating windows, like "
-+     "Chromium. By default Kiwi Browser NXT opens them as new tabs, like Kiwi "
-+     "Browser. Kiwi Browser NXT flag.",
++     "Chromium. By default Kiwi NXT opens them as new tabs, like Kiwi "
++     "Browser. Kiwi NXT flag.",
 +     kOsAndroid, SINGLE_VALUE_TYPE("kiwi-extension-popup-windows")},
  #endif  // CHROME_BROWSER_UNGOOGLED_FLAG_ENTRIES_H_

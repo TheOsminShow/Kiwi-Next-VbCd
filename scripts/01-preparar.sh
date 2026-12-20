@@ -21,6 +21,9 @@ fi
 if [[ ! "$KN_NOMBRE" =~ ^[A-Za-z0-9][A-Za-z0-9\ .()-]{0,39}$ ]]; then
   echo "KN_NOMBRE='$KN_NOMBRE' no sirve: usa hasta 40 letras, numeros, espacios, puntos, guiones o parentesis"; exit 1
 fi
+if [[ ! "$KN_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+  echo "KN_REPO='$KN_REPO' no sirve: escribe dueno/repositorio, por ejemplo TheOsminShow/kiwi-next-vbcd"; exit 1
+fi
 
 if [[ -e "$UCA_DIR" ]]; then
   echo "Ya existe $UCA_DIR."
@@ -33,20 +36,33 @@ mkdir -p "$KN_WORKDIR"
 echo "== 1/5 Clonando ungoogled-chromium-android $UCA_TAG"
 git clone --depth 1 --branch "$UCA_TAG" "$UCA_REPO" "$UCA_DIR"
 
-echo "== 2/5 Agregando parches de Kiwi Next (nombre: $KN_NOMBRE)"
+echo "== 2/5 Agregando parches de Kiwi NXT (nombre: $KN_NOMBRE, repo: $KN_REPO)"
 mkdir -p "$UCA_DIR/patches/KiwiNext"
 shopt -s nullglob
 added=0
 for p in "$ROOT"/patches/KiwiNext/*.patch; do
   name="$(basename "$p")"
-  sed "s#@KN_NOMBRE@#$KN_NOMBRE#g" "$p" > "$UCA_DIR/patches/KiwiNext/$name"
+  sed -e "s#@KN_NOMBRE@#$KN_NOMBRE#g" -e "s#@KN_REPO@#$KN_REPO#g" "$p" > "$UCA_DIR/patches/KiwiNext/$name"
   echo "KiwiNext/$name" >> "$UCA_DIR/patches/series"
   echo "   + KiwiNext/$name"
   added=$((added+1))
 done
 echo "   $added parche(s) agregados al final de patches/series"
 
-echo "== 3/5 Agregando flags de Kiwi Next (paquete: $KN_PACKAGE)"
+echo "   + nombre \"$KN_NOMBRE\" en los textos del navegador (scripts/kn-marca-textos.py)"
+mkdir -p "$UCA_DIR/kiwi-nxt"
+cp "$ROOT/scripts/kn-marca-textos.py" "$UCA_DIR/kiwi-nxt/"
+# Corre dentro de build.sh justo despues de aplicar los parches (y solo ahi:
+# al continuar un arbol ya compilado no hace falta, sus textos ya cambiaron).
+LINEA_PARCHES='  python3 ungoogled-chromium/utils/patches.py apply src patches'
+if grep -qxF "$LINEA_PARCHES" "$UCA_DIR/build.sh"; then
+  sed -i "/^  python3 ungoogled-chromium\/utils\/patches.py apply src patches\$/a\\  python3 kiwi-nxt/kn-marca-textos.py src '$KN_NOMBRE'" "$UCA_DIR/build.sh"
+  grep -qF "kiwi-nxt/kn-marca-textos.py src" "$UCA_DIR/build.sh" || { echo "No pude agregar el cambio de nombre a build.sh"; exit 1; }
+else
+  echo "   AVISO: build.sh de la base cambio y no encontre donde poner el cambio de nombre: los textos diran Chromium."
+fi
+
+echo "== 3/5 Agregando flags de Kiwi NXT (paquete: $KN_PACKAGE)"
 sed "s#@KN_PACKAGE@#$KN_PACKAGE#g" "$ROOT/flags/kiwi-next.gn" >> "$UCA_DIR/android_flags.release.gn"
 
 echo "== 4/5 Sin WebView del sistema (Kiwi Next no la necesita: ahorra horas y RAM al compilar)"

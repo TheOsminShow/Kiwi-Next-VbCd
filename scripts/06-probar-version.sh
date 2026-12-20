@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prueba en 1 o 2 minutos si los parches de Kiwi Browser NXT entran en una
+# Prueba en 1 o 2 minutos si los parches de Kiwi NXT entran en una
 # version de la base (ungoogled-chromium-android), SIN bajar Chromium entero:
 # baja solo los archivos que tocan los parches de Kiwi y les aplica, en orden,
 # los parches de ungoogled-chromium, los de la base y los de Kiwi.
@@ -80,11 +80,14 @@ for f in "${ARCHIVOS[@]}"; do
     rm -f "$SRC/$f"
     echo "   (no existe en Chromium $chromium_version: $f; si un parche lo crea, esta bien)"
   fi
-  for lista in "$TMP/ugc/domain_substitution.list" "$UCA/domain_sub_2.list"; do
-    if grep -qxF "$f" "$lista" 2>/dev/null; then
-      echo "   OJO: $f pasa por la sustitucion de dominios; esta prueba no la aplica."
-    fi
-  done
+  # La compilacion real cambia los dominios de Google en estos archivos ANTES de
+  # los parches de la base y de Kiwi: la prueba hace lo mismo (ver mas abajo).
+  if [[ -f "$SRC/$f" ]] && grep -qxF "$f" "$TMP/ugc/domain_substitution.list" 2>/dev/null; then
+    echo "$f" >> "$TMP/dominios.txt"
+  fi
+  if grep -qxF "$f" "$UCA/domain_sub_2.list" 2>/dev/null; then
+    echo "   OJO: $f pasa por la segunda sustitucion de dominios (despues de los parches)."
+  fi
 done
 
 aplicar_filtrado() { # $1 parche: aplica solo la parte que toca nuestros archivos
@@ -98,9 +101,14 @@ aplicar_filtrado() { # $1 parche: aplica solo la parte que toca nuestros archivo
   done
 }
 grep -v -E '^\s*(#|$)' "$TMP/ugc/patches/series" | while read -r p; do aplicar_filtrado "$TMP/ugc/patches/$p"; done
+if [[ -s "$TMP/dominios.txt" ]]; then
+  echo "   sustitucion de dominios de ungoogled-chromium en $(wc -l < "$TMP/dominios.txt") archivo(s), como en la compilacion"
+  python3 "$TMP/ugc/utils/domain_substitution.py" apply -r "$TMP/ugc/domain_regex.list" \
+    -f "$TMP/dominios.txt" -c "$TMP/domsub.tar.gz" "$SRC" > /dev/null
+fi
 grep -v -E '^\s*(#|$)' "$UCA/patches/series" | grep -v '^KiwiNext/' | while read -r p; do aplicar_filtrado "$UCA/patches/$p"; done
 
-echo "== 4/4 Parches de Kiwi Browser NXT"
+echo "== 4/4 Parches de Kiwi NXT"
 FALLAN=0
 for p in "${KIWI[@]}"; do
   if salida="$(patch -p1 --ignore-whitespace --no-backup-if-mismatch --forward -d "$SRC" < "$UCA/patches/$p" 2>&1)"; then

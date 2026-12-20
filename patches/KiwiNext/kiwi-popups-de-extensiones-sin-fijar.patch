@@ -1,5 +1,5 @@
-description: Kiwi Browser NXT - el popup de una extension que no esta fijada en la barra se abre igual (anclado al boton de menu) en vez de perderse en telefonos sin espacio en la barra
-author: Kiwi Browser NXT (build personal)
+description: Kiwi NXT - el popup de una extension que no esta fijada en la barra se abre igual (anclado al boton de menu) en vez de perderse en telefonos sin espacio en la barra
+author: Kiwi NXT
 
 ---
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionListMediator.java
@@ -9,7 +9,7 @@ author: Kiwi Browser NXT (build personal)
          ListMenuButton buttonView =
                  (ListMenuButton) mRecyclerViewDelegate.getButtonViewForId(actionId);
 -        if (buttonView == null) {
-+        // Kiwi Browser NXT: on a phone the toolbar has no room to pop out an action that is not
++        // Kiwi NXT: on a phone the toolbar has no room to pop out an action that is not
 +        // pinned, so the button never appears and Chromium dropped the popup. Anchor it to a
 +        // toolbar button that is always there instead, so it opens like a pinned action.
 +        View anchorView =
@@ -41,7 +41,7 @@ author: Kiwi Browser NXT (build personal)
      }
  
 +    /**
-+     * Kiwi Browser NXT: a visible toolbar button to anchor the popup of an action that could not be
++     * Kiwi NXT: a visible toolbar button to anchor the popup of an action that could not be
 +     * popped out. The app menu button goes first because it never hides; the extensions menu button
 +     * hides when the extensions menu closes (unless it is pinned), which would close the popup.
 +     */

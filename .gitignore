@@ -12,3 +12,5 @@ KEYSTORE_B64.txt
 # Lo que generan los .bat de Windows
 resultado/
 windows/servidor-ip.txt
+__pycache__/
+*.pyc

@@ -5,7 +5,7 @@ https://github.com/google/tamperchrome
 Copyright Google LLC. Licencia Apache 2.0 (ver LICENSE).
 
 Esta copia se adapto a Manifest V3 en un proyecto personal y viene incluida
-en Kiwi Browser NXT. Para incluirla se le agrego una "key" fija en el
+en Kiwi NXT. Para incluirla se le agrego una "key" fija en el
 manifest (para que su ID no cambie), este aviso y la licencia, y se quitaron
 los archivos "es5" que solo cargan los navegadores viejos (nomodule).
 Las licencias de las librerias de su interfaz estan en

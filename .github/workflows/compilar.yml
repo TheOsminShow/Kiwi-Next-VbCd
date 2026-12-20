@@ -1,12 +1,12 @@
-# Compila Kiwi Browser NXT GRATIS en GitHub Actions (repo publico).
-# Como se usa: GUIA-GITHUB-GRATIS.md
+# Compila Kiwi NXT GRATIS en GitHub Actions (repo publico).
+# Como se usa: tutoriales/GUIA-GITHUB-GRATIS.md
 #
 # Un runner gratis da 4 vCPU, 16 GB de RAM y maximo 6 h por trabajo. Chromium no
 # cabe en 6 h, asi que se compila por relevos: "preparar" baja Chromium y lo parchea,
 # y cada "tramo" compila hasta 4.5 h y le pasa el arbol al siguiente como artefacto.
 # Es el mismo sistema que usa ungoogled-chromium-android para sus releases; aqui se
 # le agrega la capa Kiwi Next y se quita la WebView (Kiwi Next no la necesita).
-name: Compilar Kiwi Browser NXT
+name: Compilar Kiwi NXT
 
 on:
   workflow_dispatch:
@@ -91,6 +91,7 @@ jobs:
         shell: bash
         env:
           KN_ARCH: ${{ inputs.arquitectura }}
+          KN_REPO: ${{ github.repository }}
           UCA_TAG: ${{ needs.revisar.outputs.uca_tag }}
           KN_TODO_EN_UNO: '1'
         run: |

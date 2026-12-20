@@ -1,0 +1,38 @@
+description: Kiwi NXT - independencia: los accesos de la pagina nueva son de Kiwi NXT (el proyecto en KN_REPO, uBlock Origin, extensiones y flags) en vez de Ungoogled Chromium, freenode (ya no existe) y Chrome Flags/Version. KN_REPO lo pone 01-preparar.sh
+author: Kiwi NXT
+
+---
+--- a/components/ntp_tiles/resources/default_popular_sites.json
++++ b/components/ntp_tiles/resources/default_popular_sites.json
+@@ -1,22 +1,22 @@
+ [
+     {
+         "large_icon_url": "",
+-        "title": "Ungoogled Chromium",
+-        "url": "https://ungoogled-software.github.io/"
++        "title": "Kiwi NXT",
++        "url": "https://github.com/@KN_REPO@"
+     },
+     {
+-        "large_icon_url": "https://freenode.net/static/img/logos/coloured-alphabg-sq-120.png",
+-        "title": "freenode",
+-        "url": "https://freenode.net/"
++        "large_icon_url": "",
++        "title": "uBlock Origin",
++        "url": "https://github.com/gorhill/uBlock/releases"
+     },
+     {
+         "large_icon_url": "",
+-        "title": "Chrome Flags",
+-        "url": "chrome://flags"
++        "title": "Extensiones",
++        "url": "chrome://extensions/"
+     },
+     {
+         "large_icon_url": "",
+-        "title": "Chrome Version",
+-        "url": "chrome://version/"
++        "title": "Kiwi NXT Flags",
++        "url": "chrome://flags"
+     }
+ ]

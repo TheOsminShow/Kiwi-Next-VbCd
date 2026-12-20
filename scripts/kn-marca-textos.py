@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Cambia "Chrome" y "Chromium" por el nombre de Kiwi NXT en los textos del navegador.
+
+Corre dentro de la compilacion, justo despues de los parches (lo agrega
+01-preparar.sh a build.sh de la base). Toca solo los archivos de textos con el
+nombre del producto y TODAS sus traducciones:
+  chrome/app/chromium_strings.grd (+ settings_chromium_strings.grdp)
+  components/components_chromium_strings.grd
+  chrome/browser/ui/android/strings/android_chrome_strings.grd
+
+Chromium identifica cada traduccion por una huella del texto en ingles. Si solo
+se cambiara el ingles, el espanol y los demas idiomas quedarian sin traduccion.
+Por eso, con la propia herramienta de Chromium (grit), se calcula el ID de cada
+mensaje antes y despues del cambio, y se renombra en las traducciones (.xtb).
+
+En las traducciones solo cambia los mensajes cuyo texto en ingles cambio.
+No cambia (licencias y otros productos):
+  "The Chromium Authors" (copyright), el enlace al "proyecto de codigo abierto
+  Chromium", "Chrome Web Store", ChromeOS/Chrome OS, Chromebook, Chromecast,
+  Chrome Remote Desktop, y nada dentro de las etiquetas (<ph>, URLs, chrome://).
+
+Uso: kn-marca-textos.py CARPETA_SRC "Kiwi NXT" [--probar]
+  --probar: no escribe nada, solo muestra lo que cambiaria.
+Es idempotente: correrlo dos veces no cambia nada la segunda vez.
+"""
+import os
+import re
+import sys
+
+GRDS = [
+    'chrome/app/chromium_strings.grd',
+    'components/components_chromium_strings.grd',
+    'chrome/browser/ui/android/strings/android_chrome_strings.grd',
+]
+
+PROTEGIDOS = ['The Chromium Authors', 'Chromium Authors', 'Chrome Web Store', 'Chrome Remote Desktop',
+              'Chromium OS', 'Chrome OS', 'Chromebook', 'Chromecast']
+
+
+def hacer_reemplazo(nombre):
+    cambios = [
+        (re.compile(r'\b[Uu]ngoogled[- ][Cc]hromium\b'), nombre),  # texto que agrega la base
+        (re.compile(r'\bGoogle Chrome\b'), nombre),
+        (re.compile(r'\bChromium\b'), nombre),
+        (re.compile(r'\bChrome\b'), nombre),
+    ]
+    marca_tag = re.compile(r'(<ph\b[^>]*?/>|<ph\b[^>]*>.*?</ph>|<[^>]+>)', re.S)
+
+    protegidos = re.compile('|'.join(re.escape(p) for p in sorted(PROTEGIDOS, key=len, reverse=True)))
+
+    def en_texto(texto):
+        # Las frases protegidas se apartan antes de cambiar y se devuelven igual.
+        guardados = []
+
+        def guardar(m):
+            guardados.append(m.group(0))
+            return '\uE000%d\uE001' % (len(guardados) - 1)
+
+        texto = protegidos.sub(guardar, texto)
+        for patron, por in cambios:
+            texto = patron.sub(por, texto)
+        return re.sub('\uE000(\\d+)\uE001', lambda m: guardados[int(m.group(1))], texto)
+
+    def reemplazar(contenido):
+        """Cambia solo el texto visible: no las etiquetas, ni el enlace al proyecto Chromium."""
+        partes = marca_tag.split(contenido)
+        salida = []
+        en_enlace_chromium = False
+        for i, parte in enumerate(partes):
+            if i % 2 == 1:  # etiqueta
+                if 'BEGIN_LINK_CHROMIUM' in parte:
+                    en_enlace_chromium = True
+                elif 'END_LINK_CHROMIUM' in parte:
+                    en_enlace_chromium = False
+                salida.append(parte)
+            else:
+                salida.append(parte if en_enlace_chromium else en_texto(parte))
+        return ''.join(salida)
+
+    return reemplazar
+
+
+MENSAJE = re.compile(r'(<message\b[^>]*>)(.*?)(</message>)', re.S)
+TRADUCCION = re.compile(r'<translation id="(\d+)">(.*?)</translation>', re.S)
+
+
+def partes_de(grd):
+    """El .grd y sus .grdp (<part file="...">), con rutas reales."""
+    archivos = [grd]
+    i = 0
+    while i < len(archivos):
+        texto = open(archivos[i], encoding='utf-8').read()
+        for p in re.findall(r'<part\s+file="([^"]+)"', texto):
+            archivos.append(os.path.normpath(os.path.join(os.path.dirname(archivos[i]), p)))
+        i += 1
+    return archivos
+
+
+def ids_de(grd, grit_dir):
+    sys.path.insert(0, grit_dir)
+    from grit import grd_reader
+    from grit.node import message
+    raiz = grd_reader.Parse(grd, skip_validation_checks=True)
+    ids = []
+    for nodo in raiz.Preorder():
+        if isinstance(nodo, message.MessageNode):
+            cliques = nodo.GetCliques()
+            ids.append((nodo.attrs.get('name'), cliques[0].GetId() if cliques else None))
+    xtbs = []
+    for nodo in raiz.Preorder():
+        if nodo.name == 'file' and nodo.attrs.get('path', '').endswith('.xtb'):
+            xtbs.append(os.path.normpath(os.path.join(os.path.dirname(grd), nodo.attrs['path'])))
+    return ids, xtbs
+
+
+def procesar(src, nombre, probar):
+    grit_dir = os.path.join(src, 'tools', 'grit')
+    reemplazar = hacer_reemplazo(nombre)
+    total_msj = total_trad = 0
+    for rel in GRDS:
+        grd = os.path.join(src, rel)
+        if not os.path.exists(grd):
+            print('  (no existe: %s)' % rel)
+            continue
+        originales = {}
+        try:
+            n_msj, n_trad = procesar_grd(rel, grd, grit_dir, reemplazar, originales)
+        except Exception as e:  # nunca romper la compilacion: se deja como estaba
+            for archivo, texto in originales.items():
+                open(archivo, 'w', encoding='utf-8').write(texto)
+            print('  AVISO: %s quedo sin cambiar (%s: %s)' % (rel, type(e).__name__, e))
+            continue
+        total_msj += n_msj
+        total_trad += n_trad
+        if probar:
+            for archivo, texto in originales.items():
+                open(archivo, 'w', encoding='utf-8').write(texto)
+    print('  Total: %d mensajes y %d traducciones con el nombre %s%s' % (
+        total_msj, total_trad, nombre, ' (prueba: no se escribio nada)' if probar else ''))
+
+
+def procesar_grd(rel, grd, grit_dir, reemplazar, originales):
+    if True:
+        antes, xtbs = ids_de(grd, grit_dir)
+        for archivo in partes_de(grd):
+            texto = open(archivo, encoding='utf-8').read()
+            nuevo = MENSAJE.sub(lambda m: m.group(1) + reemplazar(m.group(2)) + m.group(3), texto)
+            if nuevo != texto:
+                originales[archivo] = texto
+                open(archivo, 'w', encoding='utf-8').write(nuevo)
+        despues, _ = ids_de(grd, grit_dir)
+        if len(antes) != len(despues):
+            raise SystemExit('ERROR: %s cambio de estructura (%d -> %d mensajes)' % (rel, len(antes), len(despues)))
+        mapa = {}
+        for (n1, a), (n2, d) in zip(antes, despues):
+            if n1 != n2:
+                raise SystemExit('ERROR: %s: el orden de mensajes no coincide (%s / %s)' % (rel, n1, n2))
+            if a and d and a != d:
+                mapa[a] = d
+        trad = 0
+        faltan = 0
+        for xtb in xtbs:
+            if not os.path.exists(xtb):
+                faltan += 1
+                continue
+            texto = open(xtb, encoding='utf-8').read()
+            vistos = set()
+
+            def cambiar(m):
+                nonlocal trad
+                ident, contenido = m.group(1), m.group(2)
+                nuevo_id = mapa.get(ident, ident)
+                if nuevo_id != ident:
+                    trad += 1
+                if nuevo_id in vistos:
+                    return ''  # dos mensajes quedaron iguales: basta una traduccion
+                vistos.add(nuevo_id)
+                # Solo se cambian las traducciones de mensajes cuyo ingles cambio: asi lo
+                # protegido (copyright "The Chromium Authors") queda igual en todo idioma.
+                if nuevo_id == ident:
+                    return m.group(0)
+                return '<translation id="%s">%s</translation>' % (nuevo_id, reemplazar(contenido))
+
+            nuevo = TRADUCCION.sub(cambiar, texto)
+            if nuevo != texto:
+                originales[xtb] = texto
+                open(xtb, 'w', encoding='utf-8').write(nuevo)
+        print('  %-62s %4d mensajes, %5d traducciones en %d idiomas%s' % (
+            rel, len(mapa), trad, len(xtbs) - faltan, (' (faltan %d .xtb)' % faltan) if faltan else ''))
+        return len(mapa), trad
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 3:
+        raise SystemExit(__doc__)
+    print('== Kiwi NXT: nombre del navegador en sus textos')
+    procesar(sys.argv[1], sys.argv[2], '--probar' in sys.argv[3:])

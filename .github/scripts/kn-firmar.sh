@@ -86,7 +86,7 @@ Certificado SHA-256: ${CERT}
 Compilado por GitHub Actions: ${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-}
 
 Instalar: pasa ${NOMBRE} al telefono y abrelo desde Mis archivos.
-Probar MV2: ver la Fase 6 de GUIA-GITHUB-GRATIS.md.
+Probar MV2: ver la Fase 6 de tutoriales/GUIA-GITHUB-GRATIS.md.
 EOF
 
 echo "=== resultado ==="

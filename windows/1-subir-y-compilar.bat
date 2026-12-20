@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Kiwi Browser NXT - Paso 1: subir y compilar
+title Kiwi NXT - Paso 1: subir y compilar
 where ssh >nul 2>&1 || goto :sinssh
 pushd "%~dp0.."
 set "PROY=%CD%"
