@@ -510,3 +510,10 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
   - Con stylelint y `@stylistic/stylelint-plugin` de las versiones de la 158 (las del `package-lock.json` de Chromium) y su configuración, el CSS anterior da exactamente los 5 errores del servidor (el último, `119:1`) y el nuevo da 0. También da 0 sin el bloque de Android, que es como queda el CSS en escritorio.
   - En Chromium, con la misma estructura de la barra en un shadow root, el CSS nuevo da el mismo resultado que el anterior en 50 comparaciones (5 anchos, cajón abierto y cerrado, 5 elementos): 0 diferencias. Como control, contra el archivo sin parche salen 45.
   - Los 13 parches entran en la 158 (`06-probar-version.sh`).
+
+### 10.31 Llave SSH privada dañada (21 dic 2026)
+
+- **Qué pasó:** para usar PuTTY, el archivo de la llave privada SSH (`%USERPROFILE%\.ssh\id_ed25519`) terminó con el texto de la llave pública entre los encabezados de privada. Desde ahí, el servidor respondió `Permission denied (publickey)`. La parte secreta no se puede sacar de la pública, así que ese servidor quedó sin acceso. No hace falta PuTTY: el "Símbolo del sistema" usa la llave privada directamente.
+- **`windows/0-crear-llave-ssh.bat`:** antes, si existía la `.pub`, solo la copiaba. Ahora comprueba que la privada abre (`ssh-keygen -y -P ""`). Si no abre, lo explica, pregunta (S/N), guarda las dos aparte (`.no-abre` y `.pub.vieja`, sin borrar nada) y crea una llave nueva. Si la llave tenía contraseña, se responde N y no se toca nada.
+- **Verificado:** `ssh-keygen -y -P ""` sale bien solo con una llave sin contraseña que abre; falla con la privada reemplazada por la pública, con una que no existe y con una con contraseña (por eso pregunta). `ssh-keygen -l` no sirve para esto, porque lee la línea pública del archivo dañado y lo da por bueno. El `.bat` conserva los finales de línea de Windows. No se probó en Windows.
+- **Guías:** fila nueva en la tabla de problemas de UpCloud, Hetzner y OVHcloud.
