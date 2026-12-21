@@ -92,9 +92,11 @@ patches/KiwiNext/                  parches propios:
   kiwi-pagina-extensiones-adaptable  chrome://extensions en teléfonos chicos y grandes: botones en varias filas y el interruptor siempre visible
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
-scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base
+scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base y si sus CSS pasan el revisor de Chromium
 scripts/07-extensiones-incluidas.py  regenera el parche de las extensiones incluidas (después de cambiarlas)
 scripts/08-actualizar-ublock.py    pone al día el uBlock Origin incluido con su última versión estable
+scripts/09-empacar-apks.sh         arma y firma los 2 APK (-smalldownload y -smallinstall)
+scripts/10-revisar-css.sh          pasa los CSS de los parches por el revisor de estilo de Chromium (lo usa 06)
 .github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
 .github/workflows/publicar.yml     publica en Releases el APK de una compilación que te gustó
 .github/workflows/actualizar-ublock.yml  cada lunes revisa si hay uBlock Origin nuevo y abre un pull request

@@ -552,3 +552,40 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 
   `shellcheck` sin avisos nuevos.
 - **Sin probar:** una compilación real de GitHub o del servidor con este cambio, y que Android instale cada APK encima del otro (llevan la misma firma y el mismo paquete).
+
+### 10.34 Servidor contra GitHub: qué aprendimos y qué se optimizó (21 dic 2026)
+
+**Comparación medida** (registro del servidor y registros del run #8 de GitHub, bajados con la API):
+
+| | GitHub (run #8) | UpCloud (High CPU) |
+|---|---|---|
+| Máquina | 4 núcleos, 16 GB | 32 núcleos, 64 GB |
+| Preparar (descarga, parches, `gn gen`) | 21 min: bajar y parchear 9.6, empacar el árbol 5, subirlo 3 | 8 min |
+| Compilar (91 977 pasos de ninja) | 13 h 20 min en 3 tramos: 56 121, 16 238 y 19 618 pasos | 62 min |
+| Enlace final de `libchrome.so` | unos 30 min | (sin dato aparte) |
+| Pasar el árbol entre tramos | 15 a 20 min por tramo: bajarlo 7 a 9, empacarlo 5 a 7, subirlo 1 a 4 (13.4 GB al empezar, 15.8 GB después del tramo 1) | no aplica |
+| Total | 14 h 41 min | 69 min, más 10 a 20 del script de inicio |
+| Costo | 0 € | 1.5 a 3 € |
+| APK | 365 MB (`chrome_public_apk`) | 191 MB (universal del bundle) |
+| Firma | `e1f8e92f...` | `e1f8e92f...`: la misma, se instalan uno encima del otro |
+
+Con 8 veces más núcleos, el servidor fue 13 veces más rápido. El resto se explica por la RAM, el enlace final y el ir y venir del árbol.
+
+**Por dentro de los APK** (mismo paquete, versión `158.0.8127.88`, código 812708804): de los 174 MB de diferencia, 148 MB salen de `libchrome.so` comprimida. Otros 19 MB son las librerías de XR (`libimpress_api_jni.so` y las de ARCore y OpenXR), que el universal deja fuera porque el bundle las trae en el módulo `xr`. Del resto, 5 MB son el `dex` comprimido y 1 MB el `resources.arsc` optimizado. `libchrome.so` también pesa 2.5 MB menos en el servidor: lleva adentro uBlock Origin 1.78.0, que es más chico, y el de GitHub se compiló antes de esa actualización.
+
+**Lecciones** (lo que costó tiempo o dinero y lo que se hizo):
+1. **Un servidor recién creado no trae lo que GitHub trae** (`npm`, `rsync`). Se perdió 1 hora porque la base reintenta la descarga 10 veces. Se arregló con las listas de instalación, la revisión antes de descargar y el script de inicio (10.28 y 10.29).
+2. **Que un parche entre no basta: también tiene que pasar los revisores de Chromium.** El CSS de 10.25 entraba, pero `lint_css` lo rechazó en el paso 82 252, después de 1 hora de servidor; en GitHub habría sido el tramo 3. Ahora `06-probar-version.sh` tiene un paso 5/5 que pasa los CSS de los parches por el mismo stylelint (con las versiones del `package-lock.json` de Chromium) y su configuración. Probado: con el CSS viejo da los mismos 5 errores y detiene la revisión; con el nuevo pasa. Tarda 5 segundos. Los `.ts` (1 parche toca uno) todavía no tienen revisión previa.
+3. **Las estimaciones se adivinaban.** Ahora están medidas (69 min en el servidor, 14 h 41 min en GitHub) y las guías ya las usan.
+4. **La llave SSH privada nunca se edita.** Si se daña, se pierde el acceso al servidor (10.31).
+5. **Los 2 formatos de APK tienen ventajas distintas** (10.32 y 10.33): ahora salen los 2.
+
+**Optimizaciones aplicadas** (no cambian `args.gn`, así que los árboles guardados siguen sirviendo):
+- **ccache apagado donde no sirve** (`CCACHE_DISABLE=1` en los tramos de GitHub y en `compilar-todo.sh`). En GitHub, `/mnt/ccache` no viaja en el árbol (`hosted-export.sh` empaca solo `src`, `depot_tools`, `ungoogled-chromium` y `.cipd`), así que cada tramo empieza con la caché vacía. El servidor se borra al terminar. Medido con un archivo de Kiwi y el clang de Chromium 158, mediana de 12 compilaciones: sin ccache 1.269 s, ccache con caché vacía 1.495 s (18 % más) y ccache apagado 1.310 s (3 % más). En archivos más pesados la proporción debería ser menor, porque pesa más la compilación que el preprocesado. Una estimación del 5 al 15 % menos de compilación sería 40 a 120 min en GitHub y 3 a 9 en el servidor. No está medido en una compilación completa.
+- **Revisor de CSS antes de compilar** (lección 2).
+
+**Propuestas que necesitan una decisión** (cambian `args.gn`, así que obligan a compilar desde cero una vez):
+- **`symbol_level=0` y `blink_symbol_level=0`** (la base usa 1). Kiwi no usa los símbolos: `kn-firmar.sh` no sube el `symbols.zip` de `release.sh`, y no hay reportes de fallos. Quitarlos deja objetos más chicos, un árbol más liviano entre tramos y un enlace más rápido. No está medido. A cambio, los fallos ya no muestran número de línea.
+- **Sin XR** (`enable_arcore=false`, `enable_openxr=false`). Quita 19 MB del `-smallinstall` y algo de compilación. A cambio, WebXR (realidad aumentada y virtual en páginas web) deja de funcionar. El `-smalldownload` ya sale sin XR.
+
+**Lo que no conviene:** subir el tiempo de cada tramo no baja de 3 tramos (13.3 h de ninja con el límite de 6 h por trabajo de GitHub). Bajaría a 2 solo si la compilación quedara por debajo de unas 11 h. En el servidor, un plan con más núcleos cuesta lo mismo por hora de núcleo y tarda menos. Hay que revisar el precio en UpCloud, que esta sesión no puede abrir.

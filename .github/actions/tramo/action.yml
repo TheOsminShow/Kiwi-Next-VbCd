@@ -76,6 +76,10 @@ runs:
         NINJA_TIMEOUT: '16200s'
         DEBIAN_FRONTEND: noninteractive
         CHROMIUM_SOURCE: https://github.com/chromium/chromium.git
+        # La cache de ccache (/mnt/ccache) no viaja entre tramos: aqui siempre esta
+        # vacia y solo agrega trabajo (un 18 % mas por archivo, medido; docs/INFORME.md
+        # 10.34). Apagarla no cambia args.gn: los arboles guardados siguen sirviendo.
+        CCACHE_DISABLE: '1'
       # hosted-build.sh copia $GITHUB_WORKSPACE a /mnt/ugc: se le pasa la base preparada.
       run: >
         GITHUB_WORKSPACE="$KN_UCA" bash "$KN_UCA/.github/scripts/hosted-build.sh"
