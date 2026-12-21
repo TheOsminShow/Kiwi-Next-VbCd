@@ -34,7 +34,9 @@ done
 BASE_ARGS=(-a "$KN_ARCH" -t chrome_modern_target)
 # Herramientas que build.sh exige DESPUES de la descarga larga. Se revisan antes
 # para no perder horas de descarga por un programa faltante.
-NECESARIAS=(git python3 curl patch ccache zip unzip getopt)
+# npm y rsync: Chromium los usa justo al terminar la descarga, en
+# third_party/node/update_npm_deps. GitHub ya los trae; un servidor nuevo no.
+NECESARIAS=(git python3 curl patch ccache zip unzip getopt npm rsync)
 
 faltantes() {
   local t out=()
@@ -50,7 +52,7 @@ if [[ "$MODO" == "instalar-deps" ]]; then
   command -v apt-get >/dev/null 2>&1 || { echo "--instalar-deps solo funciona en Ubuntu/Debian (apt)."; exit 1; }
   echo "== 1/4 Herramientas basicas${SUDO:+ (pide tu contrasena de sudo)}"
   $SUDO apt-get update -qq
-  $SUDO apt-get install -y git python3 curl patch ccache zip unzip util-linux lsb-release file openjdk-17-jdk-headless
+  $SUDO apt-get install -y git python3 curl patch ccache zip unzip util-linux lsb-release file openjdk-17-jdk-headless nodejs npm rsync
 fi
 
 FALTAN="$(faltantes)"

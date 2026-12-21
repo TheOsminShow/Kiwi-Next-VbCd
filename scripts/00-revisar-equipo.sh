@@ -54,7 +54,7 @@ for host in github.com chromium.googlesource.com chrome-infra-packages.appspot.c
 done
 
 echo "== Herramientas"
-for t in git python3 curl patch zip unzip ccache getopt; do
+for t in git python3 curl patch zip unzip ccache getopt npm rsync; do
   command -v "$t" >/dev/null 2>&1 && ok "$t" || warn "$t no esta instalado (sudo apt install $t)"
 done
 

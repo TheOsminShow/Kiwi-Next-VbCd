@@ -117,6 +117,7 @@ Para revisar las extensiones incluidas, sigue la Fase 7 de `GUIA-PASO-A-PASO.md`
 | `Esa contrasena no abre la llave` | Es la contraseña de tu llave de GitHub (`KEYSTORE_PASS`). Tienes 3 intentos; si se acaban, vuelve a abrir `1-subir-y-compilar.bat` |
 | `En mi-llave hay 2 llaves` | Deja en `mi-llave` solo `kiwi-next-llave.keystore` y vuelve a abrir `1-subir-y-compilar.bat` |
 | El teléfono dice "App no instalada" | El APK lleva otra llave. Revisa que en el paso 3/6 haya salido `Encontre tu llave`. Si no, desinstala Kiwi NXT antes (pierdes tus datos) o compila otra vez con la Fase 2 |
+| `npm: command not found` y luego `Removing src` (vuelve a descargar todo) | Pasaba con los archivos del proyecto de antes del 21 de diciembre de 2026. Sin cerrar nada, abre otro "Símbolo del sistema" y escribe `ssh root@LA_IP "apt-get install -y -qq nodejs npm rsync && npm --version"`. Si sale un número, listo: el siguiente reintento pasa solo (espera unos 2 minutos entre intentos) |
 | `[ERROR]` en la pantalla del servidor | Abre `2-ver-progreso.bat`, copia las últimas líneas y mándaselas a Claude. Ya corregido, vuelve a abrir `1-subir-y-compilar.bat`: sigue donde quedó |
 
 Mientras esperas ayuda, el servidor sigue cobrando. Si vas a tardar más de un día, bórralo.

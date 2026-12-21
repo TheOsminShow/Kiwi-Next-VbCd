@@ -53,7 +53,7 @@ paso "1/6  Programas basicos (unos 2 minutos)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq || fallo "No pude actualizar la lista de programas (apt-get update)."
 apt-get install -y -qq sudo git python3 curl patch ccache zip unzip util-linux \
-  lsb-release file tmux openjdk-17-jdk-headless >/dev/null \
+  lsb-release file tmux openjdk-17-jdk-headless nodejs npm rsync >/dev/null \
   || fallo "No pude instalar los programas basicos."
 
 paso "2/6  Revisando el servidor (1 minuto)"
