@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# gh simulado para probar kn-publicar.sh sin red
+set -u
+M="${MOCK_DIR:?}"
+echo "gh $*" >> "$M/llamadas.txt"
+if [[ "$1" == "release" ]]; then
+  t=""; prev=""; for a in "$@"; do [[ "$prev" == "--target" ]] && t="$a"; prev="$a"; done
+  if [[ -n "${MOCK_403_TODO:-}" || ( -n "${MOCK_403_SHA:-}" && "$t" =~ ^[0-9a-f]{40}$ ) ]]; then
+    echo "HTTP 403: Resource not accessible by integration (https://api.github.com/repos/dueno/repo/releases)" >&2; exit 1; fi
+  if [[ -n "${MOCK_422:-}" ]]; then echo "HTTP 422: Validation Failed (https://api.github.com/repos/dueno/repo/releases)" >&2; exit 1; fi
+  printf '%s\n' "$@" > "$M/release_args.txt"; prev=""; n=0
+  for a in "$@"; do
+    [[ "$prev" == "--notes-file" ]] && cp "$a" "$M/notas_publicadas.md"
+    if [[ "$a" == *.apk ]]; then n=$((n+1)); cp "$a" "$M/asset_$n-$(basename "$a")"; (( n == 1 )) && cp "$a" "$M/asset_publicado.apk"; fi
+    prev="$a"
+  done; exit 0; fi
+[[ "$1" == "api" ]] || exit 2
+ep="$2"; shift 2; jqx=""
+while (($#)); do case "$1" in --jq) jqx="$2"; shift 2;; --silent) shift;; *) shift;; esac; done
+salida() { if [[ -n "$jqx" ]]; then jq -r "$jqx"; else cat; fi; }
+ep="${ep#repos/dueno/repo}"
+case "$ep" in
+  "/actions/workflows/compilar.yml/runs?per_page=100&page=1") salida < "$M/lista.json";;
+  /actions/workflows/compilar.yml/runs*) echo '{"workflow_runs":[]}' | salida;;
+  /actions/runs/*/artifacts*) id="${ep#/actions/runs/}"; id="${id%%/*}"; salida < "$M/arts_$id.json";;
+  /actions/runs/*) id="${ep#/actions/runs/}"; [[ -f "$M/run_$id.json" ]] || { echo '{"message":"Not Found"}' >&2; exit 1; }; salida < "$M/run_$id.json";;
+  /releases/[0-9]*) echo "borrado ${ep#/releases/}" >> "$M/borrados.txt"; echo '{}';;
+  "/releases?per_page=100") if [[ -f "$M/releases.json" ]]; then salida < "$M/releases.json"; else echo '[]' | salida; fi;;
+  /actions/artifacts/*/zip) id="${ep#/actions/artifacts/}"; id="${id%/zip}"; cat "$M/art_$id.zip";;
+  /git/matching-refs/tags/*) if [[ -f "$M/tags.json" ]]; then salida < "$M/tags.json"; else echo '[]' | salida; fi;;
+  /commits/*) [[ -f "$M/sin_commit" ]] && exit 1; echo '{}' | salida;;
+  "") echo '{"default_branch":"main"}' | salida;;
+  *) echo "endpoint simulado desconocido: $ep" >&2; exit 3;;
+esac

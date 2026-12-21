@@ -4,16 +4,16 @@ Para alguien que nunca ha programado. No vas a escribir código: vas a hacer dob
 
 **Resultado:** 2 APK del mismo navegador (`-smalldownload` y `-smallinstall`); instalas uno en tu Galaxy Note 9.
 
-¿Prefieres no pagar y puedes esperar 1 a 2 días? Usa [`GUIA-GITHUB-GRATIS.md`](GUIA-GITHUB-GRATIS.md): compila gratis en GitHub, solo con el navegador.
+¿Prefieres no pagar y puedes esperar unas 15 horas? Usa [`GUIA-GITHUB-GRATIS.md`](GUIA-GITHUB-GRATIS.md): compila gratis en GitHub, solo con el navegador.
 
 ## Antes de empezar
 
 | Necesitas | Detalle |
 |---|---|
 | PC con Windows 10 u 11 | Con Mac también se puede: ver el final de esta guía |
-| Tarjeta o PayPal | Unos **5 a 8 €** en total (el servidor cuesta cerca de 1 € por hora) |
+| Tarjeta o PayPal | Unos **2 a 4 €** en total (el servidor cuesta cerca de 1 € por hora) |
 | Tu tiempo | Unos **40 minutos** repartidos en el día |
-| Espera | **4 a 6 horas** en las que el servidor trabaja solo (estimado, no medido) |
+| Espera | **1.5 a 3 horas** en las que el servidor trabaja solo (estimado: en UpCloud, con 32 núcleos, fueron 69 minutos más la preparación) |
 | Tu Note 9 | Con **Android 10**: Ajustes > Acerca del teléfono > Información de software |
 
 Palabras que vas a ver:
@@ -50,7 +50,7 @@ Palabras que vas a ver:
 
 > Desde que lo creas, Hetzner cobra por hora. Al final lo vas a **borrar** (Fase 5).
 
-## Fase 3. Subir y compilar (5 minutos tuyos + 4 a 6 horas de espera)
+## Fase 3. Subir y compilar (5 minutos tuyos + 1.5 a 3 horas de espera)
 
 1. En la carpeta `windows`, doble clic en **`1-subir-y-compilar.bat`**.
 2. Pega la IP (clic derecho dentro de la ventana negra) y presiona **Enter**.
@@ -109,7 +109,7 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`**, Enter (recuerda la 
 | Hetzner no te deja crear CCX53 | Usa **CCX43** (16 vCPU, 64 GB, 360 GB): tarda unas 2 h más |
 | Hetzner no acepta tu cuenta | Usa [`GUIA-OVHCLOUD.md`](GUIA-OVHCLOUD.md) o [`GUIA-UPCLOUD.md`](GUIA-UPCLOUD.md). Sirve cualquier proveedor con **Ubuntu 24.04, x86, 16+ vCPU, 64+ GB de RAM, 300+ GB de disco y acceso por SSH como `root` o como `ubuntu`** (el `.bat` habilita root solo) |
 
-Mientras esperas ayuda, el servidor sigue cobrando. Si vas a tardar más de un día, bórralo: volver a empezar cuesta otros 5 a 8 €.
+Mientras esperas ayuda, el servidor sigue cobrando. Si vas a tardar más de un día, bórralo: volver a empezar cuesta otros 2 a 4 €.
 
 ## Con Mac (en vez de los .bat)
 

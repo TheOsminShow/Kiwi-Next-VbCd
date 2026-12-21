@@ -8,7 +8,7 @@ Para alguien que nunca ha programado. Todo se hace en el navegador: no necesitas
 |---|---|
 | Costo | **0** (GitHub Actions es gratis en repos públicos) |
 | Tu tiempo | Unos **30 minutos**, en 2 ratos |
-| Espera | **1 a 2 días** en los que GitHub compila solo (estimado, no medido) |
+| Espera | **Unas 15 horas** en las que GitHub compila solo (medido: 14 h 41 min el 21 de diciembre de 2026, en 3 tramos) |
 | Necesitas | Tu cuenta de GitHub, una PC con navegador y tu Note 9 con **Android 10** |
 
 Cómo funciona: un servidor gratis de GitHub solo puede trabajar 6 horas seguidas, y Chromium tarda más. Por eso la compilación va en **tramos**: cada tramo compila hasta 4.5 horas, guarda su avance y el siguiente sigue donde quedó. Es el mismo sistema que usa ungoogled-chromium-android para publicar sus versiones.
@@ -55,22 +55,22 @@ La llave "firma" tu Kiwi NXT. Sin ella no podrás instalar actualizaciones encim
 4. Recarga la página. En 1 minuto, el trabajo **Revisar repo y llave** debe salir con una palomita verde.
    - Si sale con X roja, ábrelo: dice exactamente qué corregir. Corrígelo y repite el paso 3.
 
-## Fase 4. Esperar (1 a 2 días)
+## Fase 4. Esperar (unas 15 horas)
 
 Puedes cerrar todo. GitHub te avisa por correo si algo falla.
 
 Para mirar cómo va: **Actions** > toca la compilación en curso. Verás esta lista:
 
-- `Preparar`: baja Chromium y le aplica los parches (2 a 5 horas).
+- `Preparar`: baja Chromium y le aplica los parches (unos 20 minutos).
 - `Tramo 1 de 10`, `Tramo 2 de 10`...: palomita verde = terminado; círculo amarillo = trabajando ahora.
-- Lo normal es que termine antes del tramo 10. Los tramos que no hagan falta salen en gris (saltados).
+- Lo normal es que termine en el tramo 3 o 4. Los tramos que no hagan falta salen en gris (saltados).
 
 Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT esta listo`.
 
 ## Fase 5. Bajar e instalar (10 minutos)
 
 1. En la página de esa compilación, baja hasta **Artifacts** y toca **KiwiNXT-arm64**. Se baja un `.zip` (tienes que estar con tu sesión de GitHub iniciada; se borra a los 30 días).
-2. Descomprímelo: trae 2 APK, `LEEME.txt` y `sha256.txt`. Son 2 APK del mismo navegador, con la misma firma: `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB) se baja más rápido, pero ya instalado ocupa más porque Android descomprime sus librerías; `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB) tarda más en bajar, pero ya instalado ocupa menos. Instala uno.
+2. Descomprímelo: trae 2 APK (hasta el run #9, uno solo), `LEEME.txt` y `sha256.txt`. Son 2 APK del mismo navegador, con la misma firma: `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB) se baja más rápido, pero ya instalado ocupa más porque Android descomprime sus librerías; `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB) tarda más en bajar, pero ya instalado ocupa menos. Instala uno.
 3. Pasa **uno** de los 2 APK al Note 9: por cable USB a la carpeta **Download**, o por Google Drive.
 4. En el teléfono: **Mis archivos** > **Descargas** > toca el APK. Si pide permiso: **Ajustes** > **Permitir de esta fuente** > vuelve > **Instalar**.
 
@@ -93,7 +93,7 @@ Cuando un APK te guste, publícalo para que cualquiera lo baje desde **Releases*
 1. Copia el número de esa compilación: el que sale después de `/actions/runs/` en la dirección, o el `#6` de la lista de **Actions**.
 2. **Actions** > **Publicar en Releases** > **Run workflow**.
 3. En **run** pega ese número. En **notas** escribe qué cambió (opcional). Marca **prueba** si es una versión para probar.
-4. **Run workflow**. En 1 o 2 minutos aparece la release `v158.0.8127.88-r1` con los 2 APK y sus datos (los runs de antes del 21 de diciembre de 2026 traen uno solo, `KiwiNXT-arm64.apk`). La siguiente con la misma base será `-r2`.
+4. **Run workflow**. En 1 o 2 minutos aparece la release `v158.0.8127.88-r1` con sus APK y sus datos. Los runs hasta el #9 traen uno solo, `KiwiNXT-arm64.apk`; los siguientes, los 2. La siguiente con la misma base será `-r2`.
 
 Antes de publicar revisa que el APK lleve tu llave y la misma firma de la release anterior: así nadie pierde sus datos al actualizar. No publica un APK `-SIN-LLAVE`, uno vencido (los artefactos duran 30 días) ni un run que ya esté publicado. Si algo no cuadra, no publica nada y el **Resumen** dice por qué.
 
@@ -106,14 +106,14 @@ No hace falta compilar todo otra vez si la compilación anterior es de hace meno
 1. Une a `main` el pull request con el cambio.
 2. Copia el número de tu última compilación (en la dirección, después de `/actions/runs/`).
 3. **Run workflow** > en **continuar_run** pega ese número > **Run workflow**.
-4. En **Tramo 1**, el paso **Poner al dia los parches del arbol** dice qué parches y archivos cambian (`Cambian: ...`) y termina con `Listo: ninja recompila solo lo que cambio`. Solo se recompila lo que tocan esos archivos: unas horas en vez de 1 a 2 días.
+4. En **Tramo 1**, el paso **Poner al dia los parches del arbol** dice qué parches y archivos cambian (`Cambian: ...`) y termina con `Listo: ninja recompila solo lo que cambio`. Solo se recompila lo que tocan esos archivos. Tarda cerca de 1 hora si la compilación anterior guardó su árbol terminado (su último tramo dice `guardo el arbol terminado`). Si no lo guardó, repite el último tramo: hasta 5 horas.
 5. Instala el APK nuevo **encima** del que tienes: como lleva tu misma llave, conservas tus extensiones y datos.
 
 ## Pasar a un Chromium más nuevo
 
 Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva es `158.0.8127.88-1`):
 
-1. **Run workflow** > en **version_base** escribe `ultima` > **Run workflow**. Deja **continuar_run** vacío: con otra versión se compila desde cero (1 a 2 días).
+1. **Run workflow** > en **version_base** escribe `ultima` > **Run workflow**. Deja **continuar_run** vacío: con otra versión se compila desde cero (unas 15 horas).
 2. En 2 minutos, **Revisar repo, llave y parches** dice qué versión usó y si cada parche de Kiwi entra (`OK` o `NO ENTRA`).
 3. Si alguno dice `NO ENTRA`, la compilación no arranca y no se gasta nada: mándale a Claude ese resumen para adaptar el parche.
 4. Si todo entra y el APK sale bien, deja esa versión fija: en tu PC o en un codespace corre `./scripts/06-probar-version.sh ultima --aplicar` y sube el cambio de `config.env`.

@@ -1,0 +1,72 @@
+# Corre solo en cada pull request: revisa los scripts, los parches y las pruebas en
+# unos minutos, antes de gastar horas de compilacion. No usa tus secretos ni publica nada.
+# Que prueba cada cosa y como correrlo en tu PC: pruebas/README.md
+name: Revisar cambios
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: revisar-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  parches:
+    name: Scripts, enlaces y parches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Revisar los scripts
+        shell: bash
+        env:
+          ACTIONLINT_SHA256: '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+        run: |
+          shellcheck -S warning scripts/*.sh servidor/*.sh .github/scripts/*.sh
+          shellcheck -S warning -x -P SCRIPTDIR pruebas/*.sh
+          python3 -m py_compile scripts/*.py marca/*.py pruebas/*.py
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tgz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+      - name: Los .bat llevan finales de linea de Windows
+        shell: bash
+        run: |
+          for f in windows/*.bat; do
+            if [[ "$(grep -c $'\r$' "$f")" -ne "$(wc -l < "$f")" ]]; then
+              echo "::error file=$f::Le faltan finales de linea de Windows (CRLF)."
+              exit 1
+            fi
+          done
+      - name: Enlaces de la documentacion
+        run: python3 pruebas/enlaces.py
+      - name: Extensiones incluidas al dia en su parche
+        run: python3 scripts/07-extensiones-incluidas.py --revisar
+      - name: Los parches entran y su CSS pasa el revisor de Chromium
+        run: bash scripts/06-probar-version.sh
+
+  pruebas:
+    name: Pruebas de los scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - run: bash pruebas/correr.sh publicar firma apks servidor tramo ublock
+
+  devkit:
+    name: Pruebas del DevKit en Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Instalar Chromium
+        working-directory: pruebas/devkit
+        run: |
+          npm ci --no-fund --no-audit
+          npx playwright install --with-deps --no-shell chromium
+          sudo apt-get install -y -qq fonts-liberation
+      - run: bash pruebas/correr.sh devkit

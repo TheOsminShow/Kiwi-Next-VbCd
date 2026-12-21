@@ -141,14 +141,7 @@ runs:
       shell: bash
       env:
         UGC_WORK: /mnt/ugc
-      run: |
-        usados=$(( ($(date +%s) - KN_INICIO) / 60 ))
-        if (( usados > 270 )); then
-          echo "Van ${usados} min de 350: no alcanza para guardar el arbol. El APK ya esta guardado."
-          exit 0
-        fi
-        bash "$GITHUB_WORKSPACE/.github/scripts/kn-empacar.sh"
-        echo "guardado=si" >> "$GITHUB_OUTPUT"
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/kn-guardar-final.sh"
 
     - name: Guardar el arbol terminado
       if: steps.export_final.outputs.guardado == 'si'

@@ -10,9 +10,9 @@ Es la misma idea que la guía de Hetzner: rentas por horas una computadora poten
 |---|---|
 | PC con Windows 10 u 11 | Con Mac también se puede: ver el final de esta guía |
 | Tarjeta o PayPal | OVHcloud pide un método de pago válido aunque uses su crédito de prueba |
-| Costo | Unos **3 a 6 US$** más impuestos. **0** si OVHcloud te da crédito de prueba (ver Fase 2) |
+| Costo | Unos **2 a 4 US$** más impuestos. **0** si OVHcloud te da crédito de prueba (ver Fase 2) |
 | Tu tiempo | Unos **45 minutos** repartidos en el día |
-| Espera | **4 a 8 horas** en las que el servidor trabaja solo (estimado, no medido) |
+| Espera | **1.5 a 4 horas** en las que el servidor trabaja solo (estimado: en UpCloud, con 32 núcleos, fueron 69 minutos más la preparación) |
 | Tu Note 9 | Con **Android 10**: Ajustes > Acerca del teléfono > Información de software |
 
 Palabras que vas a ver:
@@ -45,8 +45,8 @@ Los nombres de botones de esta guía son los del panel de OVHcloud en inglés. S
 
 | Tu cuota en esa región | Modelo | Qué trae | Precio aprox. | Compila en |
 |---|---|---|---|---|
-| 32 cores o más y 64 GB o más | **c3-64** | 32 vCores, 64 GB, 400 GB NVMe | cerca de 0.9 US$/h | 4 a 6 h |
-| 16 a 31 cores y 64 GB o más | **b3-64** | 16 vCores, 64 GB, 400 GB NVMe | cerca de 0.5 US$/h | 6 a 8 h |
+| 32 cores o más y 64 GB o más | **c3-64** | 32 vCores, 64 GB, 400 GB NVMe | cerca de 0.9 US$/h | 1.5 a 2.5 h |
+| 16 a 31 cores y 64 GB o más | **b3-64** | 16 vCores, 64 GB, 400 GB NVMe | cerca de 0.5 US$/h | 2.5 a 4 h |
 | Menos de 16 cores o menos de 64 GB | Ninguno alcanza | | | Ver "Si algo sale mal" |
 
 Los precios son aproximados y cambian por región. El precio real aparece en el resumen antes de crear la instancia.
@@ -69,7 +69,7 @@ Los precios son aproximados y cambian por región. El precio real aparece en el 
 
 > Desde que la creas, OVHcloud cobra por hora. Al final la vas a **borrar** (Fase 6).
 
-## Fase 4. Subir y compilar (5 minutos tuyos + 4 a 8 horas de espera)
+## Fase 4. Subir y compilar (5 minutos tuyos + 1.5 a 4 horas de espera)
 
 1. En la carpeta `windows`, doble clic en **`1-subir-y-compilar.bat`**.
 2. Pega la IP (clic derecho dentro de la ventana negra) y presiona **Enter**.
