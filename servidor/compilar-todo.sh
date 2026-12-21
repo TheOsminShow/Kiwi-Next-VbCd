@@ -93,6 +93,8 @@ apt-get install -y -qq sudo git python3 curl patch ccache zip unzip util-linux \
   || fallo "No pude instalar los programas basicos."
 
 paso "2/6  Revisando el servidor (1 minuto)"
+# Si ya hay una compilacion a medias, el disco ocupado es suyo: pedir menos libre.
+[[ -f "$STAMP" ]] && export KN_REANUDANDO=1
 bash "$PROY/scripts/00-revisar-equipo.sh" \
   || fallo "Este servidor no alcanza. Usa uno x86 (CCX, no CAX) con 16+ vCPU, 64+ GB de RAM y 250+ GB de disco."
 

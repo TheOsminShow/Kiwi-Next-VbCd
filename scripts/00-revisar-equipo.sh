@@ -43,7 +43,12 @@ echo "== Disco en $KN_WORKDIR"
 mkdir -p "$KN_WORKDIR" 2>/dev/null || true
 FREE_GB=$(df -BG --output=avail "$KN_WORKDIR" 2>/dev/null | tail -1 | tr -dc '0-9')
 FREE_GB=${FREE_GB:-0}
-if   (( FREE_GB >= 250 )); then ok "${FREE_GB} GB libres"
+if [[ -n "${KN_REANUDANDO:-}" ]]; then
+  # Al reanudar, Chromium ya esta descargado y casi todo compilado: falta poco disco.
+  if   (( FREE_GB >= 40 )); then ok "${FREE_GB} GB libres (reanudando: alcanza)"
+  elif (( FREE_GB >= 20 )); then warn "${FREE_GB} GB libres: justo para terminar"
+  else bad "${FREE_GB} GB libres: no alcanza para terminar la compilacion"; fi
+elif (( FREE_GB >= 250 )); then ok "${FREE_GB} GB libres"
 elif (( FREE_GB >= 150 )); then warn "${FREE_GB} GB libres: justo. Recomendado 250 GB"
 else bad "${FREE_GB} GB libres: necesitas al menos 150 GB (recomendado 250 GB, SSD)"; fi
 
