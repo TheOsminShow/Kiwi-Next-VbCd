@@ -531,3 +531,24 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 - **Qué significa en el teléfono:** Android no puede cargar una librería comprimida. Al instalar el APK chico, la extrae aparte, así que ocupa unos 280 MB más que el archivo. El de GitHub se carga directo del APK y ocupa lo mismo que pesa. El chico es mejor para bajar o compartir, y el grande ocupa menos ya instalado (es como lo distribuye Chrome). Falta decidir si las 2 rutas dan el mismo tipo de APK.
 - **Para acelerar GitHub:** las 2 rutas compilan el bundle y el APK, y repiten el paso de R8, dex y recursos aunque solo se use una salida. Quitar la que no se usa ahorraría parte del final de la compilación. No está medido en GitHub. El grueso del tiempo allá son los 4 núcleos del runner, y eso no cambia.
 - **Pendiente de confirmar:** la explicación del peso de arriba no cuadra con una prueba con bundletool 1.18.1 real. Con la configuración de bundle de Chromium 158 (`create_app_bundle.py`: `uncompressNativeLibraries` activado, alineación de 16 KB), el `universal.apk` deja la librería **sin comprimir** y con `extractNativeLibs=false`. Si eso pasa también en el APK del servidor, su `libchrome.so` es más chica que la de GitHub, y entonces se baja más rápido y además ocupa menos instalado. Falta ver los tamaños dentro del APK del servidor. Mientras tanto, `scripts/09-empacar-apks.sh` ya arma y firma los 2 formatos (`-smallinstall` desde `chrome_public_apk` y `-smalldownload` desde el bundle). Se probó con bundletool, aapt2 y apksigner reales en una app de prueba en 7 casos: servidor (los 2), GitHub (solo bundle), llave de prueba de Chromium, bundle dañado (sale 2 y deja el otro), contraseña mala, APK que no existe y opción sin valor. Todavía no lo usa ningún script.
+- **Confirmado con el APK del servidor:** `lib/arm64-v8a/libchrome.so` mide 269 945 416 bytes y va comprimida a 117 032 476. `classes5.dex` también va comprimido. La explicación del principio de esta sección es correcta: con el bundletool que trae Chromium, el `universal.apk` comprime las librerías. En la prueba con bundletool 1.18.1 no las comprimía, y no sé por qué cambia (puede ser la versión de bundletool que usa Chromium).
+
+### 10.33 Los 2 APK, en el servidor y en GitHub (21 dic 2026)
+
+- **Qué cambia:** las 2 rutas entregan los 2 formatos, con la misma firma:
+  - `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB): el `universal.apk` armado del bundle. Se baja más rápido, y ya instalado ocupa más porque Android descomprime sus librerías.
+  - `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB): `chrome_public_apk`, con las librerías sin comprimir. Tarda más en bajar, y ya instalado ocupa lo mismo que pesa.
+
+  Cualquiera se instala encima del otro. El usuario propuso "smalldownload" y "lessheavy". Quedó "smallinstall", porque el archivo que ocupa menos instalado es justo el más pesado para bajar, y "lessheavy" se presta a confusión.
+- **`scripts/09-empacar-apks.sh`:** arma y firma los 2 y comprueba que cada firma sea la de la llave. Sale con 0 si salen los 2, con 2 si solo falla el de descarga chica y con 1 si falla el otro. Usa solo `--ks-pass` en `apksigner` y bundletool, igual que `bundle_generate_apk.sh` de la base: si `--key-pass` apunta al mismo archivo, `apksigner` espera una segunda línea y falla (lo encontró la prueba con herramientas reales).
+- **Servidor (`compilar-todo.sh`, paso 6/6):** arma los 2 en `/root`. Si el bundle falla, usa el universal que ya armó la base. Si solo sale uno, lo deja y avisa. `3-bajar-apk-y-llave.bat` baja los 2 y explica cuál instalar.
+- **GitHub (`kn-firmar.sh`):** el `-smallinstall` sale como hasta ahora, de `build/release.sh`. El `-smalldownload` se arma desde el bundle con la misma llave; sin llave, con la llave de prueba de Chromium, como el otro. Si ese falla, avisa y sigue, para que no se pierda el run. El artefacto `KiwiNXT-arm64` trae los 2, junto con `LEEME.txt` y `sha256.txt`.
+- **Publicar (`kn-publicar.sh`):** acepta el artefacto nuevo (2 APK) y el de antes (1). Revisa la firma de cada APK: tienen que coincidir entre sí, con tu llave y con la release anterior. Sube los 2, y las notas explican cuál bajar, con su tamaño y su SHA-256.
+- **Verificado con bundletool 1.18.1, su aapt2, apksigner y la llave de prueba de Chromium reales**, sobre una app de prueba con una librería nativa:
+  - `09-empacar-apks.sh`: 7 casos.
+  - Paso 6/6 del servidor: 4 casos (todo bien, bundle roto con y sin el universal de la base, sin nada).
+  - `kn-firmar.sh` con el `release.sh` real de la base: 3 casos (con llave, sin llave, sin bundle).
+  - `kn-publicar.sh`: las 33 pruebas de antes y 8 nuevas de 2 APK.
+
+  `shellcheck` sin avisos nuevos.
+- **Sin probar:** una compilación real de GitHub o del servidor con este cambio, y que Android instale cada APK encima del otro (llevan la misma firma y el mismo paquete).

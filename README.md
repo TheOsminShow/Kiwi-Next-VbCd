@@ -78,11 +78,15 @@ El detalle función por función está en [`docs/KIWI-PARIDAD.md`](docs/KIWI-PAR
 ## Instalar
 
 1. Revisa que tu teléfono tenga **Android 10 o más nuevo** y sea de **64 bits** (arm64-v8a).
-2. Baja `KiwiNXT-arm64.apk` de [Releases](../../releases).
+2. Baja **uno** de los 2 APK de [Releases](../../releases). Son el mismo navegador con la misma firma:
+   - `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB): se baja más rápido. Ya instalado ocupa más, porque Android descomprime sus librerías.
+   - `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB): tarda más en bajar, pero ya instalado ocupa menos.
+
+   Las releases de antes del 21 de diciembre de 2026 traen uno solo, `KiwiNXT-arm64.apk`.
 3. Ábrelo. Si Android pregunta, permite instalar apps de esa fuente.
 4. Abre Kiwi NXT. En unos segundos aparecen uBlock Origin, Kiwi NXT DevKit y Tamper Dev en `chrome://extensions`.
 
-Las versiones nuevas se instalan encima y conservas tus datos.
+Las versiones nuevas se instalan encima y conservas tus datos, sin importar cuál de los 2 APK tenías.
 
 ### Para sacarle más
 

@@ -15,7 +15,7 @@ Todas usan los mismos parches y dan el mismo navegador.
 
 ## Nombre, logo y versiones nuevas
 
-- **Nombre:** `KN_NOMBRE` en `config.env` (hoy "Kiwi NXT"). El APK sale como `KN_APK-arm64.apk` (hoy `KiwiNXT-arm64.apk`). El paquete no cambia, así que cada versión se instala encima de la anterior. Ese nombre reemplaza a "Chrome" y "Chromium" en los textos del navegador, en todos los idiomas (`scripts/kn-marca-textos.py`, corre solo al compilar).
+- **Nombre:** `KN_NOMBRE` en `config.env` (hoy "Kiwi NXT"). Salen 2 APK del mismo navegador: `KN_APK-arm64-smalldownload.apk` y `KN_APK-arm64-smallinstall.apk` (hoy `KiwiNXT-arm64-...`). El primero se baja más rápido y el segundo ocupa menos ya instalado (`scripts/09-empacar-apks.sh`). El paquete no cambia, así que cada versión se instala encima de la anterior. Ese nombre reemplaza a "Chrome" y "Chromium" en los textos del navegador, en todos los idiomas (`scripts/kn-marca-textos.py`, corre solo al compilar).
 - **Logo:** el kiwi de [`marca/`](../marca/) va en `patches/KiwiNext/kiwi-next-branding.patch`, así que toda compilación lo lleva.
 - **Repositorio:** `KN_REPO` en `config.env` (en GitHub Actions, el repo donde corre; un fork apunta a sí mismo). El acceso "Kiwi NXT" de la pestaña nueva lleva ahí.
 - **Chromium más nuevo:** cuando ungoogled-chromium-android publique una versión, `./scripts/06-probar-version.sh ultima` dice en segundos si los parches de Kiwi entran. En GitHub, **Run workflow** con `version_base` = `ultima` hace esa prueba antes de compilar.

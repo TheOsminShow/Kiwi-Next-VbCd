@@ -2,7 +2,7 @@
 
 Para alguien que nunca ha programado. Todo se hace en el navegador: no necesitas Linux, ni servidor, ni tarjeta.
 
-**Resultado:** un archivo `KiwiNXT-arm64.apk` que instalas en tu Galaxy Note 9.
+**Resultado:** 2 APK del mismo navegador (`-smalldownload` y `-smallinstall`); instalas uno en tu Galaxy Note 9.
 
 | | |
 |---|---|
@@ -70,8 +70,8 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT 
 ## Fase 5. Bajar e instalar (10 minutos)
 
 1. En la página de esa compilación, baja hasta **Artifacts** y toca **KiwiNXT-arm64**. Se baja un `.zip` (tienes que estar con tu sesión de GitHub iniciada; se borra a los 30 días).
-2. Descomprímelo: trae `KiwiNXT-arm64.apk`, `LEEME.txt` y `sha256.txt`.
-3. Pasa `KiwiNXT-arm64.apk` al Note 9: por cable USB a la carpeta **Download**, o por Google Drive.
+2. Descomprímelo: trae 2 APK, `LEEME.txt` y `sha256.txt`. Son 2 APK del mismo navegador, con la misma firma: `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB) se baja más rápido, pero ya instalado ocupa más porque Android descomprime sus librerías; `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB) tarda más en bajar, pero ya instalado ocupa menos. Instala uno.
+3. Pasa **uno** de los 2 APK al Note 9: por cable USB a la carpeta **Download**, o por Google Drive.
 4. En el teléfono: **Mis archivos** > **Descargas** > toca el APK. Si pide permiso: **Ajustes** > **Permitir de esta fuente** > vuelve > **Instalar**.
 
 ## Fase 6. Revisar las extensiones incluidas (2 minutos)
@@ -93,7 +93,7 @@ Cuando un APK te guste, publícalo para que cualquiera lo baje desde **Releases*
 1. Copia el número de esa compilación: el que sale después de `/actions/runs/` en la dirección, o el `#6` de la lista de **Actions**.
 2. **Actions** > **Publicar en Releases** > **Run workflow**.
 3. En **run** pega ese número. En **notas** escribe qué cambió (opcional). Marca **prueba** si es una versión para probar.
-4. **Run workflow**. En 1 o 2 minutos aparece la release `v158.0.8127.88-r1` con el APK `KiwiNXT-arm64.apk` y sus datos. La siguiente con la misma base será `-r2`.
+4. **Run workflow**. En 1 o 2 minutos aparece la release `v158.0.8127.88-r1` con los 2 APK y sus datos (los runs de antes del 21 de diciembre de 2026 traen uno solo, `KiwiNXT-arm64.apk`). La siguiente con la misma base será `-r2`.
 
 Antes de publicar revisa que el APK lleve tu llave y la misma firma de la release anterior: así nadie pierde sus datos al actualizar. No publica un APK `-SIN-LLAVE`, uno vencido (los artefactos duran 30 días) ni un run que ya esté publicado. Si algo no cuadra, no publica nada y el **Resumen** dice por qué.
 
@@ -132,4 +132,4 @@ Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva
 | `Parches cruzados` al continuar | Un archivo que cambió también lo toca otro parche que no cambió, y el orden importa. Compila de cero: **Run workflow** con **continuar_run** vacío |
 | El teléfono dice "App no instalada" | Revisa que tenga Android 10. Si ya tenías otro Kiwi NXT firmado con otra llave, desinstálalo primero |
 
-¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Sale `KiwiNXT-arm64-SIN-LLAVE.apk`: sirve para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.
+¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Salen los 2 APK con `-SIN-LLAVE` en el nombre: sirven para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.
