@@ -55,13 +55,36 @@ APK_IN="$REL/ChromePublic_${ARCH}.apk"
 [[ -f "$APK_IN" ]] || { echo "::error title=Sin APK::No encuentro $APK_IN"; exit 1; }
 
 if (( CON_LLAVE )); then
-  NOMBRE="${KN_APK}-${ARCH}.apk"
+  BASE_NOMBRE="${KN_APK}-${ARCH}"
 else
-  NOMBRE="${KN_APK}-${ARCH}-SIN-LLAVE.apk"
+  BASE_NOMBRE="${KN_APK}-${ARCH}-SIN-LLAVE"
 fi
+# 2 APK del mismo navegador (ver scripts/09-empacar-apks.sh):
+#   -smallinstall:  el que firmo release.sh (chrome_public_apk, librerias sin comprimir)
+#   -smalldownload: universal.apk del bundle (librerias comprimidas), con la misma llave
+NOMBRE="$BASE_NOMBRE-smallinstall.apk"
 cp -f "$APK_IN" "$SALIDA/$NOMBRE"
 echo "KN_APK=${KN_APK}" >> "${GITHUB_ENV:-/dev/null}"   # nombre del artefacto
-( cd "$SALIDA" && sha256sum "$NOMBRE" > sha256.txt )
+
+CHICO=""
+AAB="src/out/Default/apks/ChromePublic.aab"
+if (( CON_LLAVE )); then
+  KS_CHICO="$UGC_KEYSTORE" ALIAS_CHICO="$UGC_KEYSTORE_ALIAS" PASS_CHICO="$UGC_KEYSTORE_PASSFILE"
+else
+  # La misma llave de prueba con la que Chromium firma el otro APK.
+  mkdir -p "$KS_DIR"
+  chmod 700 "$KS_DIR"
+  printf 'chromium' > "$KS_DIR/pass-prueba"
+  KS_CHICO="src/build/android/chromium-debug.keystore" ALIAS_CHICO="chromiumdebugkey" PASS_CHICO="$KS_DIR/pass-prueba"
+fi
+# Si este falla, no se pierde nada: el smallinstall ya esta listo.
+if [[ -f "$AAB" ]] && bash "$ROOT/scripts/09-empacar-apks.sh" --src src --ks "$KS_CHICO" --alias "$ALIAS_CHICO" \
+     --passfile "$PASS_CHICO" --destino "$SALIDA" --nombre "$BASE_NOMBRE" --aab "$AAB"; then
+  CHICO="$BASE_NOMBRE-smalldownload.apk"
+else
+  echo "::warning title=APK smalldownload::No pude armar el APK de descarga chica desde $AAB. El smallinstall si esta listo."
+fi
+( cd "$SALIDA" && sha256sum "$NOMBRE" ${CHICO:+"$CHICO"} > sha256.txt )
 
 APKSIGNER="$(find src/third_party/android_sdk/public/build-tools -name apksigner 2>/dev/null | sort -V | tail -1 || true)"
 # apksigner necesita Java, y "Liberar disco" borra el del runner: usa el de Chromium (como release.sh).
@@ -77,6 +100,14 @@ if [[ -x "$APKSIGNER" ]]; then
 fi
 CERT="${CERT:-desconocido}"
 
+if [[ -n "$CHICO" ]]; then
+  INSTALAR="Instalar: pasa UNO de los 2 APK al telefono y abrelo desde Mis archivos.
+  ${CHICO}  pesa menos (unos 190 MB); instalado ocupa mas: Android descomprime sus librerias.
+  ${NOMBRE}   pesa mas (unos 365 MB); instalado ocupa lo mismo que pesa.
+Es el mismo navegador con la misma firma: uno se instala encima del otro."
+else
+  INSTALAR="Instalar: pasa ${NOMBRE} al telefono y abrelo desde Mis archivos."
+fi
 cat > "$SALIDA/LEEME.txt" <<EOF
 ${KN_NOMBRE} ${chromium_version} (base ungoogled-chromium-android ${chromium_version}-${ungoogled_chromium_android_revision})
 Paquete:       ${KN_PACKAGE}
@@ -85,7 +116,7 @@ Firma:         $( (( CON_LLAVE )) && echo "tu llave (alias ${UGC_KEYSTORE_ALIAS}
 Certificado SHA-256: ${CERT}
 Compilado por GitHub Actions: ${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-}
 
-Instalar: pasa ${NOMBRE} al telefono y abrelo desde Mis archivos.
+${INSTALAR}
 Revisar las extensiones incluidas (uBlock Origin es MV2): Fase 6 de tutoriales/GUIA-GITHUB-GRATIS.md.
 EOF
 
@@ -95,7 +126,11 @@ ls -lh "$SALIDA"
   echo "## ${KN_NOMBRE} listo"
   echo
   echo "Baja el artefacto **${KN_APK}-${ARCH}** al final de esta pagina (seccion *Artifacts*)."
-  echo "Adentro esta \`${NOMBRE}\`."
+  if [[ -n "$CHICO" ]]; then
+    echo "Adentro estan \`${CHICO}\` (se baja mas rapido) y \`${NOMBRE}\` (instalado ocupa menos): el mismo navegador, instala uno."
+  else
+    echo "Adentro esta \`${NOMBRE}\`. El de descarga chica no salio (aviso arriba)."
+  fi
   echo
   echo "Certificado SHA-256: \`${CERT}\`"
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
