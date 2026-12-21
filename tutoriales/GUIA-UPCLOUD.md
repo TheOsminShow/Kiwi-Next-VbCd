@@ -62,6 +62,13 @@ La carpeta `mi-llave` nunca se sube a GitHub (está en `.gitignore`). **No la co
    - **Operating system:** **Ubuntu Server 24.04 LTS**.
    - **Login method:** **SSH keys** > marca **`mi-pc`**.
    - **Hostname:** `kiwi-next.local` (o cualquier nombre).
+   - **Initialization script** (recomendado): en el cuadro grande pega esta sola línea:
+
+     ```
+     https://raw.githubusercontent.com/TheOsminShow/kiwi-next-vbcd/main/servidor/preparar-servidor.sh
+     ```
+
+     Con eso, en su primer arranque el servidor actualiza Ubuntu, instala todo lo que usa la compilación (también lo de Chromium), revisa que no falte nada y se reinicia una vez. Tarda de 10 a 20 minutos y no tienes que esperarlo: si abres el `.bat` antes, la pantalla te avisa y espera sola. Si tocas **Add as saved script**, la próxima vez solo lo eliges en **Load a saved script**.
 3. Lo demás déjalo como está. Revisa el precio por hora del resumen y toca **Deploy**.
 4. En **Servers**, espera a que tu servidor diga **Started** (1 o 2 minutos). Toca su nombre y copia su **IPv4 público**.
 
@@ -75,6 +82,8 @@ La carpeta `mi-llave` nunca se sube a GitHub (está en `.gitignore`). **No la co
 4. En el paso **3/6** el servidor te pide una contraseña. Mientras escribes **no se ve nada**: es normal.
    - **Con tu llave (Fase 2):** dice `Encontre tu llave: kiwi-next-llave.keystore`. Escribe **su** contraseña (la de GitHub). Debe terminar en `Lista tu llave ... se instala encima de los que compilas en GitHub`.
    - **Sin tu llave:** inventa una contraseña nueva (mínimo 6 letras o números, sin comillas), escríbela 2 veces y **anótala en papel**.
+
+Si pusiste el script de inicio y el servidor todavía se está preparando, antes del paso 1/6 verás `0/6 Espero al script de inicio` y lo que va haciendo. No cierres la ventana: sigue sola cuando termina.
 
 Cuando veas **`4/6 Ya puedes cerrar esta ventana`**, ciérrala con la **X**. El servidor sigue solo.
 
@@ -112,12 +121,14 @@ Para revisar las extensiones incluidas, sigue la Fase 7 de `GUIA-PASO-A-PASO.md`
 | El plan de 32 núcleos sale en gris o UpCloud dice que superas un límite | Las cuentas nuevas pueden tener un tope de núcleos. Escribe a soporte desde el panel y pide 32 núcleos y 64 GB para "compilar un programa durante unas horas". Mientras, usa un plan con **16 núcleos y 64 GB** si aparece (tarda unas 2 h más), o la ruta gratis de GitHub |
 | No te deja crear el servidor por saldo | Recarga más saldo en **Billing** (Fase 3) |
 | `Permission denied (publickey)` | El servidor se creó sin tu llave SSH. Bórralo y crea otro marcando `mi-pc` en **Login method** |
-| `Connection timed out` o `No pude entrar` | IP mal escrita o el servidor aún no está en **Started**. Espera 1 minuto y reintenta |
+| `Connection timed out` o `No pude entrar` | IP mal escrita, el servidor aún no está en **Started** o se está reiniciando al terminar el script de inicio. Espera 1 minuto y reintenta |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | Pasa con un servidor nuevo que repite IP. Abre "Símbolo del sistema", escribe `ssh-keygen -R LA_IP` y Enter |
 | `Esa contrasena no abre la llave` | Es la contraseña de tu llave de GitHub (`KEYSTORE_PASS`). Tienes 3 intentos; si se acaban, vuelve a abrir `1-subir-y-compilar.bat` |
 | `En mi-llave hay 2 llaves` | Deja en `mi-llave` solo `kiwi-next-llave.keystore` y vuelve a abrir `1-subir-y-compilar.bat` |
 | El teléfono dice "App no instalada" | El APK lleva otra llave. Revisa que en el paso 3/6 haya salido `Encontre tu llave`. Si no, desinstala Kiwi NXT antes (pierdes tus datos) o compila otra vez con la Fase 2 |
 | `npm: command not found` y luego `Removing src` (vuelve a descargar todo) | Pasaba con los archivos del proyecto de antes del 21 de diciembre de 2026. Sin cerrar nada, abre otro "Símbolo del sistema" y escribe `ssh root@LA_IP "apt-get install -y -qq nodejs npm rsync && npm --version"`. Si sale un número, listo: el siguiente reintento pasa solo (espera unos 2 minutos entre intentos) |
+| `El servidor se va a reiniciar en menos de 1 minuto` | El script de inicio acaba de terminar. Espera 2 minutos y vuelve a abrir `1-subir-y-compilar.bat` |
+| `La preparacion del servidor fallo otra vez` | El script de inicio tuvo un problema y el `.bat` ya lo repitió una vez. Copia las últimas líneas de la pantalla y mándaselas a Claude. Para ver en qué va sin compilar: `ssh root@LA_IP "cat /root/kiwi-servidor/estado.txt"` (dice `preparando`, `listo` o `error`) |
 | `[ERROR]` en la pantalla del servidor | Abre `2-ver-progreso.bat`, copia las últimas líneas y mándaselas a Claude. Ya corregido, vuelve a abrir `1-subir-y-compilar.bat`: sigue donde quedó |
 
 Mientras esperas ayuda, el servidor sigue cobrando. Si vas a tardar más de un día, bórralo.

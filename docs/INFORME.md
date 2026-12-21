@@ -485,3 +485,18 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 - **Para un servidor que ya está en el ciclo de reintentos:** basta instalar los 3 programas desde otra ventana (`apt-get install -y -qq nodejs npm rsync`). El siguiente intento los encuentra; no hace falta detener nada. Quedó como fila de problemas en las guías de UpCloud, OVHcloud y Hetzner.
 - **Verificado:** `update_npm_deps` de la 158.0.8127.88, con el arreglo de la base al `package-lock.json`, corre completo con Node 18.19.1 y npm 9.2.0 (las versiones de Ubuntu 24.04): 26 segundos, solo avisos de versión de Node que no lo detienen. `bash -n` y `shellcheck` sin avisos nuevos.
 - **Sin probar:** la compilación completa en un servidor nuevo después de este paso.
+
+### 10.29 Script de inicio para servidores nuevos (21 dic 2026)
+
+- **Para qué:** que el servidor llegue a la compilación ya actualizado, con todo instalado y revisado, en vez de descubrir un programa faltante después de una hora de descarga (como pasó con `npm`, sección 10.28).
+- **`servidor/preparar-servidor.sh`:** va en el "Initialization script" de UpCloud (basta su dirección en `raw.githubusercontent.com`, UpCloud la baja sola) y corre una vez, en el primer arranque, como root:
+  1. Configura apt para esperar hasta 15 minutos si otra instalación tiene el candado, en vez de fallar. Probado: sin eso, `apt-get` sale con error al instante.
+  2. `apt-get update` y `full-upgrade`, sin preguntas y sin que needrestart reinicie servicios.
+  3. Instala los programas de `compilar-todo.sh` (con `nodejs`, `npm` y `rsync`).
+  4. Baja `build/install-build-deps.py` de la misma versión de Chromium que `config.env` y lo corre con las mismas opciones que `compilar-todo.sh` (`--android --no-prompt --unsupported`).
+  5. Revisa: programas (incluidos `npm`, `node`, `java`, `keytool`), `install-build-deps --quick-check` y `scripts/00-revisar-equipo.sh` (núcleos, RAM, disco, red). Si algo falta, el estado dice exactamente qué.
+  6. Si todo salió bien, reinicia una vez (en 1 minuto). No reinicia si ya subiste el proyecto, y no vuelve a correr después del reinicio.
+- **Estado:** `/root/kiwi-servidor/estado.txt` (`preparando`, `listo` o `error: ...`) y el registro completo en `/root/kiwi-servidor/preparacion.txt`.
+- **`compilar-todo.sh`:** antes del paso 1 espera el primer arranque (`cloud-init status --wait`, si existe) y al script de inicio (hasta 45 minutos, mostrando cada paso); si el script falló, lo repite una vez en pantalla; si hay un reinicio programado, avisa y sale. Además deja configurada la espera del candado de apt para todo lo que instala, también el instalador de Chromium. `abrir-sesion.sh` y `03-compilar.sh` también esperan el candado.
+- **Verificado** en un Ubuntu 24.04.5 limpio de esta sesión: el script completo, bajando todo de GitHub, actualizó Ubuntu, instaló todo y el `--quick-check` de Chromium dio todos los paquetes instalados (3 minutos). La revisión marcó bien lo que esa máquina no tiene (4 núcleos, 15 GB de RAM, 55 GB de disco y 2 servidores de Google bloqueados en esta sesión). Con un revisor de prueba que pasa: queda `listo`, programa el reinicio con `shutdown -r +1`, en pantalla y en el registro sale lo mismo; correrlo otra vez no hace nada; con el proyecto ya subido no reinicia. En `compilar-todo.sh`, 5 casos: sin script de inicio, esperando hasta `listo` (muestra cada paso), error que se arregla al repetir, error que vuelve a fallar, y reinicio programado. `shellcheck` sin avisos nuevos.
+- **Sin probar:** en un servidor real de UpCloud (cuándo corre exactamente el script y si UpCloud usa cloud-init). Si no usa cloud-init, la espera del primer arranque se salta y queda la del archivo de estado.

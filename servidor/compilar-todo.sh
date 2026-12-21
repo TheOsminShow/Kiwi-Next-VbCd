@@ -49,8 +49,44 @@ if [[ -f "$APK_FINAL" ]]; then
   exit 0
 fi
 
+# Script de inicio (servidor/preparar-servidor.sh), si lo pusiste al crear el servidor.
+INICIO_DIR="/root/kiwi-servidor"
+if command -v cloud-init >/dev/null 2>&1 && grep -q running <<< "$(cloud-init status 2>/dev/null)"; then
+  paso "0/6  Espero a que el servidor termine su primer arranque"
+  echo "Si pusiste el script de inicio, esta actualizando Ubuntu e instalando todo (10 a 20 minutos)."
+  timeout 2700 cloud-init status --wait >/dev/null 2>&1 || true
+fi
+if [[ -f "$INICIO_DIR/estado.txt" ]] && grep -q '^preparando' "$INICIO_DIR/estado.txt"; then
+  paso "0/6  Espero al script de inicio"
+  echo "Esta actualizando Ubuntu e instalando todo (10 a 20 minutos en total)."
+  ULTIMO=""
+  for _ in $(seq 1 90); do
+    grep -q '^preparando' "$INICIO_DIR/estado.txt" || break
+    AHORA="$(grep '^== ' "$INICIO_DIR/preparacion.txt" 2>/dev/null | tail -1)"
+    [[ "$AHORA" != "$ULTIMO" ]] && echo "  ${AHORA#== }" && ULTIMO="$AHORA"
+    sleep 30
+  done
+  grep -q '^preparando' "$INICIO_DIR/estado.txt" \
+    && fallo "El script de inicio lleva mas de 45 minutos. Detalle: tail -n 40 $INICIO_DIR/preparacion.txt"
+fi
+if [[ -f "$INICIO_DIR/estado.txt" ]] && grep -q '^error' "$INICIO_DIR/estado.txt"; then
+  paso "0/6  El script de inicio encontro un problema: lo repito (5 a 15 minutos)"
+  echo "Problema: $(sed 's/^error: //' "$INICIO_DIR/estado.txt")"
+  KN_SERVIDOR_DIR="$INICIO_DIR" bash "$PROY/servidor/preparar-servidor.sh" --otra-vez \
+    || fallo "La preparacion del servidor fallo otra vez ($(sed 's/^error: //' "$INICIO_DIR/estado.txt")). Detalle: tail -n 40 $INICIO_DIR/preparacion.txt"
+fi
+if [[ -f /run/systemd/shutdown/scheduled ]]; then
+  printf '\nEl servidor se va a reiniciar en menos de 1 minuto: el script de inicio termino\n'
+  printf 'de prepararlo. Espera 2 minutos y vuelve a abrir 1-subir-y-compilar.bat.\n\n'
+  exit 1
+fi
+
 paso "1/6  Programas basicos (unos 2 minutos)"
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l NEEDRESTART_SUSPEND=1
+# Si Ubuntu esta instalando algo (actualizaciones automaticas), apt-get espera
+# hasta 15 minutos en vez de fallar. Vale tambien para el instalador de Chromium.
+printf '%s\n' '// Kiwi NXT: esperar a que termine otra instalacion en vez de fallar.' \
+  'DPkg::Lock::Timeout "900";' 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/99-kiwi-next
 apt-get update -qq || fallo "No pude actualizar la lista de programas (apt-get update)."
 apt-get install -y -qq sudo git python3 curl patch ccache zip unzip util-linux \
   lsb-release file tmux openjdk-17-jdk-headless nodejs npm rsync >/dev/null \
