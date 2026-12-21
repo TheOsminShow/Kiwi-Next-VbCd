@@ -89,12 +89,15 @@ patches/KiwiNext/                  parches propios:
   kiwi-barra-y-ventanas-adaptables   la ventana de una extensión cabe en la pantalla; la barra del teléfono solo muestra los iconos que caben
   kiwi-quad9-en-dns-seguro           Quad9 aparece en Ajustes > Privacidad > Usar DNS seguro (no se activa solo)
   kiwi-nxt-independiente             accesos propios en la pestaña nueva (proyecto, uBlock Origin, extensiones, flags)
+  kiwi-pagina-extensiones-adaptable  chrome://extensions en teléfonos chicos y grandes: botones en varias filas y el interruptor siempre visible
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
 scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base
 scripts/07-extensiones-incluidas.py  regenera el parche de las extensiones incluidas (después de cambiarlas)
+scripts/08-actualizar-ublock.py    pone al día el uBlock Origin incluido con su última versión estable
 .github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
 .github/workflows/publicar.yml     publica en Releases el APK de una compilación que te gustó
+.github/workflows/actualizar-ublock.yml  cada lunes revisa si hay uBlock Origin nuevo y abre un pull request
 .github/actions/tramo/             un tramo: recupera, compila, guarda o firma
 .github/scripts/kn-*.sh            revisión previa, firma, empaque, puesta al día del árbol y publicación
 servidor/                          todo en uno para el servidor rentado (lo usan los .bat)

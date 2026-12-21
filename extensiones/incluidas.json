@@ -19,7 +19,7 @@
     {
       "nombre": "uBlock Origin",
       "zip": "ublock-origin.zip",
-      "origen": "https://github.com/gorhill/uBlock/releases/download/1.77.4/uBlock0_1.77.4.chromium.zip",
+      "origen": "https://github.com/gorhill/uBlock/releases/download/1.78.0/uBlock0_1.78.0.chromium.zip",
       "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp2Q867/KXOgA/nxELtFNKX/1YzCYe3a/PolnBHVnQfC2YbnY4sEGQdppchDh3w3DNYLxWexqHUzvEzNWI7q894KXSt3wbMoPxCyUBlLHbMrEZW+GIDkmjPqJiHkdOy/JlWrPnZLLDH7rKiU8oatp+fkwSmrriyeg2Ph7nVrL6AQNefd/eca5yB+orAL1SHhm6pS5FSAk7IALECtLEf19nQHLvfacHzvxTNinTv9zc709HfUTKz+PGs9PxkBwOy3w+Ku9W3lNeUWbt82bKiFMV6ukP4Y1bopiCnkNSNc0tsesUsuzWDmOAOgnsTCNF2oPAkP1B4Qv9mNPUqEcYMeA0wIDAQAB",
       "agregar": {
         "KIWI-NXT-NOTICE.txt": "licencias/ublock-origin-NOTICE.txt"

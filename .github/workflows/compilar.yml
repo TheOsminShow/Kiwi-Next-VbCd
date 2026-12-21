@@ -67,6 +67,23 @@ jobs:
       - name: Revisar que las extensiones incluidas esten al dia en su parche
         shell: bash
         run: python3 scripts/07-extensiones-incluidas.py --revisar | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Avisar si hay un uBlock Origin mas nuevo
+        id: ublock
+        shell: bash
+        continue-on-error: true
+        run: python3 scripts/08-actualizar-ublock.py --revisar
+      - name: Aviso de uBlock Origin
+        if: steps.ublock.outputs.cambio == 'si'
+        shell: bash
+        env:
+          ACTUAL: ${{ steps.ublock.outputs.actual }}
+          NUEVA: ${{ steps.ublock.outputs.nueva }}
+        run: |
+          echo "::warning title=uBlock Origin::Esta compilacion trae uBlock Origin $ACTUAL y ya salio el $NUEVA. Corre Actions > Actualizar uBlock Origin, une su pull request y vuelve a compilar."
+          {
+            echo "**uBlock Origin:** esta compilación trae el $ACTUAL y ya salió el $NUEVA."
+            echo "Para incluirlo: **Actions** > **Actualizar uBlock Origin** > **Run workflow**, une su pull request y compila otra vez."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Probar los parches de Kiwi en la version de la base
         id: version
         shell: bash
