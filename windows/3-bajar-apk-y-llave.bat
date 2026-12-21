@@ -31,7 +31,7 @@ echo  %DEST%
 echo.
 echo  1. Copia esa carpeta COMPLETA a Google Drive o a una USB.
 echo     La subcarpeta uc_keystore es tu llave: no la compartas.
-echo  2. Ahora BORRA el servidor en Hetzner. Apagarlo NO basta.
+echo  2. Ahora BORRA el servidor en la pagina de tu proveedor. Apagarlo NO basta.
 echo ==================================================================
 explorer "%DEST%"
 pause

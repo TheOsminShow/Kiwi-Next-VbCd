@@ -31,6 +31,10 @@ ssh %SSHOPT% root@%IP% "tmux has-session -t kiwi" >nul 2>&1 && goto :yacorre
 echo [2/3] Subiendo el proyecto, menos de 1 minuto...
 ssh %SSHOPT% root@%IP% "rm -rf /root/kiwi-next && mkdir -p /root/kiwi-next" || goto :noconecta
 scp %SSHOPT% -q -r "%PROY%\scripts" "%PROY%\servidor" "%PROY%\patches" "%PROY%\flags" "%PROY%\config.env" root@%IP%:/root/kiwi-next/ || goto :nosube
+if exist "%PROY%\mi-llave\*.keystore" (
+  echo Subiendo tu llave de firma de la carpeta mi-llave...
+  scp %SSHOPT% -q -r "%PROY%\mi-llave" root@%IP%:/root/kiwi-next/ || goto :nosube
+)
 
 echo [3/3] Arrancando la compilacion en el servidor...
 echo.
