@@ -236,11 +236,81 @@ def vista():
     return html('<div style="padding:28px 32px">' + "".join(partes) + "</div>", 1180, 640)
 
 
-def cabecera(ancho, alto, grande):
+# Textos de la cabecera y de los pilares, en espanol y en ingles.
+TEXTOS = {
+    "es": {
+        "lema": "Extensiones de Chrome en Android, sin recortes",
+        "chips": ["MV2 y MV3", "uBlock Origin incluido", "DNS seguro", "Liviano", "Código abierto"],
+        "pilares": [
+            ("extension", "Extensiones sin recortes",
+             "MV2 y MV3 desde un .zip o .crx, con menús y ventanas que caben en el teléfono.",
+             ["MV2 y MV3", ".zip y .crx"]),
+            ("hoja", "Liviano",
+             "Sin servicios de Google ni precarga de páginas. La memoria se queda para tus pestañas.",
+             ["ungoogled-chromium", "arm64"]),
+            ("escudo", "Protegido desde el inicio",
+             "uBlock Origin incluido y DNS seguro encendido, con Quad9 a un toque.",
+             ["uBlock Origin", "DNS seguro"]),
+        ],
+    },
+    "en": {
+        "lema": "Chrome extensions on Android, no compromises",
+        "chips": ["MV2 & MV3", "uBlock Origin built in", "Secure DNS", "Lightweight", "Open source"],
+        "pilares": [
+            ("extension", "Full extension support",
+             "MV2 and MV3 from a .zip or .crx, with menus and windows that fit your phone.",
+             ["MV2 & MV3", ".zip & .crx"]),
+            ("hoja", "Lightweight",
+             "No Google services and no page preloading. Memory stays with your tabs.",
+             ["ungoogled-chromium", "arm64"]),
+            ("escudo", "Protected from day one",
+             "uBlock Origin built in and secure DNS on, with Quad9 one tap away.",
+             ["uBlock Origin", "Secure DNS"]),
+        ],
+    },
+}
+
+# Iconos de los pilares: trazos de Material Icons (Google, licencia Apache 2.0), en un cuadro de 24.
+ICONOS = {
+    "extension": "M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 "
+                 "2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 "
+                 "2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z",
+    "hoja": "M6.05 8.05c-2.73 2.73-2.73 7.15-.02 9.88 1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 "
+            "9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z",
+    "escudo": "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
+}
+
+
+def pilares(idioma="es"):
+    """Los 3 pilares de Kiwi NXT en tarjetas, para el README (1280x400)."""
+    t = TEXTOS[idioma]
+    tarjetas = []
+    for icono, titulo, texto, etiquetas in t["pilares"]:
+        chips = "".join(f'<span>{e}</span>' for e in etiquetas)
+        tarjetas.append(
+            f'<div class="tarjeta"><div class="cabeza"><div class="icono"><svg viewBox="0 0 24 24"><path d="{ICONOS[icono]}"/></svg></div>'
+            f'<h3>{titulo}</h3></div><p>{texto}</p><div class="etiquetas">{chips}</div></div>')
+    return html(f'''
+<div class="lienzo"><div class="fila">{"".join(tarjetas)}</div></div>
+<style>
+.lienzo{{width:1280px;height:400px;background:linear-gradient(135deg,#FFFFFF 0%,#F1F8FB 55%,#E3F4F1 100%);display:flex;align-items:center}}
+.fila{{display:flex;gap:28px;padding:0 44px;width:100%;box-sizing:border-box}}
+.tarjeta{{flex:1;background:#fff;border:1px solid rgba(16,38,63,.08);border-radius:22px;padding:30px 30px 26px;box-shadow:0 14px 34px rgba(16,38,63,.10);display:flex;flex-direction:column}}
+.icono{{flex:none;width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,{TURQUESA},{AZUL});display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(47,127,214,.25)}}
+.icono svg{{width:32px;height:32px;fill:#fff}}
+.cabeza{{display:flex;align-items:center;gap:18px;min-height:76px;margin-bottom:16px}}
+h3{{margin:0;color:{TINTA};font-size:27px;line-height:1.18;font-weight:600;letter-spacing:-.4px}}
+p{{margin:0;color:#2B3A4D;font-size:22px;line-height:1.45;flex:1}}
+.etiquetas{{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}}
+.etiquetas span{{color:#0E4A5C;font-size:16px;padding:4px 12px;border-radius:999px;background:rgba(79,216,196,.16);border:1px solid rgba(47,127,214,.22)}}
+</style>''', 1280, 400, "#FFFFFF")
+
+
+def cabecera(ancho, alto, grande, idioma="es"):
     icono = svg_icono()
     tam = 230 if grande else 170
     titulo = 104 if grande else 82
-    chips = ["Extensiones MV2 y MV3", "DevKit incluido", "ungoogled-chromium", "arm64", "Código abierto"]
+    chips = TEXTOS[idioma]["chips"]
     chips_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
     return html(f'''
 <div class="lienzo">
@@ -249,7 +319,7 @@ def cabecera(ancho, alto, grande):
     <div class="icono" style="width:{tam}px;height:{tam}px">{icono}</div>
     <div>
       <div class="nombre" style="font-size:{titulo}px">Kiwi <b>NXT</b> <span>Browser</span></div>
-      <div class="lema">El navegador enfocado en extensiones para Android</div>
+      <div class="lema">{TEXTOS[idioma]["lema"]}</div>
       <div class="chips">{chips_html}</div>
     </div>
   </div>
@@ -282,7 +352,13 @@ if __name__ == "__main__":
         print(vista())
     elif que == "banner":
         print(cabecera(1280, 400, False))
+    elif que == "banner-en":
+        print(cabecera(1280, 400, False, "en"))
     elif que == "social":
         print(cabecera(1280, 640, True))
+    elif que == "pilares":
+        print(pilares("es"))
+    elif que == "pilares-en":
+        print(pilares("en"))
     else:
         sys.exit("No conozco: " + que)
