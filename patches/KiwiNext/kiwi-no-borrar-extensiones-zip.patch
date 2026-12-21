@@ -1,0 +1,70 @@
+description: Kiwi NXT - las extensiones instaladas desde un .zip (y las incluidas) ya no desaparecen. A los 30 segundos de abrir, Chromium borra las carpetas de UnpackedExtensions que no son de una extension instalada, pero compara las rutas como texto: guarda la ruta real (/data/data/...) y en Android el perfil se abre por un enlace (/data/user/0/...), asi que nunca coincidian y las borraba todas. Tampoco reconocia un .zip con el manifest.json en una subcarpeta. Ahora compara rutas reales, acepta subcarpetas y no toca carpetas de hace menos de 10 minutos (un .zip que se esta instalando).
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/extensions/extension_garbage_collector.cc
++++ b/chrome/browser/extensions/extension_garbage_collector.cc
+@@ -11,6 +11,7 @@
+ #include <vector>
+ 
+ #include "base/check_op.h"
++#include "base/files/file.h"
+ #include "base/files/file_enumerator.h"
+ #include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+@@ -56,6 +57,11 @@
+ // garbage collected.
+ constexpr base::TimeDelta kGarbageCollectStartupDelay = base::Seconds(30);
+ 
++// Kiwi NXT: a folder that changed this recently may belong to a .zip that is
++// still being unpacked, so its extension is not in the prefs yet. If it was
++// really left over, a later start deletes it.
++constexpr base::TimeDelta kUnpackedInstallGracePeriod = base::Minutes(10);
++
+ using ExtensionPathsMultimap = std::multimap<ExtensionId, base::FilePath>;
+ 
+ void CheckExtensionDirectory(const base::FilePath& path,
+@@ -111,6 +117,14 @@
+   }
+ }
+ 
++// Kiwi NXT: whether `path` is `directory` or something inside it. A .zip can
++// have its manifest.json in a subfolder, and then the path of the extension is
++// that subfolder.
++bool IsSameOrInside(const base::FilePath& directory,
++                    const base::FilePath& path) {
++  return directory == path || directory.IsParent(path);
++}
++
+ // Deletes uninstalled extensions in the unpacked directory.
+ // Installed unpacked extensions are not saved in the same directory structure
+ // as packed extensions. For example they have no version subdirs and their root
+@@ -123,9 +137,27 @@
+ void CheckUnpackedExtensionDirectory(
+     const base::FilePath& extension_directory,
+     const ExtensionPathsMultimap& installed_extension_dirs) {
++  // Kiwi NXT: UnpackedInstaller saves the real path of an extension
++  // (realpath()), but on Android the profile is reached through a link:
++  // /data/user/0 points to /data/data. As plain text the two paths are never
++  // equal, so 30 seconds after startup this deleted every extension installed
++  // from a .zip, and it was gone the next time the browser opened. Compare the
++  // real paths too, and when in doubt keep the folder.
++  const base::FilePath real_directory =
++      base::MakeAbsoluteFilePath(extension_directory);
++  base::File::Info info;
++  if (real_directory.empty() ||
++      !base::GetFileInfo(extension_directory, &info) ||
++      base::Time::Now() - info.last_modified < kUnpackedInstallGracePeriod) {
++    return;
++  }
++
+   // Check to see if the extension is installed and don't proceed if it is.
+   for (auto const& [_, installed_extension_dir] : installed_extension_dirs) {
+-    if (extension_directory == installed_extension_dir) {
++    if (IsSameOrInside(extension_directory, installed_extension_dir) ||
++        IsSameOrInside(real_directory, installed_extension_dir) ||
++        IsSameOrInside(real_directory,
++                       base::MakeAbsoluteFilePath(installed_extension_dir))) {
+       return;
+     }
+   }

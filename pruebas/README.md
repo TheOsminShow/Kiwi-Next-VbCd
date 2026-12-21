@@ -18,6 +18,7 @@ Todas corren a la vez y terminan en menos de un minuto. Para correr solo algunas
 | `servidor` | Que el servidor rentado espere al script de inicio, lo repita si falló y no arranque antes de reiniciarse |
 | `tramo` | Que el árbol terminado se guarde si alcanza el tiempo |
 | `ublock` | La propuesta semanal de uBlock Origin nuevo |
+| `extensiones` | Que las extensiones no desaparezcan: compila las funciones reales de los parches y las corre sobre carpetas con el enlace que usa Android, con el Chromium original como control |
 | `devkit` | 90 comprobaciones del DevKit y Tamper Dev en un Chromium de verdad |
 
 `enlaces.py` revisa que los enlaces de los `.md` lleven a archivos que existen.
@@ -25,8 +26,9 @@ Todas corren a la vez y terminan en menos de un minuto. Para correr solo algunas
 ## Qué necesitan
 
 - Java, `apksigner` y un `android.jar`: el SDK de Android, o en Ubuntu `sudo apt install default-jdk-headless apksigner android-sdk-platform-23`.
+- Para `extensiones`: `g++` (`sudo apt install g++`).
 - Para `devkit`: Node y un Chromium 158. `npx playwright install chromium` dentro de `pruebas/devkit` lo baja. Si ya tienes uno, pon su ruta en la variable `CHROMIUM`.
-- Internet la primera vez, para `bundletool` y los scripts de la base. Quedan en `~/.cache/kiwi-next`.
+- Internet la primera vez, para `bundletool`, los scripts de la base y un archivo de Chromium. Quedan en `~/.cache/kiwi-next`.
 
 Ninguna usa tu llave, tus secretos ni tu repositorio de GitHub: las llaves de prueba se crean al momento y se borran al final.
 

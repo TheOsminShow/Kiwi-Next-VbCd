@@ -41,7 +41,7 @@ Se compila solo para teléfonos de 64 bits (arm64-v8a), que son casi todos los q
 
 uBlock Origin viene instalado, con sus listas contra anuncios, rastreadores y sitios de malware ya activas. Una página sin anuncios también carga menos y gasta menos datos y batería.
 
-El DNS seguro viene encendido en modo automático, y en Ajustes puedes elegir Quad9, un servicio de DNS que bloquea dominios de malware y phishing. Nada de esto pasa por Google: Kiwi NXT no trae Safe Browsing ni sincroniza tu historial con ninguna cuenta.
+En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre 11 servicios. Quad9, por ejemplo, bloquea dominios de malware y phishing. Mientras no elijas uno se usa el de tu conexión. Nada de esto pasa por Google: Kiwi NXT no trae Safe Browsing ni sincroniza tu historial con ninguna cuenta.
 
 ## Míralo en acción
 
@@ -55,7 +55,7 @@ El DNS seguro viene encendido en modo automático, y en Ajustes puedes elegir Qu
 | **uBlock Origin** | El bloqueador completo (MV2), con sus listas contra anuncios, rastreadores y malware. Lo administras desde su panel. |
 | **Kiwi NXT DevKit** | Herramientas de desarrollo en el teléfono: velocidad de red, cookies y almacenamiento, el código de la página y su rendimiento (Web Vitals). |
 | **Tamper Dev** | Intercepta y edita peticiones HTTP y HTTPS sin configurar un proxy. |
-| **DNS seguro** | Automático de fábrica, con Quad9 a un toque en Ajustes > Privacidad y seguridad. |
+| **DNS seguro** | 11 servicios a un toque en Ajustes > Privacidad y seguridad, como Quad9, Cloudflare o AdGuard. [Cuál elegir](docs/DNS-SEGURO.md). |
 | **Lo que se extrañaba de Kiwi** | Instalar `.zip` y `.crx` desde `chrome://extensions` (también con el `manifest.json` dentro de una carpeta), extensiones sin modo de desarrollador y ventanas de extensión como pestañas. |
 
 El detalle función por función está en [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md).
@@ -88,7 +88,7 @@ Las versiones nuevas se instalan encima y conservas tus datos, sin importar qué
 
 ### Para sacarle más
 
-- Activa Quad9 en Ajustes > Privacidad y seguridad > Usar DNS seguro, eligiendo Quad9 (9.9.9.9). Si en alguna red no carga ninguna página (pasa en algunas escuelas y oficinas), regresa al proveedor de tu conexión.
+- Activa Quad9 en Ajustes > Privacidad y seguridad > Usar DNS seguro, eligiendo Quad9 (9.9.9.9). Hay 10 más: [cuál elegir](docs/DNS-SEGURO.md). Si en alguna red no carga ninguna página (pasa en algunas escuelas y oficinas), regresa al proveedor de tu conexión.
 - Suma la lista contra phishing desde el panel de uBlock: ⚙ > Listas de filtros > Malware y seguridad > Phishing URL Blocklist > Aplicar cambios. Usa un poco más de memoria.
 - Fija tus extensiones favoritas tocándolas en el menú de extensiones. En la barra del teléfono caben 1 o 2, más en horizontal, y las demás abren igual desde el menú.
 
@@ -98,7 +98,8 @@ Si ya tenías uBlock Origin instalado desde su `.zip`, se queda el tuyo y no se 
 
 - Compila gratis en GitHub Actions y en servidores propios. Se ha probado en Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15.
 - El DevKit, Tamper Dev y los arreglos de extensiones pasan 90 pruebas de punta a punta en Chromium 158. Están en [`pruebas/`](pruebas/) y corren solas en cada cambio, junto con las de los scripts.
-- Por probar en teléfonos: la barra, las ventanas y la página de extensiones que se adaptan a cada pantalla, uBlock Origin incluido, Quad9 y el aislamiento de sitios como Chrome. Ya compilan y entran en la 158.
+- **Error conocido hasta la versión r3:** las extensiones instaladas desde un `.zip`, también las 3 incluidas, desaparecen al volver a abrir el navegador. Ya está corregido en el código y llega con la siguiente versión. Al instalarla encima, las incluidas regresan solas con sus ajustes.
+- Por probar en teléfonos: ese arreglo, la barra, las ventanas y la página de extensiones que se adaptan a cada pantalla, uBlock Origin incluido, la lista de DNS seguro y el aislamiento de sitios como Chrome.
 - uBlock Origin se mantiene al día solo: cada lunes un flujo revisa si salió una versión nueva y prepara el cambio. Sus listas de filtros se actualizan solas en el teléfono.
 - Cada versión nueva de ungoogled-chromium-android se revisa en minutos con `scripts/06-probar-version.sh` antes de compilarla.
 
