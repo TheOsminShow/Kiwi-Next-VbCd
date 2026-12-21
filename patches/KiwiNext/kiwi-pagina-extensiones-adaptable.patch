@@ -1,0 +1,54 @@
+description: Kiwi NXT - chrome://extensions se adapta a telefonos chicos y grandes: los botones del modo de desarrollador bajan de fila y la barra crece con ellos (antes la segunda fila quedaba cortada), y en pantallas angostas el titulo se achica y la etiqueta del interruptor usa 2 lineas para que el interruptor no se salga de la pantalla
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/resources/extensions/toolbar.css
++++ b/chrome/browser/resources/extensions/toolbar.css
+@@ -97,3 +97,47 @@
+   width: 100%;
+ }
+ 
++
++<if expr="is_android">
++/* Kiwi NXT: chrome://extensions on phones of any size. The developer buttons
++ * wrap onto more rows and the drawer grows with them (it had a fixed height and
++ * cut the second row off), and on narrow phones the title shrinks and the
++ * developer mode label takes two lines, so its toggle stays on screen. */
++#buttonStrip {
++  box-sizing: border-box;
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++  margin-inline-start: 0;
++  padding: var(--padding-top-bottom) 16px;
++  position: static;
++  width: 100%;
++}
++#buttonStrip cr-button {
++  margin-inline-end: 0;
++}
++#devDrawer[expanded] {
++  height: auto;
++}
++@media (max-width: 480px) {
++  cr-toolbar {
++    font-size: 11.5px;
++  }
++  .more-actions span {
++    font-size: 12px;
++    line-height: 1.25;
++    margin-inline-end: 8px;
++    max-width: 6.5em;
++    text-align: end;
++    white-space: normal;
++  }
++}
++@media (max-width: 340px) {
++  cr-toolbar {
++    font-size: 10px;
++  }
++  .more-actions span {
++    font-size: 11px;
++  }
++}
++</if>

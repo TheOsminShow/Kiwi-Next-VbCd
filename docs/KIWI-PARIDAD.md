@@ -24,6 +24,7 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 | Accesos propios en la pestaña nueva | ✅ por probar en el Note 9 | `kiwi-nxt-independiente`: Kiwi NXT (el repo), uBlock Origin, Extensiones y Kiwi NXT Flags |
 | Menú (popup) de una extensión que no está fijada en la barra | ✅ por probar en el Note 9 | Chromium 158 lo descartaba en teléfonos: no hay espacio en la barra para sacar su botón. Kiwi NXT (`kiwi-popups-de-extensiones-sin-fijar`) lo abre anclado al botón de menú ⋮ |
 | Ventana de una extensión del tamaño de la pantalla | ✅ por probar en teléfonos | Chromium 158 la medía como en PC (hasta 800×600) y se cortaba distinto en cada teléfono. Kiwi NXT (`kiwi-barra-y-ventanas-adaptables`) la limita al ancho y alto de la pantalla |
+| `chrome://extensions` en teléfonos chicos | ✅ por probar en teléfonos | La barra de desarrollador tenía alto fijo y cortaba la segunda fila de botones, y en 360 dp el interruptor "Modo Desarrollador" quedaba fuera de la pantalla. Kiwi NXT (`kiwi-pagina-extensiones-adaptable`) deja crecer la barra y achica el título y la etiqueta en pantallas angostas |
 | Iconos de extensiones fijadas sin aplastar la dirección | ✅ por probar en teléfonos | La base los ponía todos en la barra del teléfono. Kiwi NXT muestra los que caben dejando la dirección en 160 dp o más; los demás quedan en el menú de extensiones |
 
 ## 2. Menú principal

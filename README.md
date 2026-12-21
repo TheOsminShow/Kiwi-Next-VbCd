@@ -96,7 +96,8 @@ Si ya tenías uBlock Origin instalado desde su `.zip`, se queda el tuyo y no se 
 
 - Compila gratis en GitHub Actions y en servidores propios. Se ha probado en Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15.
 - El DevKit, Tamper Dev y los arreglos de extensiones pasan 90 pruebas de punta a punta en Chromium 158 ([`docs/INFORME.md`](docs/INFORME.md)).
-- Por probar en teléfonos: la barra y las ventanas que se adaptan a cada pantalla, uBlock Origin incluido, Quad9 y el aislamiento de sitios como Chrome. Ya compilan y entran en la 158.
+- Por probar en teléfonos: la barra, las ventanas y la página de extensiones que se adaptan a cada pantalla, uBlock Origin incluido, Quad9 y el aislamiento de sitios como Chrome. Ya compilan y entran en la 158.
+- uBlock Origin se mantiene al día solo: cada lunes un flujo revisa si salió una versión nueva y prepara el cambio. Sus listas de filtros se actualizan solas en el teléfono.
 - Cada versión nueva de ungoogled-chromium-android se revisa en minutos con `scripts/06-probar-version.sh` antes de compilarla.
 
 <details>

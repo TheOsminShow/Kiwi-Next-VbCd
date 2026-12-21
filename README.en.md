@@ -96,7 +96,8 @@ If you already had uBlock Origin installed from its `.zip`, yours stays and it i
 
 - Builds for free on GitHub Actions and on rented servers. Tested on Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15.
 - The DevKit, Tamper Dev and the extension fixes pass 90 end-to-end tests on Chromium 158 ([`docs/INFORME.md`](docs/INFORME.md), in Spanish).
-- Still to be tested on phones: the toolbar and windows that adapt to each screen, the built-in uBlock Origin, Quad9 and Chrome-style site isolation. They already build and apply on 158.
+- Still to be tested on phones: the toolbar, windows and extensions page that adapt to each screen, the built-in uBlock Origin, Quad9 and Chrome-style site isolation. They already build and apply on 158.
+- uBlock Origin stays current on its own: every Monday a workflow checks for a new release and prepares the update. Its filter lists update by themselves on the phone.
 - Every new ungoogled-chromium-android release is checked in minutes with `scripts/06-probar-version.sh` before building it.
 
 <details>

@@ -453,3 +453,20 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 - **Orden del README:** banner, enlaces, distintivos, presentación, pilares, una sección por pilar, galería, qué trae, instalar (con "Para sacarle más"), estado, base técnica plegable, súmate, documentación y créditos. Las tablas largas (paneles del DevKit y base técnica) van plegadas.
 - **Verificado:** vista previa con el CSS de GitHub a 830 px (el ancho del README en GitHub) en los 2 idiomas; enlaces relativos revisados; sin rayas largas.
 
+### 10.25 `chrome://extensions` en teléfonos chicos y grandes (21 dic 2026)
+
+- **Qué pasaba:** la base ya adapta esa página al teléfono (viewport, tarjetas al 90 % del ancho, sin márgenes), pero no la barra. Revisada en Chromium 158 a 320, 360, 384, 412 y 800 dp, con los cambios de la base y el botón "+ .crx / .zip" simulados:
+  1. Con el modo de desarrollador encendido, los botones (+ .crx / .zip, Cargar descomprimida, Empaquetar extensión, Actualizar) no caben en una fila y bajan a una segunda, pero la barra tiene alto fijo y la segunda fila quedaba cortada. Pasaba en todos los anchos de teléfono.
+  2. A 360 dp en español, "Modo Desarrollador" y su interruptor se pasaban 47 px de la pantalla: el interruptor quedaba fuera por completo. Lo mismo en la página de detalles de cada extensión.
+- **Arreglo** (`kiwi-pagina-extensiones-adaptable.patch`, solo Android, en `toolbar.css`): la fila de botones se acomoda en varias filas y la barra crece con ella; hasta 480 dp el título se achica y la etiqueta del interruptor usa 2 líneas; hasta 340 dp, un escalón más.
+- **Verificado** midiendo cada elemento contra el ancho de la pantalla, en español e inglés: a 360, 384, 412 y 800 dp no se sale nada; a 320 dp en español solo queda fuera el relleno de 2 px a la derecha de la barra (el interruptor y su etiqueta se ven completos). La página de detalles queda igual de bien. Los 13 parches entran en la 158.
+
+### 10.26 uBlock Origin al día sin trabajo manual (21 dic 2026)
+
+- **El navegador no puede actualizar el código de uBlock Origin solo:** va instalado desde un `.zip` (extensión desempaquetada, sin `update_url`), y uBlock Origin no publica un servidor de actualizaciones para Chromium fuera de la Chrome Web Store. Sus **listas de filtros sí** se actualizan solas en el teléfono. El código nuevo llega con cada versión de Kiwi NXT: el instalador de las incluidas actualiza su copia cuando el APK trae una versión más nueva.
+- **`scripts/08-actualizar-ublock.py`:** busca la versión estable más nueva con `git ls-remote --tags` (las `rc` no cuentan), baja `uBlock0_<versión>.chromium.zip` de los releases, revisa que sea uBlock Origin, MV2 y la versión pedida, avisa si pide permisos nuevos, lo deja en `extensiones/ublock-origin.zip`, actualiza `incluidas.json` y `extensiones/README.md` y regenera el parche de datos con `07`. `--revisar` solo pregunta.
+- **Flujo `Actualizar uBlock Origin`:** cada lunes (y a mano) corre el script; si hay versión nueva, la sube en la rama `ublock-origin-<versión>` y abre un pull request. Si GitHub no deja que Actions abra pull requests, deja el enlace para abrirlo con un toque. No repite una versión que ya propuso.
+- **Al compilar:** el primer trabajo avisa si ya salió un uBlock Origin más nuevo que el incluido.
+- **Primera corrida:** 1.77.4 a **1.78.0** (mismos permisos y mismas listas activas de fábrica; el zip baja de 6 a 4.3 MB y el parche de datos de 9.5 a 7 MB). Probado en Chromium 136 con MV2: 6 de 6 (ID fijo, bloquea anuncios, listas de malware activas, abre sin errores, cabe en 384 px, licencia y aviso).
+- **Verificado:** el script detecta, actualiza y después dice "Esta al dia"; el de proponer probado con un repositorio de prueba en 4 casos (abre el pull request, la rama ya existe, Actions sin permiso para abrirlo, sin cambios); `shellcheck` y `actionlint` limpios.
+

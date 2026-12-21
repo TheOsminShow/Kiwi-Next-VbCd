@@ -1,0 +1,59 @@
+# Revisa cada semana si salio un uBlock Origin nuevo. Si salio, prepara el cambio
+# (baja el zip, lo revisa y regenera el parche de extensiones incluidas) y abre un
+# pull request para que lo revises y lo unas. Despues se compila como siempre.
+# Tambien se corre a mano: Actions > Actualizar uBlock Origin > Run workflow.
+# Como funciona: extensiones/README.md.
+name: Actualizar uBlock Origin
+
+on:
+  schedule:
+    - cron: '23 14 * * 1'  # lunes, 14:23 UTC
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version concreta, por ejemplo 1.78.0 (vacio = la ultima estable)'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: actualizar-ublock
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  actualizar:
+    name: Revisar y preparar el cambio
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Buscar uBlock Origin nuevo
+        id: ubo
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ -n "$VERSION" && ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=version::Escribe una version estable, por ejemplo 1.78.0, o dejalo vacio."
+            exit 1
+          fi
+          python3 scripts/08-actualizar-ublock.py ${VERSION:+"$VERSION"}
+      - name: Abrir el pull request
+        if: steps.ubo.outputs.cambio == 'si'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTUAL: ${{ steps.ubo.outputs.actual }}
+          NUEVA: ${{ steps.ubo.outputs.nueva }}
+          RAMA_BASE: ${{ github.event.repository.default_branch }}
+        run: bash .github/scripts/kn-proponer-ublock.sh
+      - name: Resumen
+        if: steps.ubo.outputs.cambio != 'si'
+        shell: bash
+        env:
+          ACTUAL: ${{ steps.ubo.outputs.actual }}
+        run: echo "uBlock Origin $ACTUAL ya es la version estable mas nueva. No hay nada que hacer." >> "$GITHUB_STEP_SUMMARY"
