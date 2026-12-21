@@ -16,7 +16,7 @@ echo  LISTO. Tu llave publica YA ESTA COPIADA. Es esta linea:
 echo.
 type "%USERPROFILE%\.ssh\id_ed25519.pub"
 echo.
-echo  En Hetzner, al crear el servidor, en "SSH keys" toca
+echo  Al crear el servidor (Hetzner, OVHcloud, UpCloud...), en "SSH keys" toca
 echo  "Add SSH key" y pega con Ctrl+V.
 echo ==================================================================
 pause

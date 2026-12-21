@@ -34,7 +34,7 @@ listo() {
   Ahora, en tu PC:
     1. Doble clic en  windows\\3-bajar-apk-y-llave.bat
     2. Guarda la carpeta "resultado" en un lugar seguro (Drive, USB)
-    3. BORRA el servidor en la pagina de Hetzner (apagarlo NO basta)
+    3. BORRA el servidor en la pagina de tu proveedor (apagarlo NO basta)
 ##################################################################
 EOF
 }
@@ -62,7 +62,11 @@ bash "$PROY/scripts/00-revisar-equipo.sh" \
 
 paso "3/6  Llave de firma"
 if [[ ! -f "$KN_WORKDIR/uc_keystore/uc-release-key.keystore" ]]; then
-  echo "Inventa una contrasena (minimo 6 letras o numeros, sin comillas) y ANOTALA en papel."
+  if compgen -G "$PROY/mi-llave/*.keystore" > /dev/null; then
+    echo "Subiste tu llave en mi-llave: escribe SU contrasena (la misma que pusiste en GitHub)."
+  else
+    echo "Inventa una contrasena (minimo 6 letras o numeros, sin comillas) y ANOTALA en papel."
+  fi
   echo "Mientras la escribes no se ve nada en pantalla: es normal."
 fi
 bash "$PROY/scripts/02-crear-firma.sh" || fallo "No se creo la llave de firma."
