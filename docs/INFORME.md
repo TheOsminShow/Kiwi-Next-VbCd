@@ -443,3 +443,13 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
   5. `shellcheck` limpio.
 - **Ojo:** al borrar un run en Actions se borra su árbol guardado. Al 20 dic no queda ninguno, así que la próxima compilación es de cero; las siguientes ya pueden continuar.
 
+### 10.24 Nueva cara del repositorio (21 dic 2026)
+
+- **Enfoque:** el README presenta a Kiwi NXT con 3 pilares: extensiones de Chrome completas en Android, liviano y protegido desde el inicio (uBlock Origin incluido y DNS seguro). Texto reescrito en un tono natural, en español mexicano y en inglés, sin emojis ni frases de folleto; cada afirmación corresponde a algo que ya hace el código (MV2 y MV3, sin servicios de Google, sin precarga, aislamiento como Chrome, uBlock incluido, DNS seguro automático de la base y Quad9 a un toque).
+- **Imágenes nuevas:**
+  - Banner con el lema "Extensiones de Chrome en Android, sin recortes" y su versión en inglés (`marca/kiwi-nxt-banner-en.png`). La vista para redes usa el mismo lema.
+  - `docs/pilares.png` y `docs/pilares-en.png`: los 3 pilares en tarjetas, generados por `marca/icono.py` (función `pilares`) con `marca/renderizar.js`.
+  - Galería de capturas renovada (`docs/capturas.png` y `docs/capturas-en.png`): suma el panel real de uBlock Origin, en español, con 5 anuncios bloqueados en una página de prueba (Chromium 136 con MV2, igual que en la prueba de la sección 10.20), junto al DevKit y Tamper Dev.
+- **Orden del README:** banner, enlaces, distintivos, presentación, pilares, una sección por pilar, galería, qué trae, instalar (con "Para sacarle más"), estado, base técnica plegable, súmate, documentación y créditos. Las tablas largas (paneles del DevKit y base técnica) van plegadas.
+- **Verificado:** vista previa con el CSS de GitHub a 830 px (el ancho del README en GitHub) en los 2 idiomas; enlaces relativos revisados; sin rayas largas.
+

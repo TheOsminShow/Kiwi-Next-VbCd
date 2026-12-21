@@ -1,11 +1,15 @@
 <p align="right"><b>Español</b> · <a href="README.en.md">English</a></p>
 
 <p align="center">
-  <img src="marca/kiwi-nxt-banner.png" alt="Kiwi NXT Browser: el navegador enfocado en extensiones para Android" width="100%">
+  <img src="marca/kiwi-nxt-banner.png" alt="Kiwi NXT Browser: extensiones de Chrome en Android, sin recortes" width="100%">
 </p>
 
-<h1 align="center">Kiwi NXT Browser</h1>
-<p align="center"><b>El Navegador enfocado en Extensiones para Android</b><br>Kiwi vuelve: más moderno, más liviano y abierto a todos.</p>
+<p align="center">
+  <a href="../../releases"><b>Descargar el APK</b></a> &nbsp;·&nbsp;
+  <a href="#qué-trae">Qué trae</a> &nbsp;·&nbsp;
+  <a href="#instalar">Instalar</a> &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md">Aportar</a>
+</p>
 
 <p align="center">
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
@@ -15,73 +19,91 @@
   <img alt="Licencia GPL-3.0" src="https://img.shields.io/badge/licencia-GPL--3.0-blue">
 </p>
 
+Kiwi NXT es un navegador para Android construido alrededor de una idea: que las extensiones de Chrome funcionen en el teléfono como en la computadora. Retoma el camino de Kiwi Browser, lo monta sobre un Chromium actual sin servicios de Google y llega con protección desde el primer día. Todo eso sin volverse pesado.
+
 <p align="center">
-  <a href="../../releases"><b>⬇️ Descargar el APK</b></a> &nbsp;·&nbsp;
-  <a href="#funciones"><b>✨ Funciones</b></a> &nbsp;·&nbsp;
-  <a href="CONTRIBUTING.md"><b>🤝 Aportar</b></a>
+  <img src="docs/pilares.png" alt="Los tres pilares de Kiwi NXT: extensiones sin recortes, liviano y protegido desde el inicio" width="100%">
 </p>
 
-> 🚀 **Kiwi NXT está listo para su lanzamiento.** Un navegador de código abierto, independiente y hecho para una sola cosa: que tus extensiones favoritas funcionen en tu teléfono Android.
+## Extensiones sin recortes
 
-## ¿Extrañas Kiwi Browser?
+Instalas extensiones de Chrome desde un `.zip` o un `.crx`, y siguen funcionando aunque apagues el modo de desarrollador. Corren las Manifest V2, las que Chrome ya no acepta (por eso aquí sí funciona uBlock Origin completo), y también las V3.
 
-Kiwi Browser fue durante años **el** navegador para usar extensiones de escritorio en Android. **Kiwi NXT lo rescata y lo moderniza**, partiendo de Kiwi Browser y de su proyecto de mantenimiento **src.next**: un Chromium actual, sin el peso de los servicios de Google, y las funciones que hicieron querido a Kiwi traídas de vuelta por caminos nuevos.
+Lo que en otros navegadores falla en el teléfono, aquí está resuelto. El menú de una extensión abre aunque no esté fijada en la barra y cabe en la pantalla. Las extensiones que abren su propia ventana lo hacen en una pestaña, como en Kiwi. Y si Android cierra una extensión para liberar memoria, vuelve sola.
 
-Y esta vez es **de todos**: el código está abierto, cualquiera puede aportar y cada quien puede hacer su propio fork.
+## Liviano
 
-## Por qué Kiwi NXT
+La base es [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android): no hay cuenta de Google, ni sincronización, ni servicios de Google corriendo en segundo plano. Kiwi NXT tampoco precarga páginas que quizá no abras, y aísla los sitios como lo hace Chrome para Android en vez de darle un proceso a cada uno. La memoria se queda para tus pestañas.
 
-| | |
-|---|---|
-| 🧩 **Extensiones primero** | Instala extensiones de Chrome desde un `.zip` o `.crx`, con **Manifest V2 activo** (el que Chrome quitó) y también Manifest V3. Siguen funcionando con el modo desarrollador apagado. |
-| 🪶 **Liviano, como el Kiwi original** | Basado en [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android): sin cuenta de Google, sin sincronización y sin servicios de Google cargando en segundo plano. Aísla los sitios como Chrome para Android, no todos: más memoria para tus pestañas. |
-| 📱 **Hecho para teléfonos modernos** | Compilado para **arm64-v8a** (ARMv8, 64 bits), el formato de casi todos los teléfonos desde 2017. La barra y las ventanas de extensiones se adaptan al tamaño de cada pantalla. |
-| 🛠️ **DevKit incluido** | Las F12 de la PC, en el teléfono: velocidad de red, cookies y almacenamiento, código de la página y rendimiento (Web Vitals). |
-| 🔧 **Tamper Dev incluido** | Intercepta y edita peticiones HTTP/HTTPS sin proxy. Funcionan sus versiones Manifest V2 y V3. |
-| 🛡️ **uBlock Origin incluido** | Viene instalado en su versión MV2 completa, con sus listas contra anuncios, rastreadores y malware. Las páginas cargan menos y gastan menos datos y batería. |
-| 🔒 **Protección sin Google** | Sin Safe Browsing ni datos para Google: te protegen las listas de malware de uBlock y, si quieres, **Quad9** (DNS seguro que bloquea malware y phishing), a un toque en Ajustes. |
-| 🐞 **Menos errores con extensiones** | Los menús de extensiones abren aunque no estén fijadas y caben en la pantalla, las ventanas de extensiones se abren como pestañas, y una extensión que Android cierra vuelve sola. |
+Se compila solo para teléfonos de 64 bits (arm64-v8a), que son casi todos los que salieron desde 2017.
+
+## Protegido desde el inicio
+
+uBlock Origin viene instalado, con sus listas contra anuncios, rastreadores y sitios de malware ya activas. Una página sin anuncios también carga menos y gasta menos datos y batería.
+
+El DNS seguro viene encendido en modo automático, y en Ajustes puedes elegir Quad9, un servicio de DNS que bloquea dominios de malware y phishing. Nada de esto pasa por Google: Kiwi NXT no trae Safe Browsing ni sincroniza tu historial con ninguna cuenta.
 
 ## Míralo en acción
 
-<p align="center"><img src="docs/capturas.png" alt="Kiwi NXT DevKit (velocidad de red, rendimiento y fuentes) y Tamper Dev" width="100%"></p>
-<p align="center"><sub>Kiwi NXT DevKit y Tamper Dev, tal como vienen incluidos, en Chromium 158 a tamaño de teléfono.</sub></p>
+<p align="center"><img src="docs/capturas.png" alt="Capturas: panel de uBlock Origin con 5 anuncios bloqueados, velocidad de red y rendimiento del DevKit, y Tamper Dev" width="100%"></p>
+<p align="center"><sub>Capturas reales en Chromium a tamaño de teléfono: el panel de uBlock Origin sobre una página de prueba, Kiwi NXT DevKit y Tamper Dev, tal como vienen incluidos.</sub></p>
 
-## Funciones
+## Qué trae
 
-**Kiwi NXT DevKit** viene instalado: ábrelo desde el icono de extensiones, en la página que quieras revisar.
+| Incluido | Para qué sirve |
+|---|---|
+| **uBlock Origin** | El bloqueador completo (MV2), con sus listas contra anuncios, rastreadores y malware. Lo administras desde su panel. |
+| **Kiwi NXT DevKit** | Herramientas de desarrollo en el teléfono: velocidad de red, cookies y almacenamiento, el código de la página y su rendimiento (Web Vitals). |
+| **Tamper Dev** | Intercepta y edita peticiones HTTP y HTTPS sin configurar un proxy. |
+| **DNS seguro** | Automático de fábrica, con Quad9 a un toque en Ajustes > Privacidad y seguridad. |
+| **Lo que se extrañaba de Kiwi** | Instalar `.zip` y `.crx` desde `chrome://extensions` (también con el `manifest.json` dentro de una carpeta), extensiones sin modo de desarrollador y ventanas de extensión como pestañas. |
+
+El detalle función por función está en [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md).
+
+<details>
+<summary><b>Los paneles del DevKit</b></summary>
+<br>
+
+Ábrelo desde el icono de extensiones, en la página que quieras revisar.
 
 | Panel | Qué hace |
 |---|---|
-| **Red** | 8 perfiles de velocidad (5G, 4G+, 4G, 3G+, 3G, 2G, sin conexión), lista de peticiones y tiempos de carga |
-| **Aplicación** | Cookies (también HttpOnly), Local/Session Storage, IndexedDB, Cache Storage, service workers y borrar datos del sitio |
-| **Fuentes** | Archivos de la página con colores, búsqueda y botón **Formatear** para leer código minificado |
-| **Rendimiento** | LCP, INP, CLS, FCP y TTFB por navegación (también en apps de una sola página), interacciones lentas con el script culpable, memoria y trazas para abrir en DevTools de una PC |
+| Red | 8 perfiles de velocidad (de 5G a sin conexión), lista de peticiones y tiempos de carga |
+| Aplicación | Cookies (también las HttpOnly), Local y Session Storage, IndexedDB, Cache Storage, service workers y borrar datos del sitio |
+| Fuentes | Los archivos de la página con colores, búsqueda y un botón para formatear código minificado |
+| Rendimiento | LCP, INP, CLS, FCP y TTFB de cada navegación (también en apps de una sola página), interacciones lentas con el script culpable, memoria y trazas para abrir en las DevTools de una PC |
 
-**Lo que Kiwi NXT rescata de Kiwi Browser:** instalar `.zip` y `.crx` desde `chrome://extensions` (también `.zip` con el `manifest.json` dentro de una carpeta), extensiones sin modo desarrollador, ventanas de extensiones como pestañas y recuperación de extensiones que Android cierra. El detalle, función por función: [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md).
+</details>
 
-## Instálalo en un minuto
+## Instalar
 
-1. Revisa tu teléfono: **Android 10 o más nuevo** y **64 bits** (arm64-v8a). Casi todos los teléfonos desde 2017 lo son.
-2. Baja `KiwiNXT-arm64.apk` de [**Releases**](../../releases).
-3. Ábrelo en el teléfono. Si Android pregunta, permite instalar apps de esa fuente.
-4. Abre Kiwi NXT: a los pocos segundos aparecen **Kiwi NXT DevKit**, **Tamper Dev** y **uBlock Origin** en `chrome://extensions`.
+1. Revisa que tu teléfono tenga **Android 10 o más nuevo** y sea de **64 bits** (arm64-v8a).
+2. Baja `KiwiNXT-arm64.apk` de [Releases](../../releases).
+3. Ábrelo. Si Android pregunta, permite instalar apps de esa fuente.
+4. Abre Kiwi NXT. En unos segundos aparecen uBlock Origin, Kiwi NXT DevKit y Tamper Dev en `chrome://extensions`.
 
-Las versiones nuevas se instalan encima y conservan tus datos: baja el APK nuevo de Releases y ábrelo.
+Las versiones nuevas se instalan encima y conservas tus datos.
 
-## Protegido desde el primer día
+### Para sacarle más
 
-1. **uBlock Origin ya viene instalado.** Bloquea anuncios, rastreadores y sitios con malware. Tócalo en el menú de extensiones para ver qué bloqueó o para apagarlo en un sitio.
-2. **Quad9 (opcional, 1 minuto):** Ajustes > Privacidad y seguridad > **Usar DNS seguro** > elige otro proveedor > **Quad9 (9.9.9.9)**. Bloquea dominios de malware y phishing en todas las páginas. Si en alguna red ninguna página carga (algunas escuelas u oficinas bloquean el DNS seguro), vuelve al proveedor de tu conexión.
-3. **Más contra phishing (opcional):** panel de uBlock > ⚙ > **Listas de filtros** > **Malware y seguridad** > marca **Phishing URL Blocklist** > **Aplicar cambios**. Usa algo más de memoria.
+- Activa Quad9 en Ajustes > Privacidad y seguridad > Usar DNS seguro, eligiendo Quad9 (9.9.9.9). Si en alguna red no carga ninguna página (pasa en algunas escuelas y oficinas), regresa al proveedor de tu conexión.
+- Suma la lista contra phishing desde el panel de uBlock: ⚙ > Listas de filtros > Malware y seguridad > Phishing URL Blocklist > Aplicar cambios. Usa un poco más de memoria.
+- Fija tus extensiones favoritas tocándolas en el menú de extensiones. En la barra del teléfono caben 1 o 2, más en horizontal, y las demás abren igual desde el menú.
 
-¿Ya tenías uBlock Origin instalado desde su `.zip`? Se queda el tuyo y no se duplica.
+Si ya tenías uBlock Origin instalado desde su `.zip`, se queda el tuyo y no se duplica.
 
-Para fijar una extensión en la barra, tócala en el menú de extensiones. En la barra del teléfono caben 1 o 2 iconos fijados (más en horizontal); los demás quedan en el menú de extensiones y su menú se abre igual.
+## Estado
 
-## Base técnica
+- Compila gratis en GitHub Actions y en servidores propios. Se ha probado en Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15.
+- El DevKit, Tamper Dev y los arreglos de extensiones pasan 90 pruebas de punta a punta en Chromium 158 ([`docs/INFORME.md`](docs/INFORME.md)).
+- Por probar en teléfonos: la barra y las ventanas que se adaptan a cada pantalla, uBlock Origin incluido, Quad9 y el aislamiento de sitios como Chrome. Ya compilan y entran en la 158.
+- Cada versión nueva de ungoogled-chromium-android se revisa en minutos con `scripts/06-probar-version.sh` antes de compilarla.
 
-| | |
+<details>
+<summary><b>Base técnica</b></summary>
+<br>
+
+| Parte | Detalle |
 |---|---|
 | Motor | Chromium **158.0.8127.88**, de [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) `158.0.8127.88-1` |
 | Arquitectura | `arm64` (arm64-v8a) |
@@ -89,34 +111,29 @@ Para fijar una extensión en la barra, tócala en el menú de extensiones. En la
 | Capa Kiwi NXT | Parches en [`patches/KiwiNext/`](patches/KiwiNext/), extensiones en [`extensiones/`](extensiones/), marca en [`marca/`](marca/) |
 | Compilación | Gratis en GitHub Actions, por tramos ([guía](tutoriales/GUIA-GITHUB-GRATIS.md)), o en tu propia máquina ([guía](tutoriales/COMPILAR.md)) |
 
-## Estado del proyecto
+</details>
 
-- ✅ Compila gratis en GitHub Actions y en servidores propios; probado en Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15.
-- ✅ DevKit, Tamper Dev incluido y los arreglos de extensiones, probados en Chromium 158: 90 pruebas de punta a punta ([`docs/INFORME.md`](docs/INFORME.md)).
-- 🧪 Nuevo, por probar en teléfonos: barra y ventanas que se adaptan a cada pantalla, uBlock Origin incluido, Quad9 en DNS seguro y menos memoria con el aislamiento de Chrome. Compilan y entran en la 158; uBlock se probó empacado tal como va.
-- 🔜 Cada versión nueva de ungoogled-chromium-android se revisa en minutos con `scripts/06-probar-version.sh` antes de compilarla.
+## Súmate
 
-## Únete
+Kiwi NXT es de quien lo usa. Puedes reportar un error, avisar de una extensión que no funciona, traducir, mejorar la documentación o mandar código; todo empieza en [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-Kiwi NXT crece con su comunidad. Todo suma: reportar un error, avisar de una extensión que no funciona, traducir, mejorar la documentación o escribir código. Empieza por [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-¿Quieres tu propio navegador? **Haz un fork**: cambia el nombre, el paquete y el repositorio en [`config.env`](config.env) y compílalo gratis en tu cuenta de GitHub. Los accesos de la pestaña nueva de tu fork llevan a tu repositorio, no a este.
+¿Quieres tu propio navegador? Haz un fork, cambia el nombre, el paquete y el repositorio en [`config.env`](config.env) y compílalo gratis en tu cuenta de GitHub. Los accesos de la pestaña nueva de tu fork llevan a tu repositorio, no a este.
 
 ## Documentación
 
-| | |
+| Dónde | Qué encuentras |
 |---|---|
-| [`tutoriales/`](tutoriales/) | Guías paso a paso: compilar gratis en GitHub, en un servidor rentado o en tu PC, y [medir la memoria](tutoriales/MEDIR-MEMORIA.md) |
+| [`tutoriales/`](tutoriales/) | Compilar gratis en GitHub, en un servidor rentado o en tu PC, y [medir cuánta memoria usa](tutoriales/MEDIR-MEMORIA.md) |
 | [`extensiones/README.md`](extensiones/README.md) | DevKit, Tamper Dev y uBlock Origin: uso, pruebas y cómo actualizar las que vienen incluidas |
 | [`marca/`](marca/) | Logo, iconos, banner y cómo regenerarlos |
 | [`docs/`](docs/) | Informe técnico, paridad con Kiwi Browser y plan del DevKit |
 
 ## Créditos y licencias
 
-- **[Kiwi Browser](https://github.com/kiwibrowser)** de Arnaud Granal y su comunidad, y su proyecto **src.next**: la idea y el camino que Kiwi NXT continúa.
-- **[Chromium](https://www.chromium.org/)** (BSD-3-Clause), **[ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium)** (BSD-3-Clause) y **[ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android)** (GPL-3.0).
-- **Tamper Dev**, basado en Tamper Chrome de Google LLC (Apache 2.0, ver [`extensiones/licencias/`](extensiones/licencias/)).
-- **[uBlock Origin](https://github.com/gorhill/uBlock)** de Raymond Hill y colaboradores (GPL-3.0), incluido sin cambios salvo su `key`.
-- Las imágenes de la marca usan la fuente Poppins (SIL Open Font License).
+- [Kiwi Browser](https://github.com/kiwibrowser), de Arnaud Granal y su comunidad, y su proyecto src.next: la idea y el camino que Kiwi NXT continúa.
+- [Chromium](https://www.chromium.org/) (BSD-3-Clause), [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) (BSD-3-Clause) y [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) (GPL-3.0).
+- [uBlock Origin](https://github.com/gorhill/uBlock), de Raymond Hill y colaboradores (GPL-3.0), incluido sin cambios salvo su `key`.
+- Tamper Dev, basado en Tamper Chrome de Google LLC (Apache 2.0, ver [`extensiones/licencias/`](extensiones/licencias/)).
+- Las imágenes usan la fuente Poppins (SIL Open Font License) e iconos de Material Icons (Apache 2.0).
 
-El código de este repositorio se publica bajo la licencia **GPL-3.0** ([`LICENSE`](LICENSE)). Chrome y Chromium son marcas de Google LLC. Kiwi NXT es un proyecto independiente: no está afiliado a Google ni a los autores del Kiwi Browser original.
+El código de este repositorio se publica bajo la licencia GPL-3.0 ([`LICENSE`](LICENSE)). Chrome y Chromium son marcas de Google LLC. Kiwi NXT es un proyecto independiente: no está afiliado a Google ni a los autores del Kiwi Browser original.

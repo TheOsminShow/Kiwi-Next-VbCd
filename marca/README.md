@@ -4,16 +4,19 @@
 
 **Nombre:** Kiwi NXT. **Nombre completo:** Kiwi NXT Browser: El Navegador enfocado en Extensiones para Android.
 
+**Lema:** Extensiones de Chrome en Android, sin recortes (en inglés: *Chrome extensions on Android, no compromises*). Los 3 pilares que se repiten en el README y las imágenes: extensiones completas, liviano y protegido desde el inicio.
+
 ## Archivos
 
 | Archivo | Para qué |
 |---|---|
 | `kiwi-nxt-icono.svg`, `kiwi-nxt-icono-512.png`, `kiwi-nxt-icono-192.png` | Icono completo (fondo + kiwi) para README, redes y tiendas |
 | `kiwi-nxt-monocromo.svg` | Silueta en un color (impresión, marcas de agua) |
-| `kiwi-nxt-banner.png` | Cabecera del README (1280 x 400), fondo claro |
+| `kiwi-nxt-banner.png`, `kiwi-nxt-banner-en.png` | Cabecera del README en español y en inglés (1280 x 400), fondo claro |
+| `../docs/pilares.png`, `../docs/pilares-en.png` | Los 3 pilares en tarjetas para el README (1280 x 400, al doble de resolución). Iconos de Material Icons (Apache 2.0) |
 | `kiwi-nxt-social.png` | Vista al compartir el enlace del repositorio (1280 x 640). Súbela en GitHub: **Settings > General > Social preview** |
 | `vista-previa-iconos.png` | Cómo se ve el icono en cada launcher y con tema |
-| `icono.py` | Genera todo lo anterior y el icono del navegador (parche `kiwi-next-branding`) |
+| `icono.py` | Genera todo lo anterior y el icono del navegador (parche `kiwi-next-branding`). Los textos del banner y de los pilares están en `TEXTOS`, en los 2 idiomas |
 | `renderizar.js` | Saca los PNG con Chromium |
 
 ![Vista previa de los iconos](vista-previa-iconos.png)
