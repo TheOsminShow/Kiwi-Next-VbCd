@@ -10,9 +10,9 @@ La misma idea que las guías de Hetzner y OVHcloud: rentas por horas una computa
 |---|---|
 | PC con Windows 10 u 11 | Con Mac también se puede: ver el final de la guía de OVHcloud |
 | Cuenta de UpCloud verificada | Con tarjeta o PayPal. UpCloud es de **prepago**: primero recargas saldo |
-| Costo | Unos **5 a 7 €** (el servidor cuesta cerca de 0.92 € por hora) |
+| Costo | Unos **1.5 a 3 €** (el servidor cuesta cerca de 0.92 € por hora y se usa de 1.5 a 2.5 horas) |
 | Tu tiempo | Unos **40 minutos** repartidos en el día |
-| Espera | **4 a 6 horas** en las que el servidor trabaja solo (estimado, no medido) |
+| Espera | **1 a 2 horas** en las que el servidor trabaja solo. Medido el 21 de diciembre de 2026 con 32 núcleos: 8 minutos de descarga y parches y 62 de compilación, más 10 a 20 minutos del script de inicio |
 | Tu llave de GitHub (recomendado) | El archivo `kiwi-next-llave.keystore` que guardaste en la Fase 2 de `GUIA-GITHUB-GRATIS.md`, y su contraseña |
 
 Palabras que vas a ver:
@@ -74,7 +74,7 @@ La carpeta `mi-llave` nunca se sube a GitHub (está en `.gitignore`). **No la co
 
 > Desde que lo creas, UpCloud cobra por hora, **también si lo apagas**. Al final lo vas a **borrar** (Fase 7).
 
-## Fase 5. Subir y compilar (5 minutos tuyos + 4 a 6 horas de espera)
+## Fase 5. Subir y compilar (5 minutos tuyos + 1 a 2 horas de espera)
 
 1. En la carpeta `windows`, doble clic en **`1-subir-y-compilar.bat`**.
 2. Pega la IP (clic derecho dentro de la ventana negra) y presiona **Enter**.
@@ -96,7 +96,7 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 
 1. Cuando `2-ver-progreso.bat` muestre **`LISTO. Kiwi NXT esta compilado`**, cierra esa ventana.
 2. Doble clic en **`3-bajar-apk-y-llave.bat`** > Enter.
-3. Se abre la carpeta **`resultado`** con `KiwiNXT-arm64.apk` y `uc_keystore` (la llave que usó el servidor). **No compartas la llave.**
+3. Se abre la carpeta **`resultado`** con `KiwiNXT-arm64.apk` (unos 190 MB) y `uc_keystore` (la llave que usó el servidor). **No compartas la llave.** El APK pesa menos que el de GitHub (unos 365 MB) porque lleva comprimida la librería principal: el navegador es el mismo, ver `docs/INFORME.md` 10.32.
 4. Copia la carpeta `resultado` **completa** a Google Drive o a una USB.
 
 ## Fase 7. BORRAR el servidor (2 minutos, no te lo saltes)
