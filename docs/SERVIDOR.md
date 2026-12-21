@@ -2,11 +2,11 @@
 
 ## Las dos rutas
 
-| | A. GitHub Actions | B. Servidor rentado (Hetzner CCX53) |
+| | A. GitHub Actions | B. Servidor rentado (32 núcleos) |
 |---|---|---|
-| Costo | **0** (Actions es gratis en repos públicos) | Unos 5 a 8 € por compilación (cerca de 1 €/h con IVA, precio tras el aumento de junio 2026) |
-| Tiempo hasta el APK | 1 a 2 días, sin tocar nada | 4 a 6 h |
-| Máquina | 4 vCPU, 16 GB, en tramos de 4.5 h encadenados | 32 vCPU, 128 GB |
+| Costo | **0** (Actions es gratis en repos públicos) | Unos 2 a 4 € por compilación (cerca de 1 €/h) |
+| Tiempo hasta el APK | Unas 15 h, sin tocar nada (medido: 14 h 41 min, run #8) | 1.5 a 2.5 h (medido en UpCloud: 69 min más la preparación) |
+| Máquina | 4 vCPU, 16 GB, en tramos de 4.5 h encadenados | 32 vCPU, 64 a 128 GB |
 | Lo que necesitas | Cuenta de GitHub, un navegador y **este repo en público** | Tarjeta o PayPal, y una terminal con `ssh` (PowerShell de Windows sirve) |
 | Archivos | `.github/workflows/compilar.yml` + `scripts/05-llave-para-github.sh` | `scripts/00` a `03` (los mismos de una PC) |
 
@@ -19,15 +19,16 @@ Paso a paso para principiantes: [`GUIA-GITHUB-GRATIS.md`](../tutoriales/GUIA-GIT
 Resumen técnico:
 
 1. `revisar` (1 min): falla de inmediato si el repo es privado o si `KEYSTORE_B64` / `KEYSTORE_PASS` no abren una llave.
-2. `preparar` (2 a 5 h): clona ungoogled-chromium-android `UCA_TAG`, le agrega la capa Kiwi NXT con `scripts/01-preparar.sh` (sin WebView), baja Chromium desde `github.com/chromium/chromium`, aplica todos los parches y corre `gn gen`. Guarda el árbol como artefacto `build-tree-arm64`.
+2. `preparar` (unos 20 min): clona ungoogled-chromium-android `UCA_TAG`, le agrega la capa Kiwi NXT con `scripts/01-preparar.sh` (sin WebView), baja Chromium desde `github.com/chromium/chromium`, aplica todos los parches y corre `gn gen`. Guarda el árbol como artefacto `build-tree-arm64`.
 3. `tramo-01` a `tramo-10`: cada uno recupera el árbol, compila con `ninja` hasta 4.5 h y lo vuelve a guardar. Usa los scripts `hosted-*.sh` de la base sin cambios.
 4. El tramo que termina firma con `build/release.sh` de la base (el alias de la llave se detecta solo), arma el segundo APK desde el bundle con `scripts/09-empacar-apks.sh` y sube el artefacto `KiwiNXT-arm64` con los 2 (30 días): `-smallinstall` y `-smalldownload`.
+   Si no han pasado 320 de los 350 minutos del trabajo, guarda también el árbol terminado (`kn-guardar-final.sh`), para que un cambio chico no repita el último tramo.
 5. Si se acaban los 10 tramos: **Run workflow** con `continuar_run` = número del run anterior (el árbol guardado dura 3 días).
 
 Notas:
 - El repo público deja ver los parches, los registros y bajar el APK a cualquiera con cuenta de GitHub. La llave queda privada en Secrets.
 - Una llave del servidor (`uc-release-key.keystore`, alias `uc`) sirve aquí: `bash scripts/05-llave-para-github.sh RUTA/uc-release-key.keystore`. Al revés no es automático: `02-crear-firma.sh` no reusa una llave sin su `keystore.gn`.
-- Sin verificar: una corrida completa en este repo (la sesión que lo armó no puede lanzar Actions). Evidencia indirecta: la release `158.0.8127.88-1` de la base la publicó `github-actions` con 7 archivos, lo que cuadra con su flujo gratuito para arm64 + arm, no con el de servidor propio.
+- Verificado: el run #8 compiló completo en 3 tramos (`docs/INFORME.md` 10.34) y de ahí salió la release r2.
 
 ## Ruta B: servidor rentado por horas
 

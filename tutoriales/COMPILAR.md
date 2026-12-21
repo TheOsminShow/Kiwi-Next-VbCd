@@ -6,9 +6,10 @@ Guía técnica para compilar tu propio Kiwi NXT, probar cambios o mantener un fo
 
 | Ruta | Costo | Tiempo hasta el APK | Guía |
 |---|---|---|---|
-| **GitHub Actions** (recomendada) | 0 | 1 a 2 días, solo | [`GUIA-GITHUB-GRATIS.md`](GUIA-GITHUB-GRATIS.md) |
-| Servidor rentado en Hetzner | 5 a 8 € | 4 a 6 h | [`GUIA-PASO-A-PASO.md`](GUIA-PASO-A-PASO.md) |
-| Servidor rentado en OVHcloud | 3 a 6 US$ (0 con su crédito de prueba) | 4 a 8 h | [`GUIA-OVHCLOUD.md`](GUIA-OVHCLOUD.md) |
+| **GitHub Actions** (recomendada) | 0 | unas 15 horas, solo | [`GUIA-GITHUB-GRATIS.md`](GUIA-GITHUB-GRATIS.md) |
+| Servidor rentado en Hetzner | 2 a 4 € | 1.5 a 3 h | [`GUIA-PASO-A-PASO.md`](GUIA-PASO-A-PASO.md) |
+| Servidor rentado en UpCloud | 1.5 a 3 € | 1.5 a 2.5 h | [`GUIA-UPCLOUD.md`](GUIA-UPCLOUD.md) |
+| Servidor rentado en OVHcloud | 2 a 4 US$ (0 con su crédito de prueba) | 1.5 a 4 h | [`GUIA-OVHCLOUD.md`](GUIA-OVHCLOUD.md) |
 | Tu PC Linux potente | 0 | 4 a 15 h | sección **Pasos (PC Linux propia)** de abajo |
 
 Todas usan los mismos parches y dan el mismo navegador.
@@ -52,7 +53,7 @@ Primero corre `./scripts/00-revisar-equipo.sh`: te dice en 1 minuto si tu máqui
 | 2 | editar `config.env` | Solo si quieres otro nombre de paquete o arquitectura | 2 min |
 | 3 | `./scripts/01-preparar.sh` | Baja la base y le agrega la capa Kiwi NXT | 2 min |
 | 4 | `./scripts/02-crear-firma.sh` | Crea tu llave de firma (una sola vez) | 3 min |
-| 5 | `./scripts/03-compilar.sh --instalar-deps` | Baja Chromium, aplica parches y compila. Pide tu contraseña de sudo al inicio y otra vez tras la descarga | 1 a 3 h de descarga + 3 a 12 h de compilación |
+| 5 | `./scripts/03-compilar.sh --instalar-deps` | Baja Chromium, aplica parches y compila. Pide tu contraseña de sudo al inicio y otra vez tras la descarga | 10 min a 3 h de descarga, según tu internet, y 3 a 12 h de compilación (1 h con 32 núcleos) |
 | 6 | `./scripts/04-instalar-en-telefono.sh` | Revisa el Note 9 (Android 10, arm64) e instala el APK por USB | 2 min |
 
 El APK sale en `~/kiwi-next-work/uca/apk_out/`.
@@ -98,6 +99,8 @@ scripts/08-actualizar-ublock.py    pone al día el uBlock Origin incluido con su
 scripts/09-empacar-apks.sh         arma y firma los 2 APK (-smalldownload y -smallinstall)
 scripts/10-revisar-css.sh          pasa los CSS de los parches por el revisor de estilo de Chromium (lo usa 06)
 .github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
+pruebas/                           pruebas de los scripts y del DevKit (./pruebas/correr.sh)
+.github/workflows/revisar-cambios.yml  corre esas pruebas y revisa los parches en cada pull request
 .github/workflows/publicar.yml     publica en Releases el APK de una compilación que te gustó
 .github/workflows/actualizar-ublock.yml  cada lunes revisa si hay uBlock Origin nuevo y abre un pull request
 .github/actions/tramo/             un tramo: recupera, compila, guarda o firma

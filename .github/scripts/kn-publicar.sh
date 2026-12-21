@@ -187,11 +187,15 @@ if [[ -n "${KEYSTORE_B64:-}" && -n "${KEYSTORE_PASS:-}" ]]; then
 fi
 
 anterior="$(jq -c '[.[] | select(.draft | not)
-  | {tag: .tag_name, c: ((.body // "") | [match("Certificado SHA-256[^0-9A-Fa-f]*([0-9A-Fa-f]{64})").captures[0].string][0])}
+  | {tag: .tag_name,
+     c: ((.body // "") | [match("Certificado SHA-256[^0-9A-Fa-f]*([0-9A-Fa-f]{64})").captures[0].string][0]),
+     commit: ((.body // "") | [match("/commit/([0-9a-f]{40})").captures[0].string][0])}
   | select(.c != null)][0] // empty' <<<"$releases")"
 TAG_ANTERIOR=""
+COMMIT_ANTERIOR=""
 if [[ -n "$anterior" ]]; then
   TAG_ANTERIOR="$(jq -r .tag <<<"$anterior")"
+  COMMIT_ANTERIOR="$(jq -r '.commit // empty' <<<"$anterior")"
   CERT_ANTERIOR="$(jq -r '.c | ascii_downcase' <<<"$anterior")"
   [[ "$CERT" == "$CERT_ANTERIOR" ]] \
     || falla "Firma distinta" "La release $TAG_ANTERIOR usa otra firma. Con este APK, quien ya tenga Kiwi NXT no podria actualizar encima."
@@ -211,8 +215,10 @@ TAG="v$VERSION-$R"
 
 RAMA="$(gh api "repos/$REPO" --jq .default_branch)"
 TARGET="$SHA"
+HASTA="$SHA"
 if ! gh api "repos/$REPO/commits/$SHA" --silent 2>/dev/null; then
   TARGET="$RAMA"
+  HASTA=""
   aviso "Commit" "El commit ${SHA:0:7} ya no esta en el repo: la etiqueta apunta a $RAMA."
 fi
 
@@ -236,9 +242,11 @@ NOTAS_MD="$TRABAJO/notas.md"
   else
     echo "Compilación de $KN_NOMBRE sobre Chromium $VERSION."
   fi
-  if [[ -n "$TAG_ANTERIOR" ]]; then
+  # De commit a commit, no de etiqueta a etiqueta: con el plan B la etiqueta apunta a la
+  # rama principal, que puede llevar cambios que este APK no trae (paso en la r2).
+  if [[ -n "$TAG_ANTERIOR" && -n "$HASTA" ]]; then
     echo
-    echo "Cambios desde $TAG_ANTERIOR: [ver commits]($SERVER/$REPO/compare/$TAG_ANTERIOR...$TAG)"
+    echo "Cambios desde $TAG_ANTERIOR: [ver commits]($SERVER/$REPO/compare/${COMMIT_ANTERIOR:-$TAG_ANTERIOR}...$HASTA)"
   fi
   echo
   echo "### Instalar"

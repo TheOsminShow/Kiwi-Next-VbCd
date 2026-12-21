@@ -1,0 +1,12 @@
+{
+  "name": "kiwi-nxt-pruebas-devkit",
+  "private": true,
+  "description": "Pruebas del DevKit en Chromium de verdad. Se corren con pruebas/correr.sh devkit",
+  "devDependencies": {
+    "@paulirish/trace_engine": "0.0.72",
+    "acorn": "8.19.2",
+    "d3": "7.9.2",
+    "playwright": "1.63.0",
+    "preact": "10.29.8"
+  }
+}

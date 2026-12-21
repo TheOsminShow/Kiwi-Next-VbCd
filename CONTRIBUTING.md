@@ -20,12 +20,16 @@ Las extensiones que no funcionan en Kiwi NXT (y sí en Chrome de escritorio) son
    ```bash
    ./scripts/06-probar-version.sh
    ```
-3. Si cambias `extensiones/kiwi-devkit/` o el zip de Tamper Dev, regenera su parche:
+3. Si cambias un script, un flujo de GitHub o el DevKit, corre las pruebas (menos de 1 minuto; ver [`pruebas/README.md`](pruebas/README.md)). En tu *pull request* también corren solas:
+   ```bash
+   ./pruebas/correr.sh
+   ```
+4. Si cambias `extensiones/kiwi-devkit/` o el zip de Tamper Dev, regenera su parche:
    ```bash
    ./scripts/07-extensiones-incluidas.py
    ```
-4. Si cambias el logo, edita `marca/icono.py` (ver [`marca/README.md`](marca/README.md)).
-5. Abre un *pull request* explicando qué cambia, cómo lo probaste y en qué teléfono.
+5. Si cambias el logo, edita `marca/icono.py` (ver [`marca/README.md`](marca/README.md)).
+6. Abre un *pull request* explicando qué cambia, cómo lo probaste y en qué teléfono.
 
 Buenas prácticas del proyecto:
 

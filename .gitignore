@@ -15,3 +15,6 @@ resultado/
 windows/servidor-ip.txt
 __pycache__/
 *.pyc
+
+# Pruebas
+node_modules/

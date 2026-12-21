@@ -78,15 +78,13 @@ El detalle función por función está en [`docs/KIWI-PARIDAD.md`](docs/KIWI-PAR
 ## Instalar
 
 1. Revisa que tu teléfono tenga **Android 10 o más nuevo** y sea de **64 bits** (arm64-v8a).
-2. Baja **uno** de los 2 APK de [Releases](../../releases). Son el mismo navegador con la misma firma:
+2. Baja el APK de la versión más nueva en [Releases](../../releases). Si trae uno solo (`KiwiNXT-arm64.apk`), es ese. Si trae 2, elige uno: son el mismo navegador con la misma firma.
    - `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB): se baja más rápido. Ya instalado ocupa más, porque Android descomprime sus librerías.
    - `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB): tarda más en bajar, pero ya instalado ocupa menos.
-
-   Las releases de antes del 21 de diciembre de 2026 traen uno solo, `KiwiNXT-arm64.apk`.
 3. Ábrelo. Si Android pregunta, permite instalar apps de esa fuente.
 4. Abre Kiwi NXT. En unos segundos aparecen uBlock Origin, Kiwi NXT DevKit y Tamper Dev en `chrome://extensions`.
 
-Las versiones nuevas se instalan encima y conservas tus datos, sin importar cuál de los 2 APK tenías.
+Las versiones nuevas se instalan encima y conservas tus datos, sin importar qué APK tenías.
 
 ### Para sacarle más
 
@@ -99,7 +97,7 @@ Si ya tenías uBlock Origin instalado desde su `.zip`, se queda el tuyo y no se 
 ## Estado
 
 - Compila gratis en GitHub Actions y en servidores propios. Se ha probado en Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15.
-- El DevKit, Tamper Dev y los arreglos de extensiones pasan 90 pruebas de punta a punta en Chromium 158 ([`docs/INFORME.md`](docs/INFORME.md)).
+- El DevKit, Tamper Dev y los arreglos de extensiones pasan 90 pruebas de punta a punta en Chromium 158. Están en [`pruebas/`](pruebas/) y corren solas en cada cambio, junto con las de los scripts.
 - Por probar en teléfonos: la barra, las ventanas y la página de extensiones que se adaptan a cada pantalla, uBlock Origin incluido, Quad9 y el aislamiento de sitios como Chrome. Ya compilan y entran en la 158.
 - uBlock Origin se mantiene al día solo: cada lunes un flujo revisa si salió una versión nueva y prepara el cambio. Sus listas de filtros se actualizan solas en el teléfono.
 - Cada versión nueva de ungoogled-chromium-android se revisa en minutos con `scripts/06-probar-version.sh` antes de compilarla.

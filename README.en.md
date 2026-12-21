@@ -78,15 +78,13 @@ Open it from the extensions icon, on the page you want to inspect.
 ## Install
 
 1. Check that your phone runs **Android 10 or newer** and is **64-bit** (arm64-v8a).
-2. Download **one** of the 2 APKs from [Releases](../../releases). Same browser, same signature:
+2. Download the APK of the newest version from [Releases](../../releases). If there is only one (`KiwiNXT-arm64.apk`), that is the one. If there are 2, pick either: they are the same browser with the same signature.
    - `KiwiNXT-arm64-smalldownload.apk` (about 190 MB): faster to download. It takes more space once installed, because Android unpacks its libraries.
    - `KiwiNXT-arm64-smallinstall.apk` (about 365 MB): slower to download, but it takes less space once installed.
-
-   Releases from before December 21, 2026 have a single `KiwiNXT-arm64.apk`.
 3. Open it. If Android asks, allow installing apps from that source.
 4. Open Kiwi NXT. After a few seconds, uBlock Origin, Kiwi NXT DevKit and Tamper Dev show up in `chrome://extensions`.
 
-New versions install on top and keep your data, whichever of the 2 APKs you had.
+New versions install on top and keep your data, whichever APK you had.
 
 ### Getting more out of it
 
@@ -99,7 +97,7 @@ If you already had uBlock Origin installed from its `.zip`, yours stays and it i
 ## Status
 
 - Builds for free on GitHub Actions and on rented servers. Tested on Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15.
-- The DevKit, Tamper Dev and the extension fixes pass 90 end-to-end tests on Chromium 158 ([`docs/INFORME.md`](docs/INFORME.md), in Spanish).
+- The DevKit, Tamper Dev and the extension fixes pass 90 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
 - Still to be tested on phones: the toolbar, windows and extensions page that adapt to each screen, the built-in uBlock Origin, Quad9 and Chrome-style site isolation. They already build and apply on 158.
 - uBlock Origin stays current on its own: every Monday a workflow checks for a new release and prepares the update. Its filter lists update by themselves on the phone.
 - Every new ungoogled-chromium-android release is checked in minutes with `scripts/06-probar-version.sh` before building it.

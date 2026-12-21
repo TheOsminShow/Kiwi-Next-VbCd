@@ -97,7 +97,7 @@ jobs:
           bash scripts/06-probar-version.sh "$VERSION_BASE" | tee -a "$GITHUB_STEP_SUMMARY"
 
   preparar:
-    name: Preparar (descarga y parches, 2 a 5 h)
+    name: Preparar (descarga y parches, unos 20 min)
     needs: revisar
     if: inputs.continuar_run == ''
     runs-on: ubuntu-latest

@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# kn-publicar.sh con gh simulado (pruebas/datos/gh-simulado): no toca GitHub.
+# Firma un APK minimo (pruebas/datos/base-apk.bin) con 2 llaves creadas al momento.
+source "$(dirname "$0")/util.sh"
+buscar_android
+SCRIPT="$RAIZ/.github/scripts/kn-publicar.sh"
+S="$T"
+mkdir -p "$S/bin"
+cp "$DATOS/gh-simulado" "$S/bin/gh"
+for l in mia otra; do
+  llave "$S/$l.jks" "$l" clave123
+  "$APKSIGNER" sign --ks "$S/$l.jks" --ks-pass pass:clave123 --in "$DATOS/base-apk.bin" --out "$S/firmado-$l.apk"
+done
+CERT_MIA="$(cert_llave "$S/mia.jks" clave123)"
+CERT_OTRA="$(cert_llave "$S/otra.jks" clave123)"
+B64_MIA="$(base64 -w0 "$S/mia.jks")"
+SHA_RUN=b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6
+ID=50556510634
+HERRAMIENTAS="$S/bin:$(dirname "$(command -v java)"):$(dirname "$APKSIGNER"):/usr/bin:/bin:/usr/local/bin"
+
+base() {  # $1 = dir del caso; $2 = apk firmado; $3 = nombre del apk; $4 = nombre artefacto
+  local M=$1 apk=${2:-$S/firmado-mia.apk} nom=${3:-KiwiNXT-arm64.apk} art=${4:-KiwiNXT-arm64}
+  rm -rf "$M"; mkdir -p "$M/zip"
+  cp "$apk" "$M/zip/$nom"
+  printf 'Kiwi NXT 158.0.8127.88 (base ungoogled-chromium-android 158.0.8127.88-1)\nPaquete:       org.kiwinext.browser\nArquitectura:  arm64\n' > "$M/zip/LEEME.txt"
+  (cd "$M/zip" && sha256sum "$nom" > sha256.txt)
+  cat > "$M/run_$ID.json" <<J
+{"id":$ID,"run_number":6,"path":".github/workflows/compilar.yml","status":"completed","conclusion":"success","head_sha":"b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6","html_url":"https://github.com/dueno/repo/actions/runs/$ID"}
+J
+  echo "{\"workflow_runs\":[{\"id\":$ID,\"run_number\":6},{\"id\":50544134653,\"run_number\":5}]}" > "$M/lista.json"
+  echo "{\"artifacts\":[{\"id\":1,\"name\":\"build-tree-arm64\",\"expired\":false},{\"id\":2,\"name\":\"$art\",\"expired\":false}]}" > "$M/arts_$ID.json"
+}
+empaca() { (cd "$1/zip" && zip -q -r "../art_2.zip" .); }
+
+correr() {  # nombre, codigo esperado, texto esperado en la salida, entorno extra...
+  local nombre=$1 esperado=$2 texto=$3; shift 3
+  local M=$S/casos/$nombre
+  local out
+  out="$(cd "$RAIZ" && env -i PATH="$HERRAMIENTAS" ${ANDROID_HOME:+ANDROID_HOME="$ANDROID_HOME"} HOME=/tmp MOCK_DIR="$M" \
+        GITHUB_REPOSITORY=dueno/repo GITHUB_SERVER_URL=https://github.com GITHUB_STEP_SUMMARY="$M/resumen.md" \
+        RUNNER_TEMP="$M" "$@" bash "$SCRIPT" 2>&1)"
+  local code=$?
+  echo "$out" > "$M/salida.txt"
+  if [[ $code -eq $esperado ]] && grep -qF -- "$texto" <<<"$out"; then
+    BIEN=$((BIEN+1)); echo "PASA  $nombre"
+  else
+    MAL=$((MAL+1)); echo "FALLA $nombre (codigo $code, esperaba $esperado y '$texto')"; tail -5 <<<"$out" | sed 's/^/      /'
+  fi
+}
+C=$S/casos
+# 1. normal por numero
+base $C/normal; empaca $C/normal
+correr normal 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8127.88-r1" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 2. por direccion con /job/
+base $C/direccion; empaca $C/direccion
+correr direccion 0 "Run #6 (id $ID)" RUN="https://github.com/dueno/repo/actions/runs/$ID/job/123" KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 3. con numeral y espacios
+base $C/numeral; empaca $C/numeral
+correr numeral 0 "Run #6 (id $ID)" RUN=" #6 " KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 4. id directo
+base $C/id; empaca $C/id
+correr id 0 "v158.0.8127.88-r1" RUN=$ID KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 5. APK sin llave
+base $C/sinllave $S/firmado-mia.apk KiwiNXT-arm64-SIN-LLAVE.apk; empaca $C/sinllave
+correr sinllave 1 "title=APK de prueba" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 6. firmado con otra llave
+base $C/otrallave $S/firmado-otra.apk; empaca $C/otrallave
+correr otrallave 1 "title=Otra llave" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 7. ya publicado
+base $C/yapublicado; empaca $C/yapublicado
+echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"| Compilado en | [run #6](https://github.com/dueno/repo/actions/runs/$ID) |\"}]" > $C/yapublicado/releases.json
+correr yapublicado 1 "ya esta en la release v158.0.8127.88-r1" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 8. run con id que empieza igual no cuenta como publicado; r2 contra release anterior, sin secretos
+base $C/r2; empaca $C/r2
+echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"| Certificado SHA-256 | \`${CERT_MIA^^}\` |\\n| Compilado en | [run #5](https://github.com/dueno/repo/actions/runs/${ID}9) |\"}]" > $C/r2/releases.json
+echo '[{"ref":"refs/tags/v158.0.8127.88-r1"}]' > $C/r2/tags.json
+correr r2 0 "compare/v158.0.8127.88-r1...$SHA_RUN)" RUN=6
+# 9. release anterior con otra firma
+base $C/firmadistinta; empaca $C/firmadistinta
+echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"| Certificado SHA-256 | \`$CERT_OTRA\` |\"}]" > $C/firmadistinta/releases.json
+correr firmadistinta 1 "title=Firma distinta" RUN=6
+# 10. sin secretos ni releases
+base $C/sinnada; empaca $C/sinnada
+correr sinnada 1 "title=Sin llave para comparar" RUN=6
+# 11. vencido
+base $C/vencido; empaca $C/vencido; sed -i 's/"id":2,\("name":"KiwiNXT-arm64"\),"expired":false/"id":2,\1,"expired":true/' $C/vencido/arts_$ID.json
+correr vencido 1 "title=APK vencido" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 12. run de otro flujo
+base $C/otroflujo; empaca $C/otroflujo; sed -i 's#compilar.yml#otra.yml#' $C/otroflujo/run_$ID.json
+correr otroflujo 1 "no es de Compilar Kiwi NXT" RUN=$ID KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 13. sha256 no coincide
+base $C/danado; echo "0000000000000000000000000000000000000000000000000000000000000000  KiwiNXT-arm64.apk" > $C/danado/zip/sha256.txt; empaca $C/danado
+correr danado 1 "title=APK danado" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 14. contrasena mala
+base $C/clavemala; empaca $C/clavemala
+correr clavemala 1 "no abre la llave" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=otra
+# 15. pre-release
+base $C/prueba; empaca $C/prueba
+correr prueba 0 "versión de prueba" RUN=6 PRUEBA=true KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 16. artefacto con el nombre viejo
+base $C/viejo $S/firmado-mia.apk KiwiBrowserNXT-arm64.apk KiwiBrowserNXT-arm64; sed -i 's/^Kiwi NXT/Kiwi Browser NXT/' $C/viejo/zip/LEEME.txt; empaca $C/viejo
+correr viejo 0 "Baja **KiwiNXT-arm64.apk**" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 17. sin LEEME: version desde el APK
+base $C/sinleeme; rm $C/sinleeme/zip/LEEME.txt; empaca $C/sinleeme
+correr sinleeme 0 "| Base | ungoogled-chromium-android 158.0.8127.88 |" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 18. run sin terminar
+base $C/encurso; empaca $C/encurso; sed -i 's/"status":"completed"/"status":"in_progress"/' $C/encurso/run_$ID.json
+correr encurso 1 "todavia no termina" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 19. numero que no existe
+base $C/noexiste; empaca $C/noexiste
+correr noexiste 1 "No encuentro el run #99" RUN=99 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 20. commit borrado
+base $C/sincommit; empaca $C/sincommit; touch $C/sincommit/sin_commit
+correr sincommit 0 "la etiqueta apunta a main" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 21. solo revisar
+base $C/norevisar; empaca $C/norevisar
+correr norevisar 0 "KN_NO_PUBLICAR=1: no publico." RUN=6 KN_NO_PUBLICAR=1 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 22. notas con caracteres raros (no se ejecutan)
+base $C/notas; empaca $C/notas
+correr notas 0 'Arreglo `popups` $(touch '"$S"'/HACKEADO) "comillas"' RUN=6 NOTAS='Arreglo `popups` $(touch '"$S"'/HACKEADO) "comillas"' KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 23. entrada basura
+base $C/basura; empaca $C/basura
+correr basura 1 "Escribe el numero del run" RUN="hola" KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 24. run fallido pero con APK
+base $C/fallido; empaca $C/fallido; sed -i 's/"conclusion":"success"/"conclusion":"failure"/' $C/fallido/run_$ID.json
+correr fallido 0 "termino como 'failure'" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 25. run sin APK (falta compilar)
+base $C/sinapk; empaca $C/sinapk; echo '{"artifacts":[{"id":1,"name":"build-tree-arm64","expired":false}]}' > $C/sinapk/arts_$ID.json
+correr sinapk 1 "title=Sin APK" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+
+ok "las notas no ejecutan codigo" test ! -e "$S/HACKEADO"
+
+# --- plan B cuando GitHub no deja etiquetar el commit del run ---
+# 26. 403 con el commit: publica apuntando a main
+base $C/plan_b; empaca $C/plan_b
+correr plan_b 0 "La etiqueta apunta a main; el APK sigue siendo el del run #6" RUN=6 MOCK_403_SHA=1 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+grep -qx main <(sed -n '/^--target$/{n;p}' $C/plan_b/release_args.txt) && grep -q 'tal como estaba al publicar' $C/plan_b/notas_publicadas.md && grep -q 'Etiqueta en main (el APK salio del commit b5c4329)' $C/plan_b/resumen.md && { BIEN=$((BIEN+1)); echo "PASA  plan_b: destino main, nota y resumen"; } || { MAL=$((MAL+1)); echo "FALLA plan_b: destino/nota/resumen"; }
+# 27. 403 tambien con main
+base $C/plan_b_falla; empaca $C/plan_b_falla
+correr plan_b_falla 1 "Workflow permissions > Read and write permissions" RUN=6 MOCK_403_TODO=1 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 28. otro error: no intenta plan B
+base $C/error422; empaca $C/error422
+correr error422 1 "GitHub no dejo crear la release (HTTP 422: Validation Failed" RUN=6 MOCK_422=1 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+[[ $(grep -c '^gh release create' $C/error422/llamadas.txt) -eq 1 ]] && { BIEN=$((BIEN+1)); echo "PASA  error422: un solo intento"; } || { MAL=$((MAL+1)); echo "FALLA error422: reintento"; }
+# 29. borrador viejo con la misma etiqueta y el mismo run: no cuenta como publicado y se borra
+base $C/borrador; empaca $C/borrador
+echo "[{\"id\":77,\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":true,\"body\":\"[run #6](https://github.com/dueno/repo/actions/runs/$ID)\"}]" > $C/borrador/releases.json
+correr borrador 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8127.88-r1" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+grep -qx 'borrado 77' $C/borrador/borrados.txt && { BIEN=$((BIEN+1)); echo "PASA  borrador: se borro el 77"; } || { MAL=$((MAL+1)); echo "FALLA borrador: no se borro"; }
+# 30. caso normal: etiqueta en el commit del run
+grep -qx b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6 <(sed -n '/^--target$/{n;p}' $C/normal/release_args.txt) && grep -q 'Etiqueta en el commit b5c4329' $C/normal/resumen.md && { BIEN=$((BIEN+1)); echo "PASA  normal: etiqueta en el commit del run"; } || { MAL=$((MAL+1)); echo "FALLA normal: destino"; }
+
+# --- 2 APK (smallinstall y smalldownload) ---
+dos() {  # dir, apk instala, apk chica, nombres opcionales
+  local M=$1
+  base "$M" "$2" "${4:-KiwiNXT-arm64-smallinstall.apk}"
+  cp "$3" "$M/zip/${5:-KiwiNXT-arm64-smalldownload.apk}"
+  (cd "$M/zip" && sha256sum ./*.apk | sed 's# \./# #' > sha256.txt)
+}
+# 31. los 2 APK: publica los 2, en orden, con notas de los 2
+dos $C/dos $S/firmado-mia.apk $S/firmado-mia.apk; empaca $C/dos
+correr dos 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8127.88-r1" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+grep -c '\.apk$' $C/dos/release_args.txt | grep -qx 2 && [[ -f $C/dos/asset_1-KiwiNXT-arm64-smallinstall.apk && -f $C/dos/asset_2-KiwiNXT-arm64-smalldownload.apk ]] \
+  && grep -q 'Baja \*\*uno\*\* de los 2 APK' $C/dos/notas_publicadas.md && grep -q '| SHA-256 de KiwiNXT-arm64-smalldownload.apk |' $C/dos/notas_publicadas.md \
+  && grep -q 'APK: `KiwiNXT-arm64-smallinstall.apk` `KiwiNXT-arm64-smalldownload.apk` del run #6' $C/dos/resumen.md \
+  && { BIEN=$((BIEN+1)); echo "PASA  dos: 2 assets, notas y resumen"; } || { MAL=$((MAL+1)); echo "FALLA dos: assets/notas/resumen"; }
+# 32. uno de los 2 con otra llave
+dos $C/dos_mezcla $S/firmado-mia.apk $S/firmado-otra.apk; empaca $C/dos_mezcla
+correr dos_mezcla 1 "title=Firmas distintas" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 33. 2 APK sin la llave
+dos $C/dos_sinllave $S/firmado-mia.apk $S/firmado-mia.apk KiwiNXT-arm64-SIN-LLAVE-smallinstall.apk KiwiNXT-arm64-SIN-LLAVE-smalldownload.apk; empaca $C/dos_sinllave
+correr dos_sinllave 1 "title=APK de prueba" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 34. 2 APK con nombres que no son los esperados
+dos $C/dos_raros $S/firmado-mia.apk $S/firmado-mia.apk a.apk b.apk; empaca $C/dos_raros
+correr dos_raros 1 "no son el -smallinstall y el -smalldownload" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 35. uno de los 2 danado (sha256 no coincide)
+dos $C/dos_danado $S/firmado-mia.apk $S/firmado-mia.apk; echo x >> $C/dos_danado/zip/KiwiNXT-arm64-smalldownload.apk; empaca $C/dos_danado
+correr dos_danado 1 "title=APK danado" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 36. 3 APK
+dos $C/tres $S/firmado-mia.apk $S/firmado-mia.apk; cp $S/firmado-mia.apk $C/tres/zip/otro.apk; empaca $C/tres
+correr tres 1 "trae mas de 2" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 37. 2 APK contra una release anterior con la misma firma, sin secretos
+dos $C/dos_r2 $S/firmado-mia.apk $S/firmado-mia.apk; empaca $C/dos_r2
+echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"| Certificado SHA-256 | \`${CERT_MIA^^}\` |\"}]" > $C/dos_r2/releases.json
+echo '[{"ref":"refs/tags/v158.0.8127.88-r1"}]' > $C/dos_r2/tags.json
+correr dos_r2 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8127.88-r2" RUN=6
+
+# --- el enlace "ver commits" va de commit a commit ---
+# 38. la release anterior dice su commit: se compara desde ahi, no desde su etiqueta
+COMMIT_R1=1111111111111111111111111111111111111111
+r1_con_commit() { echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"| Certificado SHA-256 | \`$CERT_MIA\` |\\n| Codigo | [x](https://github.com/dueno/repo/commit/$COMMIT_R1) |\"}]"; }
+base $C/enlace; empaca $C/enlace; r1_con_commit > $C/enlace/releases.json
+correr enlace 0 "compare/$COMMIT_R1...$SHA_RUN)" RUN=6
+# 39. con el plan B (la etiqueta apunta a main) el enlace sigue siendo el del commit del run
+base $C/enlace_b; empaca $C/enlace_b; r1_con_commit > $C/enlace_b/releases.json
+correr enlace_b 0 "La etiqueta apunta a main" RUN=6 MOCK_403_SHA=1
+ok "enlace_b: las notas comparan hasta el commit del APK" tiene $C/enlace_b/notas_publicadas.md "compare/$COMMIT_R1...$SHA_RUN)"
+# 40. si el commit del run ya no esta en el repo, no pone un enlace roto
+base $C/enlace_sin; empaca $C/enlace_sin; r1_con_commit > $C/enlace_sin/releases.json; touch $C/enlace_sin/sin_commit
+correr enlace_sin 0 "la etiqueta apunta a main" RUN=6
+ok "enlace_sin: sin enlace a un commit que no existe" no_tiene $C/enlace_sin/notas_publicadas.md "/compare/"
+fin

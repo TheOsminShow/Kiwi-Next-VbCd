@@ -69,11 +69,11 @@ case "$MODO" in
   instalar-deps)
     # build.sh -i necesita sudo sin contrasena y lo pide DESPUES de descargar.
     # Aqui se hace en 3 pasos para que eso no te haga perder la descarga.
-    echo "== 2/4 Descarga de Chromium + parches + gn gen (1 a 3 h)"
+    echo "== 2/4 Descarga de Chromium + parches + gn gen (10 min a 3 h, segun tu internet)"
     ./build.sh "${BASE_ARGS[@]}" -p
     echo "== 3/4 Dependencias de compilacion de Chromium${SUDO:+ (vuelve a pedir tu contrasena de sudo)}"
     ( cd src && ./build/install-build-deps.sh --no-prompt --android --unsupported )
-    echo "== 4/4 Compilacion (3 a 12 h)"
+    echo "== 4/4 Compilacion (1 h con 32 nucleos, 3 a 12 h en una PC)"
     ./build.sh "${BASE_ARGS[@]}" -r
     ;;
   completo)      ./build.sh "${BASE_ARGS[@]}" ;;
