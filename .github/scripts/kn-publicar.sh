@@ -94,11 +94,36 @@ echo "Bajo el artefacto $ART_NOMBRE"
 gh api "repos/$REPO/actions/artifacts/$ART_ID/zip" > "$TRABAJO/apk.zip"
 mkdir "$TRABAJO/apk"
 unzip -q "$TRABAJO/apk.zip" -d "$TRABAJO/apk"
-mapfile -t apks < <(find "$TRABAJO/apk" -maxdepth 1 -type f -name '*.apk')
-(( ${#apks[@]} == 1 )) || falla "Sin APK" "El artefacto $ART_NOMBRE no trae exactamente un APK."
-APK="${apks[0]}"
-[[ "$(basename "$APK")" != *SIN-LLAVE* ]] \
-  || falla "APK de prueba" "Este APK esta firmado con la llave de prueba de Chromium. Compila sin marcar 'Compilar sin mi llave' y publica ese run."
+mapfile -t apks < <(find "$TRABAJO/apk" -maxdepth 1 -type f -name '*.apk' | sort)
+# Desde el 21 dic 2026 el artefacto trae 2 APK del mismo navegador (-smallinstall y
+# -smalldownload, ver scripts/09-empacar-apks.sh); los runs de antes traen 1.
+case ${#apks[@]} in
+  1)
+    APKS=("${apks[0]}")
+    NOMBRES=("$KN_APK-$ARCH.apk")
+    ;;
+  2)
+    INSTALA="" CHICO=""
+    for a in "${apks[@]}"; do
+      case "$a" in
+        *-smallinstall.apk) INSTALA="$a" ;;
+        *-smalldownload.apk) CHICO="$a" ;;
+      esac
+    done
+    [[ -n "$INSTALA" && -n "$CHICO" ]] \
+      || falla "Sin APK" "El artefacto $ART_NOMBRE trae 2 APK, pero no son el -smallinstall y el -smalldownload."
+    APKS=("$INSTALA" "$CHICO")
+    NOMBRES=("$KN_APK-$ARCH-smallinstall.apk" "$KN_APK-$ARCH-smalldownload.apk")
+    ;;
+  *)
+    falla "Sin APK" "El artefacto $ART_NOMBRE no trae APK, o trae mas de 2."
+    ;;
+esac
+APK="${APKS[0]}"
+for a in "${APKS[@]}"; do
+  [[ "$(basename "$a")" != *SIN-LLAVE* ]] \
+    || falla "APK de prueba" "Este APK esta firmado con la llave de prueba de Chromium. Compila sin marcar 'Compilar sin mi llave' y publica ese run."
+done
 if [[ -f "$TRABAJO/apk/sha256.txt" ]]; then
   ( cd "$TRABAJO/apk" && sha256sum --quiet -c sha256.txt ) \
     || falla "APK danado" "El APK no coincide con su sha256.txt."
@@ -135,10 +160,16 @@ if [[ -z "$APKSIGNER" ]] && command -v sudo >/dev/null; then
 fi
 [[ -n "$APKSIGNER" ]] || falla "Firma" "No encontre apksigner para revisar la firma."
 
-firma="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)" \
-  || falla "Firma" "El APK no pasa la revision de firma de Android."
-CERT="$(awk '/certificate SHA-256 digest/ {print tolower($NF); exit}' <<<"$firma")"
-[[ "$CERT" =~ ^[0-9a-f]{64}$ ]] || falla "Firma" "No pude leer el certificado del APK."
+CERT=""
+for a in "${APKS[@]}"; do
+  firma="$("$APKSIGNER" verify --print-certs "$a" 2>&1)" \
+    || falla "Firma" "$(basename "$a") no pasa la revision de firma de Android."
+  c="$(awk '/certificate SHA-256 digest/ {print tolower($NF); exit}' <<<"$firma")"
+  [[ "$c" =~ ^[0-9a-f]{64}$ ]] || falla "Firma" "No pude leer el certificado de $(basename "$a")."
+  [[ -z "$CERT" || "$c" == "$CERT" ]] \
+    || falla "Firmas distintas" "Los 2 APK del run #$NUMERO tienen firmas distintas. Compila de nuevo y publica ese run."
+  CERT="$c"
+done
 echo "Certificado del APK: $CERT"
 
 comprobado=""
@@ -185,9 +216,12 @@ if ! gh api "repos/$REPO/commits/$SHA" --silent 2>/dev/null; then
   aviso "Commit" "El commit ${SHA:0:7} ya no esta en el repo: la etiqueta apunta a $RAMA."
 fi
 
-ASSET="$TRABAJO/$KN_APK-$ARCH.apk"
-cp "$APK" "$ASSET"
-SHA_APK="$(sha256sum "$ASSET" | cut -d' ' -f1)"
+ASSETS=()
+for i in "${!APKS[@]}"; do
+  cp "${APKS[$i]}" "$TRABAJO/${NOMBRES[$i]}"
+  ASSETS+=("$TRABAJO/${NOMBRES[$i]}")
+done
+megas() { echo "$(( ($(stat -c %s "$1") + 524288) / 1048576 ))"; }
 BITS="64 bits (arm64)"
 [[ "$ARCH" == "arm" ]] && BITS="32 bits (arm)"
 TITULO="$KN_NOMBRE $VERSION ($R)"
@@ -209,9 +243,17 @@ NOTAS_MD="$TRABAJO/notas.md"
   echo
   echo "### Instalar"
   echo
-  echo "1. Baja **$KN_APK-$ARCH.apk** (abajo, en *Assets*)."
-  echo "2. Ábrelo desde **Mis archivos** y permite instalar apps de esa fuente si lo pide."
-  echo "3. Si ya tienes $KN_NOMBRE, se instala encima y conservas tus extensiones y datos."
+  if (( ${#ASSETS[@]} == 2 )); then
+    echo "1. Baja **uno** de los 2 APK (abajo, en *Assets*). Son el mismo navegador con la misma firma:"
+    echo "   - **${NOMBRES[1]}** ($(megas "${ASSETS[1]}") MB): se baja más rápido. Ya instalado ocupa más, porque Android descomprime sus librerías."
+    echo "   - **${NOMBRES[0]}** ($(megas "${ASSETS[0]}") MB): tarda más en bajar, pero ya instalado ocupa menos."
+    echo "2. Ábrelo desde **Mis archivos** y permite instalar apps de esa fuente si lo pide."
+    echo "3. Si ya tienes $KN_NOMBRE, se instala encima y conservas tus extensiones y datos, venga del APK que venga."
+  else
+    echo "1. Baja **${NOMBRES[0]}** (abajo, en *Assets*)."
+    echo "2. Ábrelo desde **Mis archivos** y permite instalar apps de esa fuente si lo pide."
+    echo "3. Si ya tienes $KN_NOMBRE, se instala encima y conservas tus extensiones y datos."
+  fi
   echo
   echo "Necesita Android 10 o más nuevo y un teléfono de $BITS."
   echo
@@ -222,7 +264,13 @@ NOTAS_MD="$TRABAJO/notas.md"
   echo "| Base | ungoogled-chromium-android ${BASE:-$VERSION} |"
   echo "| Paquete | \`$PAQUETE\` |"
   echo "| Certificado SHA-256 | \`$CERT\` |"
-  echo "| SHA-256 del APK | \`$SHA_APK\` |"
+  if (( ${#ASSETS[@]} == 1 )); then
+    echo "| SHA-256 del APK | \`$(sha256sum "${ASSETS[0]}" | cut -d' ' -f1)\` |"
+  else
+    for i in "${!ASSETS[@]}"; do
+      echo "| SHA-256 de ${NOMBRES[$i]} | \`$(sha256sum "${ASSETS[$i]}" | cut -d' ' -f1)\` |"
+    done
+  fi
   echo "| Compilado en | [run #$NUMERO]($RUN_URL) |"
   echo "| Código | [\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA) |"
 } > "$NOTAS_MD"
@@ -245,7 +293,7 @@ borrar_borradores() {
   done
 }
 publicar() {  # destino de la etiqueta
-  local args=(release create "$TAG" "$ASSET" -R "$REPO" --target "$1" --title "$TITULO" --notes-file "$NOTAS_MD")
+  local args=(release create "$TAG" "${ASSETS[@]}" -R "$REPO" --target "$1" --title "$TITULO" --notes-file "$NOTAS_MD")
   if [[ "${PRUEBA:-false}" == "true" ]]; then args+=(--prerelease); else args+=(--latest); fi
   local codigo=0
   gh "${args[@]}" 2> "$TRABAJO/error.txt" || codigo=$?
@@ -278,7 +326,7 @@ URL="$SERVER/$REPO/releases/tag/$TAG"
 {
   echo "## Publicado: [$TAG]($URL)"
   echo
-  echo "1. APK: \`$KN_APK-$ARCH.apk\` del run #$NUMERO"
+  echo "1. APK: $(printf '`%s` ' "${NOMBRES[@]}")del run #$NUMERO"
   echo "2. Firma revisada contra $comprobado"
   echo "3. Etiqueta en $( [[ "$TARGET" == "$SHA" ]] && echo "el commit ${SHA:0:7}, del que salio el APK" || echo "$TARGET (el APK salio del commit ${SHA:0:7})")"
   echo "4. $( [[ "${PRUEBA:-false}" == "true" ]] && echo "Marcada como version de prueba (pre-release)" || echo "Marcada como la version mas nueva (Latest)")"
