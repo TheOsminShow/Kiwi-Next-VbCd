@@ -31,7 +31,9 @@ buscar_android() {
   for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk /usr/lib/android-sdk; do
     [[ -n "$sdk" && -d "$sdk" ]] || continue
     [[ -n "${APKSIGNER:-}" ]] || APKSIGNER="$(find "$sdk/build-tools" -maxdepth 2 -name apksigner 2>/dev/null | sort -V | tail -n 1)"
-    [[ -n "${ANDROID_JAR:-}" ]] || ANDROID_JAR="$(find "$sdk/platforms" -maxdepth 2 -name android.jar 2>/dev/null | sort -V | tail -n 1)"
+    # El estable mas viejo: las pruebas usan atributos basicos, y el aapt2 de bundletool no
+    # lee los nuevos (los runners de GitHub traen betas, como android-38.0-beta1).
+    [[ -n "${ANDROID_JAR:-}" ]] || ANDROID_JAR="$(find "$sdk/platforms" -maxdepth 2 -name android.jar 2>/dev/null | grep -E '/android-[0-9]+/android\.jar$' | sort -V | head -n 1)"
   done
   [[ -n "${APKSIGNER:-}" ]] || APKSIGNER="$(command -v apksigner || true)"
   [[ -n "$APKSIGNER" ]] || { echo "Falta apksigner (sudo apt install apksigner)"; exit 1; }
