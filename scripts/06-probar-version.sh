@@ -49,7 +49,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-echo "== 1/4 Base $VERSION con la capa Kiwi"
+echo "== 1/5 Base $VERSION con la capa Kiwi"
 if ! ( export UCA_TAG="$VERSION" KN_WORKDIR="$TMP/w" KN_TODO_EN_UNO=1
        bash "$ROOT/scripts/01-preparar.sh" > "$TMP/preparar.log" 2>&1 ); then
   tail -5 "$TMP/preparar.log"
@@ -64,14 +64,14 @@ UGC_TAG="${ungoogled_chromium_version}-${ungoogled_chromium_revision}"
 # shellcheck disable=SC2154
 echo "   Chromium $chromium_version, ungoogled-chromium $UGC_TAG"
 
-echo "== 2/4 Parches de ungoogled-chromium $UGC_TAG"
+echo "== 2/5 Parches de ungoogled-chromium $UGC_TAG"
 git clone -q --depth 1 --branch "$UGC_TAG" https://github.com/ungoogled-software/ungoogled-chromium.git "$TMP/ugc" 2>/dev/null \
   || { echo "No encuentro ungoogled-chromium $UGC_TAG"; exit 1; }
 
 mapfile -t KIWI < <(grep '^KiwiNext/' "$UCA/patches/series")
 mapfile -t ARCHIVOS < <(for p in "${KIWI[@]}"; do sed -n -E 's#^\+\+\+ b/([^[:space:]]+).*#\1#p' "$UCA/patches/$p"; done | sort -u)
 
-echo "== 3/4 Bajando ${#ARCHIVOS[@]} archivos de Chromium $chromium_version"
+echo "== 3/5 Bajando ${#ARCHIVOS[@]} archivos de Chromium $chromium_version"
 SRC="$TMP/src"
 mkdir -p "$SRC"
 for f in "${ARCHIVOS[@]}"; do
@@ -108,7 +108,7 @@ if [[ -s "$TMP/dominios.txt" ]]; then
 fi
 grep -v -E '^\s*(#|$)' "$UCA/patches/series" | grep -v '^KiwiNext/' | while read -r p; do aplicar_filtrado "$UCA/patches/$p"; done
 
-echo "== 4/4 Parches de Kiwi NXT"
+echo "== 4/5 Parches de Kiwi NXT"
 FALLAN=0
 for p in "${KIWI[@]}"; do
   if salida="$(patch -p1 --ignore-whitespace --no-backup-if-mismatch --forward -d "$SRC" < "$UCA/patches/$p" 2>&1)"; then
@@ -129,6 +129,19 @@ if (( FALLAN > 0 )); then
   echo "RESULTADO: $FALLAN parche(s) de Kiwi no entran en $VERSION. Hay que adaptarlos antes de compilar esa version."
   exit 1
 fi
+
+# Los CSS que tocan los parches pasan por el mismo revisor de estilo que usa la
+# compilacion (lint_css). Si no se puede revisar (sin node o sin red), solo avisa.
+echo "== 5/5 Revisor de estilo de CSS de Chromium"
+mapfile -t CSS < <(printf '%s\n' "${ARCHIVOS[@]}" | grep '\.css$' || true)
+rc_css=0
+bash "$ROOT/scripts/10-revisar-css.sh" "$SRC" "$chromium_version" "${CSS[@]}" || rc_css=$?
+echo
+if (( rc_css == 1 )); then
+  echo "RESULTADO: los parches entran en $VERSION, pero un CSS no pasa el revisor de Chromium. Arreglalo antes de compilar."
+  exit 1
+fi
+(( rc_css != 0 )) && echo "AVISO: no pude revisar el estilo de los CSS (salida $rc_css, ver arriba). La compilacion lo revisara igual."
 echo "RESULTADO: todos los parches de Kiwi entran en $VERSION."
 if [[ -n "$APLICAR" && "$VERSION" != "$UCA_TAG" ]]; then
   sed -i -E "s#^UCA_TAG=\"\\\$\\{UCA_TAG:-[^}]*\\}\"#UCA_TAG=\"\\\${UCA_TAG:-$VERSION}\"#" "$ROOT/config.env"

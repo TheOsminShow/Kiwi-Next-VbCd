@@ -11,6 +11,9 @@ PROY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=../config.env
 source "$PROY/config.env"
 export KN_TODO_EN_UNO=1
+# El servidor se borra al terminar: la cache de ccache nunca se reusa y solo agrega
+# trabajo (un 18 % mas por archivo, medido; docs/INFORME.md 10.34).
+export CCACHE_DISABLE=1
 
 UCA_DIR="$KN_WORKDIR/uca"
 STAMP="$UCA_DIR/src/out/Default/.build-stamp"

@@ -16,7 +16,7 @@ Las extensiones que no funcionan en Kiwi NXT (y sí en Chrome de escritorio) son
 ## Aportar código
 
 1. Haz un fork y una rama para tu cambio.
-2. Los cambios al navegador van como **parches** en `patches/KiwiNext/` (formato de `diff -u`, con una línea `description:` que explique qué hace y por qué). Revisa que entren en la versión de la base:
+2. Los cambios al navegador van como **parches** en `patches/KiwiNext/` (formato de `diff -u`, con una línea `description:` que explique qué hace y por qué). Revisa que entren en la versión de la base y que sus CSS pasen el revisor de estilo de Chromium (si no pasan, la compilación se detiene a las horas):
    ```bash
    ./scripts/06-probar-version.sh
    ```
