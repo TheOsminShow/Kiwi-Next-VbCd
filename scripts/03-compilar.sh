@@ -51,8 +51,8 @@ SUDO=""
 if [[ "$MODO" == "instalar-deps" ]]; then
   command -v apt-get >/dev/null 2>&1 || { echo "--instalar-deps solo funciona en Ubuntu/Debian (apt)."; exit 1; }
   echo "== 1/4 Herramientas basicas${SUDO:+ (pide tu contrasena de sudo)}"
-  $SUDO apt-get update -qq
-  $SUDO apt-get install -y git python3 curl patch ccache zip unzip util-linux lsb-release file openjdk-17-jdk-headless nodejs npm rsync
+  $SUDO apt-get -o DPkg::Lock::Timeout=900 update -qq
+  $SUDO apt-get -o DPkg::Lock::Timeout=900 install -y git python3 curl patch ccache zip unzip util-linux lsb-release file openjdk-17-jdk-headless nodejs npm rsync
 fi
 
 FALTAN="$(faltantes)"
