@@ -103,6 +103,7 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`**, Enter (recuerda la 
 | `Permission denied (publickey)` | Creaste el servidor sin tu llave SSH. Bórralo y crea otro pegando la llave (Fase 2, paso 3) |
 | `Connection timed out` o `No pude entrar` | IP mal escrita o el servidor aún está arrancando. Espera 1 minuto y reintenta |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | Pasa con un servidor nuevo que repite IP. Abre "Símbolo del sistema", escribe `ssh-keygen -R LA_IP` y Enter |
+| `npm: command not found` y luego `Removing src` (vuelve a descargar todo) | Pasaba con los archivos del proyecto de antes del 21 de diciembre de 2026. Sin cerrar nada, abre otro "Símbolo del sistema" y escribe `ssh root@LA_IP "apt-get install -y -qq nodejs npm rsync && npm --version"`. Si sale un número, listo: el siguiente reintento pasa solo (espera unos 2 minutos entre intentos) |
 | `[ERROR]` en la pantalla del servidor | Abre `2-ver-progreso.bat`, copia las últimas líneas y mándaselas a Claude. Ya corregido, vuelve a abrir `1-subir-y-compilar.bat`: sigue donde quedó |
 | Hetzner no te deja crear CCX53 | Usa **CCX43** (16 vCPU, 64 GB, 360 GB): tarda unas 2 h más |
 | Hetzner no acepta tu cuenta | Usa [`GUIA-OVHCLOUD.md`](GUIA-OVHCLOUD.md) o [`GUIA-UPCLOUD.md`](GUIA-UPCLOUD.md). Sirve cualquier proveedor con **Ubuntu 24.04, x86, 16+ vCPU, 64+ GB de RAM, 300+ GB de disco y acceso por SSH como `root` o como `ubuntu`** (el `.bat` habilita root solo) |

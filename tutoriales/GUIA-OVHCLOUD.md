@@ -120,6 +120,7 @@ Para revisar las extensiones incluidas (uBlock Origin es MV2), sigue la Fase 7 d
 | `Permission denied (publickey)` también con ubuntu | Creaste la instancia sin tu llave SSH. Bórrala y crea otra pegando la llave (Fase 3, paso 2) |
 | `Connection timed out` o `No pude entrar` | IP mal escrita o la instancia aún no está en **Enabled**. Espera 1 minuto y reintenta |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | Pasa con un servidor nuevo que repite IP. Abre "Símbolo del sistema", escribe `ssh-keygen -R LA_IP` y Enter |
+| `npm: command not found` y luego `Removing src` (vuelve a descargar todo) | Pasaba con los archivos del proyecto de antes del 21 de diciembre de 2026. Sin cerrar nada, abre otro "Símbolo del sistema" y escribe `ssh root@LA_IP "apt-get install -y -qq nodejs npm rsync && npm --version"`. Si sale un número, listo: el siguiente reintento pasa solo (espera unos 2 minutos entre intentos) |
 | `[ERROR]` en la pantalla del servidor | Abre `2-ver-progreso.bat`, copia las últimas líneas y mándaselas a Claude. Ya corregido, vuelve a abrir `1-subir-y-compilar.bat`: sigue donde quedó |
 
 Mientras esperas ayuda, la instancia sigue cobrando. Si vas a tardar más de un día, bórrala.

@@ -477,3 +477,11 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 - **Verificado:** 6 casos con llaves de prueba: alias `uc` (el de GitHub) con la misma firma; otro alias, renombrado a `uc` con la misma firma; contraseña mala 3 veces (sale sin tocar nada); mala y luego buena; 2 llaves (lo dice y sale); sin `mi-llave` (crea una nueva como antes). `shellcheck` limpio en los scripts que cambiaron. Los mensajes que decían "Hetzner" ahora dicen "tu proveedor".
 - **Sin probar:** en un servidor real de UpCloud, y los `.bat` en Windows (solo se revisó su texto y que conserven los finales de línea de Windows).
 
+
+### 10.28 `npm` y `rsync` en servidores rentados (21 dic 2026)
+
+- **Qué pasaba:** en el primer servidor de UpCloud, la descarga de Chromium terminó bien y justo después falló con `third_party/node/update_npm_deps: line 59: npm: command not found`. Ese script de Chromium arma los módulos de Node de las páginas internas: usa `npm install`, `npm pack` y `rsync`. Las máquinas de GitHub ya los traen y por eso allá nunca falló; un Ubuntu 24.04 recién creado no los trae. La base reintenta la descarga hasta 10 veces y borra todo en cada intento, así que el error se repetía y gastaba horas de servidor.
+- **Arreglo:** `servidor/compilar-todo.sh` y `scripts/03-compilar.sh --instalar-deps` instalan `nodejs npm rsync` junto con lo demás. `03-compilar.sh` ahora revisa `npm` y `rsync` antes de la descarga larga, y `00-revisar-equipo.sh` también los revisa.
+- **Para un servidor que ya está en el ciclo de reintentos:** basta instalar los 3 programas desde otra ventana (`apt-get install -y -qq nodejs npm rsync`). El siguiente intento los encuentra; no hace falta detener nada. Quedó como fila de problemas en las guías de UpCloud, OVHcloud y Hetzner.
+- **Verificado:** `update_npm_deps` de la 158.0.8127.88, con el arreglo de la base al `package-lock.json`, corre completo con Node 18.19.1 y npm 9.2.0 (las versiones de Ubuntu 24.04): 26 segundos, solo avisos de versión de Node que no lo detienen. `bash -n` y `shellcheck` sin avisos nuevos.
+- **Sin probar:** la compilación completa en un servidor nuevo después de este paso.
