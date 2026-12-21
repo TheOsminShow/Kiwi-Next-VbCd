@@ -406,7 +406,7 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 ### 10.20 Protección sin Google: Quad9 y uBlock Origin incluido (20 dic 2026)
 
 - **Por qué no Safe Browsing:** ungoogled-chromium lo quita de raíz (`safe_browsing_mode=0` en sus `flags.gn`) y la base agrega una docena de parches para que compile sin él. En Android, además, Chrome lo pide a Google Play Services. Volver a ponerlo mandaría datos a Google, que es justo lo que Kiwi NXT evita.
-- **Quad9** (`kiwi-quad9-en-dns-seguro.patch`): un DNS seguro de una fundación suiza que bloquea dominios de malware y phishing y no guarda tu IP. Chromium 158 ya lo trae en su lista de proveedores, pero apagado (`kDohProviderQuad9Secure`, `FEATURE_DISABLED_BY_DEFAULT`): Chromium enciende los proveedores nuevos con un experimento remoto y los pasa a encendidos al terminar ([guía de Chromium para agregar proveedores](https://chromium.googlesource.com/chromium/src/+/main/net/docs/adding_doh_providers.md)). La base apaga esos experimentos, así que nunca aparecía. Ahora aparece en Ajustes > Privacidad > **Usar DNS seguro**. No se activa solo: en redes que bloquean el DNS seguro (algunas escuelas u oficinas) ninguna página cargaría. (Desde 10.36 la lista tiene 11 servicios.)
+- **Quad9** (`kiwi-quad9-en-dns-seguro.patch`): un DNS seguro de una fundación suiza que bloquea dominios de malware y phishing y no guarda tu IP. Chromium 158 ya lo trae en su lista de proveedores, pero apagado (`kDohProviderQuad9Secure`, `FEATURE_DISABLED_BY_DEFAULT`): Chromium enciende los proveedores nuevos con un experimento remoto y los pasa a encendidos al terminar ([guía de Chromium para agregar proveedores](https://chromium.googlesource.com/chromium/src/+/main/net/docs/adding_doh_providers.md)). La base apaga esos experimentos, así que nunca aparecía. Ahora aparece en Ajustes > Privacidad > **Usar DNS seguro**. No se activa solo: en redes que bloquean el DNS seguro (algunas escuelas u oficinas) ninguna página cargaría. (Desde 10.37 la lista tiene 14 servicios.)
 - **uBlock Origin 1.77.4 incluido** (MV2, la versión completa): se instala solo la primera vez, como el DevKit y Tamper Dev. Va sin cambios salvo la `key` del manifest (ID fijo `bncimfmgabhhplnbdohifclfceoimpjo`) y un aviso de esa modificación (GPL-3.0). Sus listas de malware (*Online Malicious URL Blocklist* y *Badware risks*) vienen activas de fábrica. Bloquear anuncios y rastreadores también ahorra datos, batería y memoria en las páginas.
 - **No se duplica:** si ya tenías una extensión con el mismo nombre (por ejemplo uBlock Origin instalado desde su `.zip`), se queda la tuya y la incluida no se agrega, ni después. Este cambio está en `kiwi-extensiones-incluidas.patch` y vale para las 3 incluidas.
 - **Phishing:** la lista *Phishing URL Blocklist* de uBlock queda apagada, como la deja uBlock, porque es grande y gasta memoria. Para phishing está Quad9; la lista se activa con un toque (ver `extensiones/README.md`).
@@ -627,7 +627,7 @@ Se revisaron los 25 pull requests, las releases, los runs, los 2 APK por dentro 
 
 **Por qué no una carpeta en `Android/data`:** el perfil ya es permanente, solo que algo lo borraba. En `Android/data` el código de las extensiones quedaría en un lugar que se puede modificar desde una PC, y también se borra al desinstalar. Los `.zip` ya viajan dentro del APK, que es la copia más segura.
 
-**DNS seguro:** la lista pasa de 4 a 11 servicios (`kiwi-quad9-en-dns-seguro.patch`). Qué hace cada uno: [`DNS-SEGURO.md`](DNS-SEGURO.md). De paso se corrigió el README, que decía que el DNS seguro venía encendido. La base lo deja en automático, pero ungoogled-chromium apaga la lista que usa ese modo (`kDnsOverHttpsUpgrade`), y así no cifra nada hasta que eliges un servicio.
+**DNS seguro:** la lista pasa de 4 a 11 servicios (`kiwi-quad9-en-dns-seguro.patch`), y a 14 en 10.37. Qué hace cada uno: [`DNS-SEGURO.md`](DNS-SEGURO.md). De paso se corrigió el README, que decía que el DNS seguro venía encendido. La base lo deja en automático, pero ungoogled-chromium apaga la lista que usa ese modo (`kDnsOverHttpsUpgrade`), y así no cifra nada hasta que eliges un servicio.
 
 **Verificado:**
 
@@ -642,3 +642,27 @@ Se revisaron los 25 pull requests, las releases, los runs, los 2 APK por dentro 
 **Al actualizar:** las 3 incluidas aparecen una vez aunque alguna la hayas quitado antes, porque el `estado.json` viejo no distinguía una quitada de una perdida. Si la vuelves a quitar, ya no regresa.
 
 **Sin probar:** el APK nuevo en un teléfono. La revisión toma 2 minutos y está en la fase 6 de la guía de GitHub.
+
+### 10.37 El arreglo de las extensiones en un Chromium real, y DNS contra anuncios y malware (21 dic 2026)
+
+**¿De verdad se arregló?** En 10.36 las funciones del parche se probaron sueltas. Ahora también dentro de un Chromium 158 de verdad, con el perfil detrás de un enlace como en Android. No se puede cambiar el código de ese Chromium sin compilarlo, así que un interceptor le pregunta a la función del parche antes de que borre cada carpeta. Se instalaron 2 extensiones, se dejó una carpeta sobrante y se abrió 3 veces, 33 segundos cada una:
+
+| | Extensiones al abrir por 1.ª, 2.ª y 3.ª vez | Carpetas a los 33 s | Carpeta sobrante |
+|---|---|---|---|
+| Sin el arreglo | 2, 0, 0 | 0 de 2 | borrada |
+| Con el arreglo | 2, 2, 2 | 2 de 2 | borrada |
+
+El primer intento dio un resultado falso: Chromium vacía las carpetas con rutas relativas y el interceptor solo veía el último paso. Se corrigió y se repitió completo.
+
+También se compararon las funciones de rutas de la prueba con las de `base` de la 158, incluida su rama de Android: se comportan igual. Como ahora las 2 rutas pasan por la misma función (`MakeAbsoluteFilePath`), coinciden aunque una versión de Android acomode los enlaces de otra forma.
+
+**DNS seguro, de 11 a 14 servicios** (`kiwi-quad9-en-dns-seguro.patch`), con el foco en bloquear anuncios y malware a la vez:
+
+- **Nuevos:** DNS4EU y AdGuard Family, que bloquean las 2 cosas, y LibreDNS en su versión `noads`. LibreDNS usa la lista de StevenBlack, que es sobre todo de anuncios, así que en la lista aparece como filtro de anuncios.
+- **Orden fijo:** Chromium revuelve la lista al azar cada vez que se abre (`Collections.shuffle` en `SecureDnsProviderPreference.java`). Ahora sigue el orden del archivo, con los que bloquean anuncios y malware primero.
+- **Fuera de la lista:** dnsforge.de, porque bloquea 15 minutos a quien pasa de 100 consultas en 10 segundos.
+- La guía completa está en [`DNS-SEGURO.md`](DNS-SEGURO.md).
+
+**Verificado:** la lista compila limpia con el clang de Chromium y sus plugins. Las 14 direcciones pasan el validador de Chromium 158, sin nombres repetidos. El cambio de Java da los mismos avisos que el original fuera del árbol, donde faltan las clases de Android. `continuar_run` deja el árbol del run #9 igual que al compilar desde cero.
+
+**Sin probar:** el APK nuevo en un teléfono, y los servicios nuevos en uso real.

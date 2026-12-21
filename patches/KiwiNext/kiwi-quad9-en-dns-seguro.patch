@@ -1,31 +1,105 @@
-description: Kiwi NXT - mas servicios en Ajustes > Privacidad > Usar DNS seguro para elegir con un toque, ademas de los 3 que ya muestra la base (CleanBrowsing familiar, Cloudflare y OpenDNS): Quad9, Cloudflare Security, CleanBrowsing Security, AdGuard DNS, Control D (2 filtros), NextDNS y DNS.SB. Ninguno se activa solo: solo aparecen en la lista. Quad9 y Cloudflare Security estaban apagados hasta que un experimento remoto los activa, y la base apaga esos experimentos; NextDNS y DNS.SB solo salian en ciertos paises.
+description: Kiwi NXT - mas servicios en Ajustes > Privacidad > Usar DNS seguro para elegir con un toque, ademas de los 3 que ya muestra la base (CleanBrowsing familiar, Cloudflare y OpenDNS). Bloquean anuncios y malware: AdGuard DNS, Control D, DNS4EU y AdGuard familiar. Anuncios: LibreDNS. Malware: Quad9, Cloudflare Security, CleanBrowsing Security y Control D. Sin filtro: NextDNS y DNS.SB. Ninguno se activa solo: solo aparecen en la lista. Quad9 y Cloudflare Security estaban apagados hasta que un experimento remoto los activa, y la base apaga esos experimentos; NextDNS y DNS.SB solo salian en ciertos paises. La lista ya no se revuelve al azar cada vez: primero van los que bloquean anuncios y malware a la vez.
 author: Kiwi NXT
 
 ---
+--- a/chrome/browser/privacy/java/src/org/chromium/chrome/browser/privacy/secure_dns/SecureDnsProviderPreference.java
++++ b/chrome/browser/privacy/java/src/org/chromium/chrome/browser/privacy/secure_dns/SecureDnsProviderPreference.java
+@@ -33,7 +33,6 @@
+ import org.chromium.components.browser_ui.widget.RadioButtonWithDescriptionLayout;
+ 
+ import java.util.ArrayList;
+-import java.util.Collections;
+ import java.util.List;
+ 
+ /**
+@@ -143,11 +142,12 @@
+         List<Entry> entries = SecureDnsBridge.getProviders();
+ 
+         // The Spinner's options consist of an entry called "Custom", followed
+-        // by the providers in random order.
++        // by the providers. Kiwi NXT: Chromium shuffles them every time; keep the
++        // order of doh_provider_entry.cc, which starts with the ones that block
++        // both ads and malware.
+         List<Entry> options = new ArrayList<>(entries.size() + 1);
+         String customEntryName = context.getString(R.string.settings_custom);
+         options.add(new Entry(customEntryName, "", ""));
+-        Collections.shuffle(entries);
+         options.addAll(entries);
+ 
+         return options;
 --- a/net/dns/public/doh_provider_entry.cc
 +++ b/net/dns/public/doh_provider_entry.cc
-@@ -89,6 +89,20 @@
-            /*display_countries=*/{},
-        },
-        {
+@@ -76,6 +76,69 @@
+   // LINT.IfChange(DohProviderId)
+   static const auto entries(base::NoDestructor(std::to_array<DohProviderEntry>(
+       {{
 +           "AdGuard",
-+           // Kiwi NXT: more services to choose from in Settings > Privacy > Use
-+           // secure DNS. None is turned on by default: they are only listed.
++           // Kiwi NXT: more services for Settings > Privacy > Use secure DNS.
++           // None is turned on by default: they are only listed. First the ones
++           // that block ads and malware at the same time.
 +           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderAdGuard,
 +                                            base::FEATURE_ENABLED_BY_DEFAULT),
 +           /*dns_over_53_server_ip_strs=*/{},
 +           /*dns_over_tls_hostnames=*/{},
 +           "https://dns.adguard-dns.com/dns-query",
-+           /*ui_name=*/"AdGuard DNS (Ad Filter)",
++           /*ui_name=*/"AdGuard DNS (Ads + Malware)",
 +           /*privacy_policy=*/"https://adguard-dns.io/en/privacy.html",
 +           /*display_globally=*/true,
 +           /*display_countries=*/{},
 +       },
 +       {
-            "CleanBrowsingFamily",
-            MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderCleanBrowsingFamily,
++           "ControlDMalwareAds",
++           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderControlDMalwareAds,
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
++           /*dns_over_53_server_ip_strs=*/{},
++           /*dns_over_tls_hostnames=*/{},
++           "https://freedns.controld.com/p2",
++           /*ui_name=*/"Control D (Ads + Malware)",
++           /*privacy_policy=*/"https://controld.com/privacy",
++           /*display_globally=*/true,
++           /*display_countries=*/{},
++       },
++       {
++           "Dns4EuNoAds",
++           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderDns4EuNoAds,
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
++           /*dns_over_53_server_ip_strs=*/{},
++           /*dns_over_tls_hostnames=*/{},
++           "https://noads.joindns4.eu/dns-query",
++           /*ui_name=*/"DNS4EU (Ads + Malware)",
++           /*privacy_policy=*/"https://www.joindns4.eu/privacy-policy",
++           /*display_globally=*/true,
++           /*display_countries=*/{},
++       },
++       {
++           "AdGuardFamily",
++           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderAdGuardFamily,
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
++           /*dns_over_53_server_ip_strs=*/{},
++           /*dns_over_tls_hostnames=*/{},
++           "https://family.adguard-dns.com/dns-query",
++           /*ui_name=*/"AdGuard Family (Ads + Malware)",
++           /*privacy_policy=*/"https://adguard-dns.io/en/privacy.html",
++           /*display_globally=*/true,
++           /*display_countries=*/{},
++       },
++       {
++           "LibreDnsNoAds",
++           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderLibreDnsNoAds,
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
++           /*dns_over_53_server_ip_strs=*/{},
++           /*dns_over_tls_hostnames=*/{},
++           "https://doh.libredns.gr/noads",
++           /*ui_name=*/"LibreDNS (Ad Filter)",
++           /*privacy_policy=*/"https://libredns.gr/",
++           /*display_globally=*/true,
++           /*display_countries=*/{},
++       },
++       {
+            "CleanBrowsingAdult",
+            MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderCleanBrowsingAdult,
                                              base::FEATURE_ENABLED_BY_DEFAULT),
-@@ -109,9 +123,9 @@
+@@ -109,9 +172,9 @@
              "2a0d:2a00:2::2"},
             /*dns_over_tls_hostnames=*/{"security-filter-dns.cleanbrowsing.org"},
             "https://doh.cleanbrowsing.org/doh/security-filter{?dns}",
@@ -38,7 +112,7 @@ author: Kiwi NXT
             /*display_countries=*/{},
         },
         {
-@@ -145,14 +159,15 @@
+@@ -145,14 +208,15 @@
         {
             "CloudflareSecurity",
             MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderCloudflareSecurity,
@@ -58,7 +132,7 @@ author: Kiwi NXT
             /*display_countries=*/{},
         },
         {
-@@ -169,6 +184,30 @@
+@@ -169,6 +233,18 @@
             /*display_countries=*/{},
         },
         {
@@ -74,22 +148,10 @@ author: Kiwi NXT
 +           /*display_countries=*/{},
 +       },
 +       {
-+           "ControlDMalwareAds",
-+           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderControlDMalwareAds,
-+                                            base::FEATURE_ENABLED_BY_DEFAULT),
-+           /*dns_over_53_server_ip_strs=*/{},
-+           /*dns_over_tls_hostnames=*/{},
-+           "https://freedns.controld.com/p2",
-+           /*ui_name=*/"Control D (Malware and Ad Filter)",
-+           /*privacy_policy=*/"https://controld.com/privacy",
-+           /*display_globally=*/true,
-+           /*display_countries=*/{},
-+       },
-+       {
             "Cox",
             MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderCox,
                                              base::FEATURE_ENABLED_BY_DEFAULT),
-@@ -220,8 +259,8 @@
+@@ -220,8 +296,8 @@
             "https://doh.dns.sb/dns-query{?dns}",
             /*ui_name=*/"DNS.SB",
             /*privacy_policy=*/"https://dns.sb/privacy/",
@@ -100,7 +162,7 @@ author: Kiwi NXT
         },
         {
             "Iij",
-@@ -257,8 +296,8 @@
+@@ -257,8 +333,8 @@
             "https://chromium.dns.nextdns.io",
             /*ui_name=*/"NextDNS",
             /*privacy_policy=*/"https://nextdns.io/privacy",
@@ -111,7 +173,7 @@ author: Kiwi NXT
         },
         {
             "OpenDNS",
-@@ -313,8 +352,11 @@
+@@ -313,8 +389,11 @@
         },
         {
             "Quad9Secure",
