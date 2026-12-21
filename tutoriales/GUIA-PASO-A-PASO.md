@@ -101,6 +101,7 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`**, Enter (recuerda la 
 |---|---|
 | `No encuentro el programa ssh` | Windows: Configuración > Aplicaciones > Características opcionales > Agregar > **Cliente OpenSSH** |
 | `Permission denied (publickey)` | Creaste el servidor sin tu llave SSH. Bórralo y crea otro pegando la llave (Fase 2, paso 3) |
+| `Permission denied (publickey)` en un servidor donde antes sí entrabas | Se borró o se reemplazó tu llave privada (`C:\Users\TU_USUARIO\.ssh\id_ed25519`), por ejemplo pegándole el texto de la pública. Ese servidor ya no acepta otra. Abre `0-crear-llave-ssh.bat`: lo detecta, guarda la vieja aparte y crea una nueva. Agrega la nueva en tu proveedor, borra el servidor y crea otro con ella. **La llave privada nunca se edita ni se comparte** |
 | `Connection timed out` o `No pude entrar` | IP mal escrita o el servidor aún está arrancando. Espera 1 minuto y reintenta |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | Pasa con un servidor nuevo que repite IP. Abre "Símbolo del sistema", escribe `ssh-keygen -R LA_IP` y Enter |
 | `npm: command not found` y luego `Removing src` (vuelve a descargar todo) | Pasaba con los archivos del proyecto de antes del 21 de diciembre de 2026. Sin cerrar nada, abre otro "Símbolo del sistema" y escribe `ssh root@LA_IP "apt-get install -y -qq nodejs npm rsync && npm --version"`. Si sale un número, listo: el siguiente reintento pasa solo (espera unos 2 minutos entre intentos) |

@@ -4,17 +4,18 @@ author: Kiwi NXT
 ---
 --- a/chrome/browser/resources/extensions/toolbar.css
 +++ b/chrome/browser/resources/extensions/toolbar.css
-@@ -97,3 +97,47 @@
+@@ -97,3 +97,54 @@
    width: 100%;
  }
  
-+
 +<if expr="is_android">
 +/* Kiwi NXT: chrome://extensions on phones of any size. The developer buttons
 + * wrap onto more rows and the drawer grows with them (it had a fixed height and
 + * cut the second row off), and on narrow phones the title shrinks and the
-+ * developer mode label takes two lines, so its toggle stays on screen. */
-+#buttonStrip {
++ * developer mode label takes two lines, so its toggle stays on screen.
++ * The :host prefix makes these Android overrides win over the rules above
++ * without repeating their selectors. */
++:host #buttonStrip {
 +  box-sizing: border-box;
 +  display: flex;
 +  flex-wrap: wrap;
@@ -24,16 +25,20 @@ author: Kiwi NXT
 +  position: static;
 +  width: 100%;
 +}
-+#buttonStrip cr-button {
++
++:host #buttonStrip cr-button {
 +  margin-inline-end: 0;
 +}
-+#devDrawer[expanded] {
++
++:host #devDrawer[expanded] {
 +  height: auto;
 +}
++
 +@media (max-width: 480px) {
 +  cr-toolbar {
 +    font-size: 11.5px;
 +  }
++
 +  .more-actions span {
 +    font-size: 12px;
 +    line-height: 1.25;
@@ -43,10 +48,12 @@ author: Kiwi NXT
 +    white-space: normal;
 +  }
 +}
++
 +@media (max-width: 340px) {
 +  cr-toolbar {
 +    font-size: 10px;
 +  }
++
 +  .more-actions span {
 +    font-size: 11px;
 +  }
