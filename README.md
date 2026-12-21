@@ -41,7 +41,7 @@ Se compila solo para teléfonos de 64 bits (arm64-v8a), que son casi todos los q
 
 uBlock Origin viene instalado, con sus listas contra anuncios, rastreadores y sitios de malware ya activas. Una página sin anuncios también carga menos y gasta menos datos y batería.
 
-En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre 11 servicios. Quad9, por ejemplo, bloquea dominios de malware y phishing. Mientras no elijas uno se usa el de tu conexión. Nada de esto pasa por Google: Kiwi NXT no trae Safe Browsing ni sincroniza tu historial con ninguna cuenta.
+En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre 14 servicios. Los primeros de la lista, como AdGuard DNS, bloquean anuncios y malware a la vez. Mientras no elijas uno se usa el de tu conexión. Nada de esto pasa por Google: Kiwi NXT no trae Safe Browsing ni sincroniza tu historial con ninguna cuenta.
 
 ## Míralo en acción
 
@@ -55,7 +55,7 @@ En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre
 | **uBlock Origin** | El bloqueador completo (MV2), con sus listas contra anuncios, rastreadores y malware. Lo administras desde su panel. |
 | **Kiwi NXT DevKit** | Herramientas de desarrollo en el teléfono: velocidad de red, cookies y almacenamiento, el código de la página y su rendimiento (Web Vitals). |
 | **Tamper Dev** | Intercepta y edita peticiones HTTP y HTTPS sin configurar un proxy. |
-| **DNS seguro** | 11 servicios a un toque en Ajustes > Privacidad y seguridad, como Quad9, Cloudflare o AdGuard. [Cuál elegir](docs/DNS-SEGURO.md). |
+| **DNS seguro** | 14 servicios a un toque en Ajustes > Privacidad y seguridad. 4 bloquean anuncios y malware a la vez. [Cuál elegir](docs/DNS-SEGURO.md). |
 | **Lo que se extrañaba de Kiwi** | Instalar `.zip` y `.crx` desde `chrome://extensions` (también con el `manifest.json` dentro de una carpeta), extensiones sin modo de desarrollador y ventanas de extensión como pestañas. |
 
 El detalle función por función está en [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md).
@@ -88,7 +88,7 @@ Las versiones nuevas se instalan encima y conservas tus datos, sin importar qué
 
 ### Para sacarle más
 
-- Activa Quad9 en Ajustes > Privacidad y seguridad > Usar DNS seguro, eligiendo Quad9 (9.9.9.9). Hay 10 más: [cuál elegir](docs/DNS-SEGURO.md). Si en alguna red no carga ninguna página (pasa en algunas escuelas y oficinas), regresa al proveedor de tu conexión.
+- Bloquea anuncios y malware también por DNS: Ajustes > Privacidad y seguridad > Usar DNS seguro > AdGuard DNS (Ads + Malware). Si una página deja de funcionar, usa Quad9 (9.9.9.9), que solo bloquea malware y phishing. Hay más: [cuál elegir](docs/DNS-SEGURO.md). Si en alguna red no carga ninguna página (pasa en algunas escuelas y oficinas), regresa al proveedor de tu conexión.
 - Suma la lista contra phishing desde el panel de uBlock: ⚙ > Listas de filtros > Malware y seguridad > Phishing URL Blocklist > Aplicar cambios. Usa un poco más de memoria.
 - Fija tus extensiones favoritas tocándolas en el menú de extensiones. En la barra del teléfono caben 1 o 2, más en horizontal, y las demás abren igual desde el menú.
 

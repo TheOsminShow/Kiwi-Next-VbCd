@@ -81,7 +81,7 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT 
 3. Si uBlock Origin aparece sin el aviso "ya no es compatible", **MV2 funciona**.
 4. Para instalar otras: **+ .crx / .zip** y elige el `.zip` (con el **Modo de desarrollador** activado la primera vez; después puedes apagarlo, como en Kiwi).
 5. **Comprueba que se quedan:** deja abierto el navegador 1 minuto, ciérralo desde recientes y vuelve a abrirlo. Deben seguir las 3. En los APK hasta la r3 desaparecían (sección 10.36 de [`docs/INFORME.md`](../docs/INFORME.md)).
-6. Opcional: activa **Quad9** en Ajustes > Privacidad y seguridad > **Usar DNS seguro**, o [elige otro de la lista](../docs/DNS-SEGURO.md).
+6. Opcional: en Ajustes > Privacidad y seguridad > **Usar DNS seguro** elige **AdGuard DNS (Ads + Malware)**, que bloquea anuncios y malware, u [otro de la lista](../docs/DNS-SEGURO.md).
 
 **Ya vienen instaladas:** Kiwi NXT DevKit (herramientas de desarrollo), Tamper Dev y uBlock Origin. Aparecen solas unos segundos después de abrir el navegador por primera vez. Si quitas una, no vuelve; para recuperarla, instala su zip de `extensiones/` con **+ .crx / .zip**.
 
