@@ -126,7 +126,7 @@ else
     echo "Hay una descarga a medias de una vez anterior: la borro y empiezo de nuevo."
     rm -rf "$UCA_DIR"
   fi
-  paso "5/6  Descarga (1 h aprox.) y compilacion (3 a 5 h aprox.)"
+  paso "5/6  Descarga (10 a 60 min) y compilacion (1 a 4 h, segun los nucleos)"
   bash "$PROY/scripts/01-preparar.sh" || fallo "No pude preparar la base."
   bash "$PROY/scripts/03-compilar.sh" --instalar-deps || fallo "La compilacion se detuvo."
 fi
