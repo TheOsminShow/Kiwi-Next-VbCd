@@ -13,9 +13,10 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Tamper Dev** (MV3) y **uBlock Or
 **Cómo se comporta:**
 1. La primera vez que abres el navegador, las instala solas (unos segundos después de arrancar).
 2. Si una versión nueva del navegador trae una versión nueva de ellas, las actualiza. Tus datos se conservan: el ID no cambia.
-3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**.
-4. **Si ya tenías una con el mismo nombre** (por ejemplo, uBlock Origin instalado desde su `.zip`), se queda la tuya y no se agrega otra.
-5. Funcionan con el **Modo de desarrollador apagado**, igual que cualquier extensión que instales desde un `.zip` (como en Kiwi). Para volver a la regla de Chromium (extensiones .zip apagadas sin modo desarrollador): `chrome://flags/#kiwi-unpacked-require-developer-mode`.
+3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**: se sigue actualizando como antes.
+4. **Si una se pierde sin que la quites, vuelve sola** la siguiente vez que abres el navegador, con sus ajustes y filtros. Los `.zip` van dentro del APK, así que no se pueden borrar por error.
+5. **Si ya tenías una con el mismo nombre** (por ejemplo, uBlock Origin instalado desde su `.zip`), se queda la tuya y no se agrega otra.
+6. Funcionan con el **Modo de desarrollador apagado**, igual que cualquier extensión que instales desde un `.zip` (como en Kiwi). Para volver a la regla de Chromium (extensiones .zip apagadas sin modo desarrollador): `chrome://flags/#kiwi-unpacked-require-developer-mode`.
 
 **uBlock Origin se actualiza solo en el repositorio.** El navegador no puede actualizar el código de uBlock Origin por su cuenta (va instalado desde un `.zip`, sin dirección de actualización), pero sus **listas de filtros sí se actualizan solas** en el teléfono, que es lo que importa para la protección. Para el código:
 1. Cada lunes, el flujo **Actualizar uBlock Origin** (Actions) revisa si salió una versión estable nueva (las de prueba, como `1.77.5rc4`, no cuentan).
@@ -31,7 +32,7 @@ Si GitHub no deja que Actions abra pull requests, el flujo deja la rama lista y 
 
 La lista y las llaves fijas están en `incluidas.json`. A Tamper Dev se le agregan su licencia (Apache 2.0, de Tamper Chrome de Google) y un aviso con el crédito (`licencias/`), y se le quitan los 3 archivos `es5` que solo cargan navegadores viejos: su zip baja de 542 KB a 304 KB.
 
-**uBlock Origin** va tal como lo publica su autor (GPL-3.0, ya trae su `LICENSE.txt`). Solo se le agrega la `key` al manifest y un aviso (`KIWI-NXT-NOTICE.txt`) que dice ese cambio y dónde está su código. Trae sus listas de fábrica, incluidas las de **malware** (*Online Malicious URL Blocklist* y la de riesgos, *Badware risks*), y las actualiza solo. Pesa unos 4 MB: es lo que más crece el APK. La lista de **phishing** (*Phishing URL Blocklist*) queda apagada como la deja uBlock, porque es grande y gasta memoria. Quien la quiera: panel de uBlock > ⚙ > **Listas de filtros** > **Malware y seguridad** > marcarla > **Aplicar cambios**. Para phishing también está Quad9 en Ajustes > Privacidad > **Usar DNS seguro**.
+**uBlock Origin** va tal como lo publica su autor (GPL-3.0, ya trae su `LICENSE.txt`). Solo se le agrega la `key` al manifest y un aviso (`KIWI-NXT-NOTICE.txt`) que dice ese cambio y dónde está su código. Trae sus listas de fábrica, incluidas las de **malware** (*Online Malicious URL Blocklist* y la de riesgos, *Badware risks*), y las actualiza solo. Pesa unos 4 MB: es lo que más crece el APK. La lista de **phishing** (*Phishing URL Blocklist*) queda apagada como la deja uBlock, porque es grande y gasta memoria. Quien la quiera: panel de uBlock > ⚙ > **Listas de filtros** > **Malware y seguridad** > marcarla > **Aplicar cambios**. Para phishing también están Quad9 y otros en Ajustes > Privacidad > **Usar DNS seguro** ([cuál elegir](../docs/DNS-SEGURO.md)).
 
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 

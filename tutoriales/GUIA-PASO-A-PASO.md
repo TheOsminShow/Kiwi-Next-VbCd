@@ -93,7 +93,8 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`**, Enter (recuerda la 
 1. Abre Kiwi NXT y espera unos segundos.
 2. Abre `chrome://extensions`: deben estar **Kiwi NXT DevKit**, **Tamper Dev** y **uBlock Origin**.
 3. Si uBlock Origin aparece sin el aviso "ya no es compatible", **MV2 funciona**.
-4. Opcional: activa **Quad9** en Ajustes > Privacidad y seguridad > **Usar DNS seguro**.
+4. **Comprueba que se quedan:** deja abierto el navegador 1 minuto, ciérralo desde recientes y vuelve a abrirlo. Deben seguir las 3. En los APK hasta la r3 desaparecían (sección 10.36 de [`docs/INFORME.md`](../docs/INFORME.md)).
+5. Opcional: activa **Quad9** en Ajustes > Privacidad y seguridad > **Usar DNS seguro**, o [elige otro de la lista](../docs/DNS-SEGURO.md).
 
 ## Si algo sale mal
 

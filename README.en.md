@@ -41,7 +41,7 @@ It's built only for 64-bit phones (arm64-v8a), which covers almost every phone r
 
 uBlock Origin comes installed, with its lists against ads, trackers and malware sites already on. A page without ads also loads less and uses less data and battery.
 
-Secure DNS is on out of the box in automatic mode, and in Settings you can pick Quad9, a DNS service that blocks malware and phishing domains. None of this goes through Google: Kiwi NXT ships without Safe Browsing and doesn't sync your history to any account.
+In Settings you can add secure DNS, which encrypts your lookups, and pick it from 11 services. Quad9, for example, blocks malware and phishing domains. Until you pick one, your connection's DNS is used. None of this goes through Google: Kiwi NXT ships without Safe Browsing and doesn't sync your history to any account.
 
 ## See it in action
 
@@ -55,7 +55,7 @@ Secure DNS is on out of the box in automatic mode, and in Settings you can pick 
 | **uBlock Origin** | The full blocker (MV2), with its lists against ads, trackers and malware. You manage it from its panel. |
 | **Kiwi NXT DevKit** | Developer tools on your phone: network speed, cookies and storage, the page's code and its performance (Web Vitals). |
 | **Tamper Dev** | Intercepts and edits HTTP and HTTPS requests without setting up a proxy. |
-| **Secure DNS** | Automatic out of the box, with Quad9 one tap away in Settings > Privacy and security. |
+| **Secure DNS** | 11 services one tap away in Settings > Privacy and security, such as Quad9, Cloudflare or AdGuard. [Which one to pick](docs/DNS-SEGURO.md) (in Spanish). |
 | **What people missed from Kiwi** | Installing `.zip` and `.crx` from `chrome://extensions` (also with the `manifest.json` inside a folder), extensions without developer mode, and extension windows as tabs. |
 
 The feature-by-feature breakdown is in [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md) (in Spanish).
@@ -88,7 +88,7 @@ New versions install on top and keep your data, whichever APK you had.
 
 ### Getting more out of it
 
-- Turn on Quad9 in Settings > Privacy and security > Use secure DNS by picking Quad9 (9.9.9.9). If no page loads on some network (some schools and offices block secure DNS), switch back to your connection's provider.
+- Turn on Quad9 in Settings > Privacy and security > Use secure DNS by picking Quad9 (9.9.9.9). There are 10 more: [which one to pick](docs/DNS-SEGURO.md) (in Spanish). If no page loads on some network (some schools and offices block secure DNS), switch back to your connection's provider.
 - Add the phishing list from uBlock's panel: ⚙ > Filter lists > Malware protection, security > Phishing URL Blocklist > Apply changes. It uses a bit more memory.
 - Pin your favorite extensions by tapping them in the extensions menu. The phone toolbar fits 1 or 2, more in landscape, and the rest still open from the menu.
 
@@ -98,7 +98,8 @@ If you already had uBlock Origin installed from its `.zip`, yours stays and it i
 
 - Builds for free on GitHub Actions and on rented servers. Tested on Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15.
 - The DevKit, Tamper Dev and the extension fixes pass 90 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
-- Still to be tested on phones: the toolbar, windows and extensions page that adapt to each screen, the built-in uBlock Origin, Quad9 and Chrome-style site isolation. They already build and apply on 158.
+- **Known issue up to r3:** extensions installed from a `.zip`, including the 3 built-in ones, disappear when you reopen the browser. It's already fixed in the code and ships with the next version. Install it on top and the built-in ones come back on their own with their settings.
+- Still to be tested on phones: that fix, the toolbar, windows and extensions page that adapt to each screen, the built-in uBlock Origin, the secure DNS list and Chrome-style site isolation.
 - uBlock Origin stays current on its own: every Monday a workflow checks for a new release and prepares the update. Its filter lists update by themselves on the phone.
 - Every new ungoogled-chromium-android release is checked in minutes with `scripts/06-probar-version.sh` before building it.
 

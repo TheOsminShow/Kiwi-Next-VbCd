@@ -349,7 +349,7 @@ Sin verificar:
 ### 10.15 Kiwi NXT DevKit y Tamper Dev incluidas en el navegador, fase 5 (20 dic 2026)
 
 - **Dos parches nuevos:** `kiwi-extensiones-incluidas.patch` (instalador, regla del modo desarrollador e interruptor en flags) y `kiwi-extensiones-incluidas-datos.patch` (los dos `.zip` en base64, generado por `scripts/07-extensiones-incluidas.py`).
-- **Instalador:** al terminar de cargar las extensiones instala las que faltan con la misma ruta que un `.zip` de chrome://extensions. Recuerda qué instaló en `<perfil>/Kiwi Extensiones Incluidas/estado.json`: si el usuario quita una, no vuelve; si el navegador trae una versión nueva, actualiza solo las copias que instaló y borra la carpeta vieja.
+- **Instalador:** al terminar de cargar las extensiones instala las que faltan con la misma ruta que un `.zip` de chrome://extensions. Recuerda qué instaló en `<perfil>/Kiwi Extensiones Incluidas/estado.json`: si el usuario quita una, no vuelve; si el navegador trae una versión nueva, actualiza solo las copias que instaló y borra la carpeta vieja. (Cambió en 10.36: una que falta sin que la quitaran vuelve sola.)
 - **Modo desarrollador:** en la 158, `IsAllowedByUnpackedDeveloperModePolicy` apaga en cada arranque las extensiones "unpacked" (así se instalan los .zip) si el modo desarrollador está apagado. En Android ya no lo hace; `chrome://flags/#kiwi-unpacked-require-developer-mode` lo devuelve. La exención que Chromium ya tiene (`INSTALLED_VIA_CDP`) no servía: esas extensiones se borran en cada arranque.
 - **IDs fijos** con una `key` en el manifest: DevKit `daeaildgcdpanmpafgjopdcddbljnclm`, Tamper Dev `daaabidocimgmoahfgmiekilfmenicke`. Solo se guardó la parte pública de las llaves: para instalar desde .zip no hace falta la privada.
 - **Tamper Dev 2.1.0** (tu zip): se le agregan `LICENSE` (Apache 2.0) y `NOTICE`, y se quitan sus 3 archivos `es5` (`nomodule`), que Chromium 158 nunca carga: 542 KB a 304 KB.
@@ -406,7 +406,7 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 ### 10.20 Protección sin Google: Quad9 y uBlock Origin incluido (20 dic 2026)
 
 - **Por qué no Safe Browsing:** ungoogled-chromium lo quita de raíz (`safe_browsing_mode=0` en sus `flags.gn`) y la base agrega una docena de parches para que compile sin él. En Android, además, Chrome lo pide a Google Play Services. Volver a ponerlo mandaría datos a Google, que es justo lo que Kiwi NXT evita.
-- **Quad9** (`kiwi-quad9-en-dns-seguro.patch`): un DNS seguro de una fundación suiza que bloquea dominios de malware y phishing y no guarda tu IP. Chromium 158 ya lo trae en su lista de proveedores, pero apagado (`kDohProviderQuad9Secure`, `FEATURE_DISABLED_BY_DEFAULT`): Chromium enciende los proveedores nuevos con un experimento remoto y los pasa a encendidos al terminar ([guía de Chromium para agregar proveedores](https://chromium.googlesource.com/chromium/src/+/main/net/docs/adding_doh_providers.md)). La base apaga esos experimentos, así que nunca aparecía. Ahora aparece en Ajustes > Privacidad > **Usar DNS seguro**. No se activa solo: en redes que bloquean el DNS seguro (algunas escuelas u oficinas) ninguna página cargaría.
+- **Quad9** (`kiwi-quad9-en-dns-seguro.patch`): un DNS seguro de una fundación suiza que bloquea dominios de malware y phishing y no guarda tu IP. Chromium 158 ya lo trae en su lista de proveedores, pero apagado (`kDohProviderQuad9Secure`, `FEATURE_DISABLED_BY_DEFAULT`): Chromium enciende los proveedores nuevos con un experimento remoto y los pasa a encendidos al terminar ([guía de Chromium para agregar proveedores](https://chromium.googlesource.com/chromium/src/+/main/net/docs/adding_doh_providers.md)). La base apaga esos experimentos, así que nunca aparecía. Ahora aparece en Ajustes > Privacidad > **Usar DNS seguro**. No se activa solo: en redes que bloquean el DNS seguro (algunas escuelas u oficinas) ninguna página cargaría. (Desde 10.36 la lista tiene 11 servicios.)
 - **uBlock Origin 1.77.4 incluido** (MV2, la versión completa): se instala solo la primera vez, como el DevKit y Tamper Dev. Va sin cambios salvo la `key` del manifest (ID fijo `bncimfmgabhhplnbdohifclfceoimpjo`) y un aviso de esa modificación (GPL-3.0). Sus listas de malware (*Online Malicious URL Blocklist* y *Badware risks*) vienen activas de fábrica. Bloquear anuncios y rastreadores también ahorra datos, batería y memoria en las páginas.
 - **No se duplica:** si ya tenías una extensión con el mismo nombre (por ejemplo uBlock Origin instalado desde su `.zip`), se queda la tuya y la incluida no se agrega, ni después. Este cambio está en `kiwi-extensiones-incluidas.patch` y vale para las 3 incluidas.
 - **Phishing:** la lista *Phishing URL Blocklist* de uBlock queda apagada, como la deja uBlock, porque es grande y gasta memoria. Para phishing está Quad9; la lista se activa con un toque (ver `extensiones/README.md`).
@@ -605,3 +605,40 @@ Se revisaron los 25 pull requests, las releases, los runs, los 2 APK por dentro 
 **Verificado:** las 192 pruebas pasan, y 5 roturas a propósito (el límite viejo, el enlace viejo, la contraseña 2 veces en `apksigner`, el aviso de reinicio y el cambio de alias) hacen fallar la prueba que les toca.
 
 **Sin probar:** que un run real guarde su árbol terminado con el límite nuevo.
+
+### 10.36 Las extensiones .zip desaparecían, y más DNS seguros (21 dic 2026)
+
+**Lo que se veía:** uBlock Origin, Kiwi NXT DevKit y Tamper Dev aparecían al abrir el navegador por primera vez. Después de cerrarlo, o de dejarlo unos minutos en segundo plano, la lista quedaba vacía. Pasaba con el APK de UpCloud y con el del run #9 (`r3`).
+
+**La causa está en Chromium y solo se nota en Android:**
+
+1. A los 30 segundos de abrir, `ExtensionGarbageCollector` borra las carpetas de `UnpackedExtensions` que no pertenecen a una extensión instalada. Ahí viven las que se instalan desde un `.zip`.
+2. Para saberlo compara las rutas letra por letra. Chromium guarda la ruta real (`/data/data/org.kiwinext.browser/...`), pero en Android el perfil se abre por un enlace (`/data/user/0/org.kiwinext.browser/...`). Es la misma carpeta con 2 nombres, así que nunca coinciden y las borra todas.
+3. La extensión sigue en memoria hasta que Android cierra el proceso. Por eso parecía que se perdían "después de 6 o 7 minutos".
+4. **El instalador de Kiwi NXT lo empeoraba:** al ver que faltaba una, suponía que la había quitado el usuario y no la volvía a poner.
+
+**A cuáles afecta:** a todas las instaladas desde un `.zip`, también las que pone el usuario. Las `.crx` y las de la Chrome Web Store no, porque se guardan en otra carpeta y se reconocen por su ID. Hay un segundo caso, que falla incluso sin el enlace: un `.zip` con el `manifest.json` dentro de una carpeta, como el oficial de uBlock Origin.
+
+**Los arreglos** van en los parches, así que entran igual en GitHub y en un servidor:
+
+- **`kiwi-no-borrar-extensiones-zip.patch` (nuevo):** compara las rutas reales, acepta subcarpetas y no toca una carpeta de hace menos de 10 minutos, que puede ser un `.zip` a medio instalar. Las carpetas que de verdad sobran se siguen borrando.
+- **`kiwi-extensiones-incluidas.patch`:** apunta en `estado.json` las que quita el usuario. Una que falta y no está apuntada vuelve sola desde el APK. El archivo se guarda de forma atómica, por si Android cierra el proceso a la mitad.
+- **Los ajustes no se pierden:** están en otra carpeta (`Local Extension Settings`), que esa limpieza no toca. Al volver con el mismo ID, la extensión los encuentra. Una `.zip` propia sin `key` en el manifest recibe un ID nuevo según su carpeta, así que esa hay que instalarla otra vez a mano.
+
+**Por qué no una carpeta en `Android/data`:** el perfil ya es permanente, solo que algo lo borraba. En `Android/data` el código de las extensiones quedaría en un lugar que se puede modificar desde una PC, y también se borra al desinstalar. Los `.zip` ya viajan dentro del APK, que es la copia más segura.
+
+**DNS seguro:** la lista pasa de 4 a 11 servicios (`kiwi-quad9-en-dns-seguro.patch`). Qué hace cada uno: [`DNS-SEGURO.md`](DNS-SEGURO.md). De paso se corrigió el README, que decía que el DNS seguro venía encendido. La base lo deja en automático, pero ungoogled-chromium apaga la lista que usa ese modo (`kDnsOverHttpsUpgrade`), y así no cifra nada hasta que eliges un servicio.
+
+**Verificado:**
+
+- **El error, reproducido en un Chromium 158 de verdad** (de escritorio, con el perfil detrás de un enlace como en Android): la carpeta se borra a los 33 segundos y al reabrir la lista está vacía. Sin el enlace, la extensión se queda. Los ajustes vuelven al reinstalarla con el mismo ID.
+- **El enlace** está en el código de Android 10 (`init.rc`) y de 11 a 15 (`isolateAppData` de Zygote).
+- **Los 2 APK** traen dentro de `libchrome.so` la misma limpieza y el mismo instalador.
+- **El código nuevo** compila sin avisos con el clang de Chromium 158, `-Werror` y sus 3 plugins, contra los encabezados reales.
+- **`pruebas/extensiones.sh`:** 37 comprobaciones con las funciones reales de los parches. Como control, la función original de Chromium sí borra la extensión. Con 8 roturas a propósito en los parches, la prueba falla las 8 veces.
+- **`continuar_run`:** en una copia de los archivos del árbol del run #9, la puesta al día deja lo mismo que compilar desde cero.
+- Los 14 parches entran en la 158.
+
+**Al actualizar:** las 3 incluidas aparecen una vez aunque alguna la hayas quitado antes, porque el `estado.json` viejo no distinguía una quitada de una perdida. Si la vuelves a quitar, ya no regresa.
+
+**Sin probar:** el APK nuevo en un teléfono. La revisión toma 2 minutos y está en la fase 6 de la guía de GitHub.

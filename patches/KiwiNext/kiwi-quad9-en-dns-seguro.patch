@@ -1,17 +1,123 @@
-description: Kiwi NXT - Quad9 aparece en Ajustes > Privacidad > Usar DNS seguro para elegirlo con un toque (bloquea dominios de malware y phishing sin mandar datos a Google). Chromium lo deja apagado hasta que un experimento remoto lo activa, y la base apaga esos experimentos. No se activa solo: solo aparece en la lista.
+description: Kiwi NXT - mas servicios en Ajustes > Privacidad > Usar DNS seguro para elegir con un toque, ademas de los 3 que ya muestra la base (CleanBrowsing familiar, Cloudflare y OpenDNS): Quad9, Cloudflare Security, CleanBrowsing Security, AdGuard DNS, Control D (2 filtros), NextDNS y DNS.SB. Ninguno se activa solo: solo aparecen en la lista. Quad9 y Cloudflare Security estaban apagados hasta que un experimento remoto los activa, y la base apaga esos experimentos; NextDNS y DNS.SB solo salian en ciertos paises.
 author: Kiwi NXT
 
 ---
 --- a/net/dns/public/doh_provider_entry.cc
 +++ b/net/dns/public/doh_provider_entry.cc
-@@ -313,8 +313,12 @@
+@@ -89,6 +89,20 @@
+            /*display_countries=*/{},
+        },
+        {
++           "AdGuard",
++           // Kiwi NXT: more services to choose from in Settings > Privacy > Use
++           // secure DNS. None is turned on by default: they are only listed.
++           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderAdGuard,
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
++           /*dns_over_53_server_ip_strs=*/{},
++           /*dns_over_tls_hostnames=*/{},
++           "https://dns.adguard-dns.com/dns-query",
++           /*ui_name=*/"AdGuard DNS (Ad Filter)",
++           /*privacy_policy=*/"https://adguard-dns.io/en/privacy.html",
++           /*display_globally=*/true,
++           /*display_countries=*/{},
++       },
++       {
+            "CleanBrowsingFamily",
+            MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderCleanBrowsingFamily,
+                                             base::FEATURE_ENABLED_BY_DEFAULT),
+@@ -109,9 +123,9 @@
+             "2a0d:2a00:2::2"},
+            /*dns_over_tls_hostnames=*/{"security-filter-dns.cleanbrowsing.org"},
+            "https://doh.cleanbrowsing.org/doh/security-filter{?dns}",
+-           /*ui_name=*/"",
+-           /*privacy_policy=*/"",
+-           /*display_globally=*/false,
++           /*ui_name=*/"CleanBrowsing (Security Filter)",
++           /*privacy_policy=*/"https://cleanbrowsing.org/privacy",
++           /*display_globally=*/true,
+            /*display_countries=*/{},
+        },
+        {
+@@ -145,14 +159,15 @@
+        {
+            "CloudflareSecurity",
+            MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderCloudflareSecurity,
+-                                            base::FEATURE_DISABLED_BY_DEFAULT),
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
+            {"1.1.1.2", "1.0.0.2", "2606:4700:4700::1112",
+             "2606:4700:4700::1002"},
+            {"security.cloudflare-dns.com"},
+            "https://security.cloudflare-dns.com/dns-query",
+-           /*ui_name=*/"",
+-           /*privacy_policy=*/"",
+-           /*display_globally=*/false,
++           /*ui_name=*/"Cloudflare Security (1.1.1.2)",
++           "https://developers.cloudflare.com/1.1.1.1/privacy/"
++           /*privacy_policy=*/"public-dns-resolver/",
++           /*display_globally=*/true,
+            /*display_countries=*/{},
+        },
+        {
+@@ -169,6 +184,30 @@
+            /*display_countries=*/{},
+        },
+        {
++           "ControlDMalware",
++           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderControlDMalware,
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
++           /*dns_over_53_server_ip_strs=*/{},
++           /*dns_over_tls_hostnames=*/{},
++           "https://freedns.controld.com/p1",
++           /*ui_name=*/"Control D (Malware Filter)",
++           /*privacy_policy=*/"https://controld.com/privacy",
++           /*display_globally=*/true,
++           /*display_countries=*/{},
++       },
++       {
++           "ControlDMalwareAds",
++           MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderControlDMalwareAds,
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
++           /*dns_over_53_server_ip_strs=*/{},
++           /*dns_over_tls_hostnames=*/{},
++           "https://freedns.controld.com/p2",
++           /*ui_name=*/"Control D (Malware and Ad Filter)",
++           /*privacy_policy=*/"https://controld.com/privacy",
++           /*display_globally=*/true,
++           /*display_countries=*/{},
++       },
++       {
+            "Cox",
+            MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderCox,
+                                             base::FEATURE_ENABLED_BY_DEFAULT),
+@@ -220,8 +259,8 @@
+            "https://doh.dns.sb/dns-query{?dns}",
+            /*ui_name=*/"DNS.SB",
+            /*privacy_policy=*/"https://dns.sb/privacy/",
+-           /*display_globally=*/false,
+-           /*display_countries=*/{"EE", "DE"},
++           /*display_globally=*/true,
++           /*display_countries=*/{},
+        },
+        {
+            "Iij",
+@@ -257,8 +296,8 @@
+            "https://chromium.dns.nextdns.io",
+            /*ui_name=*/"NextDNS",
+            /*privacy_policy=*/"https://nextdns.io/privacy",
+-           /*display_globally=*/false,
+-           /*display_countries=*/{"US"},
++           /*display_globally=*/true,
++           /*display_countries=*/{},
+        },
+        {
+            "OpenDNS",
+@@ -313,8 +352,11 @@
         },
         {
             "Quad9Secure",
-+           // Kiwi NXT: listed in Settings > Privacy > Use secure DNS, so it can
-+           // be chosen with one tap. Quad9 blocks domains known for malware and
-+           // phishing, without sending data to Google. It is not turned on by
-+           // default: only listed.
++           // Kiwi NXT: Chromium keeps it off until a remote experiment turns it
++           // on. Quad9 blocks domains known for malware and phishing, without
++           // sending data to Google.
             MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderQuad9Secure,
 -                                            base::FEATURE_DISABLED_BY_DEFAULT),
 +                                            base::FEATURE_ENABLED_BY_DEFAULT),
