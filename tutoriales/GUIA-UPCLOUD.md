@@ -2,7 +2,7 @@
 
 La misma idea que las guías de Hetzner y OVHcloud: rentas por horas una computadora potente en UpCloud, la usas con 4 archivos de doble clic y la borras al terminar. No escribes código.
 
-**Resultado:** un archivo `KiwiNXT-arm64.apk`, firmado con tu misma llave de GitHub si la subes (Fase 2), para instalarlo encima del que ya tienes.
+**Resultado:** 2 APK del mismo navegador (`-smalldownload` y `-smallinstall`), firmados con tu misma llave de GitHub si la subes (Fase 2), para instalar uno encima del que ya tienes.
 
 ## Antes de empezar
 
@@ -96,7 +96,7 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 
 1. Cuando `2-ver-progreso.bat` muestre **`LISTO. Kiwi NXT esta compilado`**, cierra esa ventana.
 2. Doble clic en **`3-bajar-apk-y-llave.bat`** > Enter.
-3. Se abre la carpeta **`resultado`** con `KiwiNXT-arm64.apk` (unos 190 MB) y `uc_keystore` (la llave que usó el servidor). **No compartas la llave.** El APK pesa menos que el de GitHub (unos 365 MB) porque lleva comprimida la librería principal: el navegador es el mismo, ver `docs/INFORME.md` 10.32.
+3. Se abre la carpeta **`resultado`** con los 2 APK y `uc_keystore` (la llave que usó el servidor). **No compartas la llave.** Son 2 APK del mismo navegador, con la misma firma: `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB) se baja más rápido, pero ya instalado ocupa más porque Android descomprime sus librerías; `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB) tarda más en bajar, pero ya instalado ocupa menos. Instala uno.
 4. Copia la carpeta `resultado` **completa** a Google Drive o a una USB.
 
 ## Fase 7. BORRAR el servidor (2 minutos, no te lo saltes)
@@ -108,8 +108,8 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 
 ## Fase 8. Instalar en el teléfono (5 minutos)
 
-1. Pasa `KiwiNXT-arm64.apk` al teléfono: por cable USB a la carpeta **Download**, o por Google Drive.
-2. Abre **Mis archivos** > **Descargas** > toca `KiwiNXT-arm64.apk`.
+1. Pasa **uno** de los 2 APK al teléfono (el `-smalldownload` es más liviano para pasar): por cable USB a la carpeta **Download**, o por Google Drive.
+2. Abre **Mis archivos** > **Descargas** > toca ese APK.
 3. Si usaste tu llave (Fase 2), se instala **encima** de tu Kiwi NXT y conservas todo. Si dice "App no instalada", la llave no coincide: ver "Si algo sale mal".
 
 Para revisar las extensiones incluidas, sigue la Fase 7 de `GUIA-PASO-A-PASO.md`: es igual.

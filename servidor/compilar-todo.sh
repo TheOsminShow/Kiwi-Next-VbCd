@@ -14,7 +14,9 @@ export KN_TODO_EN_UNO=1
 
 UCA_DIR="$KN_WORKDIR/uca"
 STAMP="$UCA_DIR/src/out/Default/.build-stamp"
-APK_FINAL="$HOME/$KN_APK-$KN_ARCH.apk"
+# Los 2 APK (mismo navegador, misma firma; ver scripts/09-empacar-apks.sh).
+APK_CHICO="$HOME/$KN_APK-$KN_ARCH-smalldownload.apk"
+APK_INSTALA="$HOME/$KN_APK-$KN_ARCH-smallinstall.apk"
 REGISTRO="$HOME/kiwi-next-registro.txt"
 
 paso()  { printf '\n========== %s ==========\n' "$*"; }
@@ -26,10 +28,11 @@ fallo() {
   exit 1
 }
 listo() {
+  printf '\n##################################################################\n'
+  printf '  LISTO. %s esta compilado (mismo navegador y tu firma en cada APK):\n' "$KN_NOMBRE"
+  [[ -f "$APK_CHICO" ]] && printf '    %s   se baja mas rapido; instalado ocupa mas\n' "$(basename "$APK_CHICO")"
+  [[ -f "$APK_INSTALA" ]] && printf '    %s    pesa mas; instalado ocupa menos\n' "$(basename "$APK_INSTALA")"
   cat <<EOF
-
-##################################################################
-  LISTO. $KN_NOMBRE esta compilado:  $APK_FINAL
 
   Ahora, en tu PC:
     1. Doble clic en  windows\\3-bajar-apk-y-llave.bat
@@ -44,7 +47,7 @@ if (( EUID != 0 )); then
   exit 1
 fi
 
-if [[ -f "$APK_FINAL" ]]; then
+if [[ -f "$APK_CHICO" && -f "$APK_INSTALA" ]]; then
   listo
   exit 0
 fi
@@ -131,12 +134,18 @@ else
   bash "$PROY/scripts/03-compilar.sh" --instalar-deps || fallo "La compilacion se detuvo."
 fi
 
-paso "6/6  Resultado"
-APK_SRC="$UCA_DIR/apk_out/ChromePublic.apk"
-if [[ ! -f "$APK_SRC" ]]; then
-  APK_SRC="$(find "$UCA_DIR/apk_out" -maxdepth 1 -name '*.apk' 2>/dev/null | head -1)"
+paso "6/6  Resultado: los 2 APK (unos 5 minutos)"
+OUT_D="$UCA_DIR/src/out/Default"
+KS_DIR="$KN_WORKDIR/uc_keystore"
+bash "$PROY/scripts/09-empacar-apks.sh" --src "$UCA_DIR/src" \
+  --ks "$KS_DIR/uc-release-key.keystore" --alias uc --passfile "$KS_DIR/keystore_pass" \
+  --destino "$HOME" --nombre "$KN_APK-$KN_ARCH" \
+  --apk "$OUT_D/apks/ChromePublic.apk" --aab "$OUT_D/apks/ChromePublic.aab" || true
+# Plan B para el de descarga chica: el que ya armo bundle_generate_apk.sh de la base.
+if [[ ! -f "$APK_CHICO" && -f "$UCA_DIR/apk_out/ChromePublic.apk" ]]; then
+  cp -f "$UCA_DIR/apk_out/ChromePublic.apk" "$APK_CHICO"
 fi
-[[ -n "$APK_SRC" && -f "$APK_SRC" ]] || fallo "La compilacion termino pero no encuentro el APK."
-cp -f "$APK_SRC" "$APK_FINAL"
-ls -lh "$APK_FINAL"
+[[ -f "$APK_CHICO" || -f "$APK_INSTALA" ]] || fallo "La compilacion termino pero no pude armar ningun APK."
+[[ -f "$APK_CHICO" && -f "$APK_INSTALA" ]] || echo "Aviso: uno de los 2 APK no salio (detalle arriba). Te dejo el que si salio."
+ls -lh "$HOME"/"$KN_APK-$KN_ARCH"-*.apk
 listo

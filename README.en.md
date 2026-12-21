@@ -78,11 +78,15 @@ Open it from the extensions icon, on the page you want to inspect.
 ## Install
 
 1. Check that your phone runs **Android 10 or newer** and is **64-bit** (arm64-v8a).
-2. Download `KiwiNXT-arm64.apk` from [Releases](../../releases).
+2. Download **one** of the 2 APKs from [Releases](../../releases). Same browser, same signature:
+   - `KiwiNXT-arm64-smalldownload.apk` (about 190 MB): faster to download. It takes more space once installed, because Android unpacks its libraries.
+   - `KiwiNXT-arm64-smallinstall.apk` (about 365 MB): slower to download, but it takes less space once installed.
+
+   Releases from before December 21, 2026 have a single `KiwiNXT-arm64.apk`.
 3. Open it. If Android asks, allow installing apps from that source.
 4. Open Kiwi NXT. After a few seconds, uBlock Origin, Kiwi NXT DevKit and Tamper Dev show up in `chrome://extensions`.
 
-New versions install on top and keep your data.
+New versions install on top and keep your data, whichever of the 2 APKs you had.
 
 ### Getting more out of it
 

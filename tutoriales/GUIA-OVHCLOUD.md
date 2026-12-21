@@ -2,7 +2,7 @@
 
 Es la misma idea que la guía de Hetzner: rentas por horas una computadora potente en OVHcloud, la usas con 4 archivos de doble clic y la borras al terminar. No escribes código.
 
-**Resultado:** un archivo `KiwiNXT-arm64.apk` que instalas en tu Galaxy Note 9.
+**Resultado:** 2 APK del mismo navegador (`-smalldownload` y `-smallinstall`); instalas uno en tu Galaxy Note 9.
 
 ## Antes de empezar
 
@@ -92,7 +92,7 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 1. Cuando `2-ver-progreso.bat` muestre **`LISTO. Kiwi NXT esta compilado`**, cierra esa ventana.
 2. Doble clic en **`3-bajar-apk-y-llave.bat`** > Enter.
 3. Se abre la carpeta **`resultado`** con:
-   - `KiwiNXT-arm64.apk`: tu navegador.
+   - `KiwiNXT-arm64-smalldownload.apk` y `KiwiNXT-arm64-smallinstall.apk`: tu navegador, en 2 versiones. `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB) se baja más rápido, pero ya instalado ocupa más porque Android descomprime sus librerías; `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB) tarda más en bajar, pero ya instalado ocupa menos. Instala uno.
    - `uc_keystore`: tu llave de firma. **No la compartas.**
 4. Copia la carpeta `resultado` **completa** a Google Drive o a una USB.
 
@@ -105,8 +105,8 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 
 ## Fase 7. Instalar en el Note 9 (5 minutos)
 
-1. Pasa `KiwiNXT-arm64.apk` al teléfono: por cable USB a la carpeta **Download**, o súbelo a Google Drive y descárgalo en el teléfono.
-2. Abre **Mis archivos** > **Descargas** > toca `KiwiNXT-arm64.apk`.
+1. Pasa **uno** de los 2 APK al teléfono (el `-smalldownload` es más liviano para pasar): por cable USB a la carpeta **Download**, o súbelo a Google Drive y descárgalo en el teléfono.
+2. Abre **Mis archivos** > **Descargas** > toca ese APK.
 3. Si dice que no puede instalar apps de esta fuente: **Ajustes** > activa **Permitir de esta fuente** > vuelve > **Instalar**.
 
 Para revisar las extensiones incluidas (uBlock Origin es MV2), sigue la Fase 7 de `GUIA-PASO-A-PASO.md`: es igual.

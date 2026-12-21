@@ -19,7 +19,7 @@ set "SSHOPT=-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o Con
 set "DEST=%PROY%\resultado"
 if not exist "%DEST%" mkdir "%DEST%"
 echo.
-echo [1/2] Bajando el APK, puede tardar unos minutos...
+echo [1/2] Bajando los 2 APK, puede tardar unos minutos...
 scp %SSHOPT% "root@%IP%:/root/*.apk" "%DEST%" || goto :noapk
 echo [2/2] Bajando tu llave de firma...
 scp %SSHOPT% -r "root@%IP%:/root/kiwi-next-work/uc_keystore" "%DEST%" || goto :nollave
@@ -28,6 +28,10 @@ echo.
 echo ==================================================================
 echo  LISTO. Todo quedo en la carpeta:
 echo  %DEST%
+echo.
+echo  Son 2 APK del mismo navegador, con tu firma. Instala uno:
+echo    -smalldownload: pesa menos para pasarlo al telefono
+echo    -smallinstall:  pesa mas, pero instalado ocupa menos espacio
 echo.
 echo  1. Copia esa carpeta COMPLETA a Google Drive o a una USB.
 echo     La subcarpeta uc_keystore es tu llave: no la compartas.
@@ -39,7 +43,7 @@ exit /b 0
 
 :noapk
 echo.
-echo No encontre el APK en el servidor. Revisa con 2-ver-progreso.bat
+echo No encontre los APK en el servidor. Revisa con 2-ver-progreso.bat
 echo si la compilacion ya dijo LISTO.
 pause
 exit /b 1
