@@ -5,7 +5,8 @@
 import { enviar } from './cdp.js';
 import { ejecutarEnPagina, origenDe } from './pagina.js';
 import { el, botonConfirmar, bytes, valorLargo, copiarTexto, bytesDeBase64, visorCodigo } from './ui.js';
-import { sitioDe, cookiesDePagina, cookiesDeSitio, cookiesComoJSON, guardarCookie, borrarCookie } from './cookies.js';
+import { sitioDe, cookiesDePagina, cookiesDeSitio, guardarCookie, borrarCookie } from './cookies.js';
+import { aJSON } from './formato-cookies.js';
 import { crearPasarSesion } from './pasar-sesion.js';
 import { lenguajeDe } from './lexico.js';
 
@@ -276,8 +277,8 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
     return [encabezado(`Cookies (${cookies.length})`,
       el('button', { clase: 'boton', texto: '+ Agregar', 'data-accion': 'agregar',
         onclick: () => zonaFormulario.replaceChildren(formularioCookie(origen)) }),
-      cookies.length ? el('button', { clase: 'boton', texto: 'Copiar todas', 'data-accion': 'copiar-todas', onclick: () => copiar(cookiesComoJSON(cookies),
-        `${cookies.length} cookies copiadas${ocultas ? `, ${ocultas} de ellas HttpOnly` : ''}. Abren tu cuenta: no las compartas.`) }) : null,
+      cookies.length ? el('button', { clase: 'boton', texto: 'Copiar todas', 'data-accion': 'copiar-todas', onclick: () => copiar(aJSON(cookies),
+        `${cookies.length} cookies copiadas en JSON${ocultas ? `, ${ocultas} HttpOnly` : ''}. Abren tu cuenta: no las compartas.`) }) : null,
       cookies.length ? botonConfirmar('Borrar todas', () => intentar(async () => {
         for (const c of cookies) await borrarCookie(tabId, c);
       }, 'Cookies borradas.')) : null),

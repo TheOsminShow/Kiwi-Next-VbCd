@@ -1,6 +1,6 @@
-// Pasar sesion: dos navegadores separados (dos "telefonos"). El primero entra a su
-// cuenta, guarda la sesion y el segundo la carga y queda dentro. Usa https de mentira
-// para poder probar cookies Secure, __Host- y particionadas.
+// Pasar sesion en formato estandar: dos navegadores (dos "telefonos"). El primero
+// entra, exporta sus cookies en JSON / cadena de encabezado / Netscape; el segundo
+// las carga y queda dentro. https de mentira para probar Secure, __Host- y particionadas.
 const { EXT, TMP, ok, navegador, terminar, romper } = require('./util.js');
 const https = require('https'); const fs = require('fs'); const path = require('path'); const { execFileSync } = require('child_process');
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', TMP + '/k.pem', '-out', TMP + '/c.pem', '-days', '2', '-subj', '/CN=tienda.test'], { stdio: 'ignore' });
@@ -23,52 +23,80 @@ async function telefono(nombre, base) {
   const tabId = await sw.evaluate(async (b) => (await chrome.tabs.query({})).find(t => t.url.startsWith(b)).id, new URL(base).origin);
   const dk = await ctx.newPage(); dk.on('pageerror', e => errores.push(nombre + ': ' + e)); await dk.setViewportSize({ width: 412, height: 915 });
   await dk.goto(`chrome-extension://${extId}/devkit.html?tabId=${tabId}`); await dk.waitForFunction(() => document.getElementById('conexion').classList.contains('si'));
-  // Leer el portapapeles pide permiso: se anota lo que el DevKit copia.
-  await dk.evaluate(() => { const real = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => { globalThis.copiado = t; return real(t); }; });
+  await dk.evaluate(() => { const real = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => { globalThis.copiado = t; return real(t).catch(() => {}); }; });
   const pasar = async (modo) => { await dk.click('#tab-app'); await dk.click('.chip[data-seccion="pasar"]'); await dk.waitForSelector('[data-modo="enviar"]'); await dk.click(`[data-modo="${modo}"]`); await dk.waitForSelector(`[data-modo="${modo}"][aria-selected="true"]`); await dk.waitForTimeout(150); };
   const cdp = (m, p = {}) => sw.evaluate(([t, a, b]) => chrome.debugger.sendCommand({ tabId: t }, a, b), [tabId, m, p]);
-  return { ctx, page, dk, pasar, cdp, estado: () => page.textContent('#estado'), aviso: () => dk.textContent('#aviso') };
+  return { ctx, page, dk, pasar, cdp, estado: () => page.textContent('#estado') };
 }
+const campos = (cookies) => cookies.filter(c => c.domain.endsWith('tienda.test') && c.name !== 'vieja').map(({ size, ...c }) => JSON.stringify(c, Object.keys({ ...c, topLevelSite: 1, hasCrossSiteAncestor: 1 }).sort())).sort();
+async function todas(t) { return (await t.cdp('Network.getAllCookies')).cookies; }
+async function entrar(t, base, P) { await t.page.goto(`https://api.tienda.test:${P}/robots.txt`); await t.page.goto(base + '/'); }
+
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const P = srv.address().port; const base = `https://www.tienda.test:${P}`;
   const [a, b] = await Promise.all([telefono('uno', base + '/entrar'), telefono('dos', base + '/')]);
-
-  // 1) El primero entra a su cuenta y guarda la sesion
-  await a.page.goto(`https://api.tienda.test:${P}/robots.txt`); await a.page.goto(base + '/');
-  await a.page.evaluate(() => { localStorage.setItem('token', 'ñ-"comillas"'); sessionStorage.setItem('paso', '2'); });
+  await entrar(a, base, P);
   ok(await a.estado() === 'Hola, Ana' && await b.estado() === 'Entra a tu cuenta', '1) el primer teléfono está dentro y el segundo no');
-  await a.pasar('enviar'); const resumen = await a.dk.textContent('#resumen-sesion'); ok(/HttpOnly/.test(resumen) && resumen.includes('tienda.test') && resumen.includes('2 entradas'), '1) resumen: ' + resumen);
-  ok((await a.dk.textContent('.pasos')).includes('Recibir') && (await a.dk.textContent('.cuidado')).includes('sin contraseña'), '1) muestra los pasos y el aviso');
+
+  // 1) Enviar: los tres formatos salen en texto plano, no "encriptado"
+  await a.pasar('enviar');
+  const resumen = await a.dk.textContent('#resumen-sesion'); ok(/7\s*cookies/.test(resumen) && resumen.includes('4 HttpOnly'), '1) resumen: ' + resumen.replace(/\s+/g, ' '));
+  const salida = async (f) => { await a.dk.click(`[data-formato="${f}"]`); await a.dk.waitForTimeout(120); return a.dk.inputValue('#salida-sesion'); };
+  const json = await salida('json');
+  const arr = JSON.parse(json);
+  ok(Array.isArray(arr) && arr.length === 7, '1) JSON es una lista de 7 cookies');
+  const sid = arr.find(c => c.name === '__Secure-sid');
+  ok(sid.value === 'llave-de-ana' && sid.httpOnly === true && sid.secure === true && sid.sameSite === 'lax' && sid.domain === '.tienda.test' && typeof sid.expirationDate === 'number', '1) JSON trae la HttpOnly con todos sus campos (estilo Cookie-Editor)');
   await a.dk.screenshot({ path: TMP + '/sesion-enviar.png', fullPage: true });
-  const bajada = a.dk.waitForEvent('download'); await a.dk.click('#guardar-sesion'); const d = await bajada; const txt = path.join(TMP, 'sesion.txt'); await d.saveAs(txt); const texto = fs.readFileSync(txt, 'utf8');
-  ok(/^sesion-tienda\.test-\d{4}-\d\d-\d\d\.txt$/.test(d.suggestedFilename()), '1) archivo: ' + d.suggestedFilename());
-  ok(texto.includes('CÓMO USARLO EN EL OTRO TELÉFONO') && texto.includes('como tu contraseña') && !texto.includes('llave-de-ana'), '1) el .txt trae los pasos y el aviso');
-  await a.dk.click('#copiar-sesion'); await a.dk.waitForFunction(() => document.getElementById('aviso').textContent.includes('copiada')); const copiado = await a.dk.evaluate(() => globalThis.copiado); ok(copiado.split('-----')[1] === texto.split('-----')[1] && copiado.includes('H4sI'), '1) Copiar al portapapeles da el mismo formato');
+  const header = await salida('header');
+  ok(/(^|; )__Host-csrf=token1(;|$)/.test(header) && header.includes(`raro=${RARO}`) && !header.includes('{'), '1) cadena de encabezado: name=value; ... ');
+  const netscape = await salida('netscape');
+  ok(netscape.startsWith('# Netscape') && netscape.includes('#HttpOnly_') && netscape.split('\n').some(l => l.split('\t').length === 7), '1) Netscape: cabecera, #HttpOnly_ y columnas por tabulador');
+  ok(!json.includes('H4sI') && !netscape.includes('H4sI'), '1) nada va comprimido ni en base64');
 
-  // 2) El segundo lo carga desde el archivo
-  await b.page.evaluate(() => { document.cookie = 'impostora=1; path=/'; localStorage.setItem('basura', '1'); }); await b.page.waitForTimeout(3500); // "vieja" vence a los 4 s
-  await b.pasar('recibir'); await b.dk.setInputFiles('#archivo-sesion', txt); await b.dk.waitForSelector('#vista-sesion'); const vista = await b.dk.textContent('#vista-sesion');
-  ok(vista.includes('tienda.test') && vista.includes('api.tienda.test') && vista.includes('guardada el'), '2) antes de cargar enseña de qué sitio es: ' + vista.slice(0, 160)); await b.dk.screenshot({ path: TMP + '/sesion-recibir.png', fullPage: true });
-  await b.dk.click('#cargar-sesion'); await b.dk.waitForSelector('#resultado-sesion', { timeout: 10000 }); await b.page.waitForFunction(() => document.querySelector('#estado')?.textContent === 'Hola, Ana', null, { timeout: 5000 }).catch(() => {});
-  ok(await b.estado() === 'Hola, Ana', '2) el segundo teléfono queda dentro de la cuenta: ' + await b.dk.textContent('#resultado-sesion')); await b.dk.screenshot({ path: TMP + '/sesion-lista.png', fullPage: true });
-  const alm = await b.page.evaluate(() => [localStorage.getItem('token'), sessionStorage.getItem('paso'), localStorage.getItem('basura')]); ok(alm[0] === 'ñ-"comillas"' && alm[1] === '2' && alm[2] === null, '2) el almacenamiento llega igual y lo viejo se quita: ' + JSON.stringify(alm));
-  const campos = (l) => l.cookies.filter(c => c.domain.endsWith('tienda.test') && c.name !== 'vieja').map(({ size, ...c }) => JSON.stringify(c, Object.keys({ ...c, topLevelSite: 1, hasCrossSiteAncestor: 1 }).sort())).sort();
-  const [ca, cb] = [campos(await a.cdp('Network.getAllCookies')), campos(await b.cdp('Network.getAllCookies'))]; ok(ca.length === 6 && JSON.stringify(ca) === JSON.stringify(cb), `2) las ${cb.length} cookies quedan idénticas en todos sus campos` + (JSON.stringify(ca) === JSON.stringify(cb) ? '' : '\n' + ca.join('\n') + '\n---\n' + cb.join('\n')));
-  ok(cb.some(c => c.includes('"api"') && c.includes('api.tienda.test')) && cb.some(c => c.includes('"solo"') && c.includes('/cuenta')), '2) también las de subdominios y otras rutas');
+  // 2) Guardar .json y cargarlo en el segundo: queda dentro, cookies idénticas
+  await salida('json');
+  const bajada = a.dk.waitForEvent('download'); await a.dk.click('#guardar-sesion'); const d = await bajada; const archivo = path.join(TMP, 'cookies.json'); await d.saveAs(archivo);
+  ok(d.suggestedFilename() === 'cookies-tienda.test.json', '2) archivo nombrado por el sitio: ' + d.suggestedFilename());
+  await b.pasar('recibir'); await b.dk.setInputFiles('#archivo-sesion', archivo); await b.dk.waitForSelector('#vista-sesion');
+  ok((await b.dk.textContent('#vista-sesion')).includes('JSON') && (await b.dk.textContent('#vista-sesion')).includes('tienda.test'), '2) antes de cargar dice el formato y los dominios');
+  await b.dk.screenshot({ path: TMP + '/sesion-recibir.png', fullPage: true });
+  await b.dk.click('#cargar-sesion'); await b.dk.waitForSelector('#resultado-sesion', { timeout: 10000 });
+  await b.page.waitForFunction(() => document.querySelector('#estado')?.textContent === 'Hola, Ana', null, { timeout: 8000 }).catch(() => {});
+  ok(await b.estado() === 'Hola, Ana', '2) el segundo teléfono queda dentro: ' + await b.dk.textContent('#resultado-sesion'));
+  const ca = campos(await todas(a)); const cb = campos(await todas(b));
+  ok(ca.length === 6 && JSON.stringify(ca) === JSON.stringify(cb), `2) las ${cb.length} cookies quedan idénticas en todos sus campos` + (JSON.stringify(ca) === JSON.stringify(cb) ? '' : '\n' + ca.join('\n') + '\n---\n' + cb.join('\n')));
+  await b.dk.screenshot({ path: TMP + '/sesion-lista.png', fullPage: true });
 
-  // 3) Textos con problemas
-  const desempaquetar = (t) => b.dk.evaluate(async (x) => { const m = await import('./sesion.js'); try { const s = await m.desempaquetar(x); return { n: s.cookies.length, cookies: s.cookies, url: s.url }; } catch (e) { return { error: e.message }; } }, t);
-  const total = (await desempaquetar(texto)).n; const espacios = texto.replace(/\n/g, ' \u200b\r\n  '); ok((await desempaquetar(espacios)).n === total && (await desempaquetar(texto.split('-----')[2])).n === total, '3) aguanta saltos de línea cambiados y pegar solo el código');
-  ok(/cortado/.test((await desempaquetar(texto.slice(0, -60))).error) && /cortado|cambiado/.test((await desempaquetar(texto.replace(/(H4sI[^]{40})[^]{8}/, '$1'))).error), '3) texto cortado: avisa en vez de cargar a medias'); ok(/no es una sesión/.test((await desempaquetar('hola')).error) && /nada que cargar/.test((await desempaquetar('  ')).error), '3) texto cualquiera: lo dice');
-  const otra = await desempaquetar(JSON.stringify([{ name: 'n', value: 'v', domain: '.ejemplo.com', hostOnly: false, expirationDate: Date.now() / 1000 + 99, httpOnly: true, secure: true, sameSite: 'no_restriction' }, { name: 'h', value: '1', domain: 'ejemplo.com', hostOnly: true }, { name: 'mala', value: 1, domain: 'x' }, { name: 'm2', value: '1', domain: 'a/b?c' }]));
-  ok(otra.n === 2 && otra.cookies[0].sameSite === 'None' && otra.cookies[0].httpOnly && otra.cookies[1].domain === 'ejemplo.com', '3) acepta la lista JSON de otros editores y descarta lo mal formado'); ok((await desempaquetar(JSON.stringify({ url: 'javascript:alert(1)', cookies: [{ name: 'a', value: 'b', domain: 'x.com' }] }))).url === '', '3) no acepta direcciones que no sean http o https');
+  // 3) Importar Netscape (pegado): también entra
+  await b.cdp('Network.clearBrowserCookies'); await b.page.goto(base + '/'); ok(await b.estado() === 'Entra a tu cuenta', '3) tras limpiar, el segundo vuelve a estar fuera');
+  await b.pasar('recibir'); await b.dk.fill('#texto-sesion', netscape); await b.dk.click('#leer-texto'); await b.dk.waitForSelector('#vista-sesion');
+  ok((await b.dk.textContent('#vista-sesion')).includes('Netscape'), '3) reconoce el formato Netscape');
+  await b.dk.click('#cargar-sesion'); await b.dk.waitForSelector('#resultado-sesion', { timeout: 10000 });
+  await b.page.waitForFunction(() => document.querySelector('#estado')?.textContent === 'Hola, Ana', null, { timeout: 8000 }).catch(() => {});
+  ok(await b.estado() === 'Hola, Ana', '3) con Netscape también entra: ' + await b.dk.textContent('#resultado-sesion'));
 
-  // 4) Desde otra pagina: mueve la pestana y llega dentro; "Copiar todas" tambien sirve
-  await b.cdp('Network.clearBrowserCookies'); await b.page.goto(`https://otro.test:${P}/`); await b.pasar('recibir'); await b.dk.fill('#texto-sesion', texto); await b.dk.click('#leer-texto'); await b.dk.waitForSelector('#vista-sesion'); ok((await b.dk.textContent('#vista-sesion')).includes('se va a mover a ' + base), '4) desde otro sitio avisa que mueve la pestaña');
-  await b.dk.click('#cargar-sesion'); await b.dk.waitForSelector('#resultado-sesion', { timeout: 10000 }); await b.page.waitForFunction(() => document.querySelector('#estado')?.textContent === 'Hola, Ana', null, { timeout: 8000 }).catch(() => {}); const vio4 = await b.page.evaluate(() => window.cookies || {}); const res4 = await b.dk.textContent('#resultado-sesion');
-  ok(await b.estado() === 'Hola, Ana' && b.page.url().startsWith(base) && await b.page.evaluate(() => localStorage.getItem('token')) === 'ñ-"comillas"', '4) y llega con la cuenta abierta (' + await b.estado() + ' · ' + b.page.url() + ' · servidor vio: ' + Object.keys(vio4).join(',') + ' · ' + res4 + ')');
-  await a.dk.click('.chip[data-seccion="cookies"]'); await a.dk.waitForSelector('#todo-el-sitio'); await a.dk.check('#todo-el-sitio'); await a.dk.waitForSelector('.tarjeta[data-nombre="api"]'); await a.dk.click('[data-accion="copiar-todas"]'); await a.dk.waitForFunction(() => document.getElementById('aviso').textContent.includes('HttpOnly')); const lista = JSON.parse(await a.dk.evaluate(() => globalThis.copiado));
-  ok(lista.length === 6 && lista.find(c => c.name === '__Secure-sid').value === 'llave-de-ana' && (await desempaquetar(JSON.stringify(lista))).n === 6, '4) "Copiar todas" copia las 6, HttpOnly incluidas, y se pueden cargar'); await a.dk.fill('.buscar-lista', 'llave'); ok((await a.dk.$$('.lista > li:not([hidden])')).length === 1, '4) buscar cookie por su valor');
+  // 4) Importar cadena de encabezado (se aplica al sitio abierto): entra
+  await b.cdp('Network.clearBrowserCookies'); await b.page.goto(base + '/');
+  await b.pasar('recibir'); await b.dk.fill('#texto-sesion', header); await b.dk.click('#leer-texto'); await b.dk.waitForSelector('#vista-sesion');
+  ok((await b.dk.textContent('#vista-sesion')).includes('encabezado'), '4) reconoce la cadena de encabezado');
+  await b.dk.click('#cargar-sesion'); await b.dk.waitForSelector('#resultado-sesion', { timeout: 10000 });
+  await b.page.waitForFunction(() => document.querySelector('#estado')?.textContent === 'Hola, Ana', null, { timeout: 8000 }).catch(() => {});
+  ok(await b.estado() === 'Hola, Ana', '4) con la cadena de encabezado también entra: ' + await b.dk.textContent('#resultado-sesion'));
+
+  // 5) Textos con problemas
+  const err = (t) => b.dk.evaluate(async (x) => { const m = await import('./formato-cookies.js'); try { m.parsear(x, 'https://www.tienda.test/'); return ''; } catch (e) { return e.message; } }, t);
+  ok(/incompleto|cambios/.test(await err('[{"name":"a"')) && /nada que cargar/.test(await err('   ')) && /no reconocí|formato/i.test(await err('hola mundo')), '5) textos rotos o vacíos: avisa en vez de cargar a medias');
+  const okJson = await b.dk.evaluate(async () => { const m = await import('./formato-cookies.js'); return m.parsear(JSON.stringify([{ name: 'n', value: 'v', domain: '.ejemplo.com', hostOnly: false, httpOnly: true, secure: true, sameSite: 'no_restriction', expirationDate: Date.now() / 1000 + 99 }, { name: 'mala', value: 1, domain: 'x/y' }])).cookies; });
+  ok(okJson.length === 1 && okJson[0].sameSite === 'None' && okJson[0].httpOnly, '5) acepta el JSON de otros editores y descarta lo mal formado');
+
+  // 6) "Copiar todas" en Cookies da JSON importable
+  await a.dk.click('.chip[data-seccion="cookies"]'); await a.dk.waitForSelector('#todo-el-sitio'); await a.dk.check('#todo-el-sitio'); await a.dk.waitForSelector('.tarjeta[data-nombre="api"]');
+  await a.dk.click('[data-accion="copiar-todas"]'); await a.dk.waitForFunction(() => document.getElementById('aviso').textContent.includes('JSON'));
+  const copiado = JSON.parse(await a.dk.evaluate(() => globalThis.copiado));
+  const reales = copiado.filter(c => c.name !== 'vieja');
+  ok(Array.isArray(copiado) && reales.length === 6 && copiado.find(c => c.name === '__Secure-sid').value === 'llave-de-ana' && copiado.find(c => c.name === '__Secure-sid').httpOnly, '6) "Copiar todas" da un JSON con las 6, HttpOnly incluidas');
+
   if (process.env.CAPTURAS) for (const f of fs.readdirSync(TMP)) if (f.endsWith('.png')) fs.copyFileSync(path.join(TMP, f), path.join(process.env.CAPTURAS, f));
   ok(errores.length === 0, 'errores de JavaScript: ' + (errores.length ? errores.join(' / ') : 'ninguno'));
   await Promise.all([a.ctx.close(), b.ctx.close()]); srv.closeAllConnections(); srv.close(); terminar('sesion');

@@ -63,7 +63,7 @@ Sondeado y comprobado en Chromium 158.0.8127.88 (161 comprobaciones del DevKit e
 | Contenido guardado en Cache Storage | ✅ | `CacheStorage.requestCachedResponse` |
 | Manifiesto e instalabilidad | ✅ | `Page.getAppManifest`, `Page.getInstallabilityErrors` |
 | Caché atrás/adelante (bfcache) | ✅ | `Page.navigate` a `about:blank` + `navigateToHistoryEntry`; se lee `Page.backForwardCacheNotUsed` (`notRestoredExplanations`) |
-| Poner cookies fieles | ✅ | `Network.setCookie`: **una `url` https fuerza `secure:true`**. Para una cookie no-Secure que venía de https se usa `url` http y se manda `sourceScheme: 'Secure'` aparte (verificado A–F) |
+| Poner cookies fieles | ✅ | `Network.setCookie`: **una `url` https fuerza `secure:true`**. Para una cookie no-Secure que venía de https se usa `url` http y se manda `sourceScheme: 'Secure'` aparte (verificado A-F) |
 | Pasar `SameSite=Strict` entre sitios | ✅ | Una recarga o una navegación que inicia la extensión cuenta como "entre sitios" y las deja fuera; la navegación final la dispara un script **dentro de la página** (mismo sitio) |
 
 ## Fuera de alcance

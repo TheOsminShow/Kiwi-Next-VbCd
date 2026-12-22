@@ -55,9 +55,3 @@ export async function borrarCookie(tabId, c) {
   if (c.partitionKey) p.partitionKey = c.partitionKey;
   await enviar(tabId, 'Network.deleteCookies', p);
 }
-
-// Lista legible, con todos los campos (el mismo formato que usan otros editores de cookies).
-export const cookiesComoJSON = (cookies) => JSON.stringify(cookies.map((c) => {
-  const { size, session, ...resto } = c;
-  return { ...resto, hostOnly: !c.domain.startsWith('.'), session: !!session };
-}), null, 2);

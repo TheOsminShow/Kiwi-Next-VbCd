@@ -6,7 +6,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Tamper Dev** (MV3) y **uBlock Or
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 1.4.0 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 1.4.1 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.0 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.0.chromium.zip` de sus releases, sin cambios) |
 
@@ -111,17 +111,19 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 
 ### Pasar sesión a otro Kiwi NXT
 
-En **Aplicación > Pasar sesión** puedes mover tu sesión (la cuenta ya abierta) de un teléfono a otro sin volver a escribir la contraseña.
+En **Aplicación > Pasar sesión** puedes mover tu sesión (la cuenta ya abierta) de un teléfono a otro sin volver a escribir la contraseña. Las cookies salen en **texto plano**, tal como las da Chromium, en un formato estándar que entienden Cookie-Editor y otros editores.
 
-![Pasar sesión: enviar la cuenta a otro teléfono](kiwi-devkit-sesion.png)
+![Pasar sesión: exportar las cookies en formato estándar](kiwi-devkit-sesion.png)
 
-- **Enviar:** junta **todas** las cookies del sitio (también las `HttpOnly`, que son las que de verdad abren la sesión y que la página no puede leer) y, si quieres, su Local y Session Storage. Lo guarda en un `.txt` o lo copia al portapapeles. El texto trae pasos e incluye un aviso claro: **equivale a tu contraseña**.
-- **Recibir:** en el otro teléfono eliges el `.txt` o pegas el texto. Antes de cargar muestra de qué sitio es y cuántas cookies trae. Al cargar, la página se recarga con tu cuenta abierta.
-- Va comprimido y en base64, así un chat no lo rompe al cambiar comillas o guiones bajos (`__Host-…`); si llega cortado, avisa en vez de cargar a medias. También acepta la lista JSON de "Copiar todas" y la de otros editores de cookies.
-- **Fiel:** las cookies quedan con los mismos campos (Secure, HttpOnly, SameSite, dominio, ruta, partición, prioridad y `source scheme/port`). Cuando la sesión es de otro sitio, el DevKit se va allá y hace que la propia página dispare la recarga final, para que viajen también las cookies `SameSite=Strict`.
-- Avisos honestos: algunos sitios atan la sesión al teléfono, la red o el navegador (bancos, a veces Google) y pueden cerrarla; los que guardan la cuenta en IndexedDB (como WhatsApp Web) no se pasan así; y si cierras sesión en el primer teléfono, el sitio la cancela en los dos.
+- **Enviar:** junta **todas** las cookies del sitio (también las `HttpOnly`, que son las que de verdad abren la sesión y que la página no puede leer) y las muestra en el formato que elijas: **JSON** (como Cookie-Editor), **cadena de encabezado** (`nombre=valor; …`) o **Netscape** (`cookies.txt`). Las guardas en un archivo o las copias al portapapeles. Aviso claro: **equivale a tu contraseña**.
+- **Recibir:** en el otro teléfono eliges el archivo o pegas el texto. Detecta solo el formato (JSON, Netscape o cadena de encabezado), muestra de qué dominios es y cuántas cookies trae, y al cargar la página se recarga con tu cuenta abierta. Hazlo en la misma página de la que son las cookies.
+- **Nada va comprimido ni cifrado:** es el mismo texto que usarías en cualquier editor de cookies. Un chat puede cambiar comillas o tabulaciones; si al pegar falla, usa el archivo.
+- **Fiel (en JSON):** las cookies quedan con los mismos campos (Secure, HttpOnly, SameSite, dominio, ruta, partición, prioridad y `source scheme/port`). Netscape y la cadena de encabezado llevan menos datos (lo que define cada formato), pero bastan para entrar. La recarga final la dispara la propia página (mismo sitio), para que viajen también las cookies `SameSite=Strict`.
+- Avisos honestos: algunos sitios atan la sesión al teléfono, la red o el navegador (bancos, a veces Google) y pueden cerrarla; los que guardan la cuenta en localStorage o IndexedDB (como WhatsApp Web) no se pasan solo con cookies; y si cierras sesión en el primer teléfono, el sitio la cancela en los dos.
 
-**Pasar sesión probado** en Chromium 158.0.8127.88 con **dos navegadores** (dos teléfonos), 21 de 21 comprobaciones: el primero entra, guarda; el segundo carga el `.txt` y queda dentro de la cuenta. Las 6 cookies (incluida `__Host-csrf` `SameSite=Strict` y la particionada) llegan idénticas; el almacenamiento también; textos cortados o cambiados avisan; y la carga desde otro sitio mueve la pestaña y entra igual.
+También en **Cookies**, el botón **Copiar todas** da ese mismo JSON (con las `HttpOnly`), listo para pegar en otro editor.
+
+**Pasar sesión probado** en Chromium 158.0.8127.88 con **dos navegadores** (dos teléfonos), 20 de 20 comprobaciones: el primero entra y exporta en los tres formatos (todos en texto plano, nada en base64); el segundo carga el JSON, el Netscape o la cadena de encabezado y queda dentro de la cuenta. En JSON las 6 cookies (incluida `__Host-csrf` `SameSite=Strict` y la particionada) llegan idénticas; textos rotos o vacíos avisan en vez de cargar a medias.
 
 ![Panel Aplicación: cookies, IndexedDB y almacenamiento](kiwi-devkit-aplicacion.png)
 
