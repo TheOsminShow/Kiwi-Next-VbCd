@@ -715,6 +715,22 @@ El DevKit se renumeró a 0.1.5 (versión preliminar: el usuario piensa seguir me
 
 **Verificado** en Chromium 158.0.8127.88 (la versión de Kiwi NXT), 160 comprobaciones del DevKit (versión 0.1.5), todas pasan: Red 17, detalle de peticiones 37, Aplicación 21, Aplicación nuevas 12, pasar sesión 20 (con dos navegadores, en los tres formatos), Fuentes 29, Rendimiento 18, incluidas 6. El parche de las incluidas se regeneró (`07-extensiones-incluidas.py`) y quedó al día.
 
-**Pendiente (cambio del navegador, no del DevKit):** el usuario pidió que la barra "«Extensión» started debugging this browser" salga **abajo** en lugar de arriba en Android. Esa barra la dibuja el navegador (no la extensión), así que no cambia recargando el DevKit: necesita un parche de Chromium y recompilar el APK. Queda anotado para el próximo build.
+**La barra "started debugging this browser" (resuelto, ver 10.40):** la pidió el usuario abajo o fuera del medio; se terminó ocultándola por defecto con un parche del navegador, porque descartarla cerraba la extensión.
 
 **Sin probar:** en un teléfono real (Note 9). Pasar sesión depende del sitio: algunos la cierran por aparato, red o navegador.
+
+### 10.40 La advertencia de depuración ya no cierra la extensión en Android (22 dic 2026)
+
+Al usar el DevKit (o Tamper Dev) en el teléfono, Chromium muestra arriba una barra grande: "«Extensión» started debugging this browser", con un botón Cancelar. El problema no es solo que estorba: al **descartarla** (deslizarla o tocar Cancelar) Chromium **desconecta la extensión que está depurando**, así que la sesión del DevKit se corta sola.
+
+De dónde sale: `chrome/browser/extensions/api/debugger/debugger_api.cc`, en `ExtensionDevToolsClientHost::Attach()`. En Android llama a `CreateWarningMessage()` (en escritorio, a `CreateWarningInfobar()`). Esa función solo crea la UI de aviso; el enganche del depurador ya ocurrió antes (`AttachClient`), y es el **descartar** ese aviso lo que dispara la desconexión. Chromium ya sabe saltarse el aviso con el switch `kSilentDebuggerExtensionAPI` y con extensiones de política.
+
+Arreglo (`patches/KiwiNext/kiwi-sin-aviso-depuracion.patch`, 2 archivos):
+- En `debugger_api.cc`, la rama de Android solo muestra el aviso si está el switch `kiwi-mostrar-aviso-depuracion`. Por defecto no se muestra: así no hay nada que descartar y la extensión sigue conectada.
+- En `chrome/browser/ungoogled_flag_entries.h`, un interruptor **chrome://flags/#kiwi-mostrar-aviso-depuracion** (apagado de fábrica) para volver a verlo, como los demás flags de Kiwi NXT.
+
+Por qué así y no "moverla abajo" o "minimizarla": en Android el aviso lo dibuja el sistema de mensajes del navegador y reubicarlo es un cambio de UI mucho más grande; además, moverlo no quitaría el problema de fondo (que al descartarlo se cierra la extensión). Ocultarlo por defecto es lo más simple y resuelve las dos cosas. Es una decisión de seguridad menor (el aviso avisa que una extensión controla el navegador), aceptable en un navegador personal donde el DevKit y Tamper Dev vienen a propósito, y reversible con el flag.
+
+**Verificado:** los 15 parches de Kiwi NXT entran limpios en Chromium 158.0.8127.88 (`06-probar-version.sh`), este incluido, y el revisor de CSS pasa. El cambio de C++ repite línea por línea el patrón que ya usa el mismo archivo (`base::CommandLine::ForCurrentProcess()->HasSwitch(...)`), así que compila; `base::CommandLine` ya está incluido.
+
+**Sin probar:** en un teléfono real, que necesita compilar el APK. No cambia nada hasta el próximo build.

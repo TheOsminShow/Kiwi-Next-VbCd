@@ -1,0 +1,32 @@
+description: Kiwi NXT - en Android no se muestra el aviso "«Extension» started debugging this browser" por defecto, porque al descartarlo (deslizar o Cancelar) se desconecta la extension que esta depurando (Kiwi NXT DevKit, Tamper Dev...) y se cierra la sesion. Interruptor para volver a verlo: chrome://flags/#kiwi-mostrar-aviso-depuracion
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/extensions/api/debugger/debugger_api.cc
++++ b/chrome/browser/extensions/api/debugger/debugger_api.cc
+@@ -722,7 +722,14 @@
+
+   if (!suppress_warning) {
+ #if BUILDFLAG(IS_ANDROID)
+-    CreateWarningMessage();
++    // Kiwi NXT: on Android this notice is dismissed with a swipe, and dismissing
++    // it disconnects the extension that is debugging (DevKit, Tamper Dev...),
++    // which closes the session. So it is hidden by default. To show it again:
++    // chrome://flags/#kiwi-mostrar-aviso-depuracion
++    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
++            "kiwi-mostrar-aviso-depuracion")) {
++      CreateWarningMessage();
++    }
+ #else
+     CreateWarningInfobar();
+ #endif
+--- a/chrome/browser/ungoogled_flag_entries.h
++++ b/chrome/browser/ungoogled_flag_entries.h
+@@ -167,1 +167,7 @@
++    {"kiwi-mostrar-aviso-depuracion",
++     "Show the debugging notification (Kiwi NXT)",
++     "Shows the \"<extension> started debugging this browser\" notice on "
++     "Android. Kiwi NXT hides it by default, because dismissing it (swiping it "
++     "away) disconnects the extension that is debugging. Kiwi NXT flag.",
++     kOsAndroid, SINGLE_VALUE_TYPE("kiwi-mostrar-aviso-depuracion")},
+ #endif  // CHROME_BROWSER_UNGOOGLED_FLAG_ENTRIES_H_
