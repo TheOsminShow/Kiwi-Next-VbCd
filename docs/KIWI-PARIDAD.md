@@ -13,7 +13,7 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 | Memoria: aislamiento de sitios como Chrome | ✅ por probar en teléfonos | La base aislaba cada sitio en su proceso. Kiwi NXT (`kiwi-aislamiento-como-chrome`) vuelve a lo de Chrome en Android: se aíslan los sitios con contraseña o inicio de sesión. Estricto en `chrome://flags#enable-site-per-process` |
 | Manifest V3 | ✅ | Chromium 158 |
 | "Extensiones" en el menú principal | ✅ | Base (menú de extensiones, o abre `chrome://extensions`) |
-| Instalar `.crx` desde `chrome://extensions` | ✅ | Base (`load-crx`) |
+| Instalar `.crx` desde `chrome://extensions` | ✅ por probar en teléfonos | Base (`load-crx`). La base dejaba apagadas las que piden permisos, hasta tocar "Re-enable". Kiwi NXT (`kiwi-instalar-zip-desde-boton`) las deja encendidas, igual que las `.zip` |
 | Instalar `.zip`, también con `manifest.json` en una subcarpeta | ✅ | Kiwi NXT (`kiwi-instalar-zip-desde-boton`, `kiwi-zip-con-subcarpeta`) |
 | Reiniciar una extensión si Android la cierra | ✅ | Kiwi NXT (`kiwi-reiniciar-extensiones`) |
 | "Mostrar extensiones primero" en el menú | 🔧 Prioridad 2 | Kiwi: `AppMenuPropertiesDelegateImpl.java`, ajuste `show_extensions_first` |
@@ -25,7 +25,7 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 | Menú (popup) de una extensión que no está fijada en la barra | ✅ por probar en el Note 9 | Chromium 158 lo descartaba en teléfonos: no hay espacio en la barra para sacar su botón. Kiwi NXT (`kiwi-popups-de-extensiones-sin-fijar`) lo abre anclado al botón de menú ⋮ |
 | Ventana de una extensión del tamaño de la pantalla | ✅ por probar en teléfonos | Chromium 158 la medía como en PC (hasta 800×600) y se cortaba distinto en cada teléfono. Kiwi NXT (`kiwi-barra-y-ventanas-adaptables`) la limita al ancho y alto de la pantalla |
 | `chrome://extensions` en teléfonos chicos | ✅ por probar en teléfonos | La barra de desarrollador tenía alto fijo y cortaba la segunda fila de botones, y en 360 dp el interruptor "Modo Desarrollador" quedaba fuera de la pantalla. Kiwi NXT (`kiwi-pagina-extensiones-adaptable`) deja crecer la barra y achica el título y la etiqueta en pantallas angostas |
-| Extensiones instaladas desde un `.zip` que se quedan al reabrir | ✅ por probar en teléfonos | Chromium 158 borraba su carpeta a los 30 segundos de abrir, porque en Android compara mal las rutas. Kiwi NXT (`kiwi-no-borrar-extensiones-zip`) lo corrige, y las 3 incluidas vuelven solas si faltan |
+| Extensiones instaladas desde un `.zip` que se quedan al reabrir | ✅ probado en Android 12 emulado, por probar en teléfonos | Chromium 158 borraba su carpeta a los 30 segundos de abrir, porque en Android compara mal las rutas. Kiwi NXT (`kiwi-no-borrar-extensiones-zip`) lo corrige, y las 3 incluidas vuelven solas si faltan |
 | Iconos de extensiones fijadas sin aplastar la dirección | ✅ por probar en teléfonos | La base los ponía todos en la barra del teléfono. Kiwi NXT muestra los que caben dejando la dirección en 160 dp o más; los demás quedan en el menú de extensiones |
 
 ## 2. Menú principal

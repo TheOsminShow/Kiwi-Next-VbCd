@@ -666,3 +666,31 @@ También se compararon las funciones de rutas de la prueba con las de `base` de 
 **Verificado:** la lista compila limpia con el clang de Chromium y sus plugins. Las 14 direcciones pasan el validador de Chromium 158, sin nombres repetidos. El cambio de Java da los mismos avisos que el original fuera del árbol, donde faltan las clases de Android. `continuar_run` deja el árbol del run #9 igual que al compilar desde cero.
 
 **Sin probar:** el APK nuevo en un teléfono, y los servicios nuevos en uso real.
+
+### 10.38 Los 4 APK en un Android emulado, y las `.crx` que llegaban apagadas (22 dic 2026)
+
+**Qué se comparó:** los 2 APK del servidor de UpCloud y los 2 del run #10 de GitHub, todos con los mismos 14 parches.
+
+- **Servidor contra GitHub:** 4145 de 4150 archivos son idénticos. Cambian 3 archivos de firma, el identificador de compilación de `libchrome.so` (20 bytes de 270 MB) y el enlace al repo, que GitHub escribe con mayúsculas. Es el mismo navegador.
+- **`-smalldownload` contra `-smallinstall`:** mismo motor, mismas páginas internas y mismos 54 permisos. El segundo lleva las librerías sin comprimir y el código de realidad virtual (unos 20 MB).
+
+**¿Se siguen borrando las extensiones?** No. Se probó en un Android 12 emulado con el perfil de verdad. Antes de cada prueba se atrasó la fecha de las carpetas y se dejaron carpetas sobrantes, para confirmar que la limpieza sí corría:
+
+| APK | Extensiones que quedaron | Carpetas sobrantes |
+|---|---|---|
+| Uno anterior al arreglo | 2 de 8 (solo las `.crx`) | borradas |
+| UpCloud `-smalldownload` | 8 de 8 | borradas |
+| GitHub `-smalldownload` | 5 de 5 | borradas |
+| UpCloud `-smallinstall` | 6 de 6 | borradas |
+
+Al instalar el APK nuevo encima del anterior, uBlock Origin, Tamper Dev y el DevKit volvieron solos. Las `.zip` que había importado el usuario no: su carpeta ya no existe y hay que importarlas una vez más. uBlock Origin también bloqueó un anuncio de prueba y dejó pasar un script normal.
+
+**Lo que faltaba: las `.crx` llegaban apagadas.** Una `.crx` que pide permisos se instalaba, pero desactivada, con el aviso "requires more permissions". No es un error nuevo: viene de `load-crx.patch`, de la base. Ese parche usa un instalador sin ventana de confirmación (`CrxInstaller::CreateSilent`), y Chromium solo concede los permisos si hay ventana o si se permite la instalación silenciosa. A las `.zip` no les pasa porque cuentan como extensiones descomprimidas.
+
+- **Arreglo:** `installer->set_allow_silent_install(true);` en `StartFileLoad` (`kiwi-instalar-zip-desde-boton.patch`). El botón solo aparece con el modo de desarrollador y la persona elige el archivo, así que se le da el mismo trato que a una `.zip`.
+- **Efecto secundario revisado:** esa opción también deja guardar una extensión marcada como malware en vez de rechazarla, pero Chromium nunca la carga. Aquí no cambia nada, porque la base compila sin Safe Browsing y esa lista no existe.
+- **Con un APK que todavía no lo trae:** en `chrome://extensions`, enciende el interruptor y toca **Re-enable**. Se queda encendida.
+
+**Verificado:** la función compila limpia con el clang de Chromium y sus plugins. Los 14 parches entran en la 158. `continuar_run` deja el árbol del run #10 igual que al compilar desde cero y solo cambia un archivo. En el emulador se hizo el mismo cambio en una copia del APK, y una `.crx` nueva quedó encendida con sus permisos.
+
+**Sin probar:** un APK compilado con este arreglo, y cualquiera de los 4 en un teléfono real. El emulador traduce el código ARM y necesitó adaptaciones que los APK no llevan, entre ellas apagar el aislamiento de procesos (`--no-sandbox`).

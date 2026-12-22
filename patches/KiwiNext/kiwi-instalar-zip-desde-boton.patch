@@ -1,4 +1,4 @@
-description: Kiwi Next - el boton "+ .crx / .zip" de chrome://extensions tambien instala .zip (como Kiwi Browser)
+description: Kiwi Next - el boton "+ .crx / .zip" de chrome://extensions tambien instala .zip (como Kiwi Browser), y las .crx quedan encendidas al instalarse
 author: Kiwi Next (build personal)
 
 ---
@@ -32,7 +32,16 @@ author: Kiwi Next (build personal)
    StartFileLoad(file.path());
  }
  
-@@ -1128,6 +1140,19 @@ void DeveloperPrivateLoadCRXFunction::StartFileLoad(
+@@ -1124,10 +1136,28 @@ void DeveloperPrivateLoadCRXFunction::StartFileLoad(
+       CrxInstaller::CreateSilent(browser_context()));
+   installer->set_off_store_install_allow_reason(
+       CrxInstaller::OffStoreInstallAllowedFromSettingsPage);
++  // Kiwi Next: the user picked this file with developer mode on, so grant its
++  // permissions, same as with a .zip. A silent installer has no prompt, and
++  // without this Chromium installs the .crx disabled ("requires more
++  // permissions") until the user turns it on by hand.
++  installer->set_allow_silent_install(true);
+   installer->InstallCrx(file_path);
    Finish(NoArguments());
  }
  
