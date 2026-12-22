@@ -79,7 +79,7 @@ config.env                         versiones, paquete, arquitectura
 flags/kiwi-next.gn                 flags GN propios (nombre del paquete)
 patches/KiwiNext/                  parches propios:
   kiwi-next-branding                 nombre (KN_NOMBRE en config.env, hoy "Kiwi NXT") e icono propio (vector, Android 10+, con tema en 13+)
-  kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip
+  kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip, y las .crx quedan encendidas
   kiwi-zip-con-subcarpeta            .zip con manifest.json dentro de una carpeta (como en Kiwi)
   kiwi-reiniciar-extensiones         si Android mata una extensión, vuelve sola (máx. 3 veces)
   kiwi-extensiones-incluidas         trae Kiwi NXT DevKit, Tamper Dev y uBlock Origin instaladas; las .zip funcionan sin modo desarrollador
