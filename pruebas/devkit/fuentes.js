@@ -48,7 +48,7 @@ const arbol = (s) => JSON.stringify(acorn.parse(s, { ecmaVersion: 'latest' }), (
   const tabId = await sw.evaluate(async (b) => (await chrome.tabs.query({ url: b + '/*' }))[0].id, base);
   const dk = await ctx.newPage(); dk.on('pageerror', e => errores.push('devkit: ' + e));
   await dk.setViewportSize({ width: 412, height: 915 });
-  await dk.goto(`chrome-extension://${extId}/devkit.html?tabId=${tabId}`); await dk.waitForSelector('.perfil');
+  await dk.goto(`chrome-extension://${extId}/devkit.html?tabId=${tabId}`); await dk.waitForSelector('.perfil', { state: 'attached' });
   await dk.click('#tab-fuentes');
   await dk.waitForSelector('#archivos .archivo');
   await dk.waitForSelector('#scripts-extra .archivo');

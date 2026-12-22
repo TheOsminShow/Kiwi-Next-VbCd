@@ -1,14 +1,33 @@
 // Panel "Aplicacion" del DevKit, como la pestana Application de DevTools:
-// cookies, localStorage, sessionStorage, IndexedDB, Cache Storage, service
-// workers, uso del almacenamiento y "Borrar datos del sitio".
+// cookies, pasar la sesion a otro telefono, localStorage, sessionStorage,
+// IndexedDB, Cache Storage, service workers, manifiesto, marcos, cache de
+// atras/adelante, uso del almacenamiento y "Borrar datos del sitio".
 import { enviar } from './cdp.js';
 import { ejecutarEnPagina, origenDe } from './pagina.js';
-import { el, botonConfirmar, bytes, valorLargo } from './ui.js';
+import { el, botonConfirmar, bytes, valorLargo, copiarTexto, bytesDeBase64, visorCodigo } from './ui.js';
+import { sitioDe, cookiesDePagina, cookiesDeSitio, guardarCookie, borrarCookie } from './cookies.js';
+import { aJSON } from './formato-cookies.js';
+import { crearPasarSesion } from './pasar-sesion.js';
+import { lenguajeDe } from './lexico.js';
 
-const SECCIONES = [
-  ['cookies', 'Cookies'], ['local', 'Local Storage'], ['sesion', 'Session Storage'],
-  ['indexeddb', 'IndexedDB'], ['cache', 'Cache Storage'], ['sw', 'Service workers'], ['uso', 'Almacenamiento'],
+const GRUPOS = [
+  ['Datos guardados', [['cookies', 'Cookies'], ['pasar', 'Pasar sesión'], ['local', 'Local Storage'], ['sesion', 'Session Storage'],
+    ['indexeddb', 'IndexedDB'], ['cache', 'Cache Storage'], ['uso', 'Almacenamiento']]],
+  ['Aplicación', [['manifiesto', 'Manifiesto'], ['sw', 'Service workers']]],
+  ['Página', [['marcos', 'Marcos'], ['atras', 'Atrás/adelante']]],
 ];
+
+const PANTALLA = { kBrowser: 'browser (como página normal)', kStandalone: 'standalone (como app)', kMinimalUi: 'minimal-ui', kFullscreen: 'fullscreen', kUndefined: '' };
+const INSTALACION = { 'not-from-secure-origin': 'La página no usa HTTPS.', 'no-manifest': 'La página no tiene manifiesto.', 'manifest-empty': 'El manifiesto está vacío o no se pudo leer.',
+  'manifest-missing-name-or-short-name': 'Falta "name" o "short_name".', 'manifest-missing-suitable-icon': 'Falta un icono de al menos 144 px.', 'no-acceptable-icon': 'Ningún icono sirve para instalar.',
+  'manifest-display-not-supported': 'El valor de "display" no permite instalar.', 'start-url-not-valid': 'La "start_url" no es válida.', 'cannot-download-icon': 'No se pudo bajar el icono.',
+  'no-icon-available': 'El icono bajó vacío o dañado.', 'in-incognito': 'En una ventana privada no se instala.' };
+// Por que la pagina no se guardo entera al ir atras o adelante (las causas mas comunes).
+const ATRAS = { WebSocket: 'tiene un WebSocket abierto', WebRTC: 'usa WebRTC', UnloadHandlerExistsInMainFrame: 'la página usa el evento "unload"', UnloadHandlerExistsInSubFrame: 'un iframe usa el evento "unload"',
+  MainResourceHasCacheControlNoStore: 'el servidor manda Cache-Control: no-store', WebLocks: 'tiene un candado (Web Locks)', IndexedDBEvent: 'tiene una operación de IndexedDB pendiente', KeepaliveRequest: 'dejó una petición keepalive pendiente',
+  OutstandingNetworkRequestFetch: 'tenía un fetch sin terminar', OutstandingNetworkRequestXHR: 'tenía un XHR sin terminar', JsNetworkRequestReceivedCacheControlNoStoreResource: 'un fetch recibió no-store y cambió cookies',
+  BroadcastChannel: 'usa BroadcastChannel', HTTPStatusNotOK: 'la página no respondió 200', SchemeNotHTTPOrHTTPS: 'no es http ni https', BrowsingInstanceNotSwapped: 'otra ventana sigue ligada a esta página', RelatedActiveContentsExist: 'otra ventana sigue ligada a esta página',
+  BackForwardCacheDisabled: 'el navegador la tiene apagada', BackForwardCacheDisabledByLowMemory: 'el teléfono tiene poca RAM', BackForwardCacheDisabledByCommandLine: 'el navegador la tiene apagada', CacheLimit: 'ya había demasiadas páginas guardadas', Timeout: 'pasó demasiado tiempo guardada' };
 
 // ---------- Funciones que corren dentro de la pagina (sin variables de afuera) ----------
 
@@ -142,17 +161,41 @@ async function pAccionServiceWorker(scope, accion) {
 
 // ---------- Panel ----------
 
-export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
+export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos = () => [] }) {
   let actual = 'cookies';
-  const chips = el('div', { clase: 'chips', role: 'tablist', 'aria-label': 'Secciones de Aplicación' });
+  let todoElSitio = false;
+  let saltarSW = false;
+  let pruebaAtras = null;
+  const pasar = crearPasarSesion({ tabId, avisar });
+  const chips = el('div', { clase: 'chips menu-app', role: 'tablist', 'aria-label': 'Secciones de Aplicación' });
   const cuerpo = el('div', { clase: 'app-cuerpo' });
   contenedor.replaceChildren(chips, cuerpo);
 
   function pintarChips() {
-    chips.replaceChildren(...SECCIONES.map(([id, nombre]) => el('button', {
-      clase: 'chip', role: 'tab', 'aria-selected': String(id === actual), 'data-seccion': id, texto: nombre,
-      onclick: () => { actual = id; pintarChips(); cargar(); },
-    })));
+    chips.replaceChildren(...GRUPOS.flatMap(([grupo, secciones]) => [el('span', { clase: 'grupo-app', 'aria-hidden': 'true', texto: grupo }),
+      ...secciones.map(([id, nombre]) => el('button', { clase: 'chip', role: 'tab', 'aria-selected': String(id === actual), 'data-seccion': id, texto: nombre, onclick: () => ir(id) }))]));
+  }
+  function ir(id) {
+    actual = id;
+    const lado = chips.scrollLeft;
+    pintarChips();
+    chips.scrollLeft = lado;
+    chips.querySelector('[aria-selected="true"]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return cargar();
+  }
+  async function copiar(texto, exito) {
+    try { await copiarTexto(texto); avisar(exito); } catch (e) { avisar('No se pudo copiar: ' + e.message, true); }
+  }
+  // Cuadro para buscar por nombre o valor dentro de una lista ya pintada.
+  function buscador(lista, etiqueta) {
+    if (lista.children.length < 5) return null;
+    const campo = el('input', { type: 'search', clase: 'campo buscar-lista', placeholder: etiqueta, 'aria-label': etiqueta, oninput: () => {
+      const q = campo.value.trim().toLowerCase();
+      let hay = 0;
+      for (const li of lista.children) { li.hidden = !!q && !li.textContent.toLowerCase().includes(q); if (!li.hidden) hay++; }
+      lista.classList.toggle('sin-nada', !hay);
+    } });
+    return campo;
   }
 
   async function intentar(accion, exito) {
@@ -171,30 +214,6 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
   }
 
   // --- Cookies ---
-  async function urlsDeLaPagina() {
-    const { arbol } = await origenDe(tabId);
-    const urls = [];
-    (function recorrer(n) { if (/^https?:/.test(n.frame.url)) urls.push(n.frame.url); (n.childFrames || []).forEach(recorrer); })(arbol);
-    return [...new Set(urls)];
-  }
-  function urlDeCookie(c) {
-    return (c.secure ? 'https://' : 'http://') + c.domain.replace(/^\./, '') + (c.path || '/');
-  }
-  async function guardarCookie(c, valor) {
-    const p = { name: c.name, value: valor, path: c.path, secure: c.secure, httpOnly: c.httpOnly };
-    if (c.domain.startsWith('.')) p.domain = c.domain; else p.url = urlDeCookie(c);
-    if (c.sameSite) p.sameSite = c.sameSite;
-    if (!c.session && c.expires > 0) p.expires = c.expires;
-    if (c.priority) p.priority = c.priority;
-    if (c.partitionKey) p.partitionKey = c.partitionKey;
-    const r = await enviar(tabId, 'Network.setCookie', p);
-    if (r && r.success === false) throw new Error('Chromium no aceptó la cookie.');
-  }
-  async function borrarCookie(c) {
-    const p = { name: c.name, domain: c.domain, path: c.path };
-    if (c.partitionKey) p.partitionKey = c.partitionKey;
-    await enviar(tabId, 'Network.deleteCookies', p);
-  }
   function tarjetaCookie(c) {
     const valor = valorLargo(c.value);
     const marcas = [
@@ -211,12 +230,12 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
         area.value = c.value;
         botones.replaceWith(el('div', { clase: 'editor' }, area, el('div', { clase: 'botones' },
           el('button', { clase: 'boton primario-chico', texto: 'Guardar', 'data-accion': 'guardar',
-            onclick: () => intentar(() => guardarCookie(c, area.value), 'Cookie guardada.') }),
+            onclick: () => intentar(() => guardarCookie(tabId, c, area.value), 'Cookie guardada.') }),
           el('button', { clase: 'boton', texto: 'Cancelar', onclick: () => cargar() }))));
         area.focus();
       } }),
       el('button', { clase: 'boton peligro', texto: 'Borrar', 'data-accion': 'borrar',
-        onclick: () => intentar(() => borrarCookie(c), 'Cookie borrada.') }));
+        onclick: () => intentar(() => borrarCookie(tabId, c), 'Cookie borrada.') }));
     tarjeta.append(botones);
     return tarjeta;
   }
@@ -245,20 +264,27 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
     el('button', { clase: 'boton primario-chico', type: 'submit', texto: 'Crear', 'data-accion': 'crear' }));
   }
   async function seccionCookies() {
-    const urls = await urlsDeLaPagina();
-    const { origen } = await origenDe(tabId);
-    const { cookies } = urls.length ? await enviar(tabId, 'Network.getCookies', { urls }) : { cookies: [] };
-    cookies.sort((a, b) => a.name.localeCompare(b.name));
+    const { origen, sitio } = await sitioDe(tabId);
+    const dePagina = await cookiesDePagina(tabId);
+    const deSitio = await cookiesDeSitio(tabId, sitio);
+    const cookies = todoElSitio ? deSitio : dePagina;
+    const ocultas = cookies.filter((c) => c.httpOnly).length;
     const lista = el('ul', { clase: 'lista', 'aria-label': 'Cookies' }, ...cookies.map(tarjetaCookie));
     if (!cookies.length) lista.append(el('li', { clase: 'vacio', texto: 'Esta página no tiene cookies.' }));
     const zonaFormulario = el('div');
+    const casilla = el('input', { type: 'checkbox', id: 'todo-el-sitio', onchange: () => { todoElSitio = casilla.checked; cargar(); } });
+    casilla.checked = todoElSitio;
     return [encabezado(`Cookies (${cookies.length})`,
       el('button', { clase: 'boton', texto: '+ Agregar', 'data-accion': 'agregar',
         onclick: () => zonaFormulario.replaceChildren(formularioCookie(origen)) }),
+      cookies.length ? el('button', { clase: 'boton', texto: 'Copiar todas', 'data-accion': 'copiar-todas', onclick: () => copiar(aJSON(cookies),
+        `${cookies.length} cookies copiadas en JSON${ocultas ? `, ${ocultas} HttpOnly` : ''}. Abren tu cuenta: no las compartas.`) }) : null,
       cookies.length ? botonConfirmar('Borrar todas', () => intentar(async () => {
-        for (const c of cookies) await borrarCookie(c);
+        for (const c of cookies) await borrarCookie(tabId, c);
       }, 'Cookies borradas.')) : null),
-    zonaFormulario, lista];
+    deSitio.length ? el('button', { clase: 'boton grande', texto: 'Pasar mi sesión a otro teléfono', 'data-accion': 'pasar', onclick: () => ir('pasar') }) : null,
+    sitio ? el('label', { clase: 'opcion' }, casilla, ` Ver las de todo ${sitio} (${deSitio.length})`) : null,
+    buscador(lista, 'Buscar cookie por nombre, valor o dominio'), zonaFormulario, lista];
   }
 
   // --- localStorage / sessionStorage ---
@@ -297,8 +323,9 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
     };
     return [encabezado(`${nombre} (${filas.length})`,
       el('button', { clase: 'boton', texto: '+ Agregar', 'data-accion': 'agregar', onclick: () => zona.replaceChildren(formulario()) }),
+      filas.length ? el('button', { clase: 'boton', texto: 'Copiar todo', 'data-accion': 'copiar-todas', onclick: () => copiar(JSON.stringify(Object.fromEntries(filas), null, 2), `${filas.length} entradas copiadas.`) }) : null,
       filas.length ? botonConfirmar('Borrar todo', () => intentar(() => ejecutarEnPagina(tabId, pBorrarAlmacen, tipo, null), 'Vaciado.')) : null),
-    zona, lista];
+    buscador(lista, 'Buscar por clave o valor'), zona, lista];
   }
 
   // --- IndexedDB ---
@@ -343,6 +370,20 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
   }
 
   // --- Cache Storage ---
+  async function verContenido(cacheId, e, boton) {
+    try {
+      const { response } = await enviar(tabId, 'CacheStorage.requestCachedResponse', { cacheId, requestURL: e.requestURL, requestHeaders: e.requestHeaders || [] });
+      const tipo = ((e.responseHeaders || []).find((h) => h.name.toLowerCase() === 'content-type') || { value: '' }).value.split(';')[0].trim();
+      const datos = bytesDeBase64(response.body);
+      let vista;
+      if (tipo.startsWith('image/')) vista = el('div', { clase: 'marco-imagen' }, el('img', { clase: 'imagen', alt: '', src: `data:${tipo};base64,${response.body}` }));
+      else if (/text|json|javascript|xml/.test(tipo) || !datos.subarray(0, 2000).includes(0)) vista = visorCodigo(new TextDecoder().decode(datos), lenguajeDe(e.requestURL, '', tipo));
+      else vista = el('p', { clase: 'vacio', texto: 'Contenido binario.' });
+      boton.replaceWith(el('div', { clase: 'contenido-cache' }, el('p', { clase: 'meta', texto: `${tipo || 'sin tipo'} · ${bytes(datos.length)}` }), vista));
+    } catch (err) {
+      avisar('No se pudo leer: ' + err.message, true);
+    }
+  }
   async function seccionCache() {
     const { origen } = await origenDe(tabId);
     const { caches } = await enviar(tabId, 'CacheStorage.requestCacheNames', { securityOrigin: origen });
@@ -354,6 +395,7 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
         const ol = el('ol', { clase: 'filas' }, ...cacheDataEntries.map((e) => el('li', { clase: 'registro', 'data-clave': e.requestURL },
           el('code', { clase: 'clave', texto: e.requestURL }),
           el('div', { clase: 'meta', texto: `${e.responseStatus} ${e.responseStatusText || ''} · ${e.responseType}` }),
+          el('button', { clase: 'boton chico', texto: 'Ver contenido', 'data-accion': 'ver-contenido', onclick: (ev) => verContenido(c.cacheId, e, ev.currentTarget) }), ' ',
           el('button', { clase: 'boton peligro chico', texto: 'Borrar', 'data-accion': 'borrar-registro',
             onclick: () => intentar(() => enviar(tabId, 'CacheStorage.deleteEntry', { cacheId: c.cacheId, request: e.requestURL }), 'Entrada borrada.') }))));
         if (!cacheDataEntries.length) ol.append(el('li', { clase: 'vacio', texto: 'Caché vacía.' }));
@@ -384,7 +426,93 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
           botonConfirmar('Desregistrar', () => intentar(() => ejecutarEnPagina(tabId, pAccionServiceWorker, r.scope, 'desregistrar'), 'Service worker desregistrado.'))));
     }));
     if (!regs.length) lista.append(el('li', { clase: 'vacio', texto: 'Esta página no tiene service workers.' }));
-    return [encabezado(`Service workers (${regs.length})`), lista];
+    const saltar = el('input', { type: 'checkbox', id: 'saltar-sw', onchange: async () => {
+      saltarSW = saltar.checked;
+      try {
+        await enviar(tabId, 'Network.setBypassServiceWorker', { bypass: saltarSW });
+        avisar(saltarSW ? 'La página pide todo a la red, sin pasar por su service worker.' : 'Service worker normal.');
+      } catch (e) { avisar('No se pudo: ' + e.message, true); }
+    } });
+    saltar.checked = saltarSW;
+    return [encabezado(`Service workers (${regs.length})`), regs.length || saltarSW ? el('label', { clase: 'opcion' }, saltar, ' Saltarlos: pedir todo a la red') : null, lista];
+  }
+
+  // --- Manifiesto ---
+  const pares = (filas) => el('dl', { clase: 'pares' }, ...filas.filter((f) => f && f[1]).map(([k, v]) => el('div', { 'data-clave': k }, el('dt', { texto: k }), el('dd', {}, v))));
+  async function seccionManifiesto() {
+    const m = await enviar(tabId, 'Page.getAppManifest');
+    if (!m.data && !m.url) return [encabezado('Manifiesto'), el('p', { clase: 'vacio', texto: 'Esta página no tiene manifiesto: no se puede instalar como app.' })];
+    let datos = {};
+    try { datos = JSON.parse(m.data); } catch (e) { /* los errores salen abajo */ }
+    const leido = m.manifest || {};
+    let faltas = [];
+    try { faltas = (await enviar(tabId, 'Page.getInstallabilityErrors')).installabilityErrors || []; } catch (e) { /* no disponible */ }
+    const color = (c) => (typeof c === 'string' && CSS.supports('color', c) ? el('span', { clase: 'color' }, el('i', { style: 'background:' + c }), c) : null);
+    const absoluta = (u) => { try { return new URL(u, m.url).href; } catch (e) { return ''; } };
+    const iconos = (Array.isArray(datos.icons) ? datos.icons : []).map((i) => ({ src: absoluta(i.src), detalle: [i.sizes, i.type, i.purpose].filter(Boolean).join(' · ') })).filter((i) => /^(https?|data):/.test(i.src));
+    return [encabezado('Manifiesto', el('button', { clase: 'boton', texto: 'Copiar', onclick: () => copiar(m.data, 'Manifiesto copiado.') })),
+      pares([['Archivo', m.url], ['Nombre', leido.name || datos.name], ['Nombre corto', leido.shortName || datos.short_name], ['Descripción', leido.description || datos.description], ['Abre en', leido.startUrl], ['Alcance', leido.scope],
+        ['Se ve como', PANTALLA[leido.display] ?? datos.display], ['Orientación', datos.orientation], ['Identidad', leido.id], ['Color del tema', color(datos.theme_color)], ['Color de fondo', color(datos.background_color)]]),
+      el('h3', { texto: '¿Se puede instalar?' }),
+      faltas.length ? el('ul', { clase: 'ayuda' }, ...faltas.map((f) => el('li', { texto: INSTALACION[f.errorId] || f.errorId }))) : el('p', { clase: 'listo', texto: 'Sí, cumple lo que pide Chromium.' }),
+      m.errors && m.errors.length ? el('div', {}, el('h3', { texto: 'Errores del archivo' }), el('ul', { clase: 'ayuda' }, ...m.errors.map((e) => el('li', { texto: `Línea ${e.line}: ${e.message}` })))) : null,
+      iconos.length ? el('h3', { texto: `Iconos (${iconos.length})` }) : null,
+      iconos.length ? el('div', { clase: 'iconos-app' }, ...iconos.map((i) => el('figure', {}, el('img', { src: i.src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }), el('figcaption', { clase: 'meta', texto: i.detalle || 'sin tamaño' })))) : null,
+      visorCodigo((() => { try { return JSON.stringify(JSON.parse(m.data), null, 2); } catch (e) { return m.data || ''; } })(), 'json')];
+  }
+
+  // --- Marcos ---
+  async function seccionMarcos() {
+    const { arbol } = await origenDe(tabId);
+    const { status = {} } = await enviar(tabId, 'Network.getSecurityIsolationStatus').catch(() => ({}));
+    const filas = [];
+    (function recorrer(n, nivel) { filas.push([n.frame, nivel]); (n.childFrames || []).forEach((h) => recorrer(h, nivel + 1)); })(arbol, 0);
+    for (const f of marcosExternos()) filas.push([{ url: f.url, externo: true }, 1]);
+    const lista = el('ul', { clase: 'lista', 'aria-label': 'Marcos' }, ...filas.map(([f, nivel]) => el('li', { clase: 'tarjeta', style: `margin-left:${Math.min(nivel, 4) * 14}px`, 'data-nombre': f.url },
+      el('div', { clase: 'titulo' }, el('strong', { texto: nivel ? (f.name || 'iframe') : 'Página principal' }), f.externo ? el('span', { clase: 'etiqueta', texto: 'De otro sitio' }) : null,
+        f.adFrameStatus && f.adFrameStatus.adFrameType !== 'none' ? el('span', { clase: 'etiqueta', texto: 'Anuncio' }) : null),
+      el('code', { clase: 'clave', texto: f.url }),
+      f.externo ? null : pares([['Origen', f.securityOrigin], ['Contexto seguro', f.secureContextType && (f.secureContextType.startsWith('Secure') ? 'Sí' : 'No: sin HTTPS faltan varias funciones')],
+        ['Aislado (cross-origin)', f.crossOriginIsolatedContextType && (f.crossOriginIsolatedContextType === 'Isolated' ? 'Sí' : 'No')], nivel ? null : ['COOP', status.coop && status.coop.value], nivel ? null : ['COEP', status.coep && status.coep.value]]))));
+    return [encabezado(`Marcos (${filas.length})`), el('p', { clase: 'meta', texto: 'La página y los iframes que tiene dentro.' }), lista];
+  }
+
+  // --- Cache de atras/adelante ---
+  function probarAtras() {
+    return new Promise((ok, mal) => {
+      let salio = false;
+      const fin = (f, v) => { clearTimeout(reloj); chrome.debugger.onEvent.removeListener(oir); f(v); };
+      const reloj = setTimeout(() => fin(mal, new Error('la página no volvió a tiempo')), 15000);
+      let vuelta = null;
+      const oir = async (fuente, metodo, p) => {
+        if (fuente.tabId !== tabId || fuente.sessionId) return;
+        if (metodo === 'Page.backForwardCacheNotUsed') { fin(ok, { usada: false, motivos: p.notRestoredExplanations || [] }); return; }
+        if (metodo !== 'Page.frameNavigated' || p.frame.parentId) return;
+        if (salio && p.type === 'BackForwardCacheRestore') { fin(ok, { usada: true, motivos: [] }); return; }
+        if (salio) return;
+        salio = true;
+        try { await enviar(tabId, 'Page.navigateToHistoryEntry', { entryId: vuelta }); } catch (e) { fin(mal, e); }
+      };
+      chrome.debugger.onEvent.addListener(oir);
+      (async () => {
+        const { currentIndex, entries } = await enviar(tabId, 'Page.getNavigationHistory');
+        vuelta = entries[currentIndex].id;
+        await enviar(tabId, 'Page.navigate', { url: 'about:blank' });
+      })().catch((e) => fin(mal, e));
+    });
+  }
+  async function seccionAtras() {
+    const boton = el('button', { clase: 'primario', id: 'probar-atras', texto: 'Probar', onclick: async () => {
+      boton.disabled = true;
+      boton.textContent = 'Probando...';
+      try { pruebaAtras = await probarAtras(); } catch (e) { avisar('No se pudo probar: ' + e.message, true); }
+      cargar();
+    } });
+    const p = pruebaAtras;
+    return [encabezado('Atrás/adelante'),
+      el('p', { clase: 'meta', texto: 'Al tocar Atrás, Chromium puede traer la página ya lista en vez de cargarla otra vez. La prueba sale de la página y regresa: perderás lo que hayas escrito en ella.' }), boton,
+      p ? el('p', { clase: p.usada ? 'listo' : 'motivo', id: 'resultado-atras', texto: p.usada ? 'Funciona: regresó al instante.' : 'No se guardó: la página se cargó otra vez.' }) : null,
+      p && p.motivos.length ? el('ul', { clase: 'ayuda' }, ...[...new Set(p.motivos.map((m) => ATRAS[m.reason] || m.reason))].map((t) => el('li', { texto: t }))) : null];
   }
 
   // --- Uso y borrar datos ---
@@ -404,9 +532,7 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
       el('p', { clase: 'meta', texto: 'Borra cookies, almacenamiento local y de sesión, IndexedDB, Cache Storage y service workers de este sitio.' }),
       el('label', { clase: 'opcion' }, recargar, ' Recargar la página después'),
       botonConfirmar('Borrar datos del sitio', () => intentar(async () => {
-        const urls = await urlsDeLaPagina();
-        const { cookies } = urls.length ? await enviar(tabId, 'Network.getCookies', { urls }) : { cookies: [] };
-        for (const c of cookies) await borrarCookie(c);
+        for (const c of await cookiesDePagina(tabId)) await borrarCookie(tabId, c);
         await ejecutarEnPagina(tabId, pBorrarAlmacen, 'sesion', null);
         await enviar(tabId, 'Storage.clearDataForOrigin', { origin: origen, storageTypes: 'all' });
         if (recargar.checked) await chrome.tabs.reload(tabId);
@@ -414,7 +540,8 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
   }
 
   const RENDER = { cookies: seccionCookies, local: () => seccionAlmacen('local'), sesion: () => seccionAlmacen('sesion'),
-    indexeddb: seccionIndexedDB, cache: seccionCache, sw: seccionServiceWorkers, uso: seccionUso };
+    indexeddb: seccionIndexedDB, cache: seccionCache, sw: seccionServiceWorkers, uso: seccionUso, pasar: () => pasar.pintar(cargar),
+    manifiesto: seccionManifiesto, marcos: seccionMarcos, atras: seccionAtras };
 
   let turno = 0;
   async function cargar() {
@@ -431,5 +558,7 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar }) {
   }
 
   pintarChips();
-  return { cargar, seccion: () => actual };
+  return { cargar, ir, seccion: () => actual,
+    // En "Pasar sesion" no se repinta: se perderia lo que la persona pego.
+    alCargarPagina: () => { if (actual !== 'pasar') cargar(); } };
 }

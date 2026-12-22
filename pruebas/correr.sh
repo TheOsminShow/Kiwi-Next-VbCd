@@ -9,7 +9,7 @@
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS=(publicar firma apks servidor tramo ublock extensiones)
-DEVKIT=(red aplicacion fuentes rendimiento incluidas)
+DEVKIT=(red peticiones aplicacion aplicacion2 sesion fuentes rendimiento incluidas)
 PEDIDAS=("$@")
 (( $# )) || PEDIDAS=("${SCRIPTS[@]}" devkit)
 

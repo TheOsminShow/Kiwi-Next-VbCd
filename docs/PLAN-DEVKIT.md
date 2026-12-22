@@ -49,6 +49,23 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 
 **Sin probar:** que compile el navegador completo (solo se puede en GitHub, días) y la instalación en el teléfono.
 
+## 0.1.5 (preliminar): detalle de Red, pasar sesión y más de Aplicación
+
+Sondeado y comprobado en Chromium 158.0.8127.88 (161 comprobaciones del DevKit en total):
+
+| Capacidad | Estado | Cómo |
+|---|---|---|
+| Encabezados y cookies reales de cada petición | ✅ | `Network.requestWillBeSentExtraInfo` / `responseReceivedExtraInfo` (traen `associatedCookies` con `blockedReasons`, y `Set-Cookie` con `blockedCookies`) |
+| Cuerpo de la respuesta y datos enviados | ✅ | `Network.getResponseBody`, `Network.getRequestPostData` |
+| Peticiones de `iframe` de otro sitio | ✅ | `Target.setAutoAttach` con `flatten` + `Network.enable` por sesión; los eventos llegan con `sessionId` |
+| Apagar caché y saltar el service worker | ✅ | `Network.setCacheDisabled`, `Network.setBypassServiceWorker` |
+| WebSocket y EventSource | ✅ | `Network.webSocketFrameSent/Received`, `eventSourceMessageReceived` |
+| Contenido guardado en Cache Storage | ✅ | `CacheStorage.requestCachedResponse` |
+| Manifiesto e instalabilidad | ✅ | `Page.getAppManifest`, `Page.getInstallabilityErrors` |
+| Caché atrás/adelante (bfcache) | ✅ | `Page.navigate` a `about:blank` + `navigateToHistoryEntry`; se lee `Page.backForwardCacheNotUsed` (`notRestoredExplanations`) |
+| Poner cookies fieles | ✅ | `Network.setCookie`: **una `url` https fuerza `secure:true`**. Para una cookie no-Secure que venía de https se usa `url` http y se manda `sourceScheme: 'Secure'` aparte (verificado A-F) |
+| Pasar `SameSite=Strict` entre sitios | ✅ | Una recarga o una navegación que inicia la extensión cuenta como "entre sitios" y las deja fuera; la navegación final la dispara un script **dentro de la página** (mismo sitio) |
+
 ## Fuera de alcance
 
 - Gráfico de llamas completo del panel Rendimiento: la traza grabada se abre en DevTools de una PC.

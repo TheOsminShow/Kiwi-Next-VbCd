@@ -694,3 +694,43 @@ Al instalar el APK nuevo encima del anterior, uBlock Origin, Tamper Dev y el Dev
 **Verificado:** la función compila limpia con el clang de Chromium y sus plugins. Los 14 parches entran en la 158. `continuar_run` deja el árbol del run #10 igual que al compilar desde cero y solo cambia un archivo. En el emulador se hizo el mismo cambio en una copia del APK, y una `.crx` nueva quedó encendida con sus permisos.
 
 **Sin probar:** un APK compilado con este arreglo, y cualquiera de los 4 en un teléfono real. El emulador traduce el código ARM y necesitó adaptaciones que los APK no llevan, entre ellas apagar el aislamiento de procesos (`--no-sandbox`).
+
+### 10.39 DevKit 0.1.5 (preliminar): ver red como el F12 y pasar la sesión a otro teléfono (22 dic 2026)
+
+El DevKit se renumeró a 0.1.5 (versión preliminar: el usuario piensa seguir mejorándolo). Todo lo de antes (perfiles de red, Aplicación, Fuentes, Rendimiento) sigue. Todo usa `chrome.debugger`, así que se prueba sin compilar el APK: se carga `extensiones/kiwi-devkit.zip` en Chrome o en Kiwi con **+ .crx / .zip**.
+
+**Red como la pestaña Network del F12.** Al tocar una petición se abre su detalle:
+- **Encabezados** reales de petición y respuesta (incluido el `Cookie` con la `HttpOnly`), con quién la pidió.
+- **Cookies** que se mandaron y las que no, con el motivo (ruta, dominio, SameSite…). Vienen de `Network.requestWillBeSentExtraInfo` / `responseReceivedExtraInfo`.
+- **Carga** (parámetros de la URL, formulario o JSON), **Respuesta** (texto con colores y { } Formatear, imágenes o descargar) y **Tiempos** con desglose y `Server-Timing`.
+- **Copiar cURL** (se corre igual en una PC), **Guardar HAR** (sin cookies ni claves salvo que se pidan), filtros por tipo, `-texto` que excluye, **Sin caché**, **Conservar la lista**, WebSocket y peticiones de los `iframe` de otro sitio (`Target.setAutoAttach`).
+
+**Pasar sesión a otro Kiwi NXT.** En **Aplicación > Pasar sesión** se juntan todas las cookies del sitio (también las `HttpOnly`) y se exportan en **texto plano**, en el formato estándar que elijas: **JSON** (como Cookie-Editor), **cadena de encabezado** (`nombre=valor; …`) o **Netscape** (`cookies.txt`). En el otro teléfono se carga el archivo o se pega el texto (lo acepta también cualquier editor de cookies) y la cuenta queda abierta sin escribir la contraseña. Trae un aviso claro de que **equivale a la contraseña** y advertencias honestas (bancos y sitios que atan la sesión al aparato, localStorage o IndexedDB como WhatsApp Web, y que cerrar sesión en uno la cierra en los dos). _Primero se guardó un blob comprimido en base64; a pedido del usuario se cambió a estos formatos estándar, que es lo que importan otras herramientas._
+
+**Dos detalles finos de Chromium que costó dar con ellos:**
+- **Cookies fieles.** `Network.setCookie` con una `url` https fuerza `secure:true`. Para reponer una cookie no-Secure que venía de https se usa `url` http y se manda `sourceScheme: 'Secure'` aparte (sondeado con 6 variantes, A-F).
+- **`SameSite=Strict` entre sitios.** Una recarga, o una navegación que inicia la extensión, cuenta como "entre sitios" y deja fuera esas cookies; la navegación final la dispara un script dentro de la propia página (mismo sitio), y así viajan. Se comprobó con dos navegadores (dos teléfonos): la `__Host-csrf` `Strict` llegó y la cuenta abrió.
+
+**Más de Aplicación al estilo F12:** Manifiesto (con instalabilidad), Marcos (también los `iframe` de otro sitio), Atrás/adelante (bfcache), ver el contenido guardado en Cache Storage, saltar el service worker, Copiar todas las cookies o el almacenamiento, y buscar dentro de cada lista. En pantallas anchas (tablet o PC) Red es una tabla con cascada y el detalle al lado, y Aplicación pone su menú en una barra lateral.
+
+**Verificado** en Chromium 158.0.8127.88 (la versión de Kiwi NXT), 160 comprobaciones del DevKit (versión 0.1.5), todas pasan: Red 17, detalle de peticiones 37, Aplicación 21, Aplicación nuevas 12, pasar sesión 20 (con dos navegadores, en los tres formatos), Fuentes 29, Rendimiento 18, incluidas 6. El parche de las incluidas se regeneró (`07-extensiones-incluidas.py`) y quedó al día.
+
+**La barra "started debugging this browser" (resuelto, ver 10.40):** la pidió el usuario abajo o fuera del medio; se terminó ocultándola por defecto con un parche del navegador, porque descartarla cerraba la extensión.
+
+**Sin probar:** en un teléfono real (Note 9). Pasar sesión depende del sitio: algunos la cierran por aparato, red o navegador.
+
+### 10.40 La advertencia de depuración ya no cierra la extensión en Android (22 dic 2026)
+
+Al usar el DevKit (o Tamper Dev) en el teléfono, Chromium muestra arriba una barra grande: "«Extensión» started debugging this browser", con un botón Cancelar. El problema no es solo que estorba: al **descartarla** (deslizarla o tocar Cancelar) Chromium **desconecta la extensión que está depurando**, así que la sesión del DevKit se corta sola.
+
+De dónde sale: `chrome/browser/extensions/api/debugger/debugger_api.cc`, en `ExtensionDevToolsClientHost::Attach()`. En Android llama a `CreateWarningMessage()` (en escritorio, a `CreateWarningInfobar()`). Esa función solo crea la UI de aviso; el enganche del depurador ya ocurrió antes (`AttachClient`), y es el **descartar** ese aviso lo que dispara la desconexión. Chromium ya sabe saltarse el aviso con el switch `kSilentDebuggerExtensionAPI` y con extensiones de política.
+
+Arreglo (`patches/KiwiNext/kiwi-sin-aviso-depuracion.patch`, 2 archivos):
+- En `debugger_api.cc`, la rama de Android solo muestra el aviso si está el switch `kiwi-mostrar-aviso-depuracion`. Por defecto no se muestra: así no hay nada que descartar y la extensión sigue conectada.
+- En `chrome/browser/ungoogled_flag_entries.h`, un interruptor **chrome://flags/#kiwi-mostrar-aviso-depuracion** (apagado de fábrica) para volver a verlo, como los demás flags de Kiwi NXT.
+
+Por qué así y no "moverla abajo" o "minimizarla": en Android el aviso lo dibuja el sistema de mensajes del navegador y reubicarlo es un cambio de UI mucho más grande; además, moverlo no quitaría el problema de fondo (que al descartarlo se cierra la extensión). Ocultarlo por defecto es lo más simple y resuelve las dos cosas. Es una decisión de seguridad menor (el aviso avisa que una extensión controla el navegador), aceptable en un navegador personal donde el DevKit y Tamper Dev vienen a propósito, y reversible con el flag.
+
+**Verificado:** los 15 parches de Kiwi NXT entran limpios en Chromium 158.0.8127.88 (`06-probar-version.sh`), este incluido, y el revisor de CSS pasa. El cambio de C++ repite línea por línea el patrón que ya usa el mismo archivo (`base::CommandLine::ForCurrentProcess()->HasSwitch(...)`), así que compila; `base::CommandLine` ya está incluido.
+
+**Sin probar:** en un teléfono real, que necesita compilar el APK. No cambia nada hasta el próximo build.

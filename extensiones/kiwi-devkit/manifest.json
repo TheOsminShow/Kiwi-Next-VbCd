@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kiwi NXT DevKit",
-  "version": "1.3.1",
+  "version": "0.1.5",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0jOHVtuqaHHL29cST9Q4b59jdhgeyo9UN0cpgprOXU8TNmgVAq5RzF7ZrGaeNsPKr7vqsKR9hW4AewebZMmrA1qKZuii8zui2PKNIAOOVpHjFxozd9a2KHQIESVASNF4jo9tfrA5b6GH//9fyJIfJM1lLU4oFUIJ1aS2Z4gZBx3wNWrp9L1xc3rSOzv6bB0ENF/GI3HLDHlzdEoMdkhu5kAn4XmJxCEgiNZKGprMe92NY8zXOMkFPQw+5siPTNj198Re6RORuta9HUGqdXQ9Iy5zjPQ+KYoPnu9D8CgFcUFq3A42K4I4fp2ilZP4J0rR2U/S7o1iibiyDW0HT5801wIDAQAB",
   "description": "Herramientas de desarrollo de Kiwi NXT: red, cookies, almacenamiento, código de la página y rendimiento (Web Vitals).",
   "permissions": [

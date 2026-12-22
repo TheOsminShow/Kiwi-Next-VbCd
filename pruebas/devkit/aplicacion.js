@@ -32,7 +32,7 @@ const errores = [];
   const tabId = await sw.evaluate(async (b) => (await chrome.tabs.query({ url: b + '/*' }))[0].id, base);
   const dk = await ctx.newPage(); dk.on('pageerror', e => errores.push('devkit: ' + e));
   await dk.setViewportSize({ width: 412, height: 915 });
-  await dk.goto(`chrome-extension://${extId}/devkit.html?tabId=${tabId}`); await dk.waitForSelector('.perfil');
+  await dk.goto(`chrome-extension://${extId}/devkit.html?tabId=${tabId}`); await dk.waitForSelector('.perfil', { state: 'attached' });
   await dk.click('#tab-app');
   const esperarLista = async () => { await dk.waitForFunction(() => !document.querySelector('.app-cuerpo[aria-busy]') && document.querySelector('.app-cuerpo .encabezado')); };
   const seccion = async (id) => { await dk.click(`.chip[data-seccion="${id}"]`); await dk.waitForTimeout(150); await esperarLista(); };
