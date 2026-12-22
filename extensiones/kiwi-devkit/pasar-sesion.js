@@ -36,7 +36,7 @@ export function crearPasarSesion({ tabId, avisar }) {
       el('div', { clase: 'tarjeta', id: 'resumen-sesion' }, el('div', { clase: 'titulo' }, el('strong', { texto: sitio })),
         el('p', { clase: 'meta', texto: `${cookies.length} ${cookies.length === 1 ? 'cookie' : 'cookies'}, ${ocultas} HttpOnly (de las que la página no puede ver)` })),
       aviso(el('strong', { texto: 'Esto abre tu cuenta sin contraseña. ' }), 'Pásalo solo entre tus dispositivos y bórralo al terminar.'),
-      el('label', { clase: 'etiqueta-campo', texto: 'Formato' }), selector,
+      el('label', { clase: 'etiqueta-campo', texto: 'Formato (JSON es el recomendado)' }), selector,
       salida,
       el('button', { clase: 'primario', id: 'guardar-sesion', texto: `Guardar como .${EXT[formato]}`, onclick: () => {
         const nombre = `cookies-${sitio.replace(/[^a-z0-9.-]/gi, '_')}.${EXT[formato]}`;

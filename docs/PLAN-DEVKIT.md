@@ -49,7 +49,7 @@ Aprobado el 20 dic 2026. Objetivo: reemplazar en el teléfono las funciones de D
 
 **Sin probar:** que compile el navegador completo (solo se puede en GitHub, días) y la instalación en el teléfono.
 
-## 1.4.0: detalle de Red, pasar sesión y más de Aplicación
+## 0.1.5 (preliminar): detalle de Red, pasar sesión y más de Aplicación
 
 Sondeado y comprobado en Chromium 158.0.8127.88 (161 comprobaciones del DevKit en total):
 

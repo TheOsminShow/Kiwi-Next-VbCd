@@ -6,7 +6,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Tamper Dev** (MV3) y **uBlock Or
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 1.4.1 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 0.1.5 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.0 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.0.chromium.zip` de sus releases, sin cambios) |
 

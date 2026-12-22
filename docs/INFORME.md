@@ -695,9 +695,9 @@ Al instalar el APK nuevo encima del anterior, uBlock Origin, Tamper Dev y el Dev
 
 **Sin probar:** un APK compilado con este arreglo, y cualquiera de los 4 en un teléfono real. El emulador traduce el código ARM y necesitó adaptaciones que los APK no llevan, entre ellas apagar el aislamiento de procesos (`--no-sandbox`).
 
-### 10.39 DevKit 1.4.0: ver red como el F12 y pasar la sesión a otro teléfono (22 dic 2026)
+### 10.39 DevKit 0.1.5 (preliminar): ver red como el F12 y pasar la sesión a otro teléfono (22 dic 2026)
 
-El DevKit pasó de 1.3.1 a 1.4.0. Todo usa `chrome.debugger`, así que se prueba sin compilar el APK: se carga `extensiones/kiwi-devkit.zip` en Chrome o en Kiwi con **+ .crx / .zip**.
+El DevKit se renumeró a 0.1.5 (versión preliminar: el usuario piensa seguir mejorándolo). Todo lo de antes (perfiles de red, Aplicación, Fuentes, Rendimiento) sigue. Todo usa `chrome.debugger`, así que se prueba sin compilar el APK: se carga `extensiones/kiwi-devkit.zip` en Chrome o en Kiwi con **+ .crx / .zip**.
 
 **Red como la pestaña Network del F12.** Al tocar una petición se abre su detalle:
 - **Encabezados** reales de petición y respuesta (incluido el `Cookie` con la `HttpOnly`), con quién la pidió.
@@ -713,7 +713,7 @@ El DevKit pasó de 1.3.1 a 1.4.0. Todo usa `chrome.debugger`, así que se prueba
 
 **Más de Aplicación al estilo F12:** Manifiesto (con instalabilidad), Marcos (también los `iframe` de otro sitio), Atrás/adelante (bfcache), ver el contenido guardado en Cache Storage, saltar el service worker, Copiar todas las cookies o el almacenamiento, y buscar dentro de cada lista. En pantallas anchas (tablet o PC) Red es una tabla con cascada y el detalle al lado, y Aplicación pone su menú en una barra lateral.
 
-**Verificado** en Chromium 158.0.8127.88 (la versión de Kiwi NXT), 160 comprobaciones del DevKit (versión 1.4.1), todas pasan: Red 17, detalle de peticiones 37, Aplicación 21, Aplicación nuevas 12, pasar sesión 20 (con dos navegadores, en los tres formatos), Fuentes 29, Rendimiento 18, incluidas 6. El parche de las incluidas se regeneró (`07-extensiones-incluidas.py`) y quedó al día.
+**Verificado** en Chromium 158.0.8127.88 (la versión de Kiwi NXT), 160 comprobaciones del DevKit (versión 0.1.5), todas pasan: Red 17, detalle de peticiones 37, Aplicación 21, Aplicación nuevas 12, pasar sesión 20 (con dos navegadores, en los tres formatos), Fuentes 29, Rendimiento 18, incluidas 6. El parche de las incluidas se regeneró (`07-extensiones-incluidas.py`) y quedó al día.
 
 **Pendiente (cambio del navegador, no del DevKit):** el usuario pidió que la barra "«Extensión» started debugging this browser" salga **abajo** en lugar de arriba en Android. Esa barra la dibuja el navegador (no la extensión), así que no cambia recargando el DevKit: necesita un parche de Chromium y recompilar el APK. Queda anotado para el próximo build.
 
