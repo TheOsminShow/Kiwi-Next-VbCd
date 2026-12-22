@@ -56,7 +56,9 @@ const errores = [];
   // C) pestana del DevKit
   dk.on('pageerror', e => errores.push('devkit: ' + e));
   await dk.setViewportSize({ width: 412, height: 915 });
-  await dk.waitForSelector('#perfiles .perfil[aria-checked="true"]');
+  await dk.waitForSelector('#perfiles .perfil[aria-checked="true"]', { state: 'attached' });
+  ok((await dk.textContent('#velocidad-actual')).startsWith('3G Lento'), 'C) la lista de velocidades va plegada y dice cuál está activa');
+  await dk.click('#velocidad > summary');
   ok(await dk.textContent('#titulo') === 'Tienda de prueba', 'C) muestra el título de la página revisada');
   ok(await dk.getAttribute('#perfiles .perfil[aria-checked="true"]', 'data-id') === '3g-lento', 'C) marca el perfil activo (3G Lento)');
   const cargaLenta = page.waitForEvent('load'); await dk.click('#recargar'); await cargaLenta; await dk.waitForTimeout(400);

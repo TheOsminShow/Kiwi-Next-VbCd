@@ -694,3 +694,25 @@ Al instalar el APK nuevo encima del anterior, uBlock Origin, Tamper Dev y el Dev
 **Verificado:** la función compila limpia con el clang de Chromium y sus plugins. Los 14 parches entran en la 158. `continuar_run` deja el árbol del run #10 igual que al compilar desde cero y solo cambia un archivo. En el emulador se hizo el mismo cambio en una copia del APK, y una `.crx` nueva quedó encendida con sus permisos.
 
 **Sin probar:** un APK compilado con este arreglo, y cualquiera de los 4 en un teléfono real. El emulador traduce el código ARM y necesitó adaptaciones que los APK no llevan, entre ellas apagar el aislamiento de procesos (`--no-sandbox`).
+
+### 10.39 DevKit 1.4.0: ver red como el F12 y pasar la sesión a otro teléfono (22 dic 2026)
+
+El DevKit pasó de 1.3.1 a 1.4.0. Todo usa `chrome.debugger`, así que se prueba sin compilar el APK: se carga `extensiones/kiwi-devkit.zip` en Chrome o en Kiwi con **+ .crx / .zip**.
+
+**Red como la pestaña Network del F12.** Al tocar una petición se abre su detalle:
+- **Encabezados** reales de petición y respuesta (incluido el `Cookie` con la `HttpOnly`), con quién la pidió.
+- **Cookies** que se mandaron y las que no, con el motivo (ruta, dominio, SameSite…). Vienen de `Network.requestWillBeSentExtraInfo` / `responseReceivedExtraInfo`.
+- **Carga** (parámetros de la URL, formulario o JSON), **Respuesta** (texto con colores y { } Formatear, imágenes o descargar) y **Tiempos** con desglose y `Server-Timing`.
+- **Copiar cURL** (se corre igual en una PC), **Guardar HAR** (sin cookies ni claves salvo que se pidan), filtros por tipo, `-texto` que excluye, **Sin caché**, **Conservar la lista**, WebSocket y peticiones de los `iframe` de otro sitio (`Target.setAutoAttach`).
+
+**Pasar sesión a otro Kiwi NXT.** En **Aplicación > Pasar sesión** se junta la cuenta ya abierta (todas las cookies del sitio, también las `HttpOnly`, y si se quiere el Local y Session Storage) en un `.txt` o en el portapapeles, y en el otro teléfono se carga y queda dentro sin escribir la contraseña. Va comprimido y en base64 para que un chat no lo rompa; si llega cortado, avisa. Trae un aviso claro de que **equivale a la contraseña** y advertencias honestas (bancos y sitios que atan la sesión al aparato, IndexedDB como WhatsApp Web, y que cerrar sesión en uno la cierra en los dos).
+
+**Dos detalles finos de Chromium que costó dar con ellos:**
+- **Cookies fieles.** `Network.setCookie` con una `url` https fuerza `secure:true`. Para reponer una cookie no-Secure que venía de https se usa `url` http y se manda `sourceScheme: 'Secure'` aparte (sondeado con 6 variantes, A–F).
+- **`SameSite=Strict` entre sitios.** Una recarga, o una navegación que inicia la extensión, cuenta como "entre sitios" y deja fuera esas cookies; la navegación final la dispara un script dentro de la propia página (mismo sitio), y así viajan. Se comprobó con dos navegadores (dos teléfonos): la `__Host-csrf` `Strict` llegó y la cuenta abrió.
+
+**Más de Aplicación al estilo F12:** Manifiesto (con instalabilidad), Marcos (también los `iframe` de otro sitio), Atrás/adelante (bfcache), ver el contenido guardado en Cache Storage, saltar el service worker, Copiar todas las cookies o el almacenamiento, y buscar dentro de cada lista. En pantallas anchas (tablet o PC) Red es una tabla con cascada y el detalle al lado, y Aplicación pone su menú en una barra lateral.
+
+**Verificado** en Chromium 158.0.8127.88 (la versión de Kiwi NXT), 161 comprobaciones del DevKit, todas pasan: Red 17, detalle de peticiones 37, Aplicación 21, Aplicación nuevas 12, pasar sesión 21 (con dos navegadores), Fuentes 29, Rendimiento 18, incluidas 6. El parche de las incluidas se regeneró (`07-extensiones-incluidas.py`) y quedó al día.
+
+**Sin probar:** en un teléfono real (Note 9). Pasar sesión depende del sitio: algunos la cierran por aparato, red o navegador.

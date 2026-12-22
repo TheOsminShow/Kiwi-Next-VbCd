@@ -1,7 +1,7 @@
 // Panel Fuentes (como "Sources" de DevTools): archivos de la pagina, scripts en
 // linea y eval, y un visor con colores, numeros de linea, busqueda y Formatear.
 import { enviar } from './cdp.js';
-import { el, bytes, descargarBlob } from './ui.js';
+import { el, bytes, descargarBlob, copiarTexto, bytesDeBase64, base64DeBytes } from './ui.js';
 import { lenguajeDe } from './lexico.js';
 import { formatear } from './formatear.js';
 import { resaltar, LIMITE_COLORES } from './resaltar.js';
@@ -44,17 +44,6 @@ function nombreDescarga(a, lenguaje) {
   return 'archivo.' + ({ html: 'html', css: 'css', js: 'js', json: 'json' }[lenguaje] || 'txt');
 }
 
-function bytesDeBase64(b64) {
-  const bin = atob(b64);
-  const datos = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) datos[i] = bin.charCodeAt(i);
-  return datos;
-}
-function base64DeBytes(datos) {
-  let bin = '';
-  for (let i = 0; i < datos.length; i += 0x8000) bin += String.fromCharCode(...datos.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
 const MAX_DESCARGA = 50 * 1024 * 1024;
 const AVISO_COPIA = 'Chromium no guardó este archivo (el sitio lo pide así), así que se descargó otra vez: puede no ser idéntico al que cargó la página.';
 
@@ -400,16 +389,7 @@ export function crearPanelFuentes({ tabId, contenedor, avisar, idDeRed = () => n
   async function copiar() {
     if (!abierto || abierto.texto === undefined) return;
     const texto = abierto.base64 ? abierto.texto : textoParaGuardar();
-    try {
-      await navigator.clipboard.writeText(texto);
-    } catch (e) {
-      const area = el('textarea', { clase: 'oculto' });
-      area.value = texto;
-      document.body.append(area);
-      area.select();
-      document.execCommand('copy');
-      area.remove();
-    }
+    await copiarTexto(texto);
     avisar(abierto.base64 ? 'Copiado en base64.' : 'Copiado al portapapeles.');
   }
 

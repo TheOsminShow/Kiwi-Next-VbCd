@@ -6,7 +6,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Tamper Dev** (MV3) y **uBlock Or
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 1.3.1 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 1.4.0 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.0 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.0.chromium.zip` de sus releases, sin cambios) |
 
@@ -45,14 +45,22 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
 **Usar:**
 1. En la página que quieres revisar, toca el icono del DevKit.
 2. **Menú rápido:** elige una velocidad (recarga la página sola) o toca **Abrir DevKit**.
-3. **Pestaña del DevKit > Red:** velocidad, **Recargar la página**, resumen (peticiones, transferido, DOMContentLoaded, carga) y lista de peticiones con estado, tipo, tamaño y tiempo. Se puede filtrar por nombre.
+3. **Pestaña del DevKit > Red** (como Network de DevTools): velocidad, **Recargar la página**, resumen (peticiones, transferido, recursos, DOMContentLoaded, carga) y lista de peticiones con estado, método, tipo, iniciador, tamaño, tiempo y una barra de cascada.
+   - **Filtros:** por tipo (Fetch/XHR, Doc, CSS, JS, Img, Media, Socket, Wasm, Con error…) y por texto. Con `-` al inicio, excluye.
+   - **Tocar una petición** abre su detalle: **Encabezados** (los reales, de petición y respuesta, más quién la pidió), **Cookies** (las que se mandaron y las que no, con el porqué; también las `HttpOnly`), **Carga** (parámetros de la URL, formulario o JSON enviado), **Respuesta** (texto con colores y { } Formatear, imágenes, o descargar) y **Tiempos** (DNS, conexión, TLS, espera, descarga, y los `Server-Timing`).
+   - **Copiar URL** y **Copiar cURL** (se corre tal cual en una PC). **Guardar HAR** para abrir en DevTools de una PC; sin cookies ni claves salvo que se pidan.
+   - **Sin caché** mientras el DevKit está abierto, **Conservar la lista** al recargar, ordenar por más pesadas o más lentas, y los **WebSocket** con sus mensajes.
 4. **Pestaña del DevKit > Aplicación** (como Application de DevTools):
-   - **Cookies**, también las `HttpOnly` que la página no puede ver: editar, borrar, crear (con Secure, HttpOnly, SameSite y días) y borrar todas.
-   - **Local Storage** y **Session Storage**: ver, editar, borrar, agregar y vaciar.
+   - **Cookies**, también las `HttpOnly` que la página no puede ver: editar, borrar, crear (con Secure, HttpOnly, SameSite y días), ver las de **todo el sitio** (subdominios incluidos), **Copiar todas** y buscar.
+   - **Pasar sesión:** ver más abajo.
+   - **Local Storage** y **Session Storage**: ver, editar, borrar, agregar, vaciar y **Copiar todo**.
    - **IndexedDB**: bases, tiendas (keyPath, índices, cantidad), registros de 50 en 50 con fechas y listas, borrar un registro, vaciar una tienda y borrar la base.
-   - **Cache Storage**: cachés y sus entradas; borrar una entrada o la caché.
-   - **Service workers**: alcance, script y estado; buscar actualización y desregistrar.
+   - **Cache Storage**: cachés y sus entradas; **ver el contenido** guardado (texto con colores o imagen); borrar una entrada o la caché.
+   - **Service workers**: alcance, script y estado; buscar actualización, desregistrar y **saltarlos** (pedir todo a la red).
    - **Almacenamiento**: uso y cuota con desglose, y **Borrar datos del sitio**.
+   - **Manifiesto**: nombre, cómo se ve, iconos, colores y si se puede instalar como app (y por qué no, si no).
+   - **Marcos**: la página y sus `iframe` (también los de otro sitio), con su origen y si son contexto seguro.
+   - **Atrás/adelante**: prueba si Chromium guarda la página para volver al instante, y si no, por qué.
    - Lo que borra mucho pide **tocar dos veces**.
 5. **Pestaña del DevKit > Fuentes** (como Sources de DevTools):
    - Archivos de la página agrupados por servidor: HTML, JS, CSS, imágenes, tipografías e `iframe`. Filtros por tipo y buscador.
@@ -92,6 +100,29 @@ Para cambiar un perfil: `kiwi-devkit/perfiles.js`.
 
 También probado: la insignia sigue después de recargar, la página de prueba carga en 2.98 s con 3G Lento y en 17 ms sin modificación, se lista el 404, y al cerrar el DevKit se suelta la página.
 
+![Pestaña Red: detalle de una petición con sus encabezados reales](kiwi-devkit-red.png)
+
+**Detalle de peticiones probado** en Chromium 158.0.8127.88, 37 de 37 comprobaciones:
+- Encabezados reales de petición y respuesta (incluido el `Cookie` con la `HttpOnly`), estado, iniciador y quién la pidió.
+- Cookies enviadas y las que no, con el motivo (ruta, dominio, SameSite…). Carga: parámetros de la URL, formulario y JSON con acentos. Respuesta JSON con y sin formato, imágenes, y respuesta de un `iframe` de otro sitio.
+- Tiempos con el desglose y los `Server-Timing` del servidor. Mensajes de un **WebSocket**, sin ejecutar su HTML.
+- **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo).
+- **HAR 1.2** válido, sin cookies ni claves salvo que se pidan. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
+
+### Pasar sesión a otro Kiwi NXT
+
+En **Aplicación > Pasar sesión** puedes mover tu sesión (la cuenta ya abierta) de un teléfono a otro sin volver a escribir la contraseña.
+
+![Pasar sesión: enviar la cuenta a otro teléfono](kiwi-devkit-sesion.png)
+
+- **Enviar:** junta **todas** las cookies del sitio (también las `HttpOnly`, que son las que de verdad abren la sesión y que la página no puede leer) y, si quieres, su Local y Session Storage. Lo guarda en un `.txt` o lo copia al portapapeles. El texto trae pasos e incluye un aviso claro: **equivale a tu contraseña**.
+- **Recibir:** en el otro teléfono eliges el `.txt` o pegas el texto. Antes de cargar muestra de qué sitio es y cuántas cookies trae. Al cargar, la página se recarga con tu cuenta abierta.
+- Va comprimido y en base64, así un chat no lo rompe al cambiar comillas o guiones bajos (`__Host-…`); si llega cortado, avisa en vez de cargar a medias. También acepta la lista JSON de "Copiar todas" y la de otros editores de cookies.
+- **Fiel:** las cookies quedan con los mismos campos (Secure, HttpOnly, SameSite, dominio, ruta, partición, prioridad y `source scheme/port`). Cuando la sesión es de otro sitio, el DevKit se va allá y hace que la propia página dispare la recarga final, para que viajen también las cookies `SameSite=Strict`.
+- Avisos honestos: algunos sitios atan la sesión al teléfono, la red o el navegador (bancos, a veces Google) y pueden cerrarla; los que guardan la cuenta en IndexedDB (como WhatsApp Web) no se pasan así; y si cierras sesión en el primer teléfono, el sitio la cancela en los dos.
+
+**Pasar sesión probado** en Chromium 158.0.8127.88 con **dos navegadores** (dos teléfonos), 21 de 21 comprobaciones: el primero entra, guarda; el segundo carga el `.txt` y queda dentro de la cuenta. Las 6 cookies (incluida `__Host-csrf` `SameSite=Strict` y la particionada) llegan idénticas; el almacenamiento también; textos cortados o cambiados avisan; y la carga desde otro sitio mueve la pestaña y entra igual.
+
 ![Panel Aplicación: cookies, IndexedDB y almacenamiento](kiwi-devkit-aplicacion.png)
 
 **Aplicación probada** en Chromium 158.0.8127.88, 21 de 21 comprobaciones contra una página con datos de todo tipo:
@@ -102,7 +133,14 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 - Service workers: desregistrar funciona.
 - **Borrar datos del sitio** deja todo en cero, incluida la cookie HttpOnly.
 
-Las 16 comprobaciones de la fase 1 se repitieron después: siguen pasando.
+![Aplicación, más funciones: manifiesto, marcos y atrás/adelante](kiwi-devkit-aplicacion-mas.png)
+
+**Secciones nuevas de Aplicación probadas** en Chromium 158.0.8127.88, 12 de 12 comprobaciones:
+- **Manifiesto:** nombre, cómo se ve, iconos y colores; dice si se puede instalar y, si no, por qué.
+- **Marcos:** lista la página principal y el `iframe` de otro sitio con su URL.
+- **Cache Storage:** muestra el contenido guardado (CSS con colores, su tipo y tamaño).
+- **Service workers:** "saltarlos" hace que la respuesta llegue de la red en vez del worker.
+- **Atrás/adelante:** da un veredicto y deja la página en su lugar. **Copiar todo** y el buscador funcionan.
 
 **Cómo lee el almacenamiento:** en la 158, el protocolo no deja a las extensiones usar `DOMStorage`, `IndexedDB` ni `ServiceWorker`. El DevKit los lee dentro de la página en un "mundo aislado": ve el mismo almacenamiento, pero no las variables de la página, y la página no lo ve a él. Solo cubre el marco principal: los `iframe` de otros sitios no aparecen.
 
@@ -136,7 +174,7 @@ Red (16 de 16), Aplicación (21 de 21) y Fuentes (29 de 29) se repitieron despu�
 
 **Fase 5 (incluidas en el navegador):** ver la sección del principio y `docs/PLAN-DEVKIT.md`.
 
-Para volver a crear el zip después de cambiar el código:
+Después de cambiar el código del DevKit: sube la versión en `kiwi-devkit/manifest.json` y corre `./scripts/07-extensiones-incluidas.py` (regenera el parche de las incluidas desde la carpeta). Para volver a crear el `.zip` que se carga a mano y probarlo en Chrome o en Kiwi:
 ```bash
 cd extensiones/kiwi-devkit && rm -f ../kiwi-devkit.zip && zip -q -r -X ../kiwi-devkit.zip manifest.json *.js *.html *.css iconos
 ```
