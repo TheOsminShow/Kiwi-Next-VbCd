@@ -2,7 +2,7 @@
 
 > Resumen del proyecto en un solo archivo: qué es, qué está hecho, qué se decidió y qué sigue.
 > Es una foto de esa fecha. Si algo no coincide con el código, `docs/INFORME.md` o `docs/KIWI-PARIDAD.md`, valen ellos.
-> Fecha de cierre de esta versión: 22 de diciembre de 2026.
+> Fecha de cierre de esta versión: 23 de diciembre de 2026.
 > Si necesitas el detalle fino de algo, cada tema apunta al documento largo del repo donde está completo.
 
 Este documento junta en un solo lugar lo que está repartido en `docs/INFORME.md` (unas 40 secciones de historial), `docs/PLAN-DEVKIT.md`, `docs/KIWI-PARIDAD.md` y `extensiones/README.md`. Sirve como punto de partida: con leer esto se entiende qué es Kiwi NXT, qué ya está hecho, qué se decidió y qué sigue.
@@ -44,26 +44,28 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 ## 3. Estado actual (lo que ya está en `main`)
 
-Al 22 de diciembre de 2026, en `main` quedó:
+Al 23 de diciembre de 2026:
 
-1. **Kiwi NXT DevKit 0.1.6**: la extensión propia de desarrollo (abajo tiene su sección).
+1. **Kiwi NXT DevKit 0.1.7**: la extensión propia de desarrollo (abajo tiene su sección).
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
-3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
+3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los 27 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Las pruebas automáticas pasan completas: DevKit 160 comprobaciones, scripts 145.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los 32 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Pruebas automáticas: 182 comprobaciones del DevKit, la Tienda y Tamper Dev, más las de los scripts.
 
-**Lo que falta probar en teléfono real (ningún APK lo trae todavía: el run 11 se canceló):**
-- El aviso de depuración oculto en Android.
+**Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
+
+**Lo que falta probar en teléfono real:**
+- Las correcciones de INFORME 10.46: no están en ningún APK todavía.
 - Pasar la sesión (cookies) entre dos Kiwi.
-- Que las `.crx` ya no lleguen apagadas (ver sección 6).
+- Que las `.crx` ya no lleguen apagadas (ver sección 6: ya funcionó en el emulador).
 
 ---
 
-## 4. El Kiwi NXT DevKit 0.1.6
+## 4. El Kiwi NXT DevKit 0.1.7
 
 Es una extensión MV3 propia que usa `chrome.debugger` para dar herramientas tipo F12 dentro del navegador Android, donde no hay DevTools cómodo. Se puede probar sin compilar el APK: se carga el `.zip` en Chrome de escritorio. ID fijo `daeaildgcdpanmpafgjopdcddbljnclm`.
 
-Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red.
+Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red. La 0.1.7 solo cambia el número: es la que acompaña a las correcciones de INFORME 10.46.
 
 **Paneles (todos probados en Chromium 158):**
 
@@ -94,13 +96,14 @@ Verificados en Chromium 158.0.8127.88. Están en `docs/PLAN-DEVKIT.md`, aquí va
 
 ---
 
-## 6. Pendiente de base: las `.crx` llegan apagadas
+## 6. Resuelto: las `.crx` llegaban apagadas
 
 Al probar APK en un Android 12 emulado (22 dic): las extensiones .zip y las incluidas ya no se borran, pero una `.crx` con permisos que piden aviso se instala **desactivada** (disable_reasons 2) hasta que la persona enciende el interruptor y toca "Re-enable".
 
 - **Causa:** `StartFileLoad` en el parche `load-crx.patch` de la base usa `CrxInstaller::CreateSilent` sin permitir la instalación silenciosa, y sin eso Chromium no concede los permisos.
 - **Arreglo (probado cambiando el binario en el emulador):** `installer->set_allow_silent_install(true);` antes de `InstallCrx`, en `patches/KiwiNext/kiwi-instalar-zip-desde-boton.patch`.
-- **Estado:** la línea ya está en el parche (INFORME 10.38). Falta compilarlo y probarlo en un teléfono real. Preguntar al usuario antes de abrir PR o lanzar un run.
+- **Estado: resuelto.** La línea está en el parche (INFORME 10.38). Con el primer APK de las 10 funciones, en un Android 10 emulado, una `.crx` de la tienda de Chrome con permisos (Dark Reader) mostró el aviso, se instaló y funcionó sin tocar nada más.
+- **Regla que sigue vigente:** preguntar al usuario antes de lanzar una compilación.
 
 ---
 
@@ -120,13 +123,13 @@ Al probar APK en un Android 12 emulado (22 dic): las extensiones .zip y las incl
 9. Cerrar todas las pestañas al salir.
 10. Selector de pestañas clásico en lista (opcional por `chrome://flags`, con la cuadrícula de Chromium por defecto por si la lista falla).
 
-**Estado:** las 10 ya tienen su parche, o ya venían en Chromium 158 o en la base. Llegaron a `main` el 23 de diciembre con el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32). Falta compilarlas y probarlas en el Note 9. El estado de cada una está en `docs/KIWI-PARIDAD.md`.
+**Estado:** las 10 llegaron a `main` el 23 de diciembre con el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32), se compilaron y se probaron en un Galaxy S10. De ahí salieron 9 correcciones (INFORME 10.46): un solo "Tema oscuro", tres formas de ver las pestañas, instalar desde las tiendas de Chrome, Edge y Opera, y más. El estado de cada función está en `docs/KIWI-PARIDAD.md`.
 
 Además, en el DevKit (pendiente): modo oscuro propio e interfaz formal con tamaño por dispositivo.
 
 **Más adelante, sin año fijo (3):** botón "mano" para alcanzar arriba; gestor de descargas externo (ADM); aceptar avisos de cookies solo.
 
-**Descartadas (5):** "Añadir a Chrome" desde la Chrome Web Store; deslizar arriba para ver pestañas; reacomodar texto al zoom; preferir apps nativas; cerrar el navegador al cerrar la última pestaña.
+**Descartadas (4):** deslizar arriba para ver pestañas; reacomodar texto al zoom; preferir apps nativas; cerrar el navegador al cerrar la última pestaña.
 
 **Cómo se porta cada función:**
 1. Un parche por función en `patches/KiwiNext/`, con el código de Kiwi como guía y reescrito para Chromium 158.
@@ -138,11 +141,10 @@ Además, en el DevKit (pendiente): modo oscuro propio e interfaz formal con tama
 
 ## 8. Qué sigue
 
-1. Esperar la compilación #12 de GitHub (run `51241520531`), lanzada el 22 de diciembre desde cero con `main` hasta el PR 35: trae las 10 funciones de 2027, el DevKit 0.1.6, la búsqueda de actualizaciones y el icono nuevo.
-2. Si la compilación falla, corregir el error y continuar desde lo último guardado (`continuar_run`; INFORME 10.45). Las funciones de 2027 nunca se han compilado.
-3. Probar ese APK en el Note 9: las 10 funciones, el aviso de depuración oculto, pasar la sesión por cookies, las `.crx` encendidas y que el DevKit cambie de 1.3.1 a 0.1.6 al instalar encima.
-4. Anotar el resultado en `docs/KIWI-PARIDAD.md`.
-5. DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
+1. Unir a `main` las correcciones de INFORME 10.46 y, cuando el usuario lo pida, compilar un APK con ellas. Preguntar siempre antes de compilar.
+2. Probarlo en el Galaxy S10 con la lista de "Qué mirar en el próximo APK" de INFORME 10.46.
+3. Anotar el resultado en `docs/KIWI-PARIDAD.md`.
+4. DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
 
 ---
 

@@ -72,7 +72,7 @@ author: Kiwi NXT
    registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacement);
    registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacementPopup);
    registry->RegisterDictionaryPref(prefs::kAppWindowPlacement);
-+  // Kiwi NXT: "Do Not Track" is on by default. It can be turned off in Settings.
++  // Kiwi NXT: "Do Not Track" is on by default. Settings can turn it off.
    registry->RegisterBooleanPref(
 -      prefs::kEnableDoNotTrack, false,
 +      prefs::kEnableDoNotTrack, true,

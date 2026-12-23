@@ -55,6 +55,7 @@ En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre
 | **uBlock Origin** | El bloqueador completo (MV2), con sus listas contra anuncios, rastreadores y malware. Lo administras desde su panel. |
 | **Kiwi NXT DevKit** | Herramientas de desarrollo en el teléfono: velocidad de red, cookies y almacenamiento, el código de la página y su rendimiento (Web Vitals). |
 | **Tamper Dev** | Intercepta y edita peticiones HTTP y HTTPS sin configurar un proxy. |
+| **Kiwi NXT Tienda** | Un botón para añadir extensiones desde Chrome Web Store, Edge Add-ons y Opera Addons. Llega con la siguiente versión. |
 | **DNS seguro** | 14 servicios a un toque en Ajustes > Privacidad y seguridad. 4 bloquean anuncios y malware a la vez. [Cuál elegir](docs/DNS-SEGURO.md). |
 | **Lo que se extrañaba de Kiwi** | Instalar `.zip` y `.crx` desde `chrome://extensions` (también con el `manifest.json` dentro de una carpeta), extensiones sin modo de desarrollador y ventanas de extensión como pestañas. |
 
@@ -97,7 +98,7 @@ Si ya tenías uBlock Origin instalado desde su `.zip`, se queda el tuyo y no se 
 ## Estado
 
 - Compila gratis en GitHub Actions y en servidores propios. Se ha probado en Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15.
-- El DevKit, Tamper Dev y los arreglos de extensiones pasan 90 pruebas de punta a punta en Chromium 158. Están en [`pruebas/`](pruebas/) y corren solas en cada cambio, junto con las de los scripts.
+- El DevKit, la Tienda, Tamper Dev y los arreglos de extensiones pasan 182 pruebas de punta a punta en Chromium 158. Están en [`pruebas/`](pruebas/) y corren solas en cada cambio, junto con las de los scripts.
 - **Error conocido hasta la versión r3:** las extensiones instaladas desde un `.zip`, también las 3 incluidas, desaparecen al volver a abrir el navegador. Ya está corregido en el código y llega con la siguiente versión. Al instalarla encima, las incluidas regresan solas con sus ajustes.
 - Por probar en teléfonos: ese arreglo, la barra, las ventanas y la página de extensiones que se adaptan a cada pantalla, uBlock Origin incluido, la lista de DNS seguro y el aislamiento de sitios como Chrome.
 - uBlock Origin se mantiene al día solo: cada lunes un flujo revisa si salió una versión nueva y prepara el cambio. Sus listas de filtros se actualizan solas en el teléfono.
@@ -128,7 +129,7 @@ Kiwi NXT es de quien lo usa. Puedes reportar un error, avisar de una extensión 
 | Dónde | Qué encuentras |
 |---|---|
 | [`tutoriales/`](tutoriales/) | Compilar gratis en GitHub, en un servidor rentado o en tu PC, y [medir cuánta memoria usa](tutoriales/MEDIR-MEMORIA.md) |
-| [`extensiones/README.md`](extensiones/README.md) | DevKit, Tamper Dev y uBlock Origin: uso, pruebas y cómo actualizar las que vienen incluidas |
+| [`extensiones/README.md`](extensiones/README.md) | DevKit, Tienda, Tamper Dev y uBlock Origin: uso, pruebas y cómo actualizar las que vienen incluidas |
 | [`marca/`](marca/) | Logo, iconos, banner y cómo regenerarlos |
 | [`docs/`](docs/) | Informe técnico, paridad con Kiwi Browser y plan del DevKit |
 

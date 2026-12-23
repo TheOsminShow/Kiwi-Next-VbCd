@@ -1,0 +1,18 @@
+description: Kiwi NXT - el modo desarrollador de Extensiones viene encendido de fabrica, para instalar .zip y .crx y usar la extension de tiendas sin buscar el interruptor. Quien ya lo habia encendido o apagado conserva lo suyo
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/ui/webui/extensions/extensions_ui_prefs.cc
++++ b/chrome/browser/ui/webui/extensions/extensions_ui_prefs.cc
+@@ -10,8 +10,10 @@
+ namespace extensions_ui_prefs {
+
+ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
++  // Kiwi NXT: on by default. It only changes the default value: the choice of
++  // people who already used the switch is kept.
+   registry->RegisterBooleanPref(
+-      prefs::kExtensionsUIDeveloperMode, false,
++      prefs::kExtensionsUIDeveloperMode, true,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterBooleanPref(
+       prefs::kExtensionsPinnedByDefault, true,

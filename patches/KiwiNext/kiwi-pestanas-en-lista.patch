@@ -385,8 +385,8 @@ author: Kiwi NXT
              // devices with resolution higher than HDPI (crbug.com/40358244).
              if (deviceDensity > 1.5f) {
                  thumbnailScale = 1.5f / deviceDensity;
-+                // Kiwi NXT: in a stack the previews are as wide as the screen, twice as much as in a
-+                // grid. Keep them just as sharp.
++                // Kiwi NXT: in a stack the previews are as wide as the screen, twice as wide as
++                // in a grid. Keep them just as sharp.
 +                if (KiwiPreferences.getTabViewInUse() == KiwiPreferences.TabView.STACK
 +                        && !SysUtils.isLowEndDevice()) {
 +                    thumbnailScale = min(1.f, 2 * thumbnailScale);

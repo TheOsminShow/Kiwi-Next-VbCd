@@ -77,13 +77,13 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT 
 ## Fase 6. Revisar las extensiones incluidas (2 minutos)
 
 1. Abre Kiwi NXT y espera unos segundos.
-2. Abre `chrome://extensions`: deben estar **Kiwi NXT DevKit**, **Tamper Dev** y **uBlock Origin**.
+2. Abre `chrome://extensions`: deben estar **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Tamper Dev** y **uBlock Origin**.
 3. Si uBlock Origin aparece sin el aviso "ya no es compatible", **MV2 funciona**.
-4. Para instalar otras: **+ .crx / .zip** y elige el `.zip` (con el **Modo de desarrollador** activado la primera vez; después puedes apagarlo, como en Kiwi).
-5. **Comprueba que se quedan:** deja abierto el navegador 1 minuto, ciérralo desde recientes y vuelve a abrirlo. Deben seguir las 3. En los APK hasta la r3 desaparecían (sección 10.36 de [`docs/INFORME.md`](../docs/INFORME.md)).
+4. Para instalar otras: **+ .crx / .zip** y elige el `.zip` (el **Modo de desarrollador** ya viene activado; si lo apagas, siguen funcionando, como en Kiwi).
+5. **Comprueba que se quedan:** deja abierto el navegador 1 minuto, ciérralo desde recientes y vuelve a abrirlo. Deben seguir las 4. En los APK hasta la r3 desaparecían (sección 10.36 de [`docs/INFORME.md`](../docs/INFORME.md)).
 6. Opcional: en Ajustes > Privacidad y seguridad > **Usar DNS seguro** elige **AdGuard DNS (Ads + Malware)**, que bloquea anuncios y malware, u [otro de la lista](../docs/DNS-SEGURO.md).
 
-**Ya vienen instaladas:** Kiwi NXT DevKit (herramientas de desarrollo), Tamper Dev y uBlock Origin. Aparecen solas unos segundos después de abrir el navegador por primera vez. Si quitas una, no vuelve; para recuperarla, instala su zip de `extensiones/` con **+ .crx / .zip**.
+**Ya vienen instaladas:** Kiwi NXT DevKit (herramientas de desarrollo), Kiwi NXT Tienda (instala desde las tiendas de Chrome, Edge y Opera), Tamper Dev y uBlock Origin. Aparecen solas unos segundos después de abrir el navegador por primera vez. Si quitas una, no vuelve; para recuperarla, instala su zip de `extensiones/` con **+ .crx / .zip**.
 
 **Extensiones que abren su propia ventana** (Tamper Dev, Dot Bypasser...): en Kiwi NXT se abren en una **pestaña nueva**, como en Kiwi. Si alguna funciona mejor como ventana flotante: `chrome://flags`, busca **Extension popup windows (Kiwi NXT)**, ponlo en **Enabled** y toca **Relaunch**. Los menús que salen al tocar un icono de extensión (como User Agent Switcher) no cambian, y se abren aunque la extensión no esté fijada en la barra: en ese caso salen junto al botón ⋮.
 

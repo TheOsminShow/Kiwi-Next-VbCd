@@ -818,3 +818,50 @@ El usuario preguntó si podía publicar con GitHub Actions los APK compilados en
   3. Si un parche no entra, deshace todo y el árbol queda sin tocar.
 - **Para qué sirve ahora:** la compilación #12 va de cero y no lo necesita. Sirve si hay que corregir un parche y continuar desde lo guardado.
 - **Sin probar:** en una compilación real.
+
+### 10.46 Correcciones tras probar el primer APK con las 10 funciones (23 dic 2026)
+
+El usuario probó en su Galaxy S10 el primer APK con las 10 funciones y mandó 8 puntos por corregir. Pidió primero un plan y que se comprobara cada error corriendo ese APK en un Android emulado de 64 bits. Se hizo en Android 10 arm64: los errores se reprodujeron y salió un punto más, el 9. Todo va en un solo PR, con un parche por función.
+
+**Confirmado por el usuario en el S10:** funcionan el DevKit, Tamper Dev y el aviso de depuración oculto. Una `.crx` descargada ya abre el aviso para instalarla.
+
+| Punto | Qué pasaba | Cómo queda | Parche |
+|---|---|---|---|
+| 1. Iconos repetidos | Configuración llevaba el mismo dibujo que "Controles de sitios" | Una tuerca. También se separaron grupos de pestañas, incógnito, ventanas y "Cerrar todas", y el logo azul de Chromium cambió por el de Kiwi NXT | `kiwi-menu-iconos` |
+| 2. Tema oscuro contra modo noche | Dos controles: el nuestro y el de Chromium, que solo valía para el sitio abierto. Al desmarcarlo, la página quedaba blanca con la app oscura | Un solo "Tema oscuro" en el menú, con casilla. Mueve el mismo ajuste que Configuración > Tema, así que no pueden contradecirse | `kiwi-menu-modo-noche` |
+| 3. Opciones de oscuro | Salían hasta con el tema claro | En Tema, solo si la app está oscura: **Forzar tema oscuro para sitios** (apagado) y **Modo oscuro avanzado** (grises, contraste y fotos) | `kiwi-modo-noche-grises` |
+| 4. Cómo ver las pestañas | Un interruptor de lista | Cuadrícula (de fábrica), lista clásica o **buzón de carpetas**: tarjetas encimadas con el título y un trozo de la página | `kiwi-pestanas-en-lista`, `kiwi-ajustes-propios` |
+| 5. Extensiones desde las tiendas | Los botones de las tiendas no instalan aquí, y las `.crx` de Opera fallaban sin avisar | Extensión incluida **Kiwi NXT Tienda 0.1.1**, `.crx` en formato CRX2, aviso con el motivo si algo no se instala, y modo desarrollador encendido | `kiwi-crx2`, `kiwi-modo-desarrollador`, `kiwi-extensiones-incluidas` |
+| 6. Reinicio | Al salir de esos ajustes no reiniciaba ni avisaba | "Cambiaste la configuración": **Ok** o **Ahora no**. Solo sale al dejar la pantalla de un ajuste que lo necesita, nunca al ir atrás navegando | `kiwi-aviso-reinicio` |
+| 7. Contraseñas de Google y Do Not Track | El gestor salía en rojo y no guardaba nada. Do Not Track venía apagado | Se quita de Ajustes, del buscador de Ajustes y del menú. Do Not Track viene encendido | `kiwi-privacidad-de-fabrica` |
+| 8. DevKit | Seguía en 0.1.6 | 0.1.7 | datos de las incluidas |
+| 9. Decía "Chrome" | Tarjeta "Sugerencias de Chrome" en la nueva pestaña y 100 textos en español | La tarjeta se quita con sus avisos. El script que cambia el nombre revisa 12 archivos de textos en vez de 3 | `kiwi-sin-sugerencias`, `kn-marca-textos.py` |
+
+**CRX2 no es manifest v2.** CRX2 es el formato del archivo y manifest v2 el tipo de extensión que va dentro. Manifest v2 ya entraba en una `.crx` nueva (CRX3). Faltaba leer el formato viejo, que Opera sigue usando. Vale para cualquier tienda o sitio. Se comprueba la firma (RSA con SHA-1, más débil que la de CRX3) y sale el mismo identificador que en Opera. Los componentes del navegador siguen exigiendo CRX3.
+
+**Edge:**
+- Su tienda manda a los teléfonos a bajar la app de Edge. Kiwi NXT Tienda pide esa página como computadora, y solo esa.
+- Da la descarga por `http://`, que el navegador marca como insegura. El mismo archivo está por `https://` en otro nombre del servidor de Microsoft, y se usa ese.
+
+**crx4chrome** es una copia externa de la tienda de Chrome. El botón sale en Edge y Opera, lo dice, y abre la búsqueda con el nombre escrito. No elige solo: el identificador de Edge y Opera no es el de Chrome y podría bajar otra extensión.
+
+**Verificado:**
+1. Los 32 parches entran limpios en Chromium 158.0.8127.88.
+2. El Java de los 50 archivos que tocan los parches se pasó por `javac` con las clases de Chromium y androidx: en las líneas de Kiwi solo faltan clases que genera la compilación.
+3. Las tres vistas de pestañas, con el código real de los parches dentro de una app mínima, en Android 10 emulado, en claro y en oscuro: recorrer la lista, tocar una pestaña y cerrarla.
+4. El lector de CRX2 se compiló aparte con un sustituto de las funciones de cifrado de Chromium: acepta Bitwarden bajado de Opera y rechaza un ZIP, una firma o una llave alterados y un archivo cortado.
+5. Kiwi NXT Tienda contra las tiendas reales en Chromium de escritorio con tamaño de teléfono: uBlock Origin de Opera y de Edge, y uBlock Origin Lite de Chrome. Más 22 comprobaciones automáticas con tiendas simuladas.
+6. El cambio de nombre sobre los textos de Chromium 158: 1442 mensajes y ninguna traducción perdida. De los textos en español que decían Chrome quedan solo los que nombran otra cosa (Chrome Web Store, ChromeOS, créditos).
+
+**Qué mirar en el próximo APK** (nada de esto se ha compilado):
+1. El buzón de carpetas: arrastrar para ordenar o agrupar, deslizar para cerrar y TalkBack.
+2. "Tema oscuro" en el menú, con el teléfono en claro y en oscuro, y después de cerrar y abrir.
+3. El aviso de reinicio, en Modo oscuro avanzado y en Cómo mostrar las pestañas.
+4. Una extensión desde cada tienda. En Edge, que la descarga no pida confirmar.
+5. El aviso cuando una extensión no se puede instalar.
+6. La búsqueda de crx4chrome: su lista de resultados la carga un servicio de Google que no se pudo ver desde el entorno de trabajo.
+7. La página de nueva pestaña sin la tarjeta.
+
+**Al actualizar:**
+- Los sitios que quedaron blancos por el error del punto 2 tienen una excepción guardada. Se quitan en Configuración de sitios. No se borran solas, porque alguna pudo ponerse a propósito.
+- Quien tenía la lista de pestañas encendida conserva la lista clásica. Quien ya movió el modo desarrollador o Do Not Track conserva lo suyo.

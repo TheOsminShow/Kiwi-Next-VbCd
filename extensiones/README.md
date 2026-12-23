@@ -2,11 +2,12 @@
 
 ## Incluidas en el navegador
 
-Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Tamper Dev** (MV3) y **uBlock Origin** (MV2, la versión completa). No hay que bajar nada.
+Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Tamper Dev** (MV3) y **uBlock Origin** (MV2, la versión completa). No hay que bajar nada.
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
 | Kiwi NXT DevKit | 0.1.7 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT Tienda | 0.1.1 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.0 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.0.chromium.zip` de sus releases, sin cambios) |
 
@@ -26,13 +27,39 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Tamper Dev** (MV3) y **uBlock Or
 Si GitHub no deja que Actions abra pull requests, el flujo deja la rama lista y el enlace para abrirlo con un toque (o activa **Settings** > **Actions** > **General** > **Allow GitHub Actions to create and approve pull requests**). También puedes correrlo a mano con una versión concreta, o en tu PC: `./scripts/08-actualizar-ublock.py` (y `--revisar` para solo preguntar). Al compilar, el primer trabajo avisa si ya hay un uBlock Origin más nuevo que el incluido.
 
 **Para cambiar lo demás que viene incluido** (por ejemplo, una versión nueva de Tamper Dev):
-1. Reemplaza `extensiones/tamper-dev-mv3.zip` por el nuevo (o cambia la carpeta `kiwi-devkit/`).
+1. Reemplaza `extensiones/tamper-dev-mv3.zip` por el nuevo (o cambia la carpeta `kiwi-devkit/` o `kiwi-tienda/`).
 2. Corre `./scripts/07-extensiones-incluidas.py`. Regenera `patches/KiwiNext/kiwi-extensiones-incluidas-datos.patch`.
 3. Sube los dos cambios. Si se te olvida el paso 2, la compilación de GitHub se detiene en el primer trabajo ("Revisar") y te dice qué falta.
 
 La lista y las llaves fijas están en `incluidas.json`. A Tamper Dev se le agregan su licencia (Apache 2.0, de Tamper Chrome de Google) y un aviso con el crédito (`licencias/`), y se le quitan los 3 archivos `es5` que solo cargan navegadores viejos: su zip baja de 542 KB a 304 KB.
 
 **uBlock Origin** va tal como lo publica su autor (GPL-3.0, ya trae su `LICENSE.txt`). Solo se le agrega la `key` al manifest y un aviso (`KIWI-NXT-NOTICE.txt`) que dice ese cambio y dónde está su código. Trae sus listas de fábrica, incluidas las de **malware** (*Online Malicious URL Blocklist* y la de riesgos, *Badware risks*), y las actualiza solo. Pesa unos 4 MB: es lo que más crece el APK. La lista de **phishing** (*Phishing URL Blocklist*) queda apagada como la deja uBlock, porque es grande y gasta memoria. Quien la quiera: panel de uBlock > ⚙ > **Listas de filtros** > **Malware y seguridad** > marcarla > **Aplicar cambios**. Para phishing también están AdGuard DNS, Quad9 y otros en Ajustes > Privacidad > **Usar DNS seguro** ([cuál elegir](../docs/DNS-SEGURO.md)).
+
+## Kiwi NXT Tienda (`kiwi-tienda.zip`)
+
+Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El botón propio de cada tienda no sirve aquí: solo instala en su navegador.
+
+**Usar:**
+1. Toca el icono de Kiwi NXT Tienda y elige una tienda, o entra por tu cuenta a la ficha de una extensión.
+2. Abajo sale una barra con el nombre y la versión. Toca **Añadir a Kiwi NXT**.
+3. Se baja la `.crx` oficial. Al terminar sale el aviso de Kiwi NXT con los permisos: confirma ahí.
+
+**Si la tienda no entrega la extensión** a este navegador, la barra lo dice. En Edge y Opera ofrece **Descargar desde crx4chrome**, que abre la búsqueda con el nombre ya escrito. Es un sitio externo que copia la tienda de Chrome y a veces trae versiones viejas: revisa la versión y el autor antes de instalar.
+
+| Tienda | De dónde baja | Formato |
+|---|---|---|
+| Chrome Web Store | `clients2.google.com` (la dirección con la que se actualiza Chrome) | CRX3 |
+| Edge Add-ons | `edge.microsoft.com` y el servidor de descargas de Microsoft, por `https` | CRX3 en lo que se probó |
+| Opera Addons | `addons.opera.com` | CRX2, el formato viejo. Necesita el parche `kiwi-crx2`: no funciona en la r4 ni anteriores |
+
+**Bueno saber:**
+- **MV2 y MV3 entran las dos.** Pero la tienda de Chrome ya no entrega algunas MV2, como uBlock Origin. Kiwi NXT ya lo trae.
+- **Lo que instales así no se actualiza solo.** Vuelve a su ficha y añádela otra vez.
+- No todas las extensiones de escritorio funcionan en un teléfono.
+- **La tienda de Edge** manda a los teléfonos a bajar la app de Edge. Para poder verla, la extensión pide esa página como si fuera una computadora. Solo ahí: en los demás sitios no cambia nada.
+- No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta.
+
+**Pruebas** (`pruebas/devkit/tienda.js`, 22 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome y la barra en una página más ancha que el teléfono. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome.
 
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 

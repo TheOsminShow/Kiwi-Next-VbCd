@@ -1,0 +1,206 @@
+description: Kiwi NXT - las .crx con formato CRX2 (las de la tienda de Opera y paquetes viejos) se instalan: se comprueba su firma RSA y se calcula el mismo identificador que en Opera. Los componentes del navegador siguen exigiendo CRX3. Y si un paquete no se puede instalar, ahora sale un aviso con el motivo en vez de no pasar nada
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/ui/extensions/BUILD.gn
++++ b/chrome/browser/ui/extensions/BUILD.gn
+@@ -258,6 +258,7 @@ source_set("impl") {
+     deps += [
+       "//chrome/browser/ui/android/extensions",
+       "//chrome/browser/ui/android/tab_model",
++      "//extensions/browser/install",
+       "//extensions/common",
+       "//ui/android",
+     ]
+--- a/chrome/browser/ui/extensions/extension_install_ui_android.cc
++++ b/chrome/browser/ui/extensions/extension_install_ui_android.cc
+@@ -8,8 +8,8 @@
+ #include <utility>
+
+ #include "base/functional/bind.h"
++#include "base/functional/callback_helpers.h"
+ #include "base/memory/weak_ptr.h"
+-#include "base/notimplemented.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/android/tab_model/tab_model.h"
+ #include "chrome/browser/ui/android/tab_model/tab_model_list.h"
+@@ -23,11 +23,15 @@
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/common/pref_names.h"
+ #include "chrome/common/url_constants.h"
++#include "chrome/grit/generated_resources.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/sessions/core/session_id.h"
++#include "components/strings/grit/components_strings.h"
+ #include "content/public/browser/web_contents.h"
++#include "extensions/browser/install/crx_install_error.h"
+ #include "extensions/common/extension.h"
+ #include "third_party/skia/include/core/SkBitmap.h"
++#include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/models/dialog_model.h"
+
+ namespace {
+@@ -158,6 +162,33 @@ void ExtensionInstallUIAndroid::OnInstallSuccess(
+
+ void ExtensionInstallUIAndroid::OnInstallFailure(
+     const extensions::CrxInstallError& error) {
+-  // TODO(crbug.com/397754565): Implement this.
+-  NOTIMPLEMENTED() << "OnInstallFailure";
++  // Kiwi NXT: Chromium doesn't tell anything here on Android, so a package that
++  // couldn't be installed looked like a download that did nothing.
++  if (IsUiDisabled() || skip_post_install_ui() || !profile()) {
++    return;
++  }
++  if (error.message().empty() ||
++      (error.type() == extensions::CrxInstallErrorType::OTHER &&
++       (error.detail() == extensions::CrxInstallErrorDetail::USER_ABORTED ||
++        error.detail() == extensions::CrxInstallErrorDetail::USER_CANCELED))) {
++    return;
++  }
++
++  content::WebContents* web_contents =
++      GetWebContentsForProfile(profile()->GetOriginalProfile());
++  if (!web_contents || !web_contents->GetTopLevelNativeWindow()) {
++    return;
++  }
++
++  ui::DialogModel::Builder dialog_builder;
++  dialog_builder
++      .SetTitle(l10n_util::GetStringFUTF16(
++          IDS_EXTENSION_INSTALL_BLOCKED_BY_PARENT_PROMPT_TITLE,
++          l10n_util::GetStringUTF16(
++              IDS_PARENT_PERMISSION_PROMPT_EXTENSION_TYPE_EXTENSION)))
++      .AddParagraph(ui::DialogModelLabel(error.message()))
++      .AddOkButton(base::DoNothing(),
++                   ui::DialogModel::Button::Params().SetLabel(
++                       l10n_util::GetStringUTF16(IDS_CLOSE)));
++  ShowWebModalDialog(web_contents, dialog_builder.Build());
+ }
+--- a/components/crx_file/crx_verifier.cc
++++ b/components/crx_file/crx_verifier.cc
+@@ -63,6 +63,11 @@ constexpr auto kEocd = std::to_array<uint8_t>({'P', 'K', 0x05, 0x06});
+ constexpr auto kEocd64 = std::to_array<uint8_t>({'P', 'K', 0x06, 0x07});
+ constexpr auto kEocd64Record = std::to_array<uint8_t>({'P', 'K', 0x06, 0x06});
+
++// Kiwi NXT: largest key and signature accepted in a Crx2 file, the same limits
++// that Chromium used while it supported that format.
++constexpr uint32_t kMaxCrx2PublicKeySize = 1 << 16;
++constexpr uint32_t kMaxCrx2SignatureSize = 1 << 16;
++
+ using VerifierCollection = std::vector<std::unique_ptr<crypto::sign::Verifier>>;
+ using RepeatedProof = ::google::protobuf::RepeatedPtrField<AsymmetricKeyProof>;
+
+@@ -110,6 +115,74 @@ bool ReadHashAndVerifyArchive(base::File* file,
+   return len.has_value() && len.value() == 0;
+ }
+
++// Whether `bytes` contain a ZIP EOCD, EOCD64, or EOCD64 record token. In a CRX
++// header they could make unzipping start at the wrong place.
++bool HasEocdToken(const std::vector<uint8_t>& bytes) {
++  return !std::ranges::search(bytes, kEocd).empty() ||
++         !std::ranges::search(bytes, kEocd64).empty() ||
++         !std::ranges::search(bytes, kEocd64Record).empty();
++}
++
++// Kiwi NXT: the remaining contents of a Crx2 file are
++// [key-size][signature-size][key][signature][archive]. [key] is an RSA key
++// (DER SPKI) and [signature] is RSA PKCS#1 with SHA-1, and covers [archive].
++// The Opera add-ons site and some old packages still use this format.
++VerifierResult VerifyCrx2(
++    base::File* file,
++    crypto::hash::Hasher& hash,
++    const std::vector<std::vector<uint8_t>>& required_key_hashes,
++    std::string* public_key,
++    std::string* crx_id) {
++  // Parse [key-size] and [signature-size].
++  const uint32_t key_size = ReadAndHashLittleEndianUInt32(file, hash);
++  if (key_size == 0 || key_size > kMaxCrx2PublicKeySize) {
++    return VerifierResult::ERROR_HEADER_INVALID;
++  }
++  const uint32_t signature_size = ReadAndHashLittleEndianUInt32(file, hash);
++  if (signature_size == 0 || signature_size > kMaxCrx2SignatureSize) {
++    return VerifierResult::ERROR_HEADER_INVALID;
++  }
++
++  // Parse [key] and [signature].
++  std::vector<uint8_t> key(key_size);
++  if (ReadAndHashBuffer(key, file, hash) != key.size()) {
++    return VerifierResult::ERROR_HEADER_INVALID;
++  }
++  std::vector<uint8_t> signature(signature_size);
++  if (ReadAndHashBuffer(signature, file, hash) != signature.size()) {
++    return VerifierResult::ERROR_HEADER_INVALID;
++  }
++  if (HasEocdToken(key) || HasEocdToken(signature)) {
++    return VerifierResult::ERROR_HEADER_INVALID;
++  }
++
++  // There is only one key, so it must be every one of the required keys.
++  const KeyHash key_hash = crypto::hash::Sha256(key);
++  for (const auto& required_key_hash : required_key_hashes) {
++    if (!std::ranges::equal(key_hash, required_key_hash)) {
++      return VerifierResult::ERROR_REQUIRED_PROOF_MISSING;
++    }
++  }
++
++  std::optional<crypto::keypair::PublicKey> rsa_key =
++      crypto::keypair::PublicKey::FromSubjectPublicKeyInfo(key);
++  if (!rsa_key || !rsa_key->IsRsa()) {
++    return VerifierResult::ERROR_SIGNATURE_INITIALIZATION_FAILED;
++  }
++
++  VerifierCollection verifiers;
++  verifiers.push_back(std::make_unique<crypto::sign::Verifier>(
++      crypto::sign::SignatureKind::RSA_PKCS1_SHA1, std::move(*rsa_key),
++      signature));
++  if (!ReadHashAndVerifyArchive(file, hash, verifiers)) {
++    return VerifierResult::ERROR_SIGNATURE_VERIFICATION_FAILED;
++  }
++
++  *public_key = base::Base64Encode(key);
++  *crx_id = id_util::GenerateId(key);
++  return VerifierResult::OK_FULL;
++}
++
+ // The remaining contents of a Crx3 file are [header-size][header][archive].
+ // [header] is an encoded protocol buffer and contains both a signed and
+ // unsigned section. The unsigned section contains a set of key/signature pairs,
+@@ -300,6 +373,9 @@ VerifierResult Verify(
+         &file, file_hash, required_key_hashes, &public_key_local, &crx_id_local,
+         compressed_verified_contents, require_publisher_key,
+         format == VerifierFormat::CRX3_WITH_TEST_PUBLISHER_PROOF);
++  } else if (version == 2 && format == VerifierFormat::CRX2_OR_CRX3) {
++    result = VerifyCrx2(&file, file_hash, required_key_hashes,
++                        &public_key_local, &crx_id_local);
+   } else {
+     result = VerifierResult::ERROR_HEADER_INVALID;
+   }
+--- a/components/crx_file/crx_verifier.h
++++ b/components/crx_file/crx_verifier.h
+@@ -21,6 +21,7 @@ enum class VerifierFormat {
+                                    // publisher proof.
+   CRX3_WITH_PUBLISHER_PROOF,       // Accept only Crx3 with a production
+                                    // publisher proof.
++  CRX2_OR_CRX3,                    // Kiwi NXT: accept Crx3 and also Crx2.
+ };
+
+ enum class VerifierResult {
+--- a/extensions/common/verifier_formats.cc
++++ b/extensions/common/verifier_formats.cc
+@@ -26,11 +26,14 @@ crx_file::VerifierFormat GetWebstoreVerifierFormat(
+ }
+
+ crx_file::VerifierFormat GetPolicyVerifierFormat() {
+-  return crx_file::VerifierFormat::CRX3;
++  // Kiwi NXT: also used for the updates of extensions that didn't come from the
++  // Chrome Web Store, and the Opera add-ons site serves them as Crx2.
++  return crx_file::VerifierFormat::CRX2_OR_CRX3;
+ }
+
+ crx_file::VerifierFormat GetExternalVerifierFormat() {
+-  return crx_file::VerifierFormat::CRX3;
++  // Kiwi NXT: Crx2 too, for the Opera add-ons site and old packages.
++  return crx_file::VerifierFormat::CRX2_OR_CRX3;
+ }
+
+ crx_file::VerifierFormat GetTestVerifierFormat() {

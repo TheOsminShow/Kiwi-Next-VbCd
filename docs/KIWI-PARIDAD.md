@@ -8,11 +8,11 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 
 ## Actualización 2027 (decidida el 22 dic 2026)
 
-De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 quedan para más adelante** y **5 se descartan** (⛔). Las 10 ya tienen su parche o ya venían en Chromium 158 o en la base (22 dic 2026, INFORME 10.41): falta compilarlas y probarlas en el Note 9.
+De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 quedan para más adelante** y **5 se descartan** (⛔). Una de esas 5, instalar desde las tiendas, se retomó el 23 de diciembre con una extensión propia (INFORME 10.46). Las 10 ya tienen su parche o ya venían en Chromium 158 o en la base (22 dic 2026, INFORME 10.41): falta compilarlas y probarlas en el Note 9.
 
 - **Añadir (10):** mostrar extensiones primero · iconos propios del menú · modo noche directo en el menú · modo noche en grises/contraste · deslizar en los bordes para atrás/adelante · barra siempre visible · no borrar lo escrito en la barra · borrar datos desde el menú · cerrar todas las pestañas al salir · selector de pestañas clásico en lista (opcional, cuadrícula de Chromium por defecto). En el DevKit, además: modo oscuro propio e interfaz formal con tamaño por dispositivo.
 - **Más adelante (3):** botón "mano" para alcanzar arriba · gestor de descargas externo (ADM) · aceptar avisos de cookies solo.
-- **Descartadas (5):** "Añadir a Chrome" desde la Web Store · deslizar arriba para ver pestañas · reacomodar texto al zoom · preferir apps nativas · cerrar el navegador al cerrar la última pestaña.
+- **Descartadas (4):** deslizar arriba para ver pestañas · reacomodar texto al zoom · preferir apps nativas · cerrar el navegador al cerrar la última pestaña.
 
 ## 1. Extensiones (el corazón de Kiwi)
 
@@ -27,15 +27,17 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Instalar `.zip`, también con `manifest.json` en una subcarpeta | ✅ | Kiwi NXT (`kiwi-instalar-zip-desde-boton`, `kiwi-zip-con-subcarpeta`) |
 | Reiniciar una extensión si Android la cierra | ✅ | Kiwi NXT (`kiwi-reiniciar-extensiones`) |
 | "Mostrar extensiones primero" en el menú | ✅ por probar en el Note 9 | Ajustes > Apariencia (`kiwi-menu-extensiones-primero`). Apagado por defecto |
-| Instalar desde la Chrome Web Store con "Añadir a Chrome" | ⛔ descartada | Descartada para 2027: potente pero delicada (riesgo con cada versión de Chromium). Kiwi: ajuste `cws_mobile_friendly` y el interruptor `extension-mime-request-handling` de ungoogled. Se siguen instalando por `.zip` y `.crx` |
+| Instalar desde la Chrome Web Store con "Añadir a Chrome" | ✅ de otra forma, por probar en teléfonos | **Kiwi NXT Tienda** 0.1.1, extensión incluida: botón "Añadir a Kiwi NXT" en Chrome Web Store, Edge Add-ons y Opera Addons, que baja la `.crx` oficial. No toca el código interno de la tienda, que cambia con cada Chromium (por eso se había descartado) |
+| `.crx` en formato viejo (CRX2: Opera y paquetes antiguos) | ✅ por probar en teléfonos | Kiwi NXT (`kiwi-crx2`): comprueba su firma y las instala. Chromium 158 las rechazaba sin avisar; ahora, si algo no se puede instalar, sale un aviso con el motivo |
+| Modo de desarrollador encendido de fábrica | ✅ por probar en teléfonos | Kiwi NXT (`kiwi-modo-desarrollador`). Quien ya lo haya cambiado conserva lo suyo |
 | Extensiones (MV2 y MV3) que abren su ventana en una pestaña nueva | ✅ por probar en el Note 9 | Kiwi NXT (`kiwi-ventanas-de-extension-como-pestanas`): `chrome.windows.create` tipo popup y `window.open` desde páginas de extensión abren pestaña. Para volver a ventanas flotantes: `chrome://flags/#kiwi-extension-popup-windows` |
-| Nombre propio en todo el navegador (sin "Chrome" ni "Chromium") | ✅ por probar en el Note 9 | `scripts/kn-marca-textos.py` en la compilación: textos de Chrome/Chromium a Kiwi NXT en los 81 idiomas, respetando créditos y Chrome Web Store |
+| Nombre propio en todo el navegador (sin "Chrome" ni "Chromium") | ✅ por probar en el Note 9 | `scripts/kn-marca-textos.py` en la compilación: textos de Chrome/Chromium a Kiwi NXT en los 81 idiomas, respetando créditos y Chrome Web Store. Desde el 23 dic 2026 cubre 12 archivos de textos en vez de 3. La tarjeta "Sugerencias de Chrome" se quita (`kiwi-sin-sugerencias`) |
 | Avisos de versión nueva | ✅ por probar en el Note 9 | Kiwi NXT (`kiwi-buscar-actualizaciones`): Ajustes > Acerca de, a mano o cada 15 días, y opción de incluir las versiones de prueba. Avisa ahí y en el menú ⋮, y abre Releases. No descarga ni instala nada. La base había desactivado el suyo |
 | Accesos propios en la pestaña nueva | ✅ por probar en el Note 9 | `kiwi-nxt-independiente`: Kiwi NXT (el repo), uBlock Origin, Extensiones y Kiwi NXT Flags |
 | Menú (popup) de una extensión que no está fijada en la barra | ✅ por probar en el Note 9 | Chromium 158 lo descartaba en teléfonos: no hay espacio en la barra para sacar su botón. Kiwi NXT (`kiwi-popups-de-extensiones-sin-fijar`) lo abre anclado al botón de menú ⋮ |
 | Ventana de una extensión del tamaño de la pantalla | ✅ por probar en teléfonos | Chromium 158 la medía como en PC (hasta 800×600) y se cortaba distinto en cada teléfono. Kiwi NXT (`kiwi-barra-y-ventanas-adaptables`) la limita al ancho y alto de la pantalla |
 | `chrome://extensions` en teléfonos chicos | ✅ por probar en teléfonos | La barra de desarrollador tenía alto fijo y cortaba la segunda fila de botones, y en 360 dp el interruptor "Modo Desarrollador" quedaba fuera de la pantalla. Kiwi NXT (`kiwi-pagina-extensiones-adaptable`) deja crecer la barra y achica el título y la etiqueta en pantallas angostas |
-| Extensiones instaladas desde un `.zip` que se quedan al reabrir | ✅ probado en Android 12 emulado, por probar en teléfonos | Chromium 158 borraba su carpeta a los 30 segundos de abrir, porque en Android compara mal las rutas. Kiwi NXT (`kiwi-no-borrar-extensiones-zip`) lo corrige, y las 3 incluidas vuelven solas si faltan |
+| Extensiones instaladas desde un `.zip` que se quedan al reabrir | ✅ probado en Android 12 emulado, por probar en teléfonos | Chromium 158 borraba su carpeta a los 30 segundos de abrir, porque en Android compara mal las rutas. Kiwi NXT (`kiwi-no-borrar-extensiones-zip`) lo corrige, y las incluidas vuelven solas si faltan |
 | Iconos de extensiones fijadas sin aplastar la dirección | ✅ por probar en teléfonos | La base los ponía todos en la barra del teléfono. Kiwi NXT muestra los que caben dejando la dirección en 160 dp o más; los demás quedan en el menú de extensiones |
 
 ## 2. Menú principal
@@ -46,10 +48,10 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Buscar en la página, Añadir a pantalla de inicio, Versión de escritorio | ✅ | Chromium 158 |
 | Salir | ✅ | Base (Cromite `Add-exit-menu-item`) |
 | Importar y exportar marcadores | ✅ | Base (`Add-bookmark-import-export-actions`) |
-| Iconos propios de Kiwi en cada opción | ✅ por probar en el Note 9 | 31 iconos propios en vector (`kiwi-menu-iconos`), más la luna y el sol del modo noche. Salen de `marca/iconos_menu.py`. La fila de arriba del menú (adelante, estrella, recargar...) sigue con los de Chromium |
-| "Activar modo noche" directo en el menú | ✅ por probar en el Note 9 | Un toque: tema oscuro y páginas oscurecidas; otro toque y vuelve el tema de antes (`kiwi-menu-modo-noche`) |
+| Iconos propios de Kiwi en cada opción | ✅ por probar en el Note 9 | Iconos propios en vector (`kiwi-menu-iconos`), sin dos opciones distintas con el mismo dibujo; Configuración lleva una tuerca. Salen de `marca/iconos_menu.py`. La fila de arriba del menú (adelante, estrella, recargar...) sigue con los de Chromium |
+| "Activar modo noche" directo en el menú | ✅ por probar en teléfonos | Un solo "Tema oscuro" con casilla, el mismo ajuste que Configuración > Tema (`kiwi-menu-modo-noche`). Oscurecer los sitios sin tema propio se elige aparte, en Tema |
 | Borrar datos desde el menú | ✅ por probar en el Note 9 | "Borrar datos de navegación" en el menú ⋮ borra **todo, desde siempre**: historial, cookies y datos de sitios, caché, pestañas, formularios y permisos (`kiwi-borrar-todo`). Pide confirmar y deja elegir menos tiempo. Conserva marcadores, contraseñas y descargas |
-| Herramientas para desarrolladores | 🔧 en partes | **Kiwi NXT DevKit** 0.1.6 (`extensiones/kiwi-devkit.zip`): **Red ✅** (8 perfiles de velocidad, lista de peticiones y, al tocar una, su detalle como el F12: encabezados reales, cookies, carga, respuesta y tiempos, con Copiar cURL y Guardar HAR), **Aplicación ✅** (cookies con HttpOnly, **Pasar sesión** a otro teléfono, Local/Session Storage, IndexedDB, Cache Storage, service workers, manifiesto, marcos, atrás/adelante, borrar datos del sitio; las cookies salen en texto plano JSON, Netscape o cadena de encabezado) **Fuentes ✅** (archivos de la página, scripts en línea y eval, visor con colores, búsqueda y Formatear) y **Rendimiento ✅** (Web Vitals por navegación, también SPA; interacciones lentas; memoria; grabar traza), 160 comprobaciones en Chromium 158. **Incluido en el navegador** junto con Tamper Dev (parche `kiwi-extensiones-incluidas`, falta compilarlo). El código de DevTools de Kiwi en `src.next` está incompleto (faltan `AppMenuBridge`, `FixDevToolsWindow` y `devtools-frontend`) |
+| Herramientas para desarrolladores | 🔧 en partes | **Kiwi NXT DevKit** 0.1.7 (`extensiones/kiwi-devkit.zip`): **Red ✅** (8 perfiles de velocidad, lista de peticiones y, al tocar una, su detalle como el F12: encabezados reales, cookies, carga, respuesta y tiempos, con Copiar cURL y Guardar HAR), **Aplicación ✅** (cookies con HttpOnly, **Pasar sesión** a otro teléfono, Local/Session Storage, IndexedDB, Cache Storage, service workers, manifiesto, marcos, atrás/adelante, borrar datos del sitio; las cookies salen en texto plano JSON, Netscape o cadena de encabezado) **Fuentes ✅** (archivos de la página, scripts en línea y eval, visor con colores, búsqueda y Formatear) y **Rendimiento ✅** (Web Vitals por navegación, también SPA; interacciones lentas; memoria; grabar traza), 160 comprobaciones en Chromium 158. **Incluido en el navegador** junto con Tamper Dev (parche `kiwi-extensiones-incluidas`), y los dos funcionan en el Galaxy S10. El código de DevTools de Kiwi en `src.next` está incompleto (faltan `AppMenuBridge`, `FixDevToolsWindow` y `devtools-frontend`) |
 | Bloqueador de anuncios integrado (interruptor) | ✅ distinto | uBlock Origin MV2 viene instalado (`kiwi-extensiones-incluidas`). Se apaga desde su panel y no rompe con cada versión de Chromium |
 | Protección contra sitios peligrosos (Safe Browsing) | ✅ sin Google | La base quita Safe Browsing de raíz. En su lugar: listas de malware de uBlock Origin (activas de fábrica) y 14 servicios en Ajustes > Privacidad > Usar DNS seguro, 4 de ellos contra anuncios y malware a la vez (`kiwi-quad9-en-dns-seguro`). Nada se manda a Google |
 | Desactivar proxy / VPN de Kiwi | ⛔ | Era un servicio de Kiwi que ya no existe |
@@ -65,15 +67,15 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Barra siempre visible al desplazar | ✅ por probar en el Note 9 | Ajustes > Apariencia (`kiwi-barra-siempre-visible`). Apagado por defecto; con videos en pantalla completa se oculta igual |
 | No borrar lo escrito al tocar la barra | ✅ por probar en el Note 9 | Ajustes > Apariencia (`kiwi-direccion-sin-borrar`). Apagado por defecto. La dirección de la página se queda seleccionada |
 | Reacomodar texto al hacer zoom | ⛔ descartada | Descartada para 2027: delicada de portar. Kiwi: `text_rewrap` |
-| Selector de pestañas clásico / lista | ✅ por probar en el Note 9 | **Opcional**: Ajustes > Apariencia > Mostrar las pestañas en lista (`kiwi-pestanas-en-lista`; se aplica al volver a abrir), con la cuadrícula de Chromium **por defecto**. Lista de títulos en una columna, sin vistas previas. Por dentro, un grupo de pestañas sigue en cuadrícula |
+| Selector de pestañas clásico / lista | ✅ por probar en el Note 9 | Ajustes > Apariencia > **Cómo mostrar las pestañas** (`kiwi-pestanas-en-lista`): cuadrícula de Chromium (**de fábrica**), lista clásica de títulos o buzón de carpetas (tarjetas encimadas con el título y un trozo de la página). Al salir con otra opción, pregunta si reiniciar. Por dentro, un grupo de pestañas sigue en cuadrícula |
 
 ## 4. Modo noche y apariencia
 
 | Función de Kiwi | Estado en NXT | Nota |
 |---|---|---|
 | Tema oscuro de la app | ✅ | Chromium 158: Ajustes > Tema |
-| Oscurecer páginas web | ✅ parcial | Chromium 158: `chrome://flags/#darken-websites-checkbox-in-themes-setting` |
-| Modo noche en escala de grises y con contraste ajustable | ✅ por probar en el Note 9 | Ajustes > Apariencia > Tema: grises (interruptor), contraste (5 niveles) y brillo de las fotos (5 niveles), que se combinan (`kiwi-modo-noche-grises`). Se aplica al volver a abrir; hay un botón para hacerlo ahí mismo |
+| Oscurecer páginas web | ✅ por probar en teléfonos | Ajustes > Apariencia > Tema > **Forzar tema oscuro para sitios**: apagado de fábrica y solo con el tema oscuro (`kiwi-modo-noche-grises`). Las excepciones por sitio están en Configuración de sitios |
+| Modo noche en escala de grises y con contraste ajustable | ✅ por probar en el Note 9 | Ajustes > Apariencia > Tema > **Modo oscuro avanzado**: grises (interruptor), contraste (5 niveles) y brillo de las fotos (5 niveles), que se combinan (`kiwi-modo-noche-grises`). Al salir con cambios, pregunta si reiniciar para aplicarlos (`kiwi-aviso-reinicio`) |
 
 ## 5. Privacidad y descargas
 
@@ -81,6 +83,8 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 |---|---|---|
 | Bloquear cookies de terceros | ✅ | Base (Vanadium) |
 | Borrar datos al salir | ✅ | Base (interruptor `clear-data-on-exit`) |
+| Pedir a los sitios que no rastreen (Do Not Track) | ✅ por probar en teléfonos | Encendido de fábrica (`kiwi-privacidad-de-fabrica`); se apaga en Ajustes > Privacidad y seguridad |
+| Sin gestor de contraseñas de Google | ✅ por probar en teléfonos | Se quitó de Ajustes, de su buscador y del menú (`kiwi-privacidad-de-fabrica`): en esta base no guardaba nada. Otro gestor se elige en Configuración de Autocompletar |
 | Quitar AMP | ✅ parcial | Base (Cromite) ❓ confirmar si redirige a la página original |
 | Proteger pestañas de incógnito (sin capturas) | ✅ | Chromium 158 |
 | Aceptar avisos de cookies solo | 🔧 Más adelante | Sin año fijo; uBlock ya oculta muchos banners. Kiwi: `accept_cookie_consent` |

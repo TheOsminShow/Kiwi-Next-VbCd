@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Kiwi NXT Tienda",
+  "version": "0.1.1",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAybCd61N2DfL4Bq2AlQQbgRBlrFyhK41+q8LCYE/f76FqiMFOinHRxlxHIkYJyYD1cdhQ3xZN/lzYGgT6SBpE9k2PgDN3lrIO2li4EPIhoxQZLdlOsvr8NvbbcD3auQujTCLNttiOa6OgmQyFdQUzF5VTIqVoIpC6rUsV49+xIiyOPrNMxwjy82ECHRVCI4+Bmei4hRlmQb9xw3R1KSvjLllfgEzh59rsOoLDZCP6Fvg6Ggow9w+AexVZRLEe8Suvyljg6nZhfF8y1UdYHAh3eRlmKnTCVbql/xR/yEGQuFMmrRHKLdAfC5pwNUadYAVtiYTg3rAeOS6roOwjz4CufQIDAQAB",
+  "description": "Instala extensiones desde Chrome Web Store, Edge Add-ons y Opera Addons con un botón: Añadir a Kiwi NXT.",
+  "permissions": [
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://clients2.google.com/*",
+    "https://microsoftedge.microsoft.com/*",
+    "https://edge.microsoft.com/*",
+    "https://msedgeextensions.sf.tlu.dl.delivery.mp.microsoft.com/*",
+    "https://addons.opera.com/*"
+  ],
+  "background": {
+    "service_worker": "fondo.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chromewebstore.google.com/*",
+        "https://microsoftedge.microsoft.com/*",
+        "https://addons.opera.com/*"
+      ],
+      "js": [
+        "tienda.js"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "Kiwi NXT Tienda",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "iconos/16.png",
+      "32": "iconos/32.png",
+      "48": "iconos/48.png",
+      "128": "iconos/128.png"
+    }
+  },
+  "icons": {
+    "16": "iconos/16.png",
+    "32": "iconos/32.png",
+    "48": "iconos/48.png",
+    "128": "iconos/128.png"
+  }
+}

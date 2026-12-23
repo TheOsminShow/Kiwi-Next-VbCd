@@ -68,9 +68,9 @@ Copia `~/kiwi-next-work/uc_keystore/` fuera de la máquina. Sin esa carpeta no p
 ## Probar MV2 después de instalar
 
 1. Abre Kiwi NXT, espera unos segundos y abre `chrome://extensions`.
-2. Deben estar Kiwi NXT DevKit, Tamper Dev y uBlock Origin (MV2, ya incluido).
+2. Deben estar Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev y uBlock Origin (MV2, ya incluido).
 3. Si uBlock Origin carga sin el aviso de "ya no es compatible", MV2 funciona.
-4. Otras extensiones: **"+ .crx / .zip"** y elige el `.zip` (no hace falta descomprimirlo). Después puedes apagar el Modo de desarrollador: las extensiones .zip siguen funcionando (como en Kiwi).
+4. Otras extensiones: **"+ .crx / .zip"** y elige el `.zip` (no hace falta descomprimirlo). El Modo de desarrollador viene encendido; si lo apagas, las extensiones .zip siguen funcionando (como en Kiwi).
 
 ## Qué contiene
 
@@ -82,8 +82,8 @@ patches/KiwiNext/                  parches propios:
   kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip, y las .crx quedan encendidas
   kiwi-zip-con-subcarpeta            .zip con manifest.json dentro de una carpeta (como en Kiwi)
   kiwi-reiniciar-extensiones         si Android mata una extensión, vuelve sola (máx. 3 veces)
-  kiwi-extensiones-incluidas         trae Kiwi NXT DevKit, Tamper Dev y uBlock Origin instaladas; las .zip funcionan sin modo desarrollador
-  kiwi-extensiones-incluidas-datos   los .zip de esas tres (lo genera scripts/07)
+  kiwi-extensiones-incluidas         trae Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev y uBlock Origin instaladas; las .zip funcionan sin modo desarrollador
+  kiwi-extensiones-incluidas-datos   los .zip de esas cuatro (lo genera scripts/07)
   kiwi-ventanas-de-extension-...     las ventanas emergentes de extensiones se abren como pestaña nueva (como en Kiwi)
   kiwi-popups-de-extensiones-sin-fijar  el menú de una extensión (uBlock, User-Agent Switcher) abre aunque no esté fijada en la barra
   kiwi-aislamiento-como-chrome       aislamiento de sitios como Chrome en Android (menos memoria); el estricto queda en chrome://flags
@@ -92,17 +92,22 @@ patches/KiwiNext/                  parches propios:
   kiwi-no-borrar-extensiones-zip     las extensiones instaladas desde un .zip ya no desaparecen al reabrir
   kiwi-nxt-independiente             accesos propios en la pestaña nueva (proyecto, uBlock Origin, extensiones, flags)
   kiwi-pagina-extensiones-adaptable  chrome://extensions en teléfonos chicos y grandes: botones en varias filas y el interruptor siempre visible
-  kiwi-ajustes-propios               interruptores propios en Ajustes > Apariencia y textos (en y es) de las funciones de abajo
+  kiwi-crx2                          acepta las .crx en formato CRX2 (Opera, paquetes viejos) y avisa si una extensión no se pudo instalar
+  kiwi-modo-desarrollador            el Modo de desarrollador de chrome://extensions viene encendido
+  kiwi-privacidad-de-fabrica         sin el gestor de contraseñas de Google (aquí no guarda nada) y con Do Not Track encendido
+  kiwi-sin-sugerencias               quita la tarjeta "Sugerencias de Chrome" de la página de nueva pestaña y sus avisos
+  kiwi-ajustes-propios               ajustes propios en Ajustes > Apariencia y textos (en y es) de las funciones de abajo
+  kiwi-aviso-reinicio                "Cambiaste la configuración": al salir de un ajuste que lo necesita, pregunta si reiniciar (Ok / Ahora no)
   kiwi-menu-extensiones-primero      opción: extensiones arriba del menú
   kiwi-menu-iconos                   iconos propios del menú en vector (salen de marca/iconos_menu.py)
-  kiwi-menu-modo-noche               "Activar modo noche" en el menú: tema oscuro y páginas oscurecidas
-  kiwi-modo-noche-grises             páginas oscurecidas: grises, contraste y brillo de fotos (Apariencia > Tema)
+  kiwi-menu-modo-noche               un solo "Tema oscuro" en el menú, con casilla: el mismo ajuste que Configuración > Tema
+  kiwi-modo-noche-grises             en Tema: "Forzar tema oscuro para sitios" y "Modo oscuro avanzado" (grises, contraste y brillo de fotos)
   kiwi-bordes-atras-adelante         interruptor para deslizar en los bordes (atrás y adelante)
   kiwi-barra-siempre-visible         opción: la barra no se esconde al bajar por la página
   kiwi-borrar-todo                   "Borrar datos" del menú: todo y desde siempre, si no se elige menos
   kiwi-direccion-sin-borrar          opción: al tocar la barra se queda la dirección
   kiwi-cerrar-pestanas-al-salir      corrige la opción de la base: ya no borra las pestañas al cambiar de tema
-  kiwi-pestanas-en-lista             selector de pestañas en lista (Apariencia, apagado)
+  kiwi-pestanas-en-lista             pestañas en lista clásica o en buzón de carpetas (Apariencia; de fábrica, la cuadrícula)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
 scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base y si sus CSS pasan el revisor de Chromium
@@ -124,7 +129,7 @@ tutoriales/                        esta guía y las guías para principiantes (G
 marca/                             logo: generador (icono.py), PNG, SVG, banner y vista previa
 docs/INFORME.md                    análisis de los repos y del plan
 docs/KIWI-PARIDAD.md               funciones del Kiwi original y su estado en NXT
-extensiones/                       Kiwi NXT DevKit, Tamper Dev MV3 y la lista de las que vienen incluidas (incluidas.json)
+extensiones/                       Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev MV3 y la lista de las que vienen incluidas (incluidas.json)
 docs/PLAN-DEVKIT.md                plan y avance del DevKit y de las extensiones incluidas
 docs/SERVIDOR.md                   compilar sin PC: GitHub Actions o servidor rentado
 ```

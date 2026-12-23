@@ -1,0 +1,77 @@
+description: Kiwi NXT - se quita la tarjeta "Sugerencias de Chrome" de la pagina de nueva pestana (consejos sueltos y lista de primeros pasos, y su interruptor en "Personalizar") y se apagan los avisos de consejos: son promociones de Chrome
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/educational_tip/java/src/org/chromium/chrome/browser/educational_tip/EducationalTipModuleUtils.java
++++ b/chrome/browser/educational_tip/java/src/org/chromium/chrome/browser/educational_tip/EducationalTipModuleUtils.java
+@@ -7,7 +7,6 @@ package org.chromium.chrome.browser.educational_tip;
+ import org.chromium.base.ResettersForTesting;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+-import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.magic_stack.ModuleDelegate.ModuleType;
+ import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;
+ import org.chromium.components.browser_ui.bottomsheet.BottomSheetObserver;
+@@ -64,8 +63,9 @@ public class EducationalTipModuleUtils {
+         if (sIsEducationalTipActiveForTesting != null) {
+             return sIsEducationalTipActiveForTesting;
+         }
+-        return ChromeFeatureList.isEnabled(
+-                ChromeFeatureList.SEGMENTATION_PLATFORM_EPHEMERAL_CARD_RANKER);
++        // Kiwi NXT: the "Chrome tips" card promotes Chrome features, so it is never shown. An
++        // inactive card isn't listed in the settings of the new tab page either.
++        return false;
+     }
+
+     /** Sets whether the educational tip module is active for testing. */
+--- a/chrome/browser/educational_tip/java/src/org/chromium/chrome/browser/setup_list/SetupListManager.java
++++ b/chrome/browser/educational_tip/java/src/org/chromium/chrome/browser/setup_list/SetupListManager.java
+@@ -5,7 +5,6 @@
+ package org.chromium.chrome.browser.setup_list;
+
+ import static org.chromium.build.NullUtil.assertNonNull;
+-import static org.chromium.chrome.browser.firstrun.FirstRunStatus.isFirstRunTriggered;
+
+ import android.content.SharedPreferences;
+
+@@ -19,7 +18,6 @@ import org.chromium.base.TimeUtils;
+ import org.chromium.base.shared_preferences.SharedPreferencesManager;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+-import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.magic_stack.ModuleDelegate.ModuleType;
+ import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
+ import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
+@@ -274,7 +272,8 @@ public class SetupListManager
+     }
+
+     private static boolean isSetupListAllowed() {
+-        return ChromeFeatureList.sAndroidSetupList.isEnabled() && !isFirstRunTriggered();
++        // Kiwi NXT: the list of first steps with Chrome is never shown.
++        return false;
+     }
+
+     /**
+--- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
++++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
+@@ -1720,7 +1720,7 @@ public abstract class ChromeFeatureList {
+     public static final MutableFlagWithSafeDefault sAndroidTabDeclutterArchiveOnDesktop =
+             newMutableFlagWithSafeDefault(ANDROID_TAB_DECLUTTER_ARCHIVE_ON_DESKTOP, false);
+     public static final MutableFlagWithSafeDefault sAndroidTipsNotifications =
+-            newMutableFlagWithSafeDefault(ANDROID_TIPS_NOTIFICATIONS, true);
++            newMutableFlagWithSafeDefault(ANDROID_TIPS_NOTIFICATIONS, false);
+     public static final MutableFlagWithSafeDefault sAndroidTipsNotificationsV2 =
+             newMutableFlagWithSafeDefault(ANDROID_TIPS_NOTIFICATIONS_V2, false);
+     public static final MutableFlagWithSafeDefault sAndroidUserEducationFramework =
+--- a/components/segmentation_platform/public/features.cc
++++ b/components/segmentation_platform/public/features.cc
+@@ -199,7 +199,8 @@ constexpr base::FeatureParam<int> kMaxDefaultBrowserMagicStackIosImpressions{
+     "max_default_browser_magic_stack_ios_impressions",
+     /*default_value=*/6};
+
+-BASE_FEATURE(kAndroidTipsNotifications, base::FEATURE_ENABLED_BY_DEFAULT);
++// Kiwi NXT: the notifications with Chrome tips are off by default.
++BASE_FEATURE(kAndroidTipsNotifications, base::FEATURE_DISABLED_BY_DEFAULT);
+
+ BASE_FEATURE(kAndroidTipsNotificationsV2, base::FEATURE_DISABLED_BY_DEFAULT);
+

@@ -2,11 +2,8 @@
 """Cambia "Chrome" y "Chromium" por el nombre de Kiwi NXT en los textos del navegador.
 
 Corre dentro de la compilacion, justo despues de los parches (lo agrega
-01-preparar.sh a build.sh de la base). Toca solo los archivos de textos con el
-nombre del producto y TODAS sus traducciones:
-  chrome/app/chromium_strings.grd (+ settings_chromium_strings.grdp)
-  components/components_chromium_strings.grd
-  chrome/browser/ui/android/strings/android_chrome_strings.grd
+01-preparar.sh a build.sh de la base). Toca solo los archivos de textos que nombran
+al navegador en Android (la lista GRDS) y TODAS sus traducciones.
 
 Chromium identifica cada traduccion por una huella del texto en ingles. Si solo
 se cambiara el ingles, el espanol y los demas idiomas quedarian sin traduccion.
@@ -16,8 +13,8 @@ mensaje antes y despues del cambio, y se renombra en las traducciones (.xtb).
 En las traducciones solo cambia los mensajes cuyo texto en ingles cambio.
 No cambia (licencias y otros productos):
   "The Chromium Authors" (copyright), el enlace al "proyecto de codigo abierto
-  Chromium", "Chrome Web Store", ChromeOS/Chrome OS, Chromebook, Chromecast,
-  Chrome Remote Desktop, y nada dentro de las etiquetas (<ph>, URLs, chrome://).
+  Chromium", los nombres de la lista PROTEGIDOS (Chrome Web Store, ChromeOS,
+  Chromebook, Chromecast...), y nada dentro de las etiquetas (<ph>, URLs, chrome://).
 
 Uso: kn-marca-textos.py CARPETA_SRC "Kiwi NXT" [--probar]
   --probar: no escribe nada, solo muestra lo que cambiaria.
@@ -27,14 +24,28 @@ import os
 import re
 import sys
 
+# Los .grd con el nombre del navegador que se usan en Android. Cada uno trae sus .grdp
+# (por ejemplo, components_strings.grd trae los de Autofill, pagos y pestanas compartidas).
 GRDS = [
     'chrome/app/chromium_strings.grd',
     'components/components_chromium_strings.grd',
     'chrome/browser/ui/android/strings/android_chrome_strings.grd',
+    'chrome/app/generated_resources.grd',
+    'components/components_strings.grd',
+    'components/browser_ui/strings/android/browser_ui_strings.grd',
+    'chrome/android/features/tab_ui/java/strings/android_chrome_tab_ui_strings.grd',
+    'components/permissions/android/permissions_android_strings.grd',
+    'components/privacy_sandbox_strings.grd',
+    'components/webapps/browser/android/android_webapps_strings.grd',
+    'extensions/strings/extensions_strings.grd',
+    'ui/android/java/strings/android_ui_strings.grd',
 ]
 
+# Nombres de otras cosas (tiendas, sistemas, servicios de Google y su documentacion).
 PROTEGIDOS = ['The Chromium Authors', 'Chromium Authors', 'Chrome Web Store', 'Chrome Remote Desktop',
-              'Chromium OS', 'Chrome OS', 'Chromebook', 'Chromecast']
+              'Chromium OS', 'Chrome OS', 'Chromebook', 'Chromecast', 'Chrome Enterprise',
+              'Chrome Browser Cloud Management', 'Chrome Root Store', 'Chrome Root Program',
+              'Chrome Extensions and Chrome Web Store skill', 'Chrome Extension developer documentation']
 
 
 def hacer_reemplazo(nombre):
