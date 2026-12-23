@@ -153,7 +153,7 @@ if [[ -f "$NOTA/series" ]]; then
     mapfile -t viejos < <(grep '^KiwiNext/' "$NOTA/series" | sed 's#^KiwiNext/##')
     mapfile -t nuevos < <(grep '^KiwiNext/' "$KN_UCA/patches/series" | sed 's#^KiwiNext/##')
     hay_filterdiff
-    declare -A V=() N=() DIF=() CAMBIA=() IGUAL_EN=()
+    declare -A V=() N=() DIF=() CAMBIA=() IGUAL_EN=() REHACER=()
     for n in "${viejos[@]}"; do V[$n]="$NOTA/$n"; done
     for n in "${nuevos[@]}"; do N[$n]="$KN_UCA/patches/KiwiNext/$n"; done
     # Se compara archivo por archivo: si un parche cambio solo en un archivo, sus
@@ -178,16 +178,17 @@ if [[ -f "$NOTA/series" ]]; then
       done
     done < <(printf '%s\n' "${viejos[@]}" "${nuevos[@]}" | awk '!visto[$0]++')
     # Si otro parche toca un archivo que cambia y su parte ahi no cambia, el orden
-    # importa y no es seguro tocar solo una parte: mejor empezar de cero.
+    # importa. En ese archivo se quitan tambien las partes que no cambian y se ponen
+    # todas otra vez en el orden nuevo: queda igual que al compilar de cero.
     for f in "${!CAMBIA[@]}"; do
-      if [[ -n "${IGUAL_EN[$f]:-}" ]]; then
-        echo "::error title=Parches cruzados::$f cambia en un parche y tambien lo toca ${IGUAL_EN[$f]% } (sin cambios ahi). Corre Run workflow SIN continuar_run."
-        exit 1
-      fi
+      for n in ${IGUAL_EN[$f]:-}; do REHACER[$n]+="$f "; done
     done
     resumen=()
     for n in "${cambiados[@]}"; do resumen+=("$n (${DIF[$n]% })"); done
     echo "Cambian: ${resumen[*]:-nada}"
+    resumen=()
+    for n in "${!REHACER[@]}"; do resumen+=("$n (${REHACER[$n]% })"); done
+    (( ${#resumen[@]} == 0 )) || echo "Se quitan y se ponen de nuevo, por compartir archivo: ${resumen[*]}"
     # Quitar las partes viejas en orden inverso y poner las nuevas en orden.
     trabajo="$(mktemp -d)"
     quitadas=()
@@ -200,7 +201,7 @@ if [[ -f "$NOTA/series" ]]; then
     }
     for (( i=${#viejos[@]}-1; i>=0; i-- )); do
       n="${viejos[$i]}"
-      for f in ${DIF[$n]:-}; do
+      for f in ${DIF[$n]:-} ${REHACER[$n]:-}; do
         k=$((k + 1))
         pieza="$trabajo/$k.patch"
         parte "${V[$n]}" "$f" > "$pieza"
@@ -215,7 +216,7 @@ if [[ -f "$NOTA/series" ]]; then
       done
     done
     for n in "${nuevos[@]}"; do
-      for f in ${DIF[$n]:-}; do
+      for f in ${DIF[$n]:-} ${REHACER[$n]:-}; do
         k=$((k + 1))
         pieza="$trabajo/$k.patch"
         parte "${N[$n]}" "$f" > "$pieza"

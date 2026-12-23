@@ -437,7 +437,7 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 - **Ahora:** compara cada parche archivo por archivo (`filterdiff`). Solo quita la parte vieja y pone la nueva en los archivos que de verdad cambian; los demás archivos del parche se quedan como están. Frena solo si un archivo que cambia también lo toca otro parche cuya parte ahí no cambia (ahí el orden sí importa). Quita en orden inverso y pone en orden; si una pieza no entra, deshace todo y el árbol queda como estaba. Si falta `filterdiff`, instala `patchutils`.
 - **Verificado** con una copia del árbol del run #7 armada desde Chromium 158 (ungoogled-chromium, sustitución de dominios, la base y los parches de Kiwi de `dfc9937`):
   1. Con los parches de hoy: cambian 5 parches en 9 archivos y el árbol queda **idéntico** al de compilar de cero con los parches nuevos; la huella del sello pasa a la nueva. El script anterior, con el mismo árbol, frenaba con "Parches cruzados".
-  2. Si de verdad cambia la parte de `ungoogled_flag_entries.h`: frena con "Parches cruzados" y no toca nada.
+  2. Si de verdad cambia la parte de `ungoogled_flag_entries.h`: frena con "Parches cruzados" y no toca nada. (Desde el 23 dic ya no frena: ver 10.45.)
   3. Si la versión nueva de un parche no entra: lo dice, deshace lo hecho y el árbol queda sin tocar con la huella vieja.
   4. Si no cambió nada: "El arbol ya tiene los parches actuales".
   5. `shellcheck` limpio.
@@ -715,7 +715,7 @@ El DevKit se renumeró a 0.1.5 (versión preliminar: el usuario piensa seguir me
 
 **Verificado** en Chromium 158.0.8127.88 (la versión de Kiwi NXT), 160 comprobaciones del DevKit (versión 0.1.5), todas pasan: Red 17, detalle de peticiones 37, Aplicación 21, Aplicación nuevas 12, pasar sesión 20 (con dos navegadores, en los tres formatos), Fuentes 29, Rendimiento 18, incluidas 6. El parche de las incluidas se regeneró (`07-extensiones-incluidas.py`) y quedó al día.
 
-**Que el 0.1.5 reemplace al 1.3.1 ya instalado (23 dic).** Los APK hasta la r4 llevan el DevKit 1.3.1, y el instalador de las incluidas solo cambiaba una copia por una versión mayor. Con la numeración 0.1.x, quien instalara un APK nuevo encima se quedaba con el DevKit viejo. Ahora, si la copia sigue siendo la que puso el navegador, se cambia por la que traiga el APK, aunque el número sea menor. Si el usuario puso otra a mano, solo se cambia por una mayor; y si la quitó, no vuelve. Chromium solo prohíbe bajar de versión a las extensiones que no son `.zip` (`extension_registrar.cc`). Probado con las funciones del parche en 6 casos nuevos (`pruebas/extensiones.sh`) y en Chromium 158 de escritorio: de 1.3.1 a 0.1.5 con el mismo ID y los datos guardados intactos. El archivo compila limpio con el clang de Chromium y sus plugins. Falta verlo en un teléfono. El run 11 se lanzó antes y no lo trae.
+**Que el 0.1.5 reemplace al 1.3.1 ya instalado (23 dic).** Los APK hasta la r4 llevan el DevKit 1.3.1, y el instalador de las incluidas solo cambiaba una copia por una versión mayor. Con la numeración 0.1.x, quien instalara un APK nuevo encima se quedaba con el DevKit viejo. Ahora, si la copia sigue siendo la que puso el navegador, se cambia por la que traiga el APK, aunque el número sea menor. Si el usuario puso otra a mano, solo se cambia por una mayor; y si la quitó, no vuelve. Chromium solo prohíbe bajar de versión a las extensiones que no son `.zip` (`extension_registrar.cc`). Probado con las funciones del parche en 6 casos nuevos (`pruebas/extensiones.sh`) y en Chromium 158 de escritorio: de 1.3.1 a 0.1.5 con el mismo ID y los datos guardados intactos. El archivo compila limpio con el clang de Chromium y sus plugins. Falta verlo en un teléfono.
 
 **La barra "started debugging this browser" (resuelto, ver 10.40):** la pidió el usuario abajo o fuera del medio; se terminó ocultándola por defecto con un parche del navegador, porque descartarla cerraba la extensión.
 
@@ -807,3 +807,14 @@ El usuario preguntó si podía publicar con GitHub Actions los APK compilados en
 - **Buscar actualizaciones (10.42)** funciona igual: compara la etiqueta y el SHA-256, y las dos cosas quedan como en una release hecha desde un run.
 - **Verificado:** 13 casos nuevos con un `gh` simulado, y un ensayo sin publicar con los 2 APK reales de la r4 puestos como si fueran un borrador.
 - **Sin probar:** el recorrido completo en GitHub, que necesita unir el cambio a `main` y los APK de UpCloud.
+
+### 10.45 Continuar el run #10 con los 26 parches de `main` (23 dic 2026)
+
+- **Problema:** con los PR 32 y 33 fusionados, `continuar_run` sobre el árbol del run #10 frenaba con "Parches cruzados". `ungoogled_flag_entries.h` guarda los interruptores de `chrome://flags` de varios parches. Unos cambiaron (`kiwi-sin-aviso-depuracion` es nuevo) y otros no, y el script se negaba a tocar solo una parte. Había que compilar de cero, unas 15 horas.
+- **Arreglo:** en un archivo compartido, `kn-actualizar-arbol.sh` quita ahora todas las partes de Kiwi, de la última a la primera, y las pone otra vez en el orden nuevo.
+- **Verificado** en una copia de los archivos del árbol del run #10 (14 parches) con los 26 que había entonces:
+  1. El árbol queda **idéntico** al de compilar de cero.
+  2. También si cambia la parte compartida de un parche.
+  3. Si un parche no entra, deshace todo y el árbol queda sin tocar.
+- **Para qué sirve ahora:** la compilación #12 va de cero y no lo necesita. Sirve si hay que corregir un parche y continuar desde lo guardado.
+- **Sin probar:** en una compilación real.
