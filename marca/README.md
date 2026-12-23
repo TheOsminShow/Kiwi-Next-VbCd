@@ -17,6 +17,8 @@
 | `kiwi-nxt-social.png` | Vista al compartir el enlace del repositorio (1280 x 640). Súbela en GitHub: **Settings > General > Social preview** |
 | `vista-previa-iconos.png` | Cómo se ve el icono en cada launcher y con tema |
 | `icono.py` | Genera todo lo anterior y el icono del navegador (parche `kiwi-next-branding`). Los textos del banner y de los pilares están en `TEXTOS`, en los 2 idiomas |
+| `iconos_menu.py` | Dibuja los iconos del menú del navegador (parches `kiwi-menu-iconos` y `kiwi-menu-modo-noche`) |
+| `vista-previa-menu.png` | Los iconos del menú en claro y en oscuro |
 | `renderizar.js` | Saca los PNG con Chromium |
 
 ![Vista previa de los iconos](vista-previa-iconos.png)

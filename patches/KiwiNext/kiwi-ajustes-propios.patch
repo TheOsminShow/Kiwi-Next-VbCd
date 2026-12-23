@@ -1,0 +1,290 @@
+description: Kiwi NXT - base comun de los ajustes propios: guarda los interruptores (KiwiPreferences), los muestra en Ajustes > Apariencia y trae los textos en ingles y espanol de las demas funciones. Tambien traduce "Close all open tabs on exit" y "Exit", que la base dejo en ingles
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/xml/appearance_preferences.xml
++++ b/chrome/android/java/res/xml/appearance_preferences.xml
+@@ -58,4 +58,29 @@ exclusive options. -->
+         android:order="6"
+         android:title="@string/tab_position_settings_title" />
+ 
++    <!-- Kiwi NXT: own switches. -->
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_menu_extensions_first"
++        android:order="7"
++        android:title="@string/kiwi_menu_extensions_first_title"
++        android:summary="@string/kiwi_menu_extensions_first_summary" />
++
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_bar_always_visible"
++        android:order="8"
++        android:title="@string/kiwi_bar_always_visible_title"
++        android:summary="@string/kiwi_bar_always_visible_summary" />
++
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_keep_bar_text"
++        android:order="9"
++        android:title="@string/kiwi_keep_bar_text_title"
++        android:summary="@string/kiwi_keep_bar_text_summary" />
++
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_edge_swipe"
++        android:order="10"
++        android:title="@string/kiwi_edge_swipe_title"
++        android:summary="@string/kiwi_edge_swipe_summary" />
++
+ </PreferenceScreen>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
+@@ -28,6 +28,7 @@ import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.homepage.HomepageManager;
+ import org.chromium.chrome.browser.night_mode.NightModeUtils;
+ import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.preferences.Pref;
+ import org.chromium.chrome.browser.preferences.PrefServiceUtil;
+ import org.chromium.chrome.browser.profiles.Profile;
+@@ -61,6 +62,12 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+     public static final String PREF_UI_THEME = "ui_theme";
+     public static final String PREF_TAB_POSITION = "tab_position";
+ 
++    // Kiwi NXT: own switches.
++    private static final String PREF_KIWI_MENU_EXTENSIONS_FIRST = "kiwi_menu_extensions_first";
++    private static final String PREF_KIWI_BAR_ALWAYS_VISIBLE = "kiwi_bar_always_visible";
++    private static final String PREF_KIWI_KEEP_BAR_TEXT = "kiwi_keep_bar_text";
++    private static final String PREF_KIWI_EDGE_SWIPE = "kiwi_edge_swipe";
++
+     private static final String USER_ACTION_BOTTOM_BAR_ENABLED = "Settings.BottomBar.Enabled";
+     private static final String USER_ACTION_BOTTOM_BAR_DISABLED = "Settings.BottomBar.Disabled";
+ 
+@@ -88,6 +95,11 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+         initBottomBarPref();
+         initHomepagePref();
+         initTabPositionPref();
++        initKiwiSwitch(
++                PREF_KIWI_MENU_EXTENSIONS_FIRST, ChromePreferenceKeys.KIWI_MENU_EXTENSIONS_FIRST);
++        initKiwiSwitch(PREF_KIWI_BAR_ALWAYS_VISIBLE, ChromePreferenceKeys.KIWI_BAR_ALWAYS_VISIBLE);
++        initKiwiSwitch(PREF_KIWI_KEEP_BAR_TEXT, ChromePreferenceKeys.KIWI_KEEP_BAR_TEXT);
++        initKiwiSwitch(PREF_KIWI_EDGE_SWIPE, ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION);
+     }
+ 
+     @Override
+@@ -166,6 +178,17 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+ 
+     // Private methods.
+ 
++    /** Kiwi NXT: ties a switch of this screen to one of the browser's own preferences. */
++    private void initKiwiSwitch(String preferenceKey, String storageKey) {
++        ChromeSwitchPreference kiwiSwitch = (ChromeSwitchPreference) findPreference(preferenceKey);
++        kiwiSwitch.setChecked(KiwiPreferences.isEnabled(storageKey));
++        kiwiSwitch.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiPreferences.setEnabled(storageKey, (boolean) newValue);
++                    return true;
++                });
++    }
++
+     private void initBookmarkBarPref() {
+         if (!shouldShowBookmarkPref(getContext())) {
+             removePreference(PREF_BOOKMARK_BAR);
+--- a/chrome/browser/preferences/BUILD.gn
++++ b/chrome/browser/preferences/BUILD.gn
+@@ -11,6 +11,7 @@ android_library("java") {
+     "android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java",
+     "android/java/src/org/chromium/chrome/browser/preferences/ChromeSharedPreferences.java",
+     "android/java/src/org/chromium/chrome/browser/preferences/DeprecatedChromePreferenceKeys.java",
++    "android/java/src/org/chromium/chrome/browser/preferences/KiwiPreferences.java",
+     "android/java/src/org/chromium/chrome/browser/preferences/LegacyChromePreferenceKeys.java",
+     "android/java/src/org/chromium/chrome/browser/preferences/SharedPreferencesMetrics.java",
+   ]
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -521,6 +521,14 @@ public final class ChromePreferenceKeys {
+     public static final String IN_APP_UPDATE_RESTART_BACKOFF_TIMESTAMP =
+             "Chrome.InAppUpdate.RestartBackoffTimestamp";
+ 
++    // Kiwi NXT: own settings. Read them through KiwiPreferences, which holds the default values.
++    public static final String KIWI_BAR_ALWAYS_VISIBLE = "Chrome.Kiwi.BarAlwaysVisible";
++    public static final String KIWI_EDGE_SWIPE_NAVIGATION = "Chrome.Kiwi.EdgeSwipeNavigation";
++    public static final String KIWI_KEEP_BAR_TEXT = "Chrome.Kiwi.KeepBarText";
++    public static final String KIWI_MENU_EXTENSIONS_FIRST = "Chrome.Kiwi.MenuExtensionsFirst";
++    public static final String KIWI_NIGHT_COLORS = "Chrome.Kiwi.NightColors";
++    public static final String KIWI_NIGHT_PREVIOUS_THEME = "Chrome.Kiwi.NightPreviousTheme";
++
+     /** Whether Google is set as Chrome's default search engine. Default value is false. */
+     public static final String IS_CHROME_DEFAULT_SEARCH_ENGINE_GOOGLE =
+             "Chrome.GoogleBottomBar.IsDefaultSearchEngineGoogle";
+@@ -1278,6 +1286,12 @@ public final class ChromePreferenceKeys {
+                 IN_APP_UPDATE_FAILURE_BACKOFF_TIMESTAMP,
+                 IN_APP_UPDATE_RESTART_BACKOFF_TIMESTAMP,
+                 IS_CHROME_DEFAULT_SEARCH_ENGINE_GOOGLE,
++                KIWI_BAR_ALWAYS_VISIBLE,
++                KIWI_EDGE_SWIPE_NAVIGATION,
++                KIWI_KEEP_BAR_TEXT,
++                KIWI_MENU_EXTENSIONS_FIRST,
++                KIWI_NIGHT_COLORS,
++                KIWI_NIGHT_PREVIOUS_THEME,
+                 IS_LAST_VISITED_TAB_SRP,
+                 IS_DSE_GOOGLE,
+                 IS_MVT_VISIBLE,
+--- /dev/null
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/KiwiPreferences.java
+@@ -0,0 +1,32 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.preferences;
++
++import org.chromium.build.annotations.NullMarked;
++
++/**
++ * Kiwi NXT: the browser's own switches, in one place so that the settings screen and the code that
++ * obeys each switch can never disagree about its default value.
++ */
++@NullMarked
++public class KiwiPreferences {
++    private KiwiPreferences() {}
++
++    /** Whether the switch stored under {@code key} is on, using its default if never touched. */
++    public static boolean isEnabled(String key) {
++        return ChromeSharedPreferences.getInstance().readBoolean(key, getDefault(key));
++    }
++
++    /** Stores the state of the switch {@code key}. */
++    public static void setEnabled(String key, boolean enabled) {
++        ChromeSharedPreferences.getInstance().writeBoolean(key, enabled);
++    }
++
++    private static boolean getDefault(String key) {
++        // Swiping from the edges already works in Chromium: its switch only lets people turn it
++        // off. Everything else changes how the browser behaves, so it starts off.
++        return ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION.equals(key);
++    }
++}
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -988,6 +988,63 @@ For more settings that use data to improve your Chrome experience, go to <ph nam
+       <message name="IDS_APPEARANCE_SETTINGS" desc="Title for Appearance settings.">
+         Appearance
+       </message>
++
++      <!-- Kiwi NXT: own settings and menu items -->
++      <message name="IDS_KIWI_MENU_EXTENSIONS_FIRST_TITLE" desc="Title of the switch that moves extensions to the top of the app menu.">
++        Extensions first in the menu
++      </message>
++      <message name="IDS_KIWI_MENU_EXTENSIONS_FIRST_SUMMARY" desc="Summary of the switch that moves extensions to the top of the app menu.">
++        Show extensions at the top of the menu, before the new tab
++      </message>
++      <message name="IDS_KIWI_BAR_ALWAYS_VISIBLE_TITLE" desc="Title of the switch that keeps the address bar on screen while scrolling.">
++        Always show the address bar
++      </message>
++      <message name="IDS_KIWI_BAR_ALWAYS_VISIBLE_SUMMARY" desc="Summary of the switch that keeps the address bar on screen while scrolling.">
++        The bar stays on screen when you scroll. It still hides for full screen videos
++      </message>
++      <message name="IDS_KIWI_KEEP_BAR_TEXT_TITLE" desc="Title of the switch that keeps the page address in the address bar when tapping it.">
++        Keep the address when you tap the bar
++      </message>
++      <message name="IDS_KIWI_KEEP_BAR_TEXT_SUMMARY" desc="Summary of the switch that keeps the page address in the address bar when tapping it.">
++        The page address stays in the bar, selected, so you can edit it or type over it
++      </message>
++      <message name="IDS_KIWI_EDGE_SWIPE_TITLE" desc="Title of the switch for swiping from the screen edges to navigate the history.">
++        Swipe from the edges to go back or forward
++      </message>
++      <message name="IDS_KIWI_EDGE_SWIPE_SUMMARY" desc="Summary of the switch for swiping from the screen edges to navigate the history.">
++        For phones with navigation buttons. If your phone uses gestures, the system handles the edges
++      </message>
++      <message name="IDS_KIWI_NIGHT_MODE_TURN_ON" desc="Menu item that turns on the dark theme and darkens websites. [CHAR_LIMIT=27]">
++        Turn on night mode
++      </message>
++      <message name="IDS_KIWI_NIGHT_MODE_TURN_OFF" desc="Menu item that turns off the dark theme and stops darkening websites. [CHAR_LIMIT=27]">
++        Turn off night mode
++      </message>
++      <message name="IDS_KIWI_NIGHT_COLORS_TITLE" desc="Title of the setting that picks how darkened websites look.">
++        Colors of darkened websites
++      </message>
++      <message name="IDS_KIWI_NIGHT_COLORS_SUMMARY" desc="Summary of the setting that picks how darkened websites look. Shows the chosen option.">
++        <ph name="OPTION">%1$s<ex>High contrast</ex></ph>. Changes apply the next time you open the browser
++      </message>
++      <message name="IDS_KIWI_NIGHT_COLORS_NORMAL" desc="Option for how darkened websites look: no changes.">
++        Normal colors
++      </message>
++      <message name="IDS_KIWI_NIGHT_COLORS_GRAY" desc="Option for how darkened websites look: no color.">
++        Grayscale
++      </message>
++      <message name="IDS_KIWI_NIGHT_COLORS_HIGH" desc="Option for how darkened websites look: blacker backgrounds and whiter text.">
++        High contrast
++      </message>
++      <message name="IDS_KIWI_NIGHT_COLORS_HIGH_GRAY" desc="Option for how darkened websites look: blacker backgrounds, whiter text and no color.">
++        High contrast in grayscale
++      </message>
++      <message name="IDS_KIWI_NIGHT_COLORS_SOFT" desc="Option for how darkened websites look: gentler difference between text and background.">
++        Soft contrast
++      </message>
++      <message name="IDS_KIWI_NIGHT_COLORS_SOFT_GRAY" desc="Option for how darkened websites look: gentler difference between text and background, and no color.">
++        Soft contrast in grayscale
++      </message>
++
+       <message name="IDS_BOOKMARK_BAR_SETTINGS_TITLE" desc="Title for the bookmarks bar settings page.">
+         Bookmarks bar
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -1,6 +1,27 @@
+ <?xml version="1.0" ?>
+ <!DOCTYPE translationbundle>
+ <translationbundle lang="es-419">
++<translation id="4570067501582880404">Extensiones primero en el menú</translation>
++<translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
++<translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="7884183451032070967">La barra se queda en pantalla al bajar por la página. Solo se oculta con videos en pantalla completa</translation>
++<translation id="6544295428424916372">No borrar la dirección al tocar la barra</translation>
++<translation id="7780829215816710691">La dirección de la página se queda en la barra, seleccionada, para editarla o escribir encima</translation>
++<translation id="4108708876040729353">Deslizar desde los bordes para ir atrás o adelante</translation>
++<translation id="2746823249510282960">Para teléfonos con botones de navegación. Si tu teléfono usa gestos, el sistema controla los bordes</translation>
++<translation id="2124132057966320781">Activar modo noche</translation>
++<translation id="8163173752504040978">Desactivar modo noche</translation>
++<translation id="2206275993471609230">Colores de las páginas oscurecidas</translation>
++<translation id="3775320013667818276"><ph name="OPTION"/>. Los cambios se aplican la próxima vez que abras el navegador</translation>
++<translation id="3101478006698026418">Colores normales</translation>
++<translation id="6050189528197190982">Escala de grises</translation>
++<translation id="8061464966246066292">Contraste alto</translation>
++<translation id="5822259094899871040">Contraste alto en escala de grises</translation>
++<translation id="5410284257713841860">Contraste suave</translation>
++<translation id="2492375797659359852">Contraste suave en escala de grises</translation>
++<translation id="7407707055453283472">Cerrar todas las pestañas al salir</translation>
++<translation id="7913447137835844285">No guarda las pestañas entre una sesión y otra. Ten en cuenta que los parámetros de las direcciones pueden relacionar sesiones distintas.</translation>
++<translation id="9148058034647219655">Salir</translation>
+ <translation id="1007349221964075684">Usa el bloqueo de pantalla para ver las ventanas de incógnito abiertas</translation>
+ <translation id="1010283278930414892">No hay contraseñas guardadas en este dispositivo</translation>
+ <translation id="1011749477052068769">Mover aquí</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -1,6 +1,27 @@
+ <?xml version="1.0" ?>
+ <!DOCTYPE translationbundle>
+ <translationbundle lang="es">
++<translation id="4570067501582880404">Extensiones primero en el menú</translation>
++<translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
++<translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="7884183451032070967">La barra se queda en pantalla al bajar por la página. Solo se oculta con videos en pantalla completa</translation>
++<translation id="6544295428424916372">No borrar la dirección al tocar la barra</translation>
++<translation id="7780829215816710691">La dirección de la página se queda en la barra, seleccionada, para editarla o escribir encima</translation>
++<translation id="4108708876040729353">Deslizar desde los bordes para ir atrás o adelante</translation>
++<translation id="2746823249510282960">Para teléfonos con botones de navegación. Si tu teléfono usa gestos, el sistema controla los bordes</translation>
++<translation id="2124132057966320781">Activar modo noche</translation>
++<translation id="8163173752504040978">Desactivar modo noche</translation>
++<translation id="2206275993471609230">Colores de las páginas oscurecidas</translation>
++<translation id="3775320013667818276"><ph name="OPTION"/>. Los cambios se aplican la próxima vez que abras el navegador</translation>
++<translation id="3101478006698026418">Colores normales</translation>
++<translation id="6050189528197190982">Escala de grises</translation>
++<translation id="8061464966246066292">Contraste alto</translation>
++<translation id="5822259094899871040">Contraste alto en escala de grises</translation>
++<translation id="5410284257713841860">Contraste suave</translation>
++<translation id="2492375797659359852">Contraste suave en escala de grises</translation>
++<translation id="7407707055453283472">Cerrar todas las pestañas al salir</translation>
++<translation id="7913447137835844285">No guarda las pestañas entre una sesión y otra. Ten en cuenta que los parámetros de las direcciones pueden relacionar sesiones distintas.</translation>
++<translation id="9148058034647219655">Salir</translation>
+ <translation id="1007349221964075684">Usa el bloqueo de pantalla para ver las ventanas de Incógnito abiertas</translation>
+ <translation id="1010283278930414892">No hay contraseñas guardadas en este dispositivo</translation>
+ <translation id="1011749477052068769">Mover aquí</translation>

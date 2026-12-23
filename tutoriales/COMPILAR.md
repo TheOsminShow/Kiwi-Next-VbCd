@@ -92,6 +92,16 @@ patches/KiwiNext/                  parches propios:
   kiwi-no-borrar-extensiones-zip     las extensiones instaladas desde un .zip ya no desaparecen al reabrir
   kiwi-nxt-independiente             accesos propios en la pestaña nueva (proyecto, uBlock Origin, extensiones, flags)
   kiwi-pagina-extensiones-adaptable  chrome://extensions en teléfonos chicos y grandes: botones en varias filas y el interruptor siempre visible
+  kiwi-ajustes-propios               interruptores propios en Ajustes > Apariencia y textos (en y es) de las funciones de abajo
+  kiwi-menu-extensiones-primero      opción: extensiones arriba del menú
+  kiwi-menu-iconos                   iconos propios del menú en vector (salen de marca/iconos_menu.py)
+  kiwi-menu-modo-noche               "Activar modo noche" en el menú: tema oscuro y páginas oscurecidas
+  kiwi-modo-noche-grises             páginas oscurecidas en grises y con contraste alto o suave (Apariencia > Tema)
+  kiwi-bordes-atras-adelante         interruptor para deslizar en los bordes (atrás y adelante)
+  kiwi-barra-siempre-visible         opción: la barra no se esconde al bajar por la página
+  kiwi-direccion-sin-borrar          opción: al tocar la barra se queda la dirección
+  kiwi-cerrar-pestanas-al-salir      corrige la opción de la base: ya no borra las pestañas al cambiar de tema
+  kiwi-pestanas-en-lista             selector de pestañas en lista (chrome://flags/#kiwi-tab-list, apagado)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
 scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base y si sus CSS pasan el revisor de Chromium

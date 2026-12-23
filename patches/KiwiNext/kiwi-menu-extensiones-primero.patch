@@ -1,0 +1,60 @@
+description: Kiwi NXT - Ajustes > Apariencia: opcion para poner las extensiones arriba del menu, como en Kiwi. Apagada por defecto
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+@@ -56,6 +56,8 @@ import org.chromium.chrome.browser.multiwindow.MultiWindowModeStateDispatcher;
+ import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
+ import org.chromium.chrome.browser.omaha.UpdateMenuItemHelper;
+ import org.chromium.chrome.browser.open_in_app.OpenInAppMenuItemProvider;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.preferences.Pref;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.readaloud.ReadAloudController;
+@@ -343,6 +345,14 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+             UpdateMenuItemHelper.getInstance(profile).registerObserver(mUpdateStateChangeObserver);
+         }
+ 
++        // Kiwi NXT: optionally put extensions on top, as Kiwi Browser did.
++        if (shouldShowExtensionsItem() && isExtensionsFirst()) {
++            modelList.add(
++                    isSubmenusEnabled(mContext)
++                            ? buildExtensionsParentItem()
++                            : buildExtensionsMenuItem(shouldShowIconBeforeItem()));
++        }
++
+         if (isSubmenusEnabled(mContext)) {
+             populatePageModeMenuWithSubmenus(
+                     modelList, currentTab, url, isNativePage, isFileScheme, isContentScheme);
+@@ -352,6 +362,11 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+         }
+     }
+ 
++    /** Kiwi NXT: whether extensions go on top of the menu instead of next to the bookmarks. */
++    private static boolean isExtensionsFirst() {
++        return KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_MENU_EXTENSIONS_FIRST);
++    }
++
+     private void populatePageModeMenuWithoutSubmenus(
+             MVCListAdapter.ModelList modelList,
+             @Nullable Tab currentTab,
+@@ -433,7 +448,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+         }
+ 
+         // Extensions
+-        if (shouldShowExtensionsItem()) {
++        if (shouldShowExtensionsItem() && !isExtensionsFirst()) {
+             modelList.add(buildExtensionsMenuItem(shouldShowIconBeforeItem));
+         }
+ 
+@@ -664,7 +679,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+         modelList.add(mBookmarksItemBuilder.buildBookmarksParentItem(currentTab));
+ 
+         // Extensions
+-        if (shouldShowExtensionsItem()) {
++        if (shouldShowExtensionsItem() && !isExtensionsFirst()) {
+             modelList.add(buildExtensionsParentItem());
+         }
+ 

@@ -734,3 +734,22 @@ Por qué así y no "moverla abajo" o "minimizarla": en Android el aviso lo dibuj
 **Verificado:** los 15 parches de Kiwi NXT entran limpios en Chromium 158.0.8127.88 (`06-probar-version.sh`), este incluido, y el revisor de CSS pasa. El cambio de C++ repite línea por línea el patrón que ya usa el mismo archivo (`base::CommandLine::ForCurrentProcess()->HasSwitch(...)`), así que compila; `base::CommandLine` ya está incluido.
 
 **Sin probar:** en un teléfono real, que necesita compilar el APK. No cambia nada hasta el próximo build.
+
+### 10.41 Las 10 funciones de Kiwi para 2027 (22 dic 2026)
+
+El usuario pidió las 10 de la hoja de ruta en un solo pull request. Son 9 parches de función más uno común (`kiwi-ajustes-propios`: interruptores en **Ajustes > Apariencia** y textos en inglés y español).
+
+**Lo que ya existía.** Al buscar el código de Chromium 158 y de la base aparecieron tres que no había que portar enteras:
+- **Borrar datos desde el menú:** ya está en el menú ⋮. Sin parche; solo cambia el icono.
+- **Deslizar en los bordes:** ya funciona si el teléfono usa botones de navegación. Faltaba poder apagarlo.
+- **Cerrar todas las pestañas al salir:** viene de Cromite, en Privacidad y seguridad, pero con un fallo: `ChromeTabbedActivity` borraba las pestañas cada vez que Android creaba la ventana, también al cambiar de tema sin haber salido. Con el modo noche en el menú se habrían perdido todas con un toque. Ahora solo se borran cuando la ventana se abre de nuevo.
+
+**Lo nuevo, y por qué así:**
+- **Modo noche en el menú.** Enciende la función de Chromium `DarkenWebsitesCheckboxInThemesSetting`, que venía apagada. De fábrica esa función oscurece las páginas a todo el que usa tema oscuro; se cambió (`opt_out` en `false`) para que solo pase si se pide.
+- **Grises y contraste.** Chromium quitó esas opciones de Blink, pero el interruptor `--dark-mode-settings` seguía llegando a cada proceso sin que nadie lo leyera. El parche lo vuelve a leer. Como cada proceso lo toma al arrancar, hay que volver a abrir el navegador. Los videos no pasan por ahí: siguen a color.
+- **Iconos.** Se asignan por elemento en una clase aparte (`KiwiMenuIcons`), sin tocar los sitios donde Chromium arma el menú, para que las versiones nuevas entren mejor.
+- **Pestañas en lista.** Chromium 158 ya no tiene modo lista. Es su propia cuadrícula con una columna y tarjetas del alto del título; elegir, cerrar, mover y agrupar sigue siendo código de Chromium. Apagada por defecto: `chrome://flags/#kiwi-tab-list`.
+
+**Verificado:** los 25 parches entran limpios en Chromium 158.0.8127.88 (`06-probar-version.sh`). Los 24 archivos Java tocados se pasaron por `javac` antes y después del cambio: sin las librerías de Android no compila entero, pero la comparación encontró un error de tipos (corregido) y lo que queda son solo librerías ausentes. Los XML son válidos y los 21 textos coinciden con sus traducciones (`es` y `es-419`). La fórmula de grises y contraste se probó suelta.
+
+**Sin probar:** no se ha compilado, ni el C++ de Blink ni el Java completo, y nada se ha visto en un teléfono. Al probar, conviene mirar primero la lista de pestañas (animación al abrir y cerrar, grupos) y el modo noche con "Cerrar todas las pestañas al salir" encendido.

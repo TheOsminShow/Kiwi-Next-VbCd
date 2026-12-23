@@ -1,0 +1,176 @@
+description: Kiwi NXT - selector de pestanas en lista, opcional y apagado por defecto (chrome://flags/#kiwi-tab-list). Chromium ya no tiene modo lista: es su cuadricula con una columna y tarjetas del alto del titulo
+author: Kiwi NXT
+
+---
+--- /dev/null
++++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/KiwiTabList.java
+@@ -0,0 +1,54 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.tasks.tab_management;
++
++import android.content.Context;
++import android.util.Size;
++
++import org.chromium.base.CommandLine;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider;
++import org.chromium.chrome.browser.tab.TabUtils;
++import org.chromium.chrome.tab_ui.R;
++
++/**
++ * Kiwi NXT: the tab switcher as a list of titles (chrome://flags/#kiwi-tab-list, off by default).
++ *
++ * <p>Chromium no longer has a list mode, so this is its own grid with a single column and cards that
++ * are only as tall as their header. Selecting, closing, moving and grouping tabs is still Chromium's
++ * code. The inside of a tab group keeps its previews.
++ */
++@NullMarked
++class KiwiTabList {
++    static final int SPAN_COUNT = 1;
++
++    private static final String SWITCH = "kiwi-tab-list";
++
++    private KiwiTabList() {}
++
++    static boolean isEnabled() {
++        return CommandLine.getInstance().hasSwitch(SWITCH);
++    }
++
++    /** Height of a card. Only a list has one column: Chromium's grids have two or more. */
++    static int getCardHeight(
++            int cardWidthPx,
++            int spanCount,
++            Context context,
++            BrowserControlsStateProvider browserControlsStateProvider) {
++        if (spanCount != SPAN_COUNT || !isEnabled()) {
++            return TabUtils.deriveGridCardHeight(
++                    cardWidthPx, context, browserControlsStateProvider);
++        }
++        int header =
++                context.getResources().getDimensionPixelSize(R.dimen.tab_grid_card_header_height);
++        return header + 2 * Math.round(TabUiThemeProvider.getTabGridCardMargin(context));
++    }
++
++    /** Whether a card of this size has no room for the preview of the page. */
++    static boolean isListCard(Size cardSize, Context context) {
++        return isEnabled() && TabUtils.deriveThumbnailSize(cardSize, context).getHeight() <= 0;
++    }
++}
+--- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabGridViewBinder.java
++++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabGridViewBinder.java
+@@ -400,6 +400,13 @@ public class TabGridViewBinder {
+             return;
+         }
+ 
++        // Kiwi NXT: in the list there is no room for the preview, so do not even load it.
++        if (KiwiTabList.isListCard(cardSize, view.getContext())) {
++            thumbnail.setImageDrawable(null);
++            thumbnail.setVisibility(View.GONE);
++            return;
++        }
++
+         if (onlyUpdateIfPlaceholder && !thumbnail.isPlaceholder()) return;
+ 
+         // TODO(crbug.com/40882123): Consider unsetting the bitmap early to allow memory reuse if
+--- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListContainerViewBinder.java
++++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListContainerViewBinder.java
+@@ -54,7 +54,6 @@ import org.chromium.base.supplier.ObservableSuppliers;
+ import org.chromium.base.supplier.SettableNonNullObservableSupplier;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider;
+-import org.chromium.chrome.browser.tab.TabUtils;
+ import org.chromium.chrome.browser.tab_ui.TabListMode;
+ import org.chromium.chrome.browser.tasks.tab_management.TabListContainerProperties.SupplementaryContainerAnimationMetadata;
+ import org.chromium.chrome.tab_ui.R;
+@@ -326,8 +325,11 @@ class TabListContainerViewBinder {
+         assumeNonNull(gridLayoutManager);
+         int cardWidth = width / gridLayoutManager.getSpanCount();
+         int cardHeight =
+-                TabUtils.deriveGridCardHeight(
+-                        cardWidth, view.getContext(), browserControlsStateProvider);
++                KiwiTabList.getCardHeight(
++                        cardWidth,
++                        gridLayoutManager.getSpanCount(),
++                        view.getContext(),
++                        browserControlsStateProvider);
+         return Math.max(0, height / 2 - cardHeight / 2);
+     }
+ }
+--- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListCoordinator.java
++++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListCoordinator.java
+@@ -683,8 +683,11 @@ public class TabListCoordinator implements PriceWelcomeMessageProvider, DestroyO
+                 ((viewWidth - mRecyclerView.getPaddingStart() - mRecyclerView.getPaddingEnd())
+                         / layoutManager.getSpanCount());
+         final int cardHeightPx =
+-                TabUtils.deriveGridCardHeight(
+-                        cardWidthPx, mActivity, mBrowserControlsStateProvider);
++                KiwiTabList.getCardHeight(
++                        cardWidthPx,
++                        layoutManager.getSpanCount(),
++                        mActivity,
++                        mBrowserControlsStateProvider);
+ 
+         final Size oldDefaultSize = mMediator.getDefaultGridCardSize();
+         final Size newDefaultSize = new Size(cardWidthPx, cardHeightPx);
+--- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListMediator.java
++++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListMediator.java
+@@ -1383,6 +1383,10 @@ public class TabListMediator implements TabListNotificationHandler {
+      */
+     @VisibleForTesting
+     int getSpanCount(int screenWidthDp) {
++        // Kiwi NXT: tab switcher as a list. Not for the dialog of a tab group (flat layout).
++        if (mTabListConfig.layoutType == TabListLayoutType.GROUPED && KiwiTabList.isEnabled()) {
++            return KiwiTabList.SPAN_COUNT;
++        }
+         if (DeviceInfo.isXr()) {
+             // The layout span count is restricted to medium on XR immersive devices to display
+             // larger tab thumbnails, despite the large screen width.
+--- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneBase.java
++++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneBase.java
+@@ -319,7 +319,8 @@ public abstract class TabSwitcherPaneBase extends PaneBase
+                 || isFullSpaceModeOnAndroidXr;
+ 
+         @Nullable Tab tab = getCurrentTab();
+-        if (tab == null || SysUtils.isLowEndDevice()) {
++        // Kiwi NXT: the list has no preview for the page to shrink into or grow from.
++        if (tab == null || SysUtils.isLowEndDevice() || KiwiTabList.isEnabled()) {
+             return FadeHubLayoutAnimationFactory.createFadeInAnimatorProvider(
+                     hubContainerView, HUB_LAYOUT_FADE_DURATION_MS, mOnToolbarAlphaChange);
+         } else if (isFullSpaceModeOnAndroidXr && getTabListMode() == TabListMode.GRID) {
+@@ -349,7 +350,8 @@ public abstract class TabSwitcherPaneBase extends PaneBase
+             HubContainerView hubContainerView) {
+         assert !DeviceFormFactor.isNonMultiDisplayContextOnTablet(hubContainerView.getContext());
+         Tab tab = getCurrentTab();
+-        if (tab == null || SysUtils.isLowEndDevice()) {
++        // Kiwi NXT: the list has no preview for the page to shrink into or grow from.
++        if (tab == null || SysUtils.isLowEndDevice() || KiwiTabList.isEnabled()) {
+             return FadeHubLayoutAnimationFactory.createFadeOutAnimatorProvider(
+                     hubContainerView, HUB_LAYOUT_FADE_DURATION_MS, mOnToolbarAlphaChange);
+         }
+--- a/chrome/android/features/tab_ui/tab_management_java_sources.gni
++++ b/chrome/android/features/tab_ui/tab_management_java_sources.gni
+@@ -57,6 +57,7 @@ internal_tab_management_java_sources = [
+   "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/MessageCardViewUtils.java",
+   "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/MessageHostDelegate.java",
+   "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/MessageHostDelegateFactory.java",
++  "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/KiwiTabList.java",
+   "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/MessageService.java",
+   "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/NestedLayoutDelegate.java",
+   "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/NestedTabReorderUtils.java",
+--- a/chrome/browser/ungoogled_flag_entries.h
++++ b/chrome/browser/ungoogled_flag_entries.h
+@@ -4,6 +4,11 @@
+ 
+ #ifndef CHROME_BROWSER_UNGOOGLED_FLAG_ENTRIES_H_
+ #define CHROME_BROWSER_UNGOOGLED_FLAG_ENTRIES_H_
++    {"kiwi-tab-list",
++     "Tab switcher as a list (Kiwi NXT)",
++     "Shows the open tabs as a list of titles instead of a grid with "
++     "previews, so more tabs fit on screen. Kiwi NXT flag.",
++     kOsAndroid, SINGLE_VALUE_TYPE("kiwi-tab-list")},
+     {"disable-peerconnection",
+      "Disable WebRTC peerconnection",
+      "Prevent JavaScript from creating RTCPeerConnection object. ungoogled-chromium-android flag.",
