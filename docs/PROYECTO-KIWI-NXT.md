@@ -1,0 +1,158 @@
+# Proyecto Kiwi NXT: documento base
+
+> Un solo archivo con todo el contexto y el historial del proyecto, para adjuntarlo como conocimiento.
+> Fecha de cierre de esta versión: 22 de diciembre de 2026.
+> Si necesitas el detalle fino de algo, cada tema apunta al documento largo del repo donde está completo.
+
+Este documento junta en un solo lugar lo que está repartido en `docs/INFORME.md` (unas 40 secciones de historial), `docs/PLAN-DEVKIT.md`, `docs/KIWI-PARIDAD.md` y `extensiones/README.md`. Sirve como punto de partida: con leer esto se entiende qué es Kiwi NXT, qué ya está hecho, qué se decidió y qué sigue.
+
+---
+
+## 1. Qué es Kiwi NXT
+
+Un navegador Android personal, hecho sobre ungoogled-chromium-android (Chromium 158.0.8127.88). La idea es tener un Kiwi al día: que corra extensiones MV2 y MV3, que sea ligero en RAM y que se compile gratis en GitHub Actions. Teléfono de prueba: Galaxy Note 9 (SM-N960U1, Snapdragon 845, 6 GB).
+
+- Repositorio: `TheOsminShow/kiwi-next-vbcd`.
+- Paquete Android: `org.kiwinext.browser`.
+- Base: `ungoogled-chromium-android 158.0.8127.88-1`, y encima una capa "Kiwi NXT" con los cambios propios como parches.
+
+**El veredicto que arrancó todo (INFORME, sección 1):**
+
+1. El código público de Kiwi Next está en Chromium 105 (agosto 2022). Los APK de 124, 132 y 137 se compilaron con código que nunca se publicó.
+2. `ungoogled-chromium` no compila para Android (son parches para escritorio). Su hermano `ungoogled-chromium-android` sí, y ya va en 158.0.8127.88.
+3. Chromium 158 ya trae extensiones para Android (modo "desktop Android"). Es el mismo motor que usaba Kiwi, 3 años más nuevo. De Kiwi se portan sus comportamientos como parches.
+4. Manifest V2 sigue vivo dentro de Chromium 158: solo está apagado por una función. Un parche de 4 archivos lo reactiva, y ese parche ya entra en la base Android.
+5. Ruta elegida: base ungoogled-chromium-android + capa Kiwi NXT. Compilar pide una PC Linux potente o un servidor rentado; la sesión en la nube no alcanza para eso, pero sí para preparar, parchar, verificar y probar extensiones.
+
+---
+
+## 2. Cómo está armado el repositorio
+
+- `patches/KiwiNext/*.patch`: los cambios propios al navegador, un parche por función. El script `scripts/01-preparar.sh` los mete por orden alfabético en `patches/series`.
+- `scripts/`: preparar el árbol, compilar, firmar, publicar y, muy importante, `06-probar-version.sh`, que baja solo los archivos de Chromium que tocan los parches y confirma en segundos si todos entran limpios.
+- `extensiones/`: las extensiones propias que viajan dentro del navegador. El DevKit vive en `extensiones/kiwi-devkit/`.
+- `scripts/07-extensiones-incluidas.py`: empaca las extensiones incluidas y regenera el parche con sus datos.
+- `pruebas/`: las pruebas automáticas (se corren con `pruebas/correr.sh`).
+- `docs/` y `tutoriales/`: informe, planes, paridad y guías de compilación.
+
+**Compilación gratis:** corre en GitHub Actions. El límite de tiempo de GitHub obliga a continuar compilaciones (`continuar_run`): solo se recompila lo que cambió. También se probó en un servidor rentado (UpCloud) con la misma llave. Se entregan 2 APK (uno más liviano sin ciertos extras y otro completo), firmados y publicados en Releases.
+
+Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34.
+
+---
+
+## 3. Estado actual (lo que ya está en `main`)
+
+Al 22 de diciembre de 2026, en `main` quedó:
+
+1. **Kiwi NXT DevKit 0.1.5**: la extensión propia de desarrollo (abajo tiene su sección).
+2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
+3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
+
+**Verificación:** `scripts/06-probar-version.sh` confirma que los 15 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Las pruebas automáticas pasan completas: DevKit 160 comprobaciones, scripts 139.
+
+**Lo que falta probar en teléfono real (no se ha compilado un APK nuevo con esto):**
+- El aviso de depuración oculto en Android.
+- Pasar la sesión (cookies) entre dos Kiwi.
+- Que las `.crx` ya no lleguen apagadas (ver sección 6).
+
+---
+
+## 4. El Kiwi NXT DevKit 0.1.5
+
+Es una extensión MV3 propia que usa `chrome.debugger` para dar herramientas tipo F12 dentro del navegador Android, donde no hay DevTools cómodo. Se puede probar sin compilar el APK: se carga el `.zip` en Chrome de escritorio. ID fijo `daeaildgcdpanmpafgjopdcddbljnclm`.
+
+Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola.
+
+**Paneles (todos probados en Chromium 158):**
+
+| Panel | Qué hace |
+|---|---|
+| Red | Lista de peticiones con filtros y waterfall, y detalle por petición: encabezados y cookies reales, carga enviada, respuesta, tiempos, y mensajes de WebSocket/EventSource. Exporta a cURL y HAR. |
+| Aplicación | Cookies (incluidas HttpOnly: editar, borrar, crear, copiar todas), localStorage, sessionStorage, IndexedDB, Cache Storage (ver contenido), service workers (saltarlos), uso de almacenamiento, borrar datos del sitio, manifiesto, caché atrás/adelante. |
+| Fuentes | Archivos de la página (HTML, JS, CSS, imágenes, tipografías), scripts en línea y eval, visor con colores, búsqueda y botón Formatear. |
+| Rendimiento | LCP, CLS, INP, FCP y TTFB por navegación, también las suaves (SPA); interacciones lentas con el script culpable; memoria y nodos; grabar una traza para abrirla en una PC. |
+| Velocidad | 8 perfiles de red para simular conexiones lentas. |
+| Pasar sesión | Exporta e importa cookies para mover una sesión a otro teléfono (abajo). |
+
+**Formato de cookies:** estándar, texto plano como en Chromium. Tres formatos: **JSON** (el recomendado y por defecto), cadena de encabezado y Netscape (cookies.txt). Nada de blobs encriptados ni comprimidos. El JSON sigue la forma de Cookie-Editor, así importa bien en otros editores.
+
+Detalle completo: `docs/PLAN-DEVKIT.md` (tabla de capacidades CDP) y `docs/INFORME.md` 10.11 a 10.15 y 10.39.
+
+---
+
+## 5. Hechos técnicos clave que aprendimos (para no repetir el sondeo)
+
+Verificados en Chromium 158.0.8127.88. Están en `docs/PLAN-DEVKIT.md`, aquí van los que más cuestan de redescubrir:
+
+- **Cookies fieles al ponerlas:** `Network.setCookie` con una `url` https fuerza `secure:true`. Para restaurar una cookie no-Secure que venía de https, hay que usar una `url` http y mandar `sourceScheme: 'Secure'` por separado (comprobado caso por caso, A-F).
+- **SameSite=Strict entre sitios:** una recarga o una navegación disparada por la extensión cuenta como "entre sitios" y tira las cookies Strict. La navegación final tiene que dispararla un script dentro de la página (mismo sitio, con `location.replace` o `location.reload`) para que las Strict viajen. Así entró bien el login en la prueba.
+- **Dominios bloqueados para extensiones:** `DOMStorage`, `IndexedDB`, `ServiceWorker`, `HeapProfiler` y `Memory` por CDP están bloqueados para extensiones. localStorage/sessionStorage/IndexedDB se leen dentro de la página con `Runtime.evaluate`.
+- **Peticiones de iframes de otro sitio:** llegan con `Target.setAutoAttach` en modo flatten y `Network.enable` por sesión; los eventos traen `sessionId`.
+- **El aviso de depuración en Android:** nace en `chrome/browser/extensions/api/debugger/debugger_api.cc`, en `ExtensionDevToolsClientHost::Attach()`. En Android llama a `CreateWarningMessage()`. Ese aviso es solo UI (la conexión ya está hecha); descartarlo desconecta la extensión. Por eso se oculta con un `HasSwitch`.
+
+---
+
+## 6. Pendiente de base: las `.crx` llegan apagadas
+
+Al probar APK en un Android 12 emulado (22 dic): las extensiones .zip y las incluidas ya no se borran, pero una `.crx` con permisos que piden aviso se instala **desactivada** (disable_reasons 2) hasta que la persona enciende el interruptor y toca "Re-enable".
+
+- **Causa:** `StartFileLoad` en el parche `load-crx.patch` de la base usa `CrxInstaller::CreateSilent` sin permitir la instalación silenciosa, y sin eso Chromium no concede los permisos.
+- **Arreglo (probado cambiando el binario en el emulador):** `installer->set_allow_silent_install(true);` antes de `InstallCrx`, en `patches/KiwiNext/kiwi-instalar-zip-desde-boton.patch`.
+- **Estado:** la línea ya está en el parche (INFORME 10.38). Falta compilar un APK nuevo y probarlo en un teléfono real. Preguntar al usuario antes de abrir PR o lanzar un run.
+
+---
+
+## 7. Paridad con el Kiwi original y hoja de ruta 2027
+
+`docs/KIWI-PARIDAD.md` compara, función por función, el Kiwi Browser original contra Kiwi NXT, y marca qué ya está (✅), qué no se porta y qué queda por portar. El 22 de diciembre de 2026 decidimos, una por una, el destino de las 18 funciones que faltaban.
+
+**Añadir en 2027 (10):**
+1. Mostrar las extensiones primero en el menú.
+2. Iconos propios del menú (en vector).
+3. Modo noche directo en el menú.
+4. Modo noche en grises/contraste.
+5. Deslizar en los bordes para atrás/adelante.
+6. Barra de direcciones siempre visible.
+7. No borrar lo escrito al tocar la barra.
+8. Borrar datos desde el menú.
+9. Cerrar todas las pestañas al salir.
+10. Selector de pestañas clásico en lista (opcional por `chrome://flags`, con la cuadrícula de Chromium por defecto por si la lista falla).
+
+Además, en el DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
+
+**Más adelante, sin año fijo (3):** botón "mano" para alcanzar arriba; gestor de descargas externo (ADM); aceptar avisos de cookies solo.
+
+**Descartadas (5):** "Añadir a Chrome" desde la Chrome Web Store; deslizar arriba para ver pestañas; reacomodar texto al zoom; preferir apps nativas; cerrar el navegador al cerrar la última pestaña.
+
+**Cómo se porta cada función:**
+1. Un parche por función en `patches/KiwiNext/`, con el código de Kiwi como guía y reescrito para Chromium 158.
+2. `scripts/06-probar-version.sh` confirma que todos los parches entran.
+3. Se compila con `continuar_run` sobre la compilación anterior (solo lo que cambió; estimado 1 a 2 horas si el cambio es en Java).
+4. Se prueba en el Note 9 y se marca ✅ en la tabla.
+
+---
+
+## 8. Qué sigue
+
+**Próxima sesión:** empezar las 10 funciones de "Añadir" de la hoja de ruta 2027, una por una, cada una como un parche nuevo verificado con `06-probar-version.sh`. Respetar que el selector de pestañas clásico sea opcional, con la cuadrícula de Chromium por defecto.
+
+**Antes o en paralelo:** compilar un APK nuevo para probar en el Note 9 lo que no se ha visto en teléfono real: el aviso de depuración oculto, pasar la sesión por cookies, y el arreglo de las `.crx` apagadas.
+
+---
+
+## 9. Dónde está el detalle completo
+
+Todo esto vive en el repositorio y se lee al abrir cualquier sesión del proyecto:
+
+- `docs/INFORME.md`: el historial largo, secciones 10.1 a 10.40, con fechas y cada decisión.
+- `docs/PLAN-DEVKIT.md`: el DevKit fase por fase y la tabla de capacidades CDP verificadas.
+- `docs/KIWI-PARIDAD.md`: la comparación con Kiwi y la hoja de ruta 2027 completa.
+- `extensiones/README.md`: las extensiones propias y cómo se incluyen.
+- `tutoriales/`: cómo compilar (GitHub Actions y servidor rentado).
+
+**Notas de memoria del repo** (contexto que no vive en el código, se leen solas en cada sesión nueva):
+- `proyecto-kiwi-nxt-punto-de-partida`: esta sesión como arranque del proyecto.
+- `roadmap-2027`: la hoja de ruta decidida.
+- `devkit-version-y-futuro`: 0.1.5 preliminar, planes y preferencia de JSON.
+- `crx-llegan-apagadas`: el hallazgo y el arreglo pendiente de compilar.
