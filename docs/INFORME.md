@@ -901,3 +901,49 @@ El usuario pidió que las releases no digan el número de la compilación.
 - **Notas:** se quitó la fila "Compilado en" de lo que escribe "Publicar en Releases", tanto para los APK de Actions como para los de un servidor. Se quedan el commit y el enlace a los cambios, como en la r1 a la r5, donde el usuario ya había quitado esa fila a mano.
 - **Ya publicado:** el flujo buscaba el número en las notas viejas para no publicar 2 veces lo mismo, así que al quitarlo a mano esa revisión dejó de servir. Ahora compara el SHA-256 de cada APK con los que ya están en Releases.
 - **Verificado:** `pruebas/publicar.sh`, 71 comprobaciones. Con el script anterior fallan 5.
+
+### 10.50 Ventanas de extensiones a la medida (23 dic 2026)
+
+Con la r6 en un Galaxy S10, el usuario vio que User-Agent Switcher and Manager se abre en una tira de 170 dp de ancho, pegada a la derecha y con los botones de abajo cortados. Pidió que el tamaño dependa de la pantalla, de la extensión y de cómo se despliega su contenido.
+
+**Causa:** Chromium mide la ventana desde 25 px y la agranda hasta donde el contenido ya no se puede apretar más. En una PC funciona porque casi todas las extensiones ponen un ancho fijo. Pero varias lo quitan a propósito cuando detectan Android, porque ahí esperan el ancho del teléfono: User-Agent Switcher pasa de 600 px a "sin ancho" y Ghostery de 375 px a "automático". Medidas desde 25 px, quedan en una tira.
+
+**Arreglo** (`kiwi-popups-de-extensiones-a-la-medida.patch`):
+
+| Página de la extensión | Cómo queda |
+|---|---|
+| Se estira (sin ancho propio) | Ocupa el ancho del teléfono menos 8 dp por lado, hasta 400 dp en tabletas |
+| Con ancho propio que cabe | Conserva su ancho, sin espacio en blanco al lado |
+| Más ancha que la pantalla | Se achica hasta caber, como al alejar el zoom, con un mínimo de 60 %. Si aún no cabe, se desplaza |
+
+- **El espacio disponible** sale de la ventana real del navegador y del botón del que cuelga el menú. Antes salía de la pantalla completa con medidas fijas. Vale también en horizontal, en pantalla dividida, en ventanas flotantes y con la barra de direcciones abajo.
+- **El alto** en teléfonos llega hasta donde alcance la pantalla, sin el tope de 600 de escritorio. En tabletas ese tope sigue.
+- **El zoom** es el temporal que Chromium ya usa en los popups: no cambia el de las demás páginas de la extensión.
+- La parte de ventanas que estaba en `kiwi-barra-y-ventanas-adaptables` pasó a este parche. Ese se queda solo con la barra.
+
+**Resultados** en una pantalla de 411 dp, como la del S10 (ancho de la ventana en dp):
+
+| Extensión | r6 | Ahora |
+|---|---|---|
+| User-Agent Switcher and Manager | 170, cortada abajo | 395, completa |
+| Ghostery | 172 | 395 |
+| Bitwarden | 379 de 480, cortada | 395, al 82 % |
+| Wappalyzer | 379 de 496, cortada | 395, al 80 % |
+| Google Translate | 379 de 420, cortada | 395, al 94 % |
+| Privacy Badger | 379 de 430, cortada | 395, al 92 % |
+| Image Downloader | 379 de 640, cortada | 395, al 62 % |
+| Tampermonkey | 316 | 395 |
+| Kiwi NXT DevKit y Kiwi NXT Tienda | 280 | 395 |
+| Dark Reader, AdGuard, Violentmonkey, Stylus, SponsorBlock | su ancho propio | igual |
+
+**Verificado:**
+1. Los 33 parches entran limpios en Chromium 158.0.8127.88.
+2. El fallo se reprodujo en Chromium de escritorio con puntero táctil e identificación de Android. La medida simulada de la r6 (170×600) es la misma de la captura del S10.
+3. Las medidas de "Ahora" salen de aplicar la regla nueva a las extensiones reales, con el motor de Chromium acomodando cada página. Es una simulación de la regla, no el navegador compilado.
+4. Los archivos de C++ y Java del parche compilan enteros contra versiones mínimas de las clases de Chromium. Con ellas, el cálculo del zoom pasó 1254 combinaciones de pantalla, densidad y ancho, y la medida de la página 18 casos.
+
+**Sin probar:** en el navegador compilado. Qué mirar en el próximo APK:
+1. User-Agent Switcher, Ghostery y Bitwarden en vertical y en horizontal.
+2. Una extensión ancha que cambie de página dentro de su ventana (Bitwarden al iniciar sesión).
+3. Escribir en un campo de la ventana con el teclado abierto.
+4. En pantalla dividida.
