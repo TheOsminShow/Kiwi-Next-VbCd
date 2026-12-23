@@ -1,6 +1,7 @@
 # Proyecto Kiwi NXT: documento base
 
-> Un solo archivo con todo el contexto y el historial del proyecto, para adjuntarlo como conocimiento.
+> Resumen del proyecto en un solo archivo: qué es, qué está hecho, qué se decidió y qué sigue.
+> Es una foto de esa fecha. Si algo no coincide con el código, `docs/INFORME.md` o `docs/KIWI-PARIDAD.md`, valen ellos.
 > Fecha de cierre de esta versión: 22 de diciembre de 2026.
 > Si necesitas el detalle fino de algo, cada tema apunta al documento largo del repo donde está completo.
 
@@ -35,9 +36,9 @@ Un navegador Android personal, hecho sobre ungoogled-chromium-android (Chromium 
 - `pruebas/`: las pruebas automáticas (se corren con `pruebas/correr.sh`).
 - `docs/` y `tutoriales/`: informe, planes, paridad y guías de compilación.
 
-**Compilación gratis:** corre en GitHub Actions. El límite de tiempo de GitHub obliga a continuar compilaciones (`continuar_run`): solo se recompila lo que cambió. También se probó en un servidor rentado (UpCloud) con la misma llave. Se entregan 2 APK del mismo navegador, con la misma firma: `-smalldownload` (unos 190 MB, se baja más rápido, pero ya instalado ocupa más) y `-smallinstall` (unos 365 MB, tarda más en bajar, pero ya instalado ocupa menos). Se publican en Releases.
+**Compilación gratis:** corre en GitHub Actions. El límite de tiempo de GitHub obliga a continuar compilaciones (`continuar_run`): solo se recompila lo que cambió. También se probó en un servidor rentado (UpCloud) con la misma llave. Se entregan 2 APK del mismo navegador, con la misma firma: `-smalldownload` (unos 190 MB, se baja más rápido, pero ya instalado ocupa más) y `-smallinstall` (unos 365 MB, tarda más en bajar, pero ya instalado ocupa menos; trae además el código de realidad virtual de Chromium, unos 20 MB). Se publican en Releases.
 
-Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34.
+Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34 y 10.38.
 
 ---
 
@@ -51,7 +52,7 @@ Al 22 de diciembre de 2026, en `main` quedó:
 
 **Verificación:** `scripts/06-probar-version.sh` confirma que los 15 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Las pruebas automáticas pasan completas: DevKit 160 comprobaciones, scripts 139.
 
-**Lo que falta probar en teléfono real (no se ha compilado un APK nuevo con esto):**
+**Lo que falta probar en teléfono real (el primer APK con esto sale del run 11 de GitHub, lanzado el 22 de diciembre y en marcha al escribir esto):**
 - El aviso de depuración oculto en Android.
 - Pasar la sesión (cookies) entre dos Kiwi.
 - Que las `.crx` ya no lleguen apagadas (ver sección 6).
@@ -99,7 +100,7 @@ Al probar APK en un Android 12 emulado (22 dic): las extensiones .zip y las incl
 
 - **Causa:** `StartFileLoad` en el parche `load-crx.patch` de la base usa `CrxInstaller::CreateSilent` sin permitir la instalación silenciosa, y sin eso Chromium no concede los permisos.
 - **Arreglo (probado cambiando el binario en el emulador):** `installer->set_allow_silent_install(true);` antes de `InstallCrx`, en `patches/KiwiNext/kiwi-instalar-zip-desde-boton.patch`.
-- **Estado:** la línea ya está en el parche (INFORME 10.38). Falta compilar un APK nuevo y probarlo en un teléfono real. Preguntar al usuario antes de abrir PR o lanzar un run.
+- **Estado:** la línea ya está en el parche (INFORME 10.38). Falta probarlo en un teléfono real con el APK del run 11. Preguntar al usuario antes de abrir PR o lanzar un run.
 
 ---
 
@@ -119,7 +120,9 @@ Al probar APK en un Android 12 emulado (22 dic): las extensiones .zip y las incl
 9. Cerrar todas las pestañas al salir.
 10. Selector de pestañas clásico en lista (opcional por `chrome://flags`, con la cuadrícula de Chromium por defecto por si la lista falla).
 
-Además, en el DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
+**Estado:** las 10 ya tienen su parche, o ya venían en Chromium 158 o en la base. Se hicieron en el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32). Falta compilarlas y probarlas en el Note 9. El estado de cada una está en `docs/KIWI-PARIDAD.md`.
+
+Además, en el DevKit (pendiente): modo oscuro propio e interfaz formal con tamaño por dispositivo.
 
 **Más adelante, sin año fijo (3):** botón "mano" para alcanzar arriba; gestor de descargas externo (ADM); aceptar avisos de cookies solo.
 
@@ -135,23 +138,25 @@ Además, en el DevKit: modo oscuro propio e interfaz formal con tamaño por disp
 
 ## 8. Qué sigue
 
-**Próxima sesión:** empezar las 10 funciones de "Añadir" de la hoja de ruta 2027, una por una, cada una como un parche nuevo verificado con `06-probar-version.sh`. Respetar que el selector de pestañas clásico sea opcional, con la cuadrícula de Chromium por defecto.
-
-**Antes o en paralelo:** compilar un APK nuevo para probar en el Note 9 lo que no se ha visto en teléfono real: el aviso de depuración oculto, pasar la sesión por cookies, y el arreglo de las `.crx` apagadas.
+1. Probar en el Note 9 el APK del run 11: aviso de depuración oculto, pasar la sesión por cookies y las `.crx` encendidas al instalarlas. No trae las 10 funciones de 2027.
+2. Fusionar el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32), si sigue abierto: trae las 10 funciones y el DevKit 0.1.6. No hay que volver a hacerlas.
+3. Corregir la actualización del DevKit incluido. Los APK publicados hasta la r4 llevan el 1.3.1, y `kiwi_extensiones_incluidas.cc` solo reemplaza una copia por una versión mayor. Como 0.1.x es menor que 1.3.1, quien instale encima se queda con el DevKit viejo. Una instalación limpia no tiene ese problema.
+4. Compilar con las 10 funciones y ese arreglo, probar en el Note 9 y anotar el resultado en `docs/KIWI-PARIDAD.md`.
+5. DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
 
 ---
 
 ## 9. Dónde está el detalle completo
 
-Todo esto vive en el repositorio y se lee al abrir cualquier sesión del proyecto:
+Todo esto vive en el repositorio. Conviene leer el que toque antes de cambiar algo:
 
-- `docs/INFORME.md`: el historial largo, secciones 10.1 a 10.40, con fechas y cada decisión.
+- `docs/INFORME.md`: el historial largo, sección 10 en adelante, con fechas y cada decisión.
 - `docs/PLAN-DEVKIT.md`: el DevKit fase por fase y la tabla de capacidades CDP verificadas.
 - `docs/KIWI-PARIDAD.md`: la comparación con Kiwi y la hoja de ruta 2027 completa.
 - `extensiones/README.md`: las extensiones propias y cómo se incluyen.
 - `tutoriales/`: cómo compilar (GitHub Actions y servidor rentado).
 
-**Notas de memoria del repo** (contexto que no vive en el código, se leen solas en cada sesión nueva):
+**Notas de memoria del repo** (contexto que no vive en el código; las sesiones con memoria del repo las pueden abrir):
 - `proyecto-kiwi-nxt-punto-de-partida`: esta sesión como arranque del proyecto.
 - `roadmap-2027`: la hoja de ruta decidida.
 - `devkit-version-y-futuro`: 0.1.5 preliminar, planes y preferencia de JSON.
