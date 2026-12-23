@@ -35,7 +35,7 @@ Un navegador Android personal, hecho sobre ungoogled-chromium-android (Chromium 
 - `pruebas/`: las pruebas automáticas (se corren con `pruebas/correr.sh`).
 - `docs/` y `tutoriales/`: informe, planes, paridad y guías de compilación.
 
-**Compilación gratis:** corre en GitHub Actions. El límite de tiempo de GitHub obliga a continuar compilaciones (`continuar_run`): solo se recompila lo que cambió. También se probó en un servidor rentado (UpCloud) con la misma llave. Se entregan 2 APK (uno más liviano sin ciertos extras y otro completo), firmados y publicados en Releases.
+**Compilación gratis:** corre en GitHub Actions. El límite de tiempo de GitHub obliga a continuar compilaciones (`continuar_run`): solo se recompila lo que cambió. También se probó en un servidor rentado (UpCloud) con la misma llave. Se entregan 2 APK del mismo navegador, con la misma firma: `-smalldownload` (unos 190 MB, se baja más rápido, pero ya instalado ocupa más) y `-smallinstall` (unos 365 MB, tarda más en bajar, pero ya instalado ocupa menos). Se publican en Releases.
 
 Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34.
 
