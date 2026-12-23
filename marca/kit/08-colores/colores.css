@@ -11,7 +11,7 @@
   --kn-petroleo: #0E4A5C;
   --kn-error: #C62828;
   --kn-exito: #2E7D32;
-  --kn-degradado: linear-gradient(135deg, #2F7FD6, #38BDB8, #76DB93);
+  --kn-degradado: linear-gradient(135deg, #2F7FD6, #38BDB8 60%, #76DB93);
   --kn-aro: 0.4;
   --kn-radio-tarjeta: 22px;
   --kn-radio-boton: 10px;

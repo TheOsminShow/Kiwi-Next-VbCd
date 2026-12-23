@@ -33,7 +33,7 @@
 | Azul | `#2F7FD6` |
 | Tinta (texto y silueta) | `#10263F` |
 
-El fondo del icono es un degradado de azul (arriba a la izquierda) a verde (abajo a la derecha), con el turquesa en medio. Junta a los dos Kiwi: el azul de Kiwi Browser, liviano para cualquier teléfono, y el verde de Kiwi Browser (Dev), para quien desarrolla y prueba. Tipografía de las imágenes: Poppins.
+El fondo del icono es un degradado de azul (arriba a la izquierda) a verde (abajo a la derecha), con el turquesa en medio, al 60 % del recorrido para que el azul ocupe más. Junta a los dos Kiwi: el azul de Kiwi Browser, liviano para cualquier teléfono, y el verde de Kiwi Browser (Dev), para quien desarrolla y prueba. Tipografía de las imágenes: Poppins.
 
 ## Por qué el icono se ve bien en todos los teléfonos
 

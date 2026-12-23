@@ -4,7 +4,7 @@ author: Kiwi NXT
 ---
 --- a/chrome/android/java/res_base/drawable/ic_launcher.xml
 +++ b/chrome/android/java/res_base/drawable/ic_launcher.xml
-@@ -5,8 +5,53 @@
+@@ -5,8 +5,54 @@
  found in the LICENSE file.
  -->
  
@@ -25,6 +25,7 @@ author: Kiwi NXT
 +                    android:angle="315"
 +                    android:startColor="#FF2F7FD6"
 +                    android:centerColor="#FF38BDB8"
++                    android:centerX="0.6"
 +                    android:endColor="#FF76DB93"/>
 +            </shape>
 +        </aapt:attr>
@@ -64,7 +65,7 @@ author: Kiwi NXT
  </adaptive-icon>
 --- a/chrome/android/java/res_base/drawable/ic_launcher_round.xml
 +++ b/chrome/android/java/res_base/drawable/ic_launcher_round.xml
-@@ -5,8 +5,53 @@
+@@ -5,8 +5,54 @@
  found in the LICENSE file.
  -->
  
@@ -85,6 +86,7 @@ author: Kiwi NXT
 +                    android:angle="315"
 +                    android:startColor="#FF2F7FD6"
 +                    android:centerColor="#FF38BDB8"
++                    android:centerX="0.6"
 +                    android:endColor="#FF76DB93"/>
 +            </shape>
 +        </aapt:attr>

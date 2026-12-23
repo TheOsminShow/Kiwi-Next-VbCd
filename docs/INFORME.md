@@ -789,7 +789,7 @@ Si hay una versión nueva, el menú ⋮ muestra un punto y la opción "Actualiza
 
 El usuario pidió un kit de marca y, antes de subirlo, que el icono combinara los colores de Kiwi Browser y Kiwi Browser (Dev), porque Kiwi NXT junta lo de ambos: liviano para teléfonos modestos y con herramientas para quien desarrolla y prueba.
 
-- **Degradado nuevo:** azul `#2F7FD6`, turquesa `#38BDB8` y verde `#76DB93`, de arriba a la izquierda a abajo a la derecha. El verde y el azul se midieron en una captura del teléfono con los dos iconos, compensando que la captura salía oscurecida. El turquesa en medio evita el gris que sale al mezclar verde y azul directo.
+- **Degradado nuevo:** azul `#2F7FD6`, turquesa `#38BDB8` y verde `#76DB93`, de arriba a la izquierda a abajo a la derecha. El verde y el azul se midieron en una captura del teléfono con los dos iconos, compensando que la captura salía oscurecida. El usuario pidió ese sentido y un poco más de azul: por eso el turquesa va al 60 % (`centerX` en el XML) y no a la mitad. El turquesa en medio evita el gris que sale al mezclar verde y azul directo.
 - **El kiwi no cambia.** Su halo pasa de 26 % a 40 % de opacidad, para que se note en tamaño de icono. Para el usuario significa que Kiwi está canonizado en este proyecto.
 - **Dónde se aplicó:** `marca/icono.py`, `kiwi-next-branding.patch` (la versión anterior quedó en `anteriores/kiwi-next-branding.v4.patch`), banner, vista para redes y pilares. El DevKit conserva sus colores.
 - **Kit de marca en `marca/kit/`:** manual en PDF de 13 páginas, isotipo, logotipo e imagotipos (a color, en negativo y a una tinta), favicon, piezas para redes, fondos, paleta y Poppins. Se regenera con los scripts de `marca/kit/fuente/`.
