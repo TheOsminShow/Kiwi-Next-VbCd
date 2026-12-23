@@ -865,3 +865,14 @@ El usuario probó en su Galaxy S10 el primer APK con las 10 funciones y mandó 8
 **Al actualizar:**
 - Los sitios que quedaron blancos por el error del punto 2 tienen una excepción guardada. Se quitan en Configuración de sitios. No se borran solas, porque alguna pudo ponerse a propósito.
 - Quien tenía la lista de pestañas encendida conserva la lista clásica. Quien ya movió el modo desarrollador o Do Not Track conserva lo suyo.
+
+### 10.47 Continuar desde la compilación #12 con las correcciones de 10.46 (23 dic 2026)
+
+El usuario preguntó si las correcciones se pueden compilar encima de la #12 o hay que empezar de cero. Se probó la puesta al día sobre una copia de los archivos del árbol de la #12 (los 1217 que tocan los parches o que llevan textos): pasar de sus 27 parches a los 32 de ahora funciona. Salieron dos problemas de `kn-actualizar-arbol.sh`, ya corregidos:
+
+- **El cambio de nombre no corría al continuar.** `build.sh` solo lo hace al aplicar los parches de cero, así que los 9 archivos de textos que se agregaron en 10.46 habrían seguido diciendo Chrome, sin ningún error. Ahora lo corre la puesta al día. Si los textos ya tienen el nombre, no escribe nada.
+- **Archivos iguales con fecha nueva.** Un parche cuyo formato cambió se quita y se pone, aunque el código quede igual. Ninja decide por la fecha, y uno de los 11 casos era `graphics_context.h`, del que depende gran parte de Blink: habría recompilado de más. Ahora esos archivos recuperan su fecha.
+
+**Verificado:** después de la puesta al día, los archivos quedan **idénticos** a los de compilar de cero, y una segunda pasada no toca ninguno.
+
+**Sin probar:** en una compilación real. El árbol de la #12 se borra de GitHub el 26 de diciembre a las 12:59 p. m. de El Salvador.

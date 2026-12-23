@@ -52,8 +52,8 @@ echo "   $added parche(s) agregados al final de patches/series"
 echo "   + nombre \"$KN_NOMBRE\" en los textos del navegador (scripts/kn-marca-textos.py)"
 mkdir -p "$UCA_DIR/kiwi-nxt"
 cp "$ROOT/scripts/kn-marca-textos.py" "$UCA_DIR/kiwi-nxt/"
-# Corre dentro de build.sh justo despues de aplicar los parches (y solo ahi:
-# al continuar un arbol ya compilado no hace falta, sus textos ya cambiaron).
+# Corre dentro de build.sh justo despues de aplicar los parches. Al continuar un arbol
+# ya compilado build.sh no pasa por ahi: lo corre .github/scripts/kn-actualizar-arbol.sh.
 LINEA_PARCHES='  python3 ungoogled-chromium/utils/patches.py apply src patches'
 if grep -qxF "$LINEA_PARCHES" "$UCA_DIR/build.sh"; then
   sed -i "/^  python3 ungoogled-chromium\/utils\/patches.py apply src patches\$/a\\  python3 kiwi-nxt/kn-marca-textos.py src '$KN_NOMBRE'" "$UCA_DIR/build.sh"

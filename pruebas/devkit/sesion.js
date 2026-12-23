@@ -9,7 +9,7 @@ const RARO = 'a%20b=="c__d__*e*';
 const srv = https.createServer({ key: fs.readFileSync(TMP + '/k.pem'), cert: fs.readFileSync(TMP + '/c.pem') }, (q, r) => {
   const u = new URL(q.url, 'https://x'); const c = galletas(q);
   if (u.pathname === '/entrar') { r.writeHead(302, { Location: '/', 'Set-Cookie': ['__Secure-sid=llave-de-ana; Domain=tienda.test; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=86400', '__Host-csrf=token1; Path=/; Secure; HttpOnly; SameSite=Strict',
-    'chips=p1; Path=/; Secure; SameSite=None; Partitioned', `raro=${RARO}; Path=/`, 'solo=ruta; Path=/cuenta; HttpOnly', 'vieja=x; Path=/; Max-Age=4'] }); return r.end(); }
+    'chips=p1; Path=/; Secure; SameSite=None; Partitioned', `raro=${RARO}; Path=/`, 'solo=ruta; Path=/cuenta; HttpOnly', 'vieja=x; Path=/; Max-Age=86400'] }); return r.end(); }
   if (u.pathname === '/robots.txt') { r.writeHead(200, { 'Set-Cookie': 'api=sub; Path=/; HttpOnly' }); return r.end('ok'); }
   r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   const dentro = c['__Secure-sid'] === 'llave-de-ana' && c['__Host-csrf'] === 'token1' && c.chips === 'p1' && c.raro === RARO && !c.impostora;
@@ -57,6 +57,12 @@ async function entrar(t, base, P) { await t.page.goto(`https://api.tienda.test:$
   // 2) Guardar .json y cargarlo en el segundo: queda dentro, cookies idénticas
   await salida('json');
   const bajada = a.dk.waitForEvent('download'); await a.dk.click('#guardar-sesion'); const d = await bajada; const archivo = path.join(TMP, 'cookies.json'); await d.saveAs(archivo);
+  // La cookie "vieja" vence entre un teléfono y el otro. Se vence a mano: esperar a que pasara
+  // su tiempo hacía fallar la prueba en un equipo ocupado, que la perdía antes de exportarla.
+  const ayer = Math.floor(Date.now() / 1000) - 86400;
+  fs.writeFileSync(archivo, JSON.stringify(JSON.parse(fs.readFileSync(archivo, 'utf8')).map(c => c.name === 'vieja' ? { ...c, expirationDate: ayer } : c)));
+  const netscapeVencida = netscape.replace(/\t\d+\tvieja\t/, `\t${ayer}\tvieja\t`);
+  await a.cdp('Network.deleteCookies', { name: 'vieja', url: base + '/' });
   ok(d.suggestedFilename() === 'cookies-tienda.test.json', '2) archivo nombrado por el sitio: ' + d.suggestedFilename());
   await b.pasar('recibir'); await b.dk.setInputFiles('#archivo-sesion', archivo); await b.dk.waitForSelector('#vista-sesion');
   ok((await b.dk.textContent('#vista-sesion')).includes('JSON') && (await b.dk.textContent('#vista-sesion')).includes('tienda.test'), '2) antes de cargar dice el formato y los dominios');
@@ -64,16 +70,18 @@ async function entrar(t, base, P) { await t.page.goto(`https://api.tienda.test:$
   await b.dk.click('#cargar-sesion'); await b.dk.waitForSelector('#resultado-sesion', { timeout: 10000 });
   await b.page.waitForFunction(() => document.querySelector('#estado')?.textContent === 'Hola, Ana', null, { timeout: 8000 }).catch(() => {});
   ok(await b.estado() === 'Hola, Ana', '2) el segundo teléfono queda dentro: ' + await b.dk.textContent('#resultado-sesion'));
+  ok(!(await todas(b)).some(c => c.name === 'vieja'), '2) la cookie vencida no se carga');
   const ca = campos(await todas(a)); const cb = campos(await todas(b));
   ok(ca.length === 6 && JSON.stringify(ca) === JSON.stringify(cb), `2) las ${cb.length} cookies quedan idénticas en todos sus campos` + (JSON.stringify(ca) === JSON.stringify(cb) ? '' : '\n' + ca.join('\n') + '\n---\n' + cb.join('\n')));
   await b.dk.screenshot({ path: TMP + '/sesion-lista.png', fullPage: true });
 
   // 3) Importar Netscape (pegado): también entra
   await b.cdp('Network.clearBrowserCookies'); await b.page.goto(base + '/'); ok(await b.estado() === 'Entra a tu cuenta', '3) tras limpiar, el segundo vuelve a estar fuera');
-  await b.pasar('recibir'); await b.dk.fill('#texto-sesion', netscape); await b.dk.click('#leer-texto'); await b.dk.waitForSelector('#vista-sesion');
+  await b.pasar('recibir'); await b.dk.fill('#texto-sesion', netscapeVencida); await b.dk.click('#leer-texto'); await b.dk.waitForSelector('#vista-sesion');
   ok((await b.dk.textContent('#vista-sesion')).includes('Netscape'), '3) reconoce el formato Netscape');
   await b.dk.click('#cargar-sesion'); await b.dk.waitForSelector('#resultado-sesion', { timeout: 10000 });
   await b.page.waitForFunction(() => document.querySelector('#estado')?.textContent === 'Hola, Ana', null, { timeout: 8000 }).catch(() => {});
+  ok(netscapeVencida !== netscape && !(await todas(b)).some(c => c.name === 'vieja'), '3) con Netscape tampoco se carga la vencida');
   ok(await b.estado() === 'Hola, Ana', '3) con Netscape también entra: ' + await b.dk.textContent('#resultado-sesion'));
 
   // 4) Importar cadena de encabezado (se aplica al sitio abierto): entra
