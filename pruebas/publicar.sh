@@ -15,7 +15,7 @@ CERT_MIA="$(cert_llave "$S/mia.jks" clave123)"
 CERT_OTRA="$(cert_llave "$S/otra.jks" clave123)"
 B64_MIA="$(base64 -w0 "$S/mia.jks")"
 SHA_RUN=b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6
-ID=50556510634
+ID=10000000006
 HERRAMIENTAS="$S/bin:$(dirname "$(command -v java)"):$(dirname "$APKSIGNER"):/usr/bin:/bin:/usr/local/bin"
 
 base() {  # $1 = dir del caso; $2 = apk firmado; $3 = nombre del apk; $4 = nombre artefacto
@@ -27,7 +27,7 @@ base() {  # $1 = dir del caso; $2 = apk firmado; $3 = nombre del apk; $4 = nombr
   cat > "$M/run_$ID.json" <<J
 {"id":$ID,"run_number":6,"path":".github/workflows/compilar.yml","status":"completed","conclusion":"success","head_sha":"b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6","html_url":"https://github.com/dueno/repo/actions/runs/$ID"}
 J
-  echo "{\"workflow_runs\":[{\"id\":$ID,\"run_number\":6},{\"id\":50544134653,\"run_number\":5}]}" > "$M/lista.json"
+  echo "{\"workflow_runs\":[{\"id\":$ID,\"run_number\":6},{\"id\":10000000005,\"run_number\":5}]}" > "$M/lista.json"
   echo "{\"artifacts\":[{\"id\":1,\"name\":\"build-tree-arm64\",\"expired\":false},{\"id\":2,\"name\":\"$art\",\"expired\":false}]}" > "$M/arts_$ID.json"
 }
 empaca() { (cd "$1/zip" && zip -q -r "../art_2.zip" .); }
@@ -51,6 +51,9 @@ C=$S/casos
 # 1. normal por numero
 base $C/normal; empaca $C/normal
 correr normal 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8127.88-r1" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+ok "normal: las notas no dicen el run" no_tiene $C/normal/notas_publicadas.md "run"
+ok "normal: ni enlazan a Actions" no_tiene $C/normal/notas_publicadas.md "/actions/"
+ok "normal: siguen diciendo el commit" tiene $C/normal/notas_publicadas.md "/commit/$SHA_RUN)"
 # 2. por direccion con /job/
 base $C/direccion; empaca $C/direccion
 correr direccion 0 "Run #6 (id $ID)" RUN="https://github.com/dueno/repo/actions/runs/$ID/job/123" KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
@@ -66,13 +69,13 @@ correr sinllave 1 "title=APK de prueba" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_P
 # 6. firmado con otra llave
 base $C/otrallave $S/firmado-otra.apk; empaca $C/otrallave
 correr otrallave 1 "title=Otra llave" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
-# 7. ya publicado
+# 7. ya publicado: lo reconoce por el APK, aunque se llame distinto y las notas no digan el run
 base $C/yapublicado; empaca $C/yapublicado
-echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"| Compilado en | [run #6](https://github.com/dueno/repo/actions/runs/$ID) |\"}]" > $C/yapublicado/releases.json
+echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"\",\"assets\":[{\"name\":\"otro.apk\",\"digest\":\"sha256:$(sha256sum $S/firmado-mia.apk | cut -d' ' -f1)\"}]}]" > $C/yapublicado/releases.json
 correr yapublicado 1 "ya esta en la release v158.0.8127.88-r1" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
-# 8. run con id que empieza igual no cuenta como publicado; r2 contra release anterior, sin secretos
+# 8. otro APK no cuenta como publicado; r2 contra release anterior, sin secretos
 base $C/r2; empaca $C/r2
-echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"| Certificado SHA-256 | \`${CERT_MIA^^}\` |\\n| Compilado en | [run #5](https://github.com/dueno/repo/actions/runs/${ID}9) |\"}]" > $C/r2/releases.json
+echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"| Certificado SHA-256 | \`${CERT_MIA^^}\` |\",\"assets\":[{\"name\":\"KiwiNXT-arm64.apk\",\"digest\":\"sha256:$(printf '0%.0s' {1..64})\"}]}]" > $C/r2/releases.json
 echo '[{"ref":"refs/tags/v158.0.8127.88-r1"}]' > $C/r2/tags.json
 correr r2 0 "compare/v158.0.8127.88-r1...$SHA_RUN)" RUN=6
 # 9. release anterior con otra firma
@@ -142,9 +145,9 @@ correr plan_b_falla 1 "Workflow permissions > Read and write permissions" RUN=6 
 base $C/error422; empaca $C/error422
 correr error422 1 "GitHub no dejo crear la release (HTTP 422: Validation Failed" RUN=6 MOCK_422=1 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
 [[ $(grep -c '^gh release create' $C/error422/llamadas.txt) -eq 1 ]] && { BIEN=$((BIEN+1)); echo "PASA  error422: un solo intento"; } || { MAL=$((MAL+1)); echo "FALLA error422: reintento"; }
-# 29. borrador viejo con la misma etiqueta y el mismo run: no cuenta como publicado y se borra
+# 29. borrador viejo con la misma etiqueta y el mismo APK: no cuenta como publicado y se borra
 base $C/borrador; empaca $C/borrador
-echo "[{\"id\":77,\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":true,\"body\":\"[run #6](https://github.com/dueno/repo/actions/runs/$ID)\"}]" > $C/borrador/releases.json
+echo "[{\"id\":77,\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":true,\"body\":\"\",\"assets\":[{\"name\":\"KiwiNXT-arm64.apk\",\"digest\":\"sha256:$(sha256sum $S/firmado-mia.apk | cut -d' ' -f1)\"}]}]" > $C/borrador/releases.json
 correr borrador 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8127.88-r1" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
 grep -qx 'borrado 77' $C/borrador/borrados.txt && { BIEN=$((BIEN+1)); echo "PASA  borrador: se borro el 77"; } || { MAL=$((MAL+1)); echo "FALLA borrador: no se borro"; }
 # 30. caso normal: etiqueta en el commit del run
@@ -218,7 +221,8 @@ MIA=(KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123)
 borrador $C/upcloud $S/firmado-mia.apk $S/firmado-mia.apk
 correr upcloud 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8127.88-r1" RUN=UpCloud COMMIT=$SHA_RUN "${MIA[@]}"
 ok "upcloud: publica los 2 APK" test -f $C/upcloud/asset_1-$INSTALA -a -f $C/upcloud/asset_2-$CHICO
-ok "upcloud: dice que salio de un servidor" tiene $C/upcloud/notas_publicadas.md "| Compilado en | Servidor rentado"
+ok "upcloud: no dice donde se compilo" no_tiene $C/upcloud/notas_publicadas.md "Compilado en"
+ok "upcloud: ni que fue un servidor" no_tiene $C/upcloud/notas_publicadas.md "ervidor"
 ok "upcloud: pone el commit escrito" tiene $C/upcloud/notas_publicadas.md "/commit/$SHA_RUN)"
 ok "upcloud: borra el borrador ya publicado" grep -qx 'borrado 77' $C/upcloud/borrados.txt
 # 42. sin commit: usa el ultimo que cambio lo que se compila

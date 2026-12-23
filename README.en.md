@@ -1,7 +1,10 @@
 <p align="right"><a href="README.md">Español</a> · <b>English</b></p>
 
 <p align="center">
-  <img src="marca/kiwi-nxt-banner-en.png" alt="Kiwi NXT Browser: Chrome extensions on Android, no compromises" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="marca/kiwi-nxt-banner-en-oscuro.webp">
+    <img src="marca/kiwi-nxt-banner-en.webp" alt="Kiwi NXT Browser: Chrome extensions on Android, no compromises" width="100%">
+  </picture>
 </p>
 
 <p align="center">
@@ -12,17 +15,21 @@
 </p>
 
 <p align="center">
-  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
-  <img alt="arm64-v8a" src="https://img.shields.io/badge/arch-arm64--v8a-2F7FD6">
-  <img alt="Chromium 158" src="https://img.shields.io/badge/based%20on-ungoogled--chromium%20158-38BDB8">
-  <img alt="MV2 and MV3 extensions" src="https://img.shields.io/badge/extensions-MV2%20%2B%20MV3-10263F">
-  <img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-blue">
+  <a href="../../releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?label=version&color=2F7FD6&labelColor=10263F"></a>
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-76DB93?logo=android&logoColor=white&labelColor=10263F">
+  <img alt="arm64-v8a" src="https://img.shields.io/badge/arch-arm64--v8a-38BDB8?labelColor=10263F">
+  <img alt="Chromium 158" src="https://img.shields.io/badge/based%20on-ungoogled--chromium%20158-2F7FD6?labelColor=10263F">
+  <img alt="MV2 and MV3 extensions" src="https://img.shields.io/badge/extensions-MV2%20%2B%20MV3-2F7FD6?labelColor=10263F">
+  <img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-5F7B96?labelColor=10263F">
 </p>
 
 Kiwi NXT is an Android browser built around one idea: Chrome extensions should work on your phone the way they do on your computer. It picks up where Kiwi Browser left off, runs on a current Chromium with no Google services, and comes protected from day one. And it stays light while doing it.
 
 <p align="center">
-  <img src="docs/pilares-en.png" alt="The three pillars of Kiwi NXT: full extension support, lightweight, and protected from day one" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/pilares-en-oscuro.webp">
+    <img src="docs/pilares-en.webp" alt="The three pillars of Kiwi NXT: full extension support, lightweight, and protected from day one" width="100%">
+  </picture>
 </p>
 
 ## Full extension support
@@ -45,19 +52,52 @@ In Settings you can add secure DNS, which encrypts your lookups, and pick it fro
 
 ## See it in action
 
-<p align="center"><img src="docs/capturas-en.png" alt="Screenshots: uBlock Origin's panel with 5 ads blocked, DevKit network speed and performance, and Tamper Dev" width="100%"></p>
-<p align="center"><sub>Real screenshots in Chromium at phone size: uBlock Origin's panel over a test page, Kiwi NXT DevKit and Tamper Dev, exactly as they ship. Their own interfaces are in Spanish or English depending on the extension.</sub></p>
+<table>
+  <tr>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-ublock.webp" alt="uBlock Origin panel with 6 blocked requests on a test page" width="100%"><br><b>uBlock Origin</b><br><sub>The full blocker,<br>with its lists already on</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-extensiones.webp" alt="Extensions menu with Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev and uBlock Origin" width="100%"><br><b>Built-in extensions</b><br><sub>They open from the menu,<br>pinned or not</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-tienda.webp" alt="Kiwi NXT Tienda panel with Chrome Web Store, Edge Add-ons and Opera Addons" width="100%"><br><b>Kiwi NXT Tienda</b><br><sub>Extensions from 3 stores,<br>with one button</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-dns.webp" alt="List of secure DNS services, with AdGuard DNS first" width="100%"><br><b>Secure DNS</b><br><sub>14 services, some of<br>them against ads</sub></td>
+  </tr>
+  <tr>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-menu.webp" alt="Main menu with its own icon for every option" width="100%"><br><b>Its own menu icons</b><br><sub>A different drawing<br>for every option</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-oscuro.webp" alt="Menu with the dark theme on" width="100%"><br><b>Dark theme</b><br><sub>Turn it on and off<br>from the menu</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-pestanas.webp" alt="Tab grid with six open tabs" width="100%"><br><b>Your tabs</b><br><sub>As a grid,<br>or as a list if you prefer</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-buzon.webp" alt="Tabs as overlapping cards, with the title and a strip of each page" width="100%"><br><b>Stack of folders</b><br><sub>Another way to see<br>your tabs</sub></td>
+  </tr>
+  <tr>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-red.webp" alt="DevKit Network panel with the speed and the request list" width="100%"><br><b>DevKit: Network</b><br><sub>From 5G to offline,<br>and every request</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-rendimiento.webp" alt="DevKit Performance panel with the page metrics" width="100%"><br><b>DevKit: Performance</b><br><sub>Web Vitals, and which<br>script slows you down</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-sesion.webp" alt="DevKit session transfer panel" width="100%"><br><b>DevKit: Move a session</b><br><sub>Take your signed-in<br>account to another phone</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/tamper-dev.webp" alt="Tamper Dev with an intercepted request" width="100%"><br><b>Tamper Dev</b><br><sub>Intercept and edit<br>requests without a proxy</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Real screenshots. The first 2 rows are the browser (r5 and r6) on an emulated Android 10; the last one is the built-in DevKit and Tamper Dev, in Chromium at phone size. The browser follows your phone's language (Spanish here), the DevKit is in Spanish and Tamper Dev in English. The "Café Kiwi" shop is a test page.</sub></p>
 
 ## What's inside
 
-| Included | What it's for |
-|---|---|
-| **uBlock Origin** | The full blocker (MV2), with its lists against ads, trackers and malware. You manage it from its panel. |
-| **Kiwi NXT DevKit** | Developer tools on your phone: network speed, cookies and storage, the page's code and its performance (Web Vitals). |
-| **Tamper Dev** | Intercepts and edits HTTP and HTTPS requests without setting up a proxy. |
-| **Kiwi NXT Tienda** | One button to add extensions from Chrome Web Store, Edge Add-ons and Opera Addons. Coming in the next version. |
-| **Secure DNS** | 14 services one tap away in Settings > Privacy and security. 4 of them block ads and malware at the same time. [Which one to pick](docs/DNS-SEGURO.md) (in Spanish). |
-| **What people missed from Kiwi** | Installing `.zip` and `.crx` from `chrome://extensions` (also with the `manifest.json` inside a folder), extensions without developer mode, and extension windows as tabs. |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Included | What it's for |
+|:-:|---|---|
+| <img src="docs/iconos/bloqueador.svg" width="36" alt=""> | **uBlock Origin** | The full blocker (MV2), with its lists against ads, trackers and malware. You manage it from its panel. |
+| <img src="docs/iconos/devkit.svg" width="36" alt=""> | **Kiwi NXT DevKit** | Developer tools on your phone: network speed, cookies and storage, the page's code and its performance (Web Vitals). |
+| <img src="docs/iconos/peticiones.svg" width="36" alt=""> | **Tamper Dev** | Intercepts and edits HTTP and HTTPS requests without setting up a proxy. |
+| <img src="docs/iconos/dns.svg" width="36" alt=""> | **Secure DNS** | 14 services one tap away in Settings > Privacy and security. 4 of them block ads and malware at the same time. [Which one to pick](docs/DNS-SEGURO.md) (in Spanish). |
+| <img src="docs/iconos/extensiones.svg" width="36" alt=""> | **`.zip` and `.crx` installs** | From `chrome://extensions`, also with the `manifest.json` inside a folder. They stay on without developer mode. r6 also takes the old format (CRX2), like the one from Opera. |
+| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | One button to add extensions from Chrome Web Store, Edge Add-ons and Opera Addons. **Available now in [r6](../../releases)**. |
+
+### What people missed from Kiwi
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Feature | How it works |
+|:-:|---|---|
+| <img src="docs/iconos/menu.svg" width="36" alt=""> | **A menu your way** | Every option has its own icon and, if you like, extensions come first (Settings > Appearance). |
+| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Adjustable night mode** | In Settings > Appearance > Theme you can darken web pages too, turn them grayscale, raise or lower the contrast and dim the photos. In r6 the "Dark theme" turns on from the menu. |
+| <img src="docs/iconos/pestanas.svg" width="36" alt=""> | **Tabs your way** | As a grid, as the classic list of titles or, in r6, as a stack of folders (Settings > Appearance). |
+| <img src="docs/iconos/buscar.svg" width="36" alt=""> | **Toolbar and gestures** | The toolbar can stay visible all the time and keep the address when you tap it. With navigation buttons, swiping from an edge goes back or forward. |
+| <img src="docs/iconos/borrar.svg" width="36" alt=""> | **Clear data from the menu** | History, cookies, cache and tabs, from all time and with a confirmation. You can also close all tabs on exit. |
+| <img src="docs/iconos/historial.svg" width="36" alt=""> | **New version notice** | In Settings > About: when you ask for it or every 15 days. It takes you to the download and never installs anything by itself. |
+
+You can download all of this today. Anything marked **r6** is in the [newest test version](../../releases); the rest is in r5 too.
 
 The feature-by-feature breakdown is in [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md) (in Spanish).
 
@@ -83,7 +123,7 @@ Open it from the extensions icon, on the page you want to inspect.
    - `KiwiNXT-arm64-smalldownload.apk` (about 190 MB): faster to download. It takes more space once installed, because Android unpacks its libraries.
    - `KiwiNXT-arm64-smallinstall.apk` (about 365 MB): slower to download, but it takes less space once installed.
 3. Open it. If Android asks, allow installing apps from that source.
-4. Open Kiwi NXT. After a few seconds, uBlock Origin, Kiwi NXT DevKit and Tamper Dev show up in `chrome://extensions`.
+4. Open Kiwi NXT. After a few seconds, uBlock Origin, Kiwi NXT DevKit and Tamper Dev show up in `chrome://extensions`, plus Kiwi NXT Tienda in r6.
 
 New versions install on top and keep your data, whichever APK you had.
 
@@ -99,8 +139,9 @@ If you already had uBlock Origin installed from its `.zip`, yours stays and it i
 
 - Builds for free on GitHub Actions and on rented servers. Tested on Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15.
 - The DevKit, the store helper, Tamper Dev and the extension fixes pass 184 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
-- **Known issue up to r3:** extensions installed from a `.zip`, including the 3 built-in ones, disappear when you reopen the browser. It's already fixed in the code and ships with the next version. Install it on top and the built-in ones come back on their own with their settings.
-- Still to be tested on phones: that fix, the toolbar, windows and extensions page that adapt to each screen, the built-in uBlock Origin, the secure DNS list and Chrome-style site isolation.
+- Already confirmed on a Galaxy S10: the DevKit and Tamper Dev work, the debugging notice no longer shows up, and a downloaded `.crx` opens its install prompt.
+- **On r3 or older? Update.** In those versions, extensions installed from a `.zip`, including the 3 built-in ones, disappear when you reopen the browser. Install the new version on top and the built-in ones come back on their own with their settings.
+- Still to be tested on more phones: the Kiwi features in the table above, the toolbar and windows that adapt to each screen, the secure DNS list and Chrome-style site isolation.
 - uBlock Origin stays current on its own: every Monday a workflow checks for a new release and prepares the update. Its filter lists update by themselves on the phone.
 - Every new ungoogled-chromium-android release is checked in minutes with `scripts/06-probar-version.sh` before building it.
 
@@ -130,7 +171,7 @@ Want your own browser? Fork it, change the name, the package and the repository 
 |---|---|
 | [`tutoriales/`](tutoriales/) | Build for free on GitHub, on a rented server or on your PC, and [measure memory use](tutoriales/MEDIR-MEMORIA.md) |
 | [`extensiones/README.md`](extensiones/README.md) | DevKit, Tienda (store helper), Tamper Dev and uBlock Origin: usage, tests and how to update the bundled ones |
-| [`marca/`](marca/) | Logo, icons, banner and how to regenerate them |
+| [`marca/`](marca/) | Logo, icons, the images in this README and how to regenerate them. The [brand kit](marca/kit/) has the manual (PDF, in Spanish) and ready-to-use pieces |
 | [`docs/`](docs/) | Technical report, parity with Kiwi Browser and DevKit plan |
 
 ## Credits and licenses
@@ -139,6 +180,13 @@ Want your own browser? Fork it, change the name, the package and the repository 
 - [Chromium](https://www.chromium.org/) (BSD-3-Clause), [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) (BSD-3-Clause) and [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) (GPL-3.0).
 - [uBlock Origin](https://github.com/gorhill/uBlock), by Raymond Hill and contributors (GPL-3.0), included unchanged except for its `key`.
 - Tamper Dev, based on Tamper Chrome by Google LLC (Apache 2.0, see [`extensiones/licencias/`](extensiones/licencias/)).
-- The images use the Poppins font (SIL Open Font License) and Material Icons (Apache 2.0).
+- The images use the Poppins font (SIL Open Font License) and Kiwi NXT's own icons; the ones on the 3 pillars are Material Icons (Apache 2.0).
 
 The code in this repository is released under the GPL-3.0 license ([`LICENSE`](LICENSE)). Chrome and Chromium are trademarks of Google LLC. Kiwi NXT is an independent project, not affiliated with Google or the authors of the original Kiwi Browser.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="marca/kit/03-imagotipo/svg/kiwi-nxt-horizontal-blanco.svg">
+    <img src="marca/kit/03-imagotipo/svg/kiwi-nxt-horizontal-color.svg" alt="Kiwi NXT" height="48">
+  </picture>
+</p>

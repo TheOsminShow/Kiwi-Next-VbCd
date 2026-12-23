@@ -65,7 +65,7 @@ Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El
 
 Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chromium para Android no trae. Usa `chrome.debugger` (la misma API de Tamper Dev), así que funciona en Kiwi NXT sin compilar nada.
 
-![Menú rápido y pestaña del DevKit](kiwi-devkit-vista.png)
+<p align="center"><img src="../docs/capturas/guia-devkit.webp" alt="Menú rápido del DevKit y su pestaña Red" width="620"></p>
 
 **Instalar:** ya viene en Kiwi NXT (ver arriba). En otro navegador, o si lo quitaste: baja `kiwi-devkit.zip` al teléfono > `chrome://extensions` > **+ .crx / .zip** > elige el zip. Si tenías "Kiwi NXT Velocidad de red", quítala: el DevKit la reemplaza.
 
@@ -127,7 +127,7 @@ Para cambiar un perfil: `kiwi-devkit/perfiles.js`.
 
 También probado: la insignia sigue después de recargar, la página de prueba carga en 2.98 s con 3G Lento y en 17 ms sin modificación, se lista el 404, y al cerrar el DevKit se suelta la página.
 
-![Pestaña Red: detalle de una petición con sus encabezados reales](kiwi-devkit-red.png)
+<p align="center"><img src="../docs/capturas/guia-peticion.webp" alt="Detalle de una petición: encabezados reales, tiempos y respuesta con formato" width="100%"></p>
 
 **Detalle de peticiones probado** en Chromium 158.0.8127.88, 37 de 37 comprobaciones:
 - Encabezados reales de petición y respuesta (incluido el `Cookie` con la `HttpOnly`), estado, iniciador y quién la pidió.
@@ -140,7 +140,7 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 
 En **Aplicación > Pasar sesión** puedes mover tu sesión (la cuenta ya abierta) de un teléfono a otro sin volver a escribir la contraseña. Las cookies salen en **texto plano**, tal como las da Chromium, en un formato estándar que entienden Cookie-Editor y otros editores.
 
-![Pasar sesión: exportar las cookies en formato estándar](kiwi-devkit-sesion.png)
+<p align="center"><img src="../docs/capturas/guia-sesion.webp" alt="Pasar sesión: enviar las cookies en un formato estándar y recibirlas en el otro teléfono" width="620"></p>
 
 - **Enviar:** junta **todas** las cookies del sitio (también las `HttpOnly`, que son las que de verdad abren la sesión y que la página no puede leer) y las muestra en el formato que elijas: **JSON** (como Cookie-Editor), **cadena de encabezado** (`nombre=valor; …`) o **Netscape** (`cookies.txt`). Las guardas en un archivo o las copias al portapapeles. Aviso claro: **equivale a tu contraseña**.
 - **Recibir:** en el otro teléfono eliges el archivo o pegas el texto. Detecta solo el formato (JSON, Netscape o cadena de encabezado), muestra de qué dominios es y cuántas cookies trae, y al cargar la página se recarga con tu cuenta abierta. Hazlo en la misma página de la que son las cookies.
@@ -152,7 +152,7 @@ También en **Cookies**, el botón **Copiar todas** da ese mismo JSON (con las `
 
 **Pasar sesión probado** en Chromium 158.0.8127.88 con **dos navegadores** (dos teléfonos), 20 de 20 comprobaciones: el primero entra y exporta en los tres formatos (todos en texto plano, nada en base64); el segundo carga el JSON, el Netscape o la cadena de encabezado y queda dentro de la cuenta. En JSON las 6 cookies (incluida `__Host-csrf` `SameSite=Strict` y la particionada) llegan idénticas; textos rotos o vacíos avisan en vez de cargar a medias.
 
-![Panel Aplicación: cookies, IndexedDB y almacenamiento](kiwi-devkit-aplicacion.png)
+<p align="center"><img src="../docs/capturas/guia-aplicacion.webp" alt="Panel Aplicación: cookies, IndexedDB y almacenamiento" width="100%"></p>
 
 **Aplicación probada** en Chromium 158.0.8127.88, 21 de 21 comprobaciones contra una página con datos de todo tipo:
 - Cookies: la `HttpOnly` aparece; editar, borrar y crear se reflejan en la página.
@@ -161,8 +161,6 @@ También en **Cookies**, el botón **Copiar todas** da ese mismo JSON (con las `
 - Cache Storage: lista 2 entradas y borra una.
 - Service workers: desregistrar funciona.
 - **Borrar datos del sitio** deja todo en cero, incluida la cookie HttpOnly.
-
-![Aplicación, más funciones: manifiesto, marcos y atrás/adelante](kiwi-devkit-aplicacion-mas.png)
 
 **Secciones nuevas de Aplicación probadas** en Chromium 158.0.8127.88, 12 de 12 comprobaciones:
 - **Manifiesto:** nombre, cómo se ve, iconos y colores; dice si se puede instalar y, si no, por qué.
@@ -173,7 +171,7 @@ También en **Cookies**, el botón **Copiar todas** da ese mismo JSON (con las `
 
 **Cómo lee el almacenamiento:** en la 158, el protocolo no deja a las extensiones usar `DOMStorage`, `IndexedDB` ni `ServiceWorker`. El DevKit los lee dentro de la página en un "mundo aislado": ve el mismo almacenamiento, pero no las variables de la página, y la página no lo ve a él. Solo cubre el marco principal: los `iframe` de otros sitios no aparecen.
 
-![Panel Fuentes: archivos de la página y visor con código formateado](kiwi-devkit-fuentes.png)
+<p align="center"><img src="../docs/capturas/guia-fuentes.webp" alt="Panel Fuentes: archivos de la página y visor con el código a colores" width="620"></p>
 
 **Fuentes probado** en Chromium 158.0.8127.88, 29 de 29 comprobaciones:
 - Lista los 8 archivos de la página de prueba (también el `iframe`), sus scripts en línea y el `eval`. Filtros y buscador funcionan.
@@ -186,7 +184,7 @@ También en **Cookies**, el botón **Copiar todas** da ese mismo JSON (con las `
 
 Red (16 de 16) y Aplicación (21 de 21) se repitieron después: siguen pasando.
 
-![Panel Rendimiento: métricas por navegación, interacciones y memoria](kiwi-devkit-rendimiento.png)
+<p align="center"><img src="../docs/capturas/guia-rendimiento.webp" alt="Panel Rendimiento: métricas por navegación, interacciones y memoria" width="100%"></p>
 
 **Rendimiento probado** en Chromium 158.0.8127.88 con una SPA de prueba, 18 de 18 comprobaciones:
 - TTFB, FCP y LCP de la carga son **iguales** a los que mide la propia página (en una corrida: 12.3 / 56.0 / 452.0 ms). El LCP señala la imagen correcta.

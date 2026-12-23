@@ -3,9 +3,9 @@
 # tiempo: asi un cambio chico se compila con continuar_run sin repetir el ultimo tramo.
 #
 # El trabajo se corta a los 350 min. Empacar y subir el arbol tarda unos 11 min
-# (medido en el run #8: 5 a 7 empacar, 1 a 4 subir), asi que se intenta hasta el
-# minuto 320. Antes el limite era 270 y el run #8 llego a 274: no guardo su arbol y
-# el run #9 repitio el tramo 3 entero (docs/INFORME.md 10.35).
+# (medido en la r2: 5 a 7 empacar, 1 a 4 subir), asi que se intenta hasta el
+# minuto 320. Antes el limite era 270 y esa llego a 274: no guardo su arbol y
+# la siguiente repitio el tramo 3 entero (docs/INFORME.md 10.35).
 #
 # Entradas (variables de entorno):
 #   KN_INICIO      hora en que empezo el tramo (segundos)

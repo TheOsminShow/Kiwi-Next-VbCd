@@ -64,12 +64,15 @@ escribir(f"{C}/svg/kiwi-nxt-notificacion.svg", f'<svg xmlns="http://www.w3.org/2
 png(f"{C}/svg/kiwi-nxt-notificacion.svg", f"{C}/png/kiwi-nxt-notificacion-96.png", 96)
 
 # 5. Iconos del menu y de los pilares
-NOMBRES = dict(new_tab="Nueva pestaña", incognito="Incógnito", tab_group="Grupo", new_window="Nueva ventana", move_window="Mover ventana", windows="Ventanas",
-    history="Historial", delete_data="Borrar datos", home="Inicio", downloads="Descargas", bookmarks="Marcadores", recent_tabs="Recientes", extensions="Extensiones",
-    zoom="Zoom", share="Compartir", download_page="Guardar página", print="Imprimir", find="Buscar", translate="Traducir", reader="Lectura", open_with="Abrir con",
-    add_to_home="Agregar a inicio", desktop_site="Sitio de PC", darken_site="Oscurecer sitio", settings="Ajustes", customize="Personalizar", help="Ayuda",
-    more_tools="Más herramientas", close_tabs="Cerrar pestañas", select_tabs="Seleccionar", exit="Salir", night_on="Modo noche", night_off="Modo claro")
+NOMBRES = dict(new_tab="Nueva pestaña", incognito="Incógnito", incognito_window="Ventana incógnita", tab_group="Nuevo grupo", tab_groups="Grupos", tab_group_add="Agregar a grupo",
+    tab_group_create="Crear grupo", new_window="Nueva ventana", move_window="Mover ventana", windows="Ventanas", history="Historial", delete_data="Borrar datos", home="Inicio",
+    downloads="Descargas", bookmarks="Marcadores", recent_tabs="Recientes", extensions="Extensiones", zoom="Zoom", share="Compartir", save_share="Guardar",
+    download_page="Guardar página", print="Imprimir", find="Buscar", translate="Traducir", reader="Lectura", open_with="Abrir con", add_to_home="Agregar a inicio",
+    desktop_site="Sitio de PC", settings="Configuración", site_controls="Controles del sitio", customize="Personalizar", help="Ayuda", more_tools="Más herramientas",
+    close_tabs="Cerrar pestañas", close_incognito="Cerrar incógnito", select_tabs="Seleccionar", exit="Salir", dark_theme="Tema oscuro")
 assert set(NOMBRES) == set(M.ICONOS), set(NOMBRES) ^ set(M.ICONOS)
+for viejo in (R / "05-iconos/menu").glob("*.svg"):   # los que ya no estan en iconos_menu.py
+    viejo.unlink()
 for n, partes in M.ICONOS.items():
     escribir(f"05-iconos/menu/{n}.svg", M.svg(partes).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" color="#10263F" ', 1) + "\n")
 for n, d in I.ICONOS.items():
@@ -228,7 +231,7 @@ figure{{margin:0}}figcaption{{margin-top:12px;font-size:18px;line-height:1.4;col
 .tipo{{display:grid;grid-template-columns:400px 1fr;gap:50px;align-items:center}}.aa{{font-size:290px;font-weight:600;letter-spacing:-10px;line-height:1.1}}.tipo p{{margin:0 0 14px}}.notas{{margin-top:26px;font-size:21px;line-height:1.45}}.notas p{{margin:0}}
 .lg .m{{height:420px}}.lg .rec{{display:block}}.lg figcaption{{font-size:20px}}.tj{{position:absolute;left:36px;top:70px;right:36px;background:#fff;border-radius:22px;padding:26px;box-shadow:0 14px 34px rgba(16,38,63,.1);font-size:19px;line-height:1.45;border:1px solid rgba(16,38,63,.08)}}.tj b{{font-size:24px;font-weight:600}}.tj p{{margin:8px 0 16px}}.tj span{{font-size:16px;color:#0E4A5C;background:#DDF6F2;border:1px solid #BFD6F0;border-radius:99px;padding:5px 13px}}.ic{{width:58px;height:58px;border-radius:16px;background:{DEG};display:flex;align-items:center;justify-content:center;margin-bottom:16px}}
 .masc{{display:flex;justify-content:space-between;text-align:center;margin-bottom:34px}}
-.menu{{display:grid;grid-template-columns:repeat(9,1fr);gap:24px 8px;text-align:center}}.menu svg{{width:62px;height:62px}}.menu span{{display:block;font-size:16px;margin-top:6px;color:#2B3A4D}}
+.menu{{display:grid;grid-template-columns:repeat(10,1fr);gap:28px 8px;text-align:center}}.menu svg{{width:62px;height:62px}}.menu span{{display:block;font-size:16px;margin-top:6px;color:#2B3A4D}}
 .apl{{display:flex;gap:30px;align-items:flex-start}}.pila{{display:flex;flex-direction:column;gap:14px}}.fila{{display:flex;gap:22px}}.pila img{{max-width:none}}.apl figcaption{{margin-top:8px}}
 table{{border-collapse:collapse;width:100%;font-size:24px}}td{{padding:14px 0;border-bottom:1px solid rgba(16,38,63,.14)}}td b{{font-weight:600}}.fin{{font-size:21px;line-height:1.5;color:#2B3A4D;margin:26px 0 0}}"""
 pagina("manual", "".join(P), CSS)

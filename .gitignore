@@ -15,6 +15,7 @@ resultado/
 windows/servidor-ip.txt
 __pycache__/
 *.pyc
+marca/kit/fuente/_html/
 
 # Pruebas
 node_modules/

@@ -12,11 +12,11 @@ Uso:
   python3 marca/icono.py svg                # icono completo en SVG (marca/kiwi-nxt-icono.svg)
   python3 marca/icono.py svg-mono           # silueta monocroma en SVG
   python3 marca/icono.py vista              # HTML: el icono en cada mascara y tema
-  python3 marca/icono.py banner             # HTML: cabecera del README (1280x400)
-  python3 marca/icono.py social             # HTML: vista para redes y GitHub (1280x640)
-Los PNG se sacan de esos HTML con marca/renderizar.js.
+Los PNG se sacan de ahi con marca/renderizar.js. El banner, la vista para redes, los pilares y las
+capturas del README los hace marca/repositorio.js con el kit de marca.
 """
 import math
+import pathlib
 import sys
 
 VP = 108                      # lienzo de un icono adaptable de Android (dp)
@@ -216,9 +216,13 @@ def tesela(mascara, etiqueta, tema=None, guia=False):
             f'<g clip-path="url(#{idm})">{fondo}{kiwi}</g>{extra}</svg><figcaption>{etiqueta}</figcaption></figure>')
 
 
+POPPINS = (pathlib.Path(__file__).resolve().parent / "kit/09-tipografia").as_uri() + "/Poppins-{}.ttf"
+
+
 def html(cuerpo, ancho, alto, fondo="#F3F5F8"):
-    return ('<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="poppins-local.css">'
-            f'<style>html,body{{margin:0}}body{{width:{ancho}px;height:{alto}px;background:{fondo};font-family:Poppins,sans-serif;overflow:hidden}}'
+    return ('<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+            f'@font-face{{font-family:Poppins;src:url({POPPINS.format("Regular")})}}@font-face{{font-family:Poppins;font-weight:600;src:url({POPPINS.format("SemiBold")})}}'
+            f'html,body{{margin:0}}body{{width:{ancho}px;height:{alto}px;background:{fondo};font-family:Poppins,sans-serif;overflow:hidden}}'
             'figure{margin:0;text-align:center}figcaption{margin-top:10px;color:#2B3A4D;font-size:15px;line-height:1.3}</style></head>'
             f'<body>{cuerpo}</body></html>')
 
@@ -241,38 +245,9 @@ def vista():
     return html('<div style="padding:28px 32px">' + "".join(partes) + "</div>", 1180, 640)
 
 
-# Textos de la cabecera y de los pilares, en espanol y en ingles.
 TEXTOS = {
-    "es": {
-        "lema": "Extensiones de Chrome en Android, sin recortes",
-        "chips": ["MV2 y MV3", "uBlock Origin incluido", "DNS seguro", "Liviano", "Código abierto"],
-        "pilares": [
-            ("extension", "Extensiones sin recortes",
-             "MV2 y MV3 desde un .zip o .crx, con menús y ventanas que caben en el teléfono.",
-             ["MV2 y MV3", ".zip y .crx"]),
-            ("hoja", "Liviano",
-             "Sin servicios de Google ni precarga de páginas. La memoria se queda para tus pestañas.",
-             ["ungoogled-chromium", "arm64"]),
-            ("escudo", "Protegido desde el inicio",
-             "uBlock Origin incluido y DNS contra anuncios y malware a un toque.",
-             ["uBlock Origin", "DNS seguro"]),
-        ],
-    },
-    "en": {
-        "lema": "Chrome extensions on Android, no compromises",
-        "chips": ["MV2 & MV3", "uBlock Origin built in", "Secure DNS", "Lightweight", "Open source"],
-        "pilares": [
-            ("extension", "Full extension support",
-             "MV2 and MV3 from a .zip or .crx, with menus and windows that fit your phone.",
-             ["MV2 & MV3", ".zip & .crx"]),
-            ("hoja", "Lightweight",
-             "No Google services and no page preloading. Memory stays with your tabs.",
-             ["ungoogled-chromium", "arm64"]),
-            ("escudo", "Protected from day one",
-             "uBlock Origin built in, and DNS that blocks ads and malware one tap away.",
-             ["uBlock Origin", "Secure DNS"]),
-        ],
-    },
+    "es": {"lema": "Extensiones de Chrome en Android, sin recortes"},
+    "en": {"lema": "Chrome extensions on Android, no compromises"},
 }
 
 # Iconos de los pilares: trazos de Material Icons (Google, licencia Apache 2.0), en un cuadro de 24.
@@ -284,63 +259,6 @@ ICONOS = {
             "9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z",
     "escudo": "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
 }
-
-
-def pilares(idioma="es"):
-    """Los 3 pilares de Kiwi NXT en tarjetas, para el README (1280x400)."""
-    t = TEXTOS[idioma]
-    tarjetas = []
-    for icono, titulo, texto, etiquetas in t["pilares"]:
-        chips = "".join(f'<span>{e}</span>' for e in etiquetas)
-        tarjetas.append(
-            f'<div class="tarjeta"><div class="cabeza"><div class="icono"><svg viewBox="0 0 24 24"><path d="{ICONOS[icono]}"/></svg></div>'
-            f'<h3>{titulo}</h3></div><p>{texto}</p><div class="etiquetas">{chips}</div></div>')
-    return html(f'''
-<div class="lienzo"><div class="fila">{"".join(tarjetas)}</div></div>
-<style>
-.lienzo{{width:1280px;height:400px;background:linear-gradient(135deg,#FFFFFF 0%,#F1F8FB 55%,#E3F4F1 100%);display:flex;align-items:center}}
-.fila{{display:flex;gap:28px;padding:0 44px;width:100%;box-sizing:border-box}}
-.tarjeta{{flex:1;background:#fff;border:1px solid rgba(16,38,63,.08);border-radius:22px;padding:30px 30px 26px;box-shadow:0 14px 34px rgba(16,38,63,.10);display:flex;flex-direction:column}}
-.icono{{flex:none;width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,{AZUL},{TURQUESA} {MEDIO:.0%},{VERDE});display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(47,127,214,.25)}}
-.icono svg{{width:32px;height:32px;fill:#fff}}
-.cabeza{{display:flex;align-items:center;gap:18px;min-height:76px;margin-bottom:16px}}
-h3{{margin:0;color:{TINTA};font-size:27px;line-height:1.18;font-weight:600;letter-spacing:-.4px}}
-p{{margin:0;color:#2B3A4D;font-size:22px;line-height:1.45;flex:1}}
-.etiquetas{{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}}
-.etiquetas span{{color:#0E4A5C;font-size:16px;padding:4px 12px;border-radius:999px;background:rgba(56,189,184,.16);border:1px solid rgba(47,127,214,.22)}}
-</style>''', 1280, 400, "#FFFFFF")
-
-
-def cabecera(ancho, alto, grande, idioma="es"):
-    icono = svg_icono()
-    tam = 230 if grande else 170
-    titulo = 104 if grande else 82
-    chips = TEXTOS[idioma]["chips"]
-    chips_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
-    return html(f'''
-<div class="lienzo">
-  <div class="brillo"></div>
-  <div class="fila">
-    <div class="icono" style="width:{tam}px;height:{tam}px">{icono}</div>
-    <div>
-      <div class="nombre" style="font-size:{titulo}px">Kiwi <b>NXT</b> <span>Browser</span></div>
-      <div class="lema">{TEXTOS[idioma]["lema"]}</div>
-      <div class="chips">{chips_html}</div>
-    </div>
-  </div>
-</div>
-<style>
-.lienzo{{position:relative;width:{ancho}px;height:{alto}px;background:linear-gradient(135deg,#FFFFFF 0%,#F1F8FB 55%,#E3F4F1 100%);overflow:hidden}}
-.brillo{{position:absolute;right:-180px;top:-220px;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,184,.28),rgba(47,127,214,0) 70%)}}
-.fila{{position:absolute;inset:0;display:flex;align-items:center;gap:{56 if grande else 44}px;padding:0 {84 if grande else 64}px}}
-.icono svg{{width:100%;height:100%;filter:drop-shadow(0 14px 30px rgba(16,38,63,.22))}}
-.nombre{{color:{TINTA};font-weight:600;letter-spacing:-1px;line-height:1}}
-.nombre b{{font-weight:700;background:linear-gradient(135deg,{AZUL},{TURQUESA} {MEDIO:.0%},{VERDE});-webkit-background-clip:text;color:transparent}}
-.nombre span{{font-weight:400;color:#5F7B96;font-size:.55em;letter-spacing:0}}
-.lema{{color:#2B3A4D;font-size:{29 if grande else 27}px;margin-top:{18 if grande else 12}px;white-space:nowrap}}
-.chips{{display:flex;flex-wrap:{'nowrap' if grande else 'wrap'};gap:10px;margin-top:{30 if grande else 20}px;max-width:960px}}
-.chip{{color:#0E4A5C;font-size:{16 if grande else 16}px;padding:6px 16px;border:1px solid rgba(47,127,214,.30);border-radius:999px;background:rgba(56,189,184,.14);white-space:nowrap;flex-shrink:0}}
-</style>''', ancho, alto, "#FFFFFF")
 
 
 if __name__ == "__main__":
@@ -355,15 +273,5 @@ if __name__ == "__main__":
         print(svg_mono())
     elif que == "vista":
         print(vista())
-    elif que == "banner":
-        print(cabecera(1280, 400, False))
-    elif que == "banner-en":
-        print(cabecera(1280, 400, False, "en"))
-    elif que == "social":
-        print(cabecera(1280, 640, True))
-    elif que == "pilares":
-        print(pilares("es"))
-    elif que == "pilares-en":
-        print(pilares("en"))
     else:
         sys.exit("No conozco: " + que)
