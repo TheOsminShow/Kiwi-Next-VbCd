@@ -10,7 +10,7 @@ probar() {  # minutos usados, guarda (si/no)
   else [[ ! -e "$T/llamadas" && ! -s "$T/salida" ]] && grep -q 'no alcanza' "$T/log"; fi
 }
 ok "60 min: guarda" probar 60 si
-ok "274 min (el run #8, que antes no guardaba): guarda" probar 274 si
+ok "274 min (la r2, que antes no guardaba): guarda" probar 274 si
 ok "320 min: guarda" probar 320 si
 ok "321 min: ya no" probar 321 no
 printf '#!/bin/bash\nexit 1\n' > "$T/empacar.sh"

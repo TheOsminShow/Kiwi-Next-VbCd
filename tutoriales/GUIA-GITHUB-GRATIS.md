@@ -70,7 +70,7 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT 
 ## Fase 5. Bajar e instalar (10 minutos)
 
 1. En la página de esa compilación, baja hasta **Artifacts** y toca **KiwiNXT-arm64**. Se baja un `.zip` (tienes que estar con tu sesión de GitHub iniciada; se borra a los 30 días).
-2. Descomprímelo: trae 2 APK (hasta el run #9, uno solo), `LEEME.txt` y `sha256.txt`. Son 2 APK del mismo navegador, con la misma firma: `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB) se baja más rápido, pero ya instalado ocupa más porque Android descomprime sus librerías; `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB) tarda más en bajar, pero ya instalado ocupa menos. Instala uno.
+2. Descomprímelo: trae 2 APK (hasta la r3, uno solo), `LEEME.txt` y `sha256.txt`. Son 2 APK del mismo navegador, con la misma firma: `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB) se baja más rápido, pero ya instalado ocupa más porque Android descomprime sus librerías; `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB) tarda más en bajar, pero ya instalado ocupa menos. Instala uno.
 3. Pasa **uno** de los 2 APK al Note 9: por cable USB a la carpeta **Download**, o por Google Drive.
 4. En el teléfono: **Mis archivos** > **Descargas** > toca el APK. Si pide permiso: **Ajustes** > **Permitir de esta fuente** > vuelve > **Instalar**.
 
@@ -94,7 +94,7 @@ Cuando un APK te guste, publícalo para que cualquiera lo baje desde **Releases*
 1. Copia el número de esa compilación: el que sale después de `/actions/runs/` en la dirección, o el `#6` de la lista de **Actions**.
 2. **Actions** > **Publicar en Releases** > **Run workflow**.
 3. En **run** pega ese número. En **notas** escribe qué cambió (opcional). Marca **prueba** si es una versión para probar: el navegador solo la ofrece a quien activó las versiones de prueba en Ajustes > Acerca de.
-4. **Run workflow**. En 1 o 2 minutos aparece la release `v158.0.8127.88-r1` con sus APK y sus datos. Los runs hasta el #9 traen uno solo, `KiwiNXT-arm64.apk`; los siguientes, los 2. La siguiente con la misma base será `-r2`. No cambies la forma de la etiqueta ni resubas los APK a mano: con eso el navegador sabe si hay una versión más nueva.
+4. **Run workflow**. En 1 o 2 minutos aparece la release `v158.0.8127.88-r1` con sus APK y sus datos. Las compilaciones hasta la r3 traen uno solo, `KiwiNXT-arm64.apk`; las siguientes, los 2. La siguiente con la misma base será `-r2`. No cambies la forma de la etiqueta ni resubas los APK a mano: con eso el navegador sabe si hay una versión más nueva.
 
 Antes de publicar revisa que el APK lleve tu llave y la misma firma de la release anterior: así nadie pierde sus datos al actualizar. No publica un APK `-SIN-LLAVE`, uno vencido (los artefactos duran 30 días) ni un run que ya esté publicado. Si algo no cuadra, no publica nada y el **Resumen** dice por qué.
 

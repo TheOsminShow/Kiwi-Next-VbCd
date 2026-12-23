@@ -293,7 +293,7 @@ Sin verificar:
   - Interruptor `chrome://flags/#kiwi-extension-popup-windows` para volver a ventanas flotantes. Los popups de acción (`default_popup`, por ejemplo User Agent Switcher) no cambian.
 - **Probado aquí:** el parche entra limpio en los archivos reales de la 158 y en la cadena completa (`06-probar-version.sh`). Las variables nuevas no tapan otras con el mismo nombre (Chromium compila con `-Wshadow -Werror`). Las funciones usadas existen en la 158 con esas firmas.
 - **Sin probar:** que compile (necesita el árbol completo) y el comportamiento en el teléfono. Dot Bypasser está ofuscado: no pude confirmar en su código qué función usa.
-- **Continuar sin empezar de cero:** `kn-actualizar-arbol.sh` ahora reconoce también árboles viejos sin nota, probando las combinaciones de versiones de `anteriores/`. Probado con los árboles reales de tus compilaciones: la del logo (PR #5), la anterior (`50458732948`) y una con nota (PR #6). Los 3 quedan idénticos a un árbol limpio.
+- **Continuar sin empezar de cero:** `kn-actualizar-arbol.sh` ahora reconoce también árboles viejos sin nota, probando las combinaciones de versiones de `anteriores/`. Probado con los árboles reales de tus compilaciones: la del logo (PR #5), la anterior y una con nota (PR #6). Los 3 quedan idénticos a un árbol limpio.
 
 ### 10.10 DevTools y simulación de redes lentas (20 dic 2026)
 
@@ -389,8 +389,8 @@ Sin verificar:
 
 - **Qué hace:** el flujo **Publicar en Releases** (`.github/workflows/publicar.yml` y `.github/scripts/kn-publicar.sh`) toma el APK de un run de "Compilar Kiwi NXT" y lo publica como release, sin compilar nada. Se le da el run por su número (`6`), su id o su dirección. Pone la etiqueta `v<versión de Chromium>-r1`, `-r2`... y notas con instrucciones de instalación, base, paquete, certificado, SHA-256 del APK, el run y el commit. El APK se publica siempre como `KiwiNXT-arm64.apk`, el nombre que dice el README.
 - **Qué revisa antes:** que el run sea de `compilar.yml` y ya haya terminado; que su APK siga guardado, no sea `-SIN-LLAVE` y coincida con su `sha256.txt`; que pase `apksigner verify`; que su certificado sea el de tu llave (secretos `KEYSTORE_B64` y `KEYSTORE_PASS`) y el mismo de la release anterior; y que ese run no esté publicado ya. Si algo falla, no publica y el Resumen dice por qué.
-- **Verificado:** 25 casos con un `gh` simulado y APK reales firmados con 2 llaves de prueba: publicar por número, id o dirección; APK sin llave, de otra llave, dañado o vencido; release anterior con otra firma; run ya publicado, sin terminar, sin APK o de otro flujo; contraseña mala; nombre viejo del artefacto (`KiwiBrowserNXT-arm64`); sin `LEEME.txt` (lee la versión del APK); notas con comillas y `$(...)` (no se ejecutan). Los filtros se probaron también contra la API real de este repo (run #6). `actionlint` y `shellcheck` limpios.
-- **Primera prueba real (run #6, 20 dic 2026):** todas las revisiones pasaron (firma de tu llave incluida), pero GitHub respondió `HTTP 403: Resource not accessible by integration` al crear la release. Causa: desde noviembre de 2023 GitHub pide el permiso `workflows` para crear una release sobre un commit que cambió archivos de `.github/workflows` y que ya no tiene rama ni etiqueta propia, y el token de Actions no puede tener ese permiso. El run #6 salió de un commit así (el merge del PR #8).
+- **Verificado:** 25 casos con un `gh` simulado y APK reales firmados con 2 llaves de prueba: publicar por número, id o dirección; APK sin llave, de otra llave, dañado o vencido; release anterior con otra firma; run ya publicado, sin terminar, sin APK o de otro flujo; contraseña mala; nombre viejo del artefacto (`KiwiBrowserNXT-arm64`); sin `LEEME.txt` (lee la versión del APK); notas con comillas y `$(...)` (no se ejecutan). Los filtros se probaron también contra la API real de este repo. `actionlint` y `shellcheck` limpios.
+- **Primera prueba real (20 dic 2026):** todas las revisiones pasaron (firma de tu llave incluida), pero GitHub respondió `HTTP 403: Resource not accessible by integration` al crear la release. Causa: desde noviembre de 2023 GitHub pide el permiso `workflows` para crear una release sobre un commit que cambió archivos de `.github/workflows` y que ya no tiene rama ni etiqueta propia, y el token de Actions no puede tener ese permiso. El APK salió de un commit así (el merge del PR #8).
 - **Arreglo:** primero intenta etiquetar el commit del que salió el APK. Si GitHub responde 403, apunta la etiqueta a `main` y las notas dicen de qué commit salió el APK. También borra borradores que hayan quedado de un intento fallido, y un borrador ya no cuenta como "ya publicado". Si el 403 sigue con `main`, el Resumen dice qué ajuste revisar. Probado con 8 casos más (33 en total).
 
 ### 10.19 Barra y ventanas de extensiones que se adaptan a cada pantalla (20 dic 2026)
@@ -433,9 +433,9 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 
 ### 10.23 Puesta al día del árbol, archivo por archivo (20 dic 2026)
 
-- **Problema:** el árbol del run #7 (compilado con los parches de `dfc9937`) no se podía continuar con los parches de las fases 1 a 4. `kn-actualizar-arbol.sh` comparaba parches enteros: `kiwi-extensiones-incluidas` cambió (solo en `kiwi_extensiones_incluidas.cc`, por uBlock) y comparte `ungoogled_flag_entries.h` con `kiwi-ventanas-de-extension-como-pestanas`, que no cambió. Se detenía con "Parches cruzados" y pedía compilar de cero (1 a 2 días).
+- **Problema:** el árbol guardado (compilado con los parches de `dfc9937`) no se podía continuar con los parches de las fases 1 a 4. `kn-actualizar-arbol.sh` comparaba parches enteros: `kiwi-extensiones-incluidas` cambió (solo en `kiwi_extensiones_incluidas.cc`, por uBlock) y comparte `ungoogled_flag_entries.h` con `kiwi-ventanas-de-extension-como-pestanas`, que no cambió. Se detenía con "Parches cruzados" y pedía compilar de cero (1 a 2 días).
 - **Ahora:** compara cada parche archivo por archivo (`filterdiff`). Solo quita la parte vieja y pone la nueva en los archivos que de verdad cambian; los demás archivos del parche se quedan como están. Frena solo si un archivo que cambia también lo toca otro parche cuya parte ahí no cambia (ahí el orden sí importa). Quita en orden inverso y pone en orden; si una pieza no entra, deshace todo y el árbol queda como estaba. Si falta `filterdiff`, instala `patchutils`.
-- **Verificado** con una copia del árbol del run #7 armada desde Chromium 158 (ungoogled-chromium, sustitución de dominios, la base y los parches de Kiwi de `dfc9937`):
+- **Verificado** con una copia de ese árbol armada desde Chromium 158 (ungoogled-chromium, sustitución de dominios, la base y los parches de Kiwi de `dfc9937`):
   1. Con los parches de hoy: cambian 5 parches en 9 archivos y el árbol queda **idéntico** al de compilar de cero con los parches nuevos; la huella del sello pasa a la nueva. El script anterior, con el mismo árbol, frenaba con "Parches cruzados".
   2. Si de verdad cambia la parte de `ungoogled_flag_entries.h`: frena con "Parches cruzados" y no toca nada. (Desde el 23 dic ya no frena: ver 10.45.)
   3. Si la versión nueva de un parche no entra: lo dice, deshace lo hecho y el árbol queda sin tocar con la huella vieja.
@@ -555,9 +555,9 @@ Probado en Galaxy S10, Redmi Note 13 y Galaxy A15: la barra y las ventanas de ex
 
 ### 10.34 Servidor contra GitHub: qué aprendimos y qué se optimizó (21 dic 2026)
 
-**Comparación medida** (registro del servidor y registros del run #8 de GitHub, bajados con la API):
+**Comparación medida** (registro del servidor y registros de la compilación de la r2 en GitHub, bajados con la API):
 
-| | GitHub (run #8) | UpCloud (High CPU) |
+| | GitHub (r2) | UpCloud (High CPU) |
 |---|---|---|
 | Máquina | 4 núcleos, 16 GB | 32 núcleos, 64 GB |
 | Preparar (descarga, parches, `gn gen`) | 21 min: bajar y parchear 9.6, empacar el árbol 5, subirlo 3 | 8 min |
@@ -596,7 +596,7 @@ Se revisaron los 25 pull requests, las releases, los runs, los 2 APK por dentro 
 
 1. **El README nombraba APK que ninguna release trae.** Decía que bajaras `-smalldownload` o `-smallinstall`, y la r1 y la r2 traen solo `KiwiNXT-arm64.apk`. Ahora explica los 2 casos sin depender de la fecha.
 2. **El enlace "ver commits" de una release podía listar cambios que su APK no trae.** Comparaba etiqueta con etiqueta, y con el plan B (10.18) la etiqueta apunta a la rama principal. En la r2 listaba 7 commits de más, entre ellos uBlock Origin 1.78.0 y el arreglo de `chrome://extensions`. Por dentro, ese APK trae uBlock Origin 1.77.4 y el `toolbar.css` sin arreglar. `kn-publicar.sh` ahora compara el commit del APK anterior con el del nuevo. Si ese commit ya no está en el repositorio, no pone enlace.
-3. **El árbol terminado casi nunca se guardaba.** Solo se guardaba si el tramo llevaba menos de 270 minutos. El run #8 llevaba 274, con 76 libres y unos 11 de trabajo por hacer. Sin ese árbol, `continuar_run` parte del tramo anterior: el run #9 tuvo que repetir el tramo 3. El límite pasa a 320 de 350, en `.github/scripts/kn-guardar-final.sh`.
+3. **El árbol terminado casi nunca se guardaba.** Solo se guardaba si el tramo llevaba menos de 270 minutos. El de la r2 llevaba 274, con 76 libres y unos 11 de trabajo por hacer. Sin ese árbol, `continuar_run` parte del tramo anterior: la compilación siguiente tuvo que repetir el tramo 3. El límite pasa a 320 de 350, en `.github/scripts/kn-guardar-final.sh`.
 4. **Las pruebas no estaban en el repositorio** y ningún pull request corría revisiones. Ahora viven en `pruebas/`: 192 comprobaciones en menos de 1 minuto, 90 de ellas las del DevKit y Tamper Dev. El flujo **Revisar cambios** las corre en cada pull request, junto con `shellcheck`, `actionlint`, los enlaces de la documentación, los finales de línea de los `.bat` y `06-probar-version.sh`.
 5. **Las guías tenían tiempos y costos adivinados.** GitHub y UpCloud llevan los medidos. Los de Hetzner y OVHcloud se estiman a partir de UpCloud y lo dicen.
 
@@ -608,7 +608,7 @@ Se revisaron los 25 pull requests, las releases, los runs, los 2 APK por dentro 
 
 ### 10.36 Las extensiones .zip desaparecían, y más DNS seguros (21 dic 2026)
 
-**Lo que se veía:** uBlock Origin, Kiwi NXT DevKit y Tamper Dev aparecían al abrir el navegador por primera vez. Después de cerrarlo, o de dejarlo unos minutos en segundo plano, la lista quedaba vacía. Pasaba con el APK de UpCloud y con el del run #9 (`r3`).
+**Lo que se veía:** uBlock Origin, Kiwi NXT DevKit y Tamper Dev aparecían al abrir el navegador por primera vez. Después de cerrarlo, o de dejarlo unos minutos en segundo plano, la lista quedaba vacía. Pasaba con el APK de UpCloud y con el de GitHub (`r3`).
 
 **La causa está en Chromium y solo se nota en Android:**
 
@@ -636,7 +636,7 @@ Se revisaron los 25 pull requests, las releases, los runs, los 2 APK por dentro 
 - **Los 2 APK** traen dentro de `libchrome.so` la misma limpieza y el mismo instalador.
 - **El código nuevo** compila sin avisos con el clang de Chromium 158, `-Werror` y sus 3 plugins, contra los encabezados reales.
 - **`pruebas/extensiones.sh`:** 37 comprobaciones con las funciones reales de los parches. Como control, la función original de Chromium sí borra la extensión. Con 8 roturas a propósito en los parches, la prueba falla las 8 veces.
-- **`continuar_run`:** en una copia de los archivos del árbol del run #9, la puesta al día deja lo mismo que compilar desde cero.
+- **`continuar_run`:** en una copia de los archivos del árbol de la r3, la puesta al día deja lo mismo que compilar desde cero.
 - Los 14 parches entran en la 158.
 
 **Al actualizar:** las 3 incluidas aparecen una vez aunque alguna la hayas quitado antes, porque el `estado.json` viejo no distinguía una quitada de una perdida. Si la vuelves a quitar, ya no regresa.
@@ -663,13 +663,13 @@ También se compararon las funciones de rutas de la prueba con las de `base` de 
 - **Fuera de la lista:** dnsforge.de, porque bloquea 15 minutos a quien pasa de 100 consultas en 10 segundos.
 - La guía completa está en [`DNS-SEGURO.md`](DNS-SEGURO.md).
 
-**Verificado:** la lista compila limpia con el clang de Chromium y sus plugins. Las 14 direcciones pasan el validador de Chromium 158, sin nombres repetidos. El cambio de Java da los mismos avisos que el original fuera del árbol, donde faltan las clases de Android. `continuar_run` deja el árbol del run #9 igual que al compilar desde cero.
+**Verificado:** la lista compila limpia con el clang de Chromium y sus plugins. Las 14 direcciones pasan el validador de Chromium 158, sin nombres repetidos. El cambio de Java da los mismos avisos que el original fuera del árbol, donde faltan las clases de Android. `continuar_run` deja el árbol de la r3 igual que al compilar desde cero.
 
 **Sin probar:** el APK nuevo en un teléfono, y los servicios nuevos en uso real.
 
 ### 10.38 Los 4 APK en un Android emulado, y las `.crx` que llegaban apagadas (22 dic 2026)
 
-**Qué se comparó:** los 2 APK del servidor de UpCloud y los 2 del run #10 de GitHub, todos con los mismos 14 parches.
+**Qué se comparó:** los 2 APK del servidor de UpCloud y los 2 de GitHub, todos con los mismos 14 parches.
 
 - **Servidor contra GitHub:** 4145 de 4150 archivos son idénticos. Cambian 3 archivos de firma, el identificador de compilación de `libchrome.so` (20 bytes de 270 MB) y el enlace al repo, que GitHub escribe con mayúsculas. Es el mismo navegador.
 - **`-smalldownload` contra `-smallinstall`:** mismo motor, mismas páginas internas y mismos 54 permisos. El segundo lleva las librerías sin comprimir y el código de realidad virtual (unos 20 MB).
@@ -691,7 +691,7 @@ Al instalar el APK nuevo encima del anterior, uBlock Origin, Tamper Dev y el Dev
 - **Efecto secundario revisado:** esa opción también deja guardar una extensión marcada como malware en vez de rechazarla, pero Chromium nunca la carga. Aquí no cambia nada, porque la base compila sin Safe Browsing y esa lista no existe.
 - **Con un APK que todavía no lo trae:** en `chrome://extensions`, enciende el interruptor y toca **Re-enable**. Se queda encendida.
 
-**Verificado:** la función compila limpia con el clang de Chromium y sus plugins. Los 14 parches entran en la 158. `continuar_run` deja el árbol del run #10 igual que al compilar desde cero y solo cambia un archivo. En el emulador se hizo el mismo cambio en una copia del APK, y una `.crx` nueva quedó encendida con sus permisos.
+**Verificado:** la función compila limpia con el clang de Chromium y sus plugins. Los 14 parches entran en la 158. `continuar_run` deja el último árbol guardado igual que al compilar desde cero y solo cambia un archivo. En el emulador se hizo el mismo cambio en una copia del APK, y una `.crx` nueva quedó encendida con sus permisos.
 
 **Sin probar:** un APK compilado con este arreglo, y cualquiera de los 4 en un teléfono real. El emulador traduce el código ARM y necesitó adaptaciones que los APK no llevan, entre ellas apagar el aislamiento de procesos (`--no-sandbox`).
 
@@ -808,15 +808,15 @@ El usuario preguntó si podía publicar con GitHub Actions los APK compilados en
 - **Verificado:** 13 casos nuevos con un `gh` simulado, y un ensayo sin publicar con los 2 APK reales de la r4 puestos como si fueran un borrador.
 - **Sin probar:** el recorrido completo en GitHub, que necesita unir el cambio a `main` y los APK de UpCloud.
 
-### 10.45 Continuar el run #10 con los 26 parches de `main` (23 dic 2026)
+### 10.45 Continuar la compilación anterior con los 26 parches de `main` (23 dic 2026)
 
-- **Problema:** con los PR 32 y 33 fusionados, `continuar_run` sobre el árbol del run #10 frenaba con "Parches cruzados". `ungoogled_flag_entries.h` guarda los interruptores de `chrome://flags` de varios parches. Unos cambiaron (`kiwi-sin-aviso-depuracion` es nuevo) y otros no, y el script se negaba a tocar solo una parte. Había que compilar de cero, unas 15 horas.
+- **Problema:** con los PR 32 y 33 fusionados, `continuar_run` sobre el último árbol guardado frenaba con "Parches cruzados". `ungoogled_flag_entries.h` guarda los interruptores de `chrome://flags` de varios parches. Unos cambiaron (`kiwi-sin-aviso-depuracion` es nuevo) y otros no, y el script se negaba a tocar solo una parte. Había que compilar de cero, unas 15 horas.
 - **Arreglo:** en un archivo compartido, `kn-actualizar-arbol.sh` quita ahora todas las partes de Kiwi, de la última a la primera, y las pone otra vez en el orden nuevo.
-- **Verificado** en una copia de los archivos del árbol del run #10 (14 parches) con los 26 que había entonces:
+- **Verificado** en una copia de los archivos de ese árbol (14 parches) con los 26 que había entonces:
   1. El árbol queda **idéntico** al de compilar de cero.
   2. También si cambia la parte compartida de un parche.
   3. Si un parche no entra, deshace todo y el árbol queda sin tocar.
-- **Para qué sirve ahora:** la compilación #12 va de cero y no lo necesita. Sirve si hay que corregir un parche y continuar desde lo guardado.
+- **Para qué sirve ahora:** la compilación en marcha va de cero y no lo necesita. Sirve si hay que corregir un parche y continuar desde lo guardado.
 - **Sin probar:** en una compilación real.
 
 ### 10.46 Correcciones tras probar el primer APK con las 10 funciones (23 dic 2026)
@@ -866,9 +866,9 @@ El usuario probó en su Galaxy S10 el primer APK con las 10 funciones y mandó 8
 - Los sitios que quedaron blancos por el error del punto 2 tienen una excepción guardada. Se quitan en Configuración de sitios. No se borran solas, porque alguna pudo ponerse a propósito.
 - Quien tenía la lista de pestañas encendida conserva la lista clásica. Quien ya movió el modo desarrollador o Do Not Track conserva lo suyo.
 
-### 10.47 Continuar desde la compilación #12 con las correcciones de 10.46 (23 dic 2026)
+### 10.47 Continuar desde la compilación anterior con las correcciones de 10.46 (23 dic 2026)
 
-El usuario preguntó si las correcciones se pueden compilar encima de la #12 o hay que empezar de cero. Se probó la puesta al día sobre una copia de los archivos del árbol de la #12 (los 1217 que tocan los parches o que llevan textos): pasar de sus 27 parches a los 32 de ahora funciona. Salieron dos problemas de `kn-actualizar-arbol.sh`, ya corregidos:
+El usuario preguntó si las correcciones se pueden compilar encima de la anterior o hay que empezar de cero. Se probó la puesta al día sobre una copia de los archivos de su árbol (los 1217 que tocan los parches o que llevan textos): pasar de sus 27 parches a los 32 de ahora funciona. Salieron dos problemas de `kn-actualizar-arbol.sh`, ya corregidos:
 
 - **El cambio de nombre no corría al continuar.** `build.sh` solo lo hace al aplicar los parches de cero, así que los 9 archivos de textos que se agregaron en 10.46 habrían seguido diciendo Chrome, sin ningún error. Ahora lo corre la puesta al día. Si los textos ya tienen el nombre, no escribe nada.
 - **Archivos iguales con fecha nueva.** Un parche cuyo formato cambió se quita y se pone, aunque el código quede igual. Ninja decide por la fecha, y uno de los 11 casos era `graphics_context.h`, del que depende gran parte de Blink: habría recompilado de más. Ahora esos archivos recuperan su fecha.

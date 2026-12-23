@@ -5,7 +5,7 @@
 | | A. GitHub Actions | B. Servidor rentado (32 núcleos) |
 |---|---|---|
 | Costo | **0** (Actions es gratis en repos públicos) | Unos 2 a 4 € por compilación (cerca de 1 €/h) |
-| Tiempo hasta el APK | Unas 15 h, sin tocar nada (medido: 14 h 41 min, run #8) | 1.5 a 2.5 h (medido en UpCloud: 69 min más la preparación) |
+| Tiempo hasta el APK | Unas 15 h, sin tocar nada (medido: 14 h 41 min) | 1.5 a 2.5 h (medido en UpCloud: 69 min más la preparación) |
 | Máquina | 4 vCPU, 16 GB, en tramos de 4.5 h encadenados | 32 vCPU, 64 a 128 GB |
 | Lo que necesitas | Cuenta de GitHub, un navegador y **este repo en público** | Tarjeta o PayPal, y una terminal con `ssh` (PowerShell de Windows sirve) |
 | Archivos | `.github/workflows/compilar.yml` + `scripts/05-llave-para-github.sh` | `scripts/00` a `03` (los mismos de una PC) |
@@ -28,7 +28,7 @@ Resumen técnico:
 Notas:
 - El repo público deja ver los parches, los registros y bajar el APK a cualquiera con cuenta de GitHub. La llave queda privada en Secrets.
 - Una llave del servidor (`uc-release-key.keystore`, alias `uc`) sirve aquí: `bash scripts/05-llave-para-github.sh RUTA/uc-release-key.keystore`. Al revés no es automático: `02-crear-firma.sh` no reusa una llave sin su `keystore.gn`.
-- Verificado: el run #8 compiló completo en 3 tramos (`docs/INFORME.md` 10.34) y de ahí salió la release r2.
+- Verificado: la r2 compiló completa en 3 tramos (`docs/INFORME.md` 10.34).
 
 ## Ruta B: servidor rentado por horas
 

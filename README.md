@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?label=versi%C3%B3n&color=2F7FD6&labelColor=10263F"></a>
+  <a href="../../releases"><img alt="Última versión" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?label=versi%C3%B3n&color=2F7FD6&labelColor=10263F"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-76DB93?logo=android&logoColor=white&labelColor=10263F">
   <img alt="arm64-v8a" src="https://img.shields.io/badge/arquitectura-arm64--v8a-38BDB8?labelColor=10263F">
   <img alt="Chromium 158" src="https://img.shields.io/badge/base-ungoogled--chromium%20158-2F7FD6?labelColor=10263F">
@@ -78,7 +78,7 @@ En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre
 | <img src="docs/iconos/peticiones.svg" width="36" alt=""> | **Tamper Dev** | Intercepta y edita peticiones HTTP y HTTPS sin configurar un proxy. |
 | <img src="docs/iconos/dns.svg" width="36" alt=""> | **DNS seguro** | 14 servicios a un toque en Ajustes > Privacidad y seguridad. 4 bloquean anuncios y malware a la vez. [Cuál elegir](docs/DNS-SEGURO.md). |
 | <img src="docs/iconos/extensiones.svg" width="36" alt=""> | **Instalar `.zip` y `.crx`** | Desde `chrome://extensions`, también con el `manifest.json` dentro de una carpeta. Siguen encendidas sin el modo de desarrollador. La r6 acepta también el formato viejo (CRX2), como el de Opera. |
-| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | Un botón para añadir extensiones desde Chrome Web Store, Edge Add-ons y Opera Addons. **Ya disponible en la [r6](../../releases/tag/v158.0.8127.88-r6)**. |
+| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | Un botón para añadir extensiones desde Chrome Web Store, Edge Add-ons y Opera Addons. **Ya disponible en la [r6](../../releases)**. |
 
 ### Lo que se extrañaba de Kiwi
 
@@ -91,7 +91,7 @@ En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre
 | <img src="docs/iconos/borrar.svg" width="36" alt=""> | **Borrar datos desde el menú** | Historial, cookies, caché y pestañas, desde siempre y con confirmación. También puedes cerrar todas las pestañas al salir. |
 | <img src="docs/iconos/historial.svg" width="36" alt=""> | **Aviso de versión nueva** | En Ajustes > Acerca de: cuando tú lo pidas o cada 15 días. Te lleva a la descarga; no instala nada por su cuenta. |
 
-Todo esto ya se puede descargar. Lo que dice **r6** está en la [versión de prueba más nueva](../../releases/tag/v158.0.8127.88-r6); lo demás, también en la r5.
+Todo esto ya se puede descargar. Lo que dice **r6** está en la [versión de prueba más nueva](../../releases); lo demás, también en la r5.
 
 El detalle función por función está en [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md).
 

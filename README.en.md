@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?label=version&color=2F7FD6&labelColor=10263F"></a>
+  <a href="../../releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?label=version&color=2F7FD6&labelColor=10263F"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-76DB93?logo=android&logoColor=white&labelColor=10263F">
   <img alt="arm64-v8a" src="https://img.shields.io/badge/arch-arm64--v8a-38BDB8?labelColor=10263F">
   <img alt="Chromium 158" src="https://img.shields.io/badge/based%20on-ungoogled--chromium%20158-2F7FD6?labelColor=10263F">
@@ -78,7 +78,7 @@ In Settings you can add secure DNS, which encrypts your lookups, and pick it fro
 | <img src="docs/iconos/peticiones.svg" width="36" alt=""> | **Tamper Dev** | Intercepts and edits HTTP and HTTPS requests without setting up a proxy. |
 | <img src="docs/iconos/dns.svg" width="36" alt=""> | **Secure DNS** | 14 services one tap away in Settings > Privacy and security. 4 of them block ads and malware at the same time. [Which one to pick](docs/DNS-SEGURO.md) (in Spanish). |
 | <img src="docs/iconos/extensiones.svg" width="36" alt=""> | **`.zip` and `.crx` installs** | From `chrome://extensions`, also with the `manifest.json` inside a folder. They stay on without developer mode. r6 also takes the old format (CRX2), like the one from Opera. |
-| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | One button to add extensions from Chrome Web Store, Edge Add-ons and Opera Addons. **Available now in [r6](../../releases/tag/v158.0.8127.88-r6)**. |
+| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | One button to add extensions from Chrome Web Store, Edge Add-ons and Opera Addons. **Available now in [r6](../../releases)**. |
 
 ### What people missed from Kiwi
 
@@ -91,7 +91,7 @@ In Settings you can add secure DNS, which encrypts your lookups, and pick it fro
 | <img src="docs/iconos/borrar.svg" width="36" alt=""> | **Clear data from the menu** | History, cookies, cache and tabs, from all time and with a confirmation. You can also close all tabs on exit. |
 | <img src="docs/iconos/historial.svg" width="36" alt=""> | **New version notice** | In Settings > About: when you ask for it or every 15 days. It takes you to the download and never installs anything by itself. |
 
-You can download all of this today. Anything marked **r6** is in the [newest test version](../../releases/tag/v158.0.8127.88-r6); the rest is in r5 too.
+You can download all of this today. Anything marked **r6** is in the [newest test version](../../releases); the rest is in r5 too.
 
 The feature-by-feature breakdown is in [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md) (in Spanish).
 

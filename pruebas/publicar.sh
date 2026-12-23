@@ -15,7 +15,7 @@ CERT_MIA="$(cert_llave "$S/mia.jks" clave123)"
 CERT_OTRA="$(cert_llave "$S/otra.jks" clave123)"
 B64_MIA="$(base64 -w0 "$S/mia.jks")"
 SHA_RUN=b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6
-ID=50556510634
+ID=10000000006
 HERRAMIENTAS="$S/bin:$(dirname "$(command -v java)"):$(dirname "$APKSIGNER"):/usr/bin:/bin:/usr/local/bin"
 
 base() {  # $1 = dir del caso; $2 = apk firmado; $3 = nombre del apk; $4 = nombre artefacto
@@ -27,7 +27,7 @@ base() {  # $1 = dir del caso; $2 = apk firmado; $3 = nombre del apk; $4 = nombr
   cat > "$M/run_$ID.json" <<J
 {"id":$ID,"run_number":6,"path":".github/workflows/compilar.yml","status":"completed","conclusion":"success","head_sha":"b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6","html_url":"https://github.com/dueno/repo/actions/runs/$ID"}
 J
-  echo "{\"workflow_runs\":[{\"id\":$ID,\"run_number\":6},{\"id\":50544134653,\"run_number\":5}]}" > "$M/lista.json"
+  echo "{\"workflow_runs\":[{\"id\":$ID,\"run_number\":6},{\"id\":10000000005,\"run_number\":5}]}" > "$M/lista.json"
   echo "{\"artifacts\":[{\"id\":1,\"name\":\"build-tree-arm64\",\"expired\":false},{\"id\":2,\"name\":\"$art\",\"expired\":false}]}" > "$M/arts_$ID.json"
 }
 empaca() { (cd "$1/zip" && zip -q -r "../art_2.zip" .); }
