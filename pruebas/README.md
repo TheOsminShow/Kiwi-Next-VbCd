@@ -8,7 +8,7 @@ En tu PC con Linux:
 ./pruebas/correr.sh
 ```
 
-Todas corren a la vez y terminan en menos de un minuto. Para correr solo algunas, pon sus nombres: `./pruebas/correr.sh publicar apks`.
+Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que van al final y de una en una. Tardan cerca de un minuto. Para correr solo algunas, pon sus nombres: `./pruebas/correr.sh publicar apks`.
 
 | Prueba | Qué revisa |
 |---|---|

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Corre las pruebas del proyecto, todas a la vez, y dice cuales fallaron.
+# Corre las pruebas del proyecto, todas a la vez, y dice cuales fallaron. Las que miden
+# tiempos van al final y de una en una: con otros navegadores abiertos medirian la espera.
 #
 #   pruebas/correr.sh                 todas
 #   pruebas/correr.sh publicar apks   solo esas
@@ -9,7 +10,8 @@
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS=(publicar firma apks servidor tramo ublock extensiones actualizaciones)
-DEVKIT=(red peticiones aplicacion aplicacion2 sesion fuentes rendimiento incluidas tienda)
+DEVKIT=(peticiones aplicacion aplicacion2 sesion fuentes incluidas tienda)
+DEVKIT_TIEMPOS=(red rendimiento)
 PEDIDAS=("$@")
 (( $# )) || PEDIDAS=("${SCRIPTS[@]}" devkit)
 
@@ -33,8 +35,8 @@ for p in "${PEDIDAS[@]}"; do
 done
 
 FALLARON=()
-for n in "${!PID[@]}"; do
-  log="$LOGS/${n//\//-}"
+esperar() {
+  local n="$1" log="$LOGS/${1//\//-}"
   if wait "${PID[$n]}"; then grep '^== ' "$log" | tail -n 1
   else
     FALLARON+=("$n")
@@ -42,6 +44,14 @@ for n in "${!PID[@]}"; do
     grep -E '^FALL' "$log" || true
     tail -n 25 "$log"
   fi
+}
+for n in "${!PID[@]}"; do esperar "$n"; done
+for p in "${PEDIDAS[@]}"; do
+  [[ "$p" == devkit ]] || continue
+  for d in "${DEVKIT_TIEMPOS[@]}"; do
+    lanzar "devkit/$d" node "$AQUI/devkit/$d.js"
+    esperar "devkit/$d"
+  done
 done
 echo
 if (( ${#FALLARON[@]} )); then echo "FALLARON: ${FALLARON[*]}"; exit 1; fi
