@@ -888,4 +888,6 @@ El usuario pidió poner al día el README, el banner social, los iconos y las ca
 - **Generadores:** `marca/repositorio.js` hace todas estas imágenes a partir del kit y `marca/capturar.js` toma las del DevKit y Tamper Dev. `icono.py` y `renderizar.js` quedan solo para el icono. Cómo cambiarlas: `marca/README.md`.
 - **README corregido:** el error de la r3 decía "llega con la siguiente versión", y ya está resuelto desde la r4. Se sumaron las funciones de Kiwi que trae la r5 y lo que confirmó el usuario en el Galaxy S10.
 
-**Pendiente:** la vista social se sube a mano en Settings > General > Social preview. Al publicar la compilación #13, quitar del README lo que dice "siguiente versión" y tomar capturas de la Tienda y del buzón de carpetas.
+Después de verlo, el usuario pidió 2 cambios: que el README diga que las funciones nuevas ya están disponibles (en la r6, publicada como versión de prueba) y otro icono para el DNS seguro, que ahora es un globo con candado.
+
+**Pendiente:** la vista social se sube a mano en Settings > General > Social preview. Tomar con la r6 las capturas de la Tienda, el buzón de carpetas y el "Tema oscuro".

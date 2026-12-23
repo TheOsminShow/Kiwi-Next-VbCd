@@ -77,21 +77,21 @@ In Settings you can add secure DNS, which encrypts your lookups, and pick it fro
 | <img src="docs/iconos/devkit.svg" width="36" alt=""> | **Kiwi NXT DevKit** | Developer tools on your phone: network speed, cookies and storage, the page's code and its performance (Web Vitals). |
 | <img src="docs/iconos/peticiones.svg" width="36" alt=""> | **Tamper Dev** | Intercepts and edits HTTP and HTTPS requests without setting up a proxy. |
 | <img src="docs/iconos/dns.svg" width="36" alt=""> | **Secure DNS** | 14 services one tap away in Settings > Privacy and security. 4 of them block ads and malware at the same time. [Which one to pick](docs/DNS-SEGURO.md) (in Spanish). |
-| <img src="docs/iconos/extensiones.svg" width="36" alt=""> | **`.zip` and `.crx` installs** | From `chrome://extensions`, also with the `manifest.json` inside a folder. They stay on without developer mode. |
-| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | One button to add extensions from Chrome Web Store, Edge Add-ons and Opera Addons. Coming in the next version. |
+| <img src="docs/iconos/extensiones.svg" width="36" alt=""> | **`.zip` and `.crx` installs** | From `chrome://extensions`, also with the `manifest.json` inside a folder. They stay on without developer mode. r6 also takes the old format (CRX2), like the one from Opera. |
+| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | One button to add extensions from Chrome Web Store, Edge Add-ons and Opera Addons. **Available now in [r6](../../releases/tag/v158.0.8127.88-r6)**. |
 
 ### What people missed from Kiwi
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Feature | How it works |
 |:-:|---|---|
 | <img src="docs/iconos/menu.svg" width="36" alt=""> | **A menu your way** | Every option has its own icon and, if you like, extensions come first (Settings > Appearance). |
-| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Adjustable night mode** | It darkens web pages too. You can turn them grayscale, raise or lower the contrast and dim the photos (Settings > Appearance > Theme). |
-| <img src="docs/iconos/pestanas.svg" width="36" alt=""> | **Tabs as a list** | The classic list of titles instead of the grid (Settings > Appearance). |
+| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Adjustable night mode** | It darkens web pages too. You can turn them grayscale, raise or lower the contrast and dim the photos (Settings > Appearance > Theme). In r6 a single "Dark theme" switch in the menu turns it on. |
+| <img src="docs/iconos/pestanas.svg" width="36" alt=""> | **Tabs your way** | As a grid, as the classic list of titles or, in r6, as a stack of folders (Settings > Appearance). |
 | <img src="docs/iconos/buscar.svg" width="36" alt=""> | **Toolbar and gestures** | The toolbar can stay visible all the time and keep the address when you tap it. With navigation buttons, swiping from an edge goes back or forward. |
 | <img src="docs/iconos/borrar.svg" width="36" alt=""> | **Clear data from the menu** | History, cookies, cache and tabs, from all time and with a confirmation. You can also close all tabs on exit. |
 | <img src="docs/iconos/historial.svg" width="36" alt=""> | **New version notice** | In Settings > About: when you ask for it or every 15 days. It takes you to the download and never installs anything by itself. |
 
-The next version also brings `.crx` files in the old format (CRX2, like the ones from Opera), a folder-style tab view and a single "Dark theme" switch in the menu.
+You can download all of this today. Anything marked **r6** is in the [newest test version](../../releases/tag/v158.0.8127.88-r6); the rest is in r5 too.
 
 The feature-by-feature breakdown is in [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md) (in Spanish).
 
@@ -117,7 +117,7 @@ Open it from the extensions icon, on the page you want to inspect.
    - `KiwiNXT-arm64-smalldownload.apk` (about 190 MB): faster to download. It takes more space once installed, because Android unpacks its libraries.
    - `KiwiNXT-arm64-smallinstall.apk` (about 365 MB): slower to download, but it takes less space once installed.
 3. Open it. If Android asks, allow installing apps from that source.
-4. Open Kiwi NXT. After a few seconds, uBlock Origin, Kiwi NXT DevKit and Tamper Dev show up in `chrome://extensions`.
+4. Open Kiwi NXT. After a few seconds, uBlock Origin, Kiwi NXT DevKit and Tamper Dev show up in `chrome://extensions`, plus Kiwi NXT Tienda in r6.
 
 New versions install on top and keep your data, whichever APK you had.
 

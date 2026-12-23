@@ -44,9 +44,13 @@ const TEXTOS = {
   },
 };
 
-// Iconos de las tablas del README: nombre del archivo en docs/iconos -> icono del menu o de los pilares.
+// Globo con candado para el DNS seguro: no es una opcion del menu, asi que se dibuja aqui con el mismo trazo.
+const DNS = `<g fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18.2,8.1A7.9,7.9 0 1,0 10.4,18.7"/><path d="M10.7,2.9c-4,4.4 -4.1,11.2 -0.3,15.8M10.7,2.9c1.4,1.5 2.3,3.3 2.7,5.2M3.4,8.1h14.8M3.4,13.4h6.4"/><path d="M15,14.8v-1.4a2.2,2.2 0 0,1 4.4,0v1.4"/></g>
+<rect x="12.8" y="14.8" width="8.8" height="6.8" rx="1.7" fill="currentColor"/>`;
+
+// Iconos de las tablas del README: nombre del archivo en docs/iconos -> icono del menu o de los pilares (o el dibujo).
 const ICONOS = {
-  bloqueador: 'pilares/escudo', devkit: 'menu/more_tools', peticiones: 'menu/customize', tienda: 'menu/downloads', dns: 'menu/site_controls',
+  bloqueador: 'pilares/escudo', devkit: 'menu/more_tools', peticiones: 'menu/customize', tienda: 'menu/downloads', dns: DNS,
   extensiones: 'menu/extensions', menu: 'menu/settings', oscuro: 'menu/dark_theme', pestanas: 'menu/tab_groups', borrar: 'menu/delete_data', buscar: 'menu/find', historial: 'menu/history',
 };
 
@@ -102,8 +106,9 @@ const captura = (nombre) => pagina(`<div class="b"><div class="tel"><img src="${
 const hoja = (lista) => pagina(`<div class="b">${lista.map((n) => `<div class="tel"><img src="${pantalla(n)}" alt=""></div>`).join('')}</div>`, `${TELEFONO}.b{height:860px;display:flex;justify-content:center;align-items:center;gap:36px}.tel{width:384px}`);
 
 function iconoDeTabla(rel) {
-  const dentro = fs.readFileSync(path.join(KIT, '05-iconos', rel + '.svg'), 'utf8').replace(/^[^]*?<svg[^>]*>|<\/svg>\s*$/g, '').replaceAll('currentColor', '#fff').replaceAll(COLOR.tinta, '#fff');
-  const linea = rel.startsWith('menu/') ? ' fill="none" stroke-linecap="round" stroke-linejoin="round"' : '';
+  const svg = rel.startsWith('<') ? rel : fs.readFileSync(path.join(KIT, '05-iconos', rel + '.svg'), 'utf8');
+  const dentro = svg.replace(/^[^]*?<svg[^>]*>|<\/svg>\s*$/g, '').replaceAll('currentColor', '#fff').replaceAll(COLOR.tinta, '#fff');
+  const linea = !rel.startsWith('pilares/') ? ' fill="none" stroke-linecap="round" stroke-linejoin="round"' : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${COLOR.azul}"/><stop offset=".6" stop-color="${COLOR.turquesa}"/><stop offset="1" stop-color="${COLOR.verde}"/></linearGradient></defs>`
     + `<rect width="44" height="44" rx="12" fill="url(#g)"/><g transform="translate(9 9) scale(1.0833)"${linea}>${dentro}</g></svg>\n`;
 }
