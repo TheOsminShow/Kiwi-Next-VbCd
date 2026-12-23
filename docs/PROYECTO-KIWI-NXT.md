@@ -50,7 +50,7 @@ Al 22 de diciembre de 2026, en `main` quedó:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los 15 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Las pruebas automáticas pasan completas: DevKit 160 comprobaciones, scripts 139.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los 15 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Las pruebas automáticas pasan completas: DevKit 160 comprobaciones, scripts 145.
 
 **Lo que falta probar en teléfono real (el primer APK con esto sale del run 11 de GitHub, lanzado el 22 de diciembre y en marcha al escribir esto):**
 - El aviso de depuración oculto en Android.
@@ -140,8 +140,8 @@ Además, en el DevKit (pendiente): modo oscuro propio e interfaz formal con tama
 
 1. Probar en el Note 9 el APK del run 11: aviso de depuración oculto, pasar la sesión por cookies y las `.crx` encendidas al instalarlas. No trae las 10 funciones de 2027.
 2. Fusionar el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32), si sigue abierto: trae las 10 funciones y el DevKit 0.1.6. No hay que volver a hacerlas.
-3. Corregir la actualización del DevKit incluido. Los APK publicados hasta la r4 llevan el 1.3.1, y `kiwi_extensiones_incluidas.cc` solo reemplaza una copia por una versión mayor. Como 0.1.x es menor que 1.3.1, quien instale encima se queda con el DevKit viejo. Una instalación limpia no tiene ese problema.
-4. Compilar con las 10 funciones y ese arreglo, probar en el Note 9 y anotar el resultado en `docs/KIWI-PARIDAD.md`.
+3. Compilar un APK con las 10 funciones y con el arreglo que deja al DevKit 0.1.x reemplazar al 1.3.1 (INFORME 10.39). El run 11 no lo trae: al instalarlo encima de un APK anterior se queda el DevKit viejo.
+4. Probar ese APK en el Note 9 y anotar el resultado en `docs/KIWI-PARIDAD.md`.
 5. DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
 
 ---

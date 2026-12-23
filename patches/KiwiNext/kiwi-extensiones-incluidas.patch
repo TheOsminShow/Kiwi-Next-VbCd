@@ -109,7 +109,7 @@ author: Kiwi NXT
 +
 +// Once `listo` (the extension system's ready event) fires: installs the
 +// bundled extensions that are missing, and updates the ones this code
-+// installed when the browser brings a newer version. An extension the user
++// installed when the browser brings another version. An extension the user
 +// removed is never installed again; one that went missing for any other reason
 +// is put back, with the settings it had. Only for regular profiles.
 +void InstalarExtensionesIncluidas(Profile* profile,
@@ -120,7 +120,7 @@ author: Kiwi NXT
 +#endif  // CHROME_BROWSER_EXTENSIONS_KIWI_EXTENSIONES_INCLUIDAS_H_
 --- /dev/null
 +++ b/chrome/browser/extensions/kiwi_extensiones_incluidas.cc
-@@ -0,0 +1,329 @@
+@@ -0,0 +1,336 @@
 +// Kiwi NXT. Use of this source code is governed by a
 +// BSD-style license that can be found in the LICENSE file.
 +
@@ -209,8 +209,8 @@ author: Kiwi NXT
 +               bool quitada,
 +               bool mismo_nombre) {
 +  if (instalada) {
-+    // Update only a copy installed by this code, and only to a newer version.
-+    // A copy the user installed is left alone.
++    // Update only a copy installed by this code. A copy the user installed is
++    // left alone.
 +    return puesta_por_kiwi && version_nueva ? Accion::kActualizar
 +                                            : Accion::kNada;
 +  }
@@ -256,9 +256,16 @@ author: Kiwi NXT
 +    const std::string* puesta = estado.FindString(incluida.id);
 +    const base::Version actual(revision.version_instalada);
 +    const base::Version nueva(incluida.version);
++    // Still the copy this code installed, not one the user put over it: it
++    // follows the browser even to a lower number (the DevKit went from 1.3.1 to
++    // 0.1.5). Chromium allows that for unpacked extensions.
++    const bool sin_tocar = puesta && *puesta == revision.version_instalada;
++    const bool version_nueva =
++        nueva.IsValid() &&
++        (!actual.IsValid() || actual.CompareTo(nueva) < 0 ||
++         (sin_tocar && actual.CompareTo(nueva) != 0));
 +    const Accion accion = Decidir(
-+        revision.instalada, puesta && !puesta->empty(),
-+        nueva.IsValid() && (!actual.IsValid() || actual.CompareTo(nueva) < 0),
++        revision.instalada, puesta && !puesta->empty(), version_nueva,
 +        quitadas && quitadas->contains(incluida.id), revision.mismo_nombre);
 +    if (accion == Accion::kNada) {
 +      continue;
