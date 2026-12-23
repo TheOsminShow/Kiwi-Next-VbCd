@@ -45,9 +45,19 @@ async function seguirMarco(sesion, info) {
   try {
     await enviarA(tabId, sesion, 'Network.enable');
     if ($('sin-cache').checked) await enviarA(tabId, sesion, 'Network.setCacheDisabled', { cacheDisabled: true });
+    await cerrarDocumento(sesion, info.targetId);
   } catch (e) {
     marcos.delete(sesion); // Se cerro antes de tiempo.
   }
+}
+
+// El documento del iframe puede terminar antes de Network.enable: su "loadingFinished" se pierde y la
+// fila se queda cargando para siempre. Se le pregunta a el mismo cuando termino. Si aun no termina
+// (responseEnd en 0), el aviso normal si va a llegar porque Network ya esta encendido.
+async function cerrarDocumento(sesion, marco) {
+  const { result } = await enviarA(tabId, sesion, 'Runtime.evaluate', { returnByValue: true,
+    expression: `(() => { const n = performance.getEntriesByType('navigation')[0]; return n && n.responseEnd > 0 ? { url: n.name, fin: (performance.timeOrigin + n.responseEnd) / 1000, tamano: n.transferSize } : null; })()` });
+  if (result && result.value) panelRed.terminarDocumento(marco, result.value);
 }
 
 async function prepararConexion() {

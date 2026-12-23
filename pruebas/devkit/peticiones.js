@@ -37,9 +37,15 @@ const errores = [];
   const dk = await ctx.newPage(); dk.on('pageerror', e => errores.push('devkit: ' + e)); dk.on('console', m => { if (m.type() === 'error') errores.push('consola: ' + m.text()); });
   await dk.setViewportSize({ width: 412, height: 915 });
   await dk.goto(`chrome-extension://${extId}/devkit.html?tabId=${tabId}`); await dk.waitForFunction(() => document.getElementById('conexion').classList.contains('si'));
-  await dk.click('#recargar'); await page.waitForFunction(() => window.listo); await dk.waitForTimeout(900);
   const datos = () => dk.evaluate(() => kiwiDevKitPagina.peticiones().map(r => ({ url: r.url, metodo: r.metodo, estado: r.estado, tipo: r.tipo, fin: !!r.fin, error: r.error, sesion: r.sesion, redirige: r.redirige, extra: !!r.extraPeticion, clave: r.clave, mensajes: r.mensajes.length })));
-  let ps = await datos(); const de = (t) => ps.find(p => p.url.includes(t));
+  // Recarga y espera a la pagina NUEVA: la vieja ya tiene listo = 1, asi que se borra antes. Despues espera
+  // a que terminen todas, con la del iframe (sale 400 ms tarde) incluida. Si alguna no termina, lo dice el ok().
+  const recargar = async (marcos = 1) => {
+    await page.evaluate(() => { window.listo = 0; }); await dk.click('#recargar'); await page.waitForFunction(() => window.listo);
+    await dk.waitForFunction((n) => { const l = kiwiDevKitPagina.peticiones(); return l.filter(r => r.fin && r.url.includes('/dato?marco=1')).length >= n && l.every(r => r.fin || r.tipo === 'WebSocket'); }, marcos, { timeout: 10000 }).catch(() => {});
+    await dk.waitForTimeout(300);
+  };
+  await recargar(); let ps = await datos(); const de = (t) => ps.find(p => p.url.includes(t));
   const abrir = async (t) => { await dk.click(`#peticiones li[data-clave="${de(t).clave}"] .fila-pet`); await dk.waitForSelector('#detalle-nombre'); };
   const vista = async (v) => { await dk.click(`[data-vista="${v}"][role="tab"]`); await dk.waitForSelector(`.detalle-cuerpo[data-vista="${v}"]`); return dk.textContent('.detalle-cuerpo'); };
   const cerrar = () => dk.click('#cerrar-detalle');
@@ -98,11 +104,11 @@ const errores = [];
   await dk.fill('#filtro', ''); await dk.selectOption('#orden', 'tiempo'); await dk.waitForTimeout(250); v = await visibles(); ok(v[0] === 'lento', '7) "Más lentas" pone primero /lento'); await dk.selectOption('#orden', 'llegada');
   await page.evaluate(() => fetch('/foto.png')); await dk.waitForTimeout(300); ps = await datos(); const desdeCache = await dk.evaluate(() => kiwiDevKitPagina.peticiones().filter(r => r.url.endsWith('/foto.png')).pop().cache); ok(!!desdeCache, '7) una imagen repetida sale de la caché: ' + desdeCache);
   await dk.click('#sin-cache'); await dk.waitForTimeout(150); await page.evaluate(() => fetch('/foto.png')); await dk.waitForTimeout(300); ok(await dk.evaluate(() => !kiwiDevKitPagina.peticiones().filter(r => r.url.endsWith('/foto.png')).pop().cache), '7) "Sin caché" la pide otra vez a la red');
-  const n1 = (await datos()).length; await dk.click('#conservar'); await dk.click('#recargar'); await page.waitForFunction(() => window.listo); await dk.waitForTimeout(600); ok((await datos()).length > n1 + 5, '7) "Conservar la lista" suma en vez de borrar');
+  const n1 = (await datos()).length; await dk.click('#conservar'); await recargar(2); ok((await datos()).length > n1 + 5, '7) "Conservar la lista" suma en vez de borrar');
   await dk.click('#limpiar'); await dk.waitForTimeout(250); ok((await datos()).length === 0 && await dk.isVisible('#red-vacio'), '7) Limpiar deja la lista vacía');
 
   // 8) Pantalla ancha: tabla con cascada y detalle al lado
-  await dk.setViewportSize({ width: 1280, height: 800 }); await dk.click('#conservar'); await dk.click('#recargar'); await page.waitForFunction(() => window.listo); await dk.waitForTimeout(900); ps = await datos();
+  await dk.setViewportSize({ width: 1280, height: 800 }); await dk.click('#conservar'); await recargar(); ps = await datos();
   ok(await dk.isVisible('.cabeza-pet .iniciador') && await dk.evaluate(() => document.documentElement.scrollWidth <= 1280), '8) en 1280 px es una tabla y no se desborda'); await dk.screenshot({ path: TMP + '/red-ancha.png' });
   await abrir('/api/pedido'); await vista('encabezados'); ok(await dk.isVisible('#red-lista') && await dk.isVisible('.detalle-cuerpo'), '8) el detalle se abre al lado de la lista'); await dk.screenshot({ path: TMP + '/red-ancha-detalle.png' });
   if (process.env.CAPTURAS) require('fs').cpSync(TMP, process.env.CAPTURAS, { recursive: true, filter: (f) => !f.includes('perfil') });
