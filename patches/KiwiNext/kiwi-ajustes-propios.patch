@@ -1,13 +1,99 @@
-description: Kiwi NXT - base comun de los ajustes propios: guarda los interruptores (KiwiPreferences), los muestra en Ajustes > Apariencia y trae los textos en ingles y espanol de las demas funciones. Tambien traduce "Close all open tabs on exit" y "Exit", que la base dejo en ingles
+description: Kiwi NXT - base comun de los ajustes propios: los guarda (KiwiPreferences), los muestra en Ajustes > Apariencia y trae los textos en ingles y espanol de las demas funciones. "Como mostrar las pestanas" es una pantalla con tres opciones: cuadricula, lista clasica y buzon de carpetas; quien tenia la lista encendida la conserva. Tambien traduce "Close all open tabs on exit" y "Exit", que la base dejo en ingles
 author: Kiwi NXT
 
 ---
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -561,6 +561,7 @@ chrome_java_resources = [
+   "java/res/layout/password_manager_dialog_with_help_button.xml",
+   "java/res/layout/powered_by_chrome_footer.xml",
+   "java/res/layout/radio_button_group_bookmark_bar_preference.xml",
++  "java/res/layout/radio_button_group_kiwi_tab_view_preference.xml",
+   "java/res/layout/radio_button_group_homepage_preference.xml",
+   "java/res/layout/radio_button_group_on_startup_preference.xml",
+   "java/res/layout/reader_mode_bottom_sheet.xml",
+@@ -653,6 +654,7 @@ chrome_java_resources = [
+   "java/res/xml/do_not_track_preferences.xml",
+   "java/res/xml/google_services_preferences.xml",
+   "java/res/xml/homepage_preferences.xml",
++  "java/res/xml/kiwi_tab_view_preferences.xml",
+   "java/res/xml/legal_information_preferences.xml",
+   "java/res/xml/main_preferences.xml",
+   "java/res/xml/on_startup_preferences.xml",
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -148,7 +148,9 @@ chrome_java_sources = [
+   "java/src/org/chromium/chrome/browser/app/xsurface_provider/ProcessScopeDependencyProviderFactoryImpl.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/BookmarkBarSettingsFragment.java",
++  "java/src/org/chromium/chrome/browser/appearance/settings/KiwiTabViewSettingsFragment.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/RadioButtonGroupBookmarkBarPreference.java",
++  "java/src/org/chromium/chrome/browser/appearance/settings/RadioButtonGroupKiwiTabViewPreference.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/TabPositionCardContainer.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/TabPositionCardPreference.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/TabPositionSettingsFragment.java",
+--- /dev/null
++++ b/chrome/android/java/res/layout/radio_button_group_kiwi_tab_view_preference.xml
+@@ -0,0 +1,53 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++Copyright 2026 The Chromium Authors
++Use of this source code is governed by a BSD-style license that can be
++found in the LICENSE file.
++-->
++
++<LinearLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical">
++
++    <org.chromium.components.browser_ui.widget.RadioButtonWithDescriptionLayout
++        android:id="@+id/kiwi_tab_view_group"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:focusable="false">
++
++        <org.chromium.components.browser_ui.widget.RadioButtonWithDescription
++            android:id="@+id/kiwi_tab_view_grid"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="@dimen/min_touch_target_size"
++            android:paddingTop="@dimen/settings_item_default_padding"
++            android:paddingBottom="@dimen/settings_item_default_padding"
++            app:primaryText="@string/kiwi_tab_view_grid"
++            app:descriptionText="@string/kiwi_tab_view_grid_summary" />
++
++        <org.chromium.components.browser_ui.widget.RadioButtonWithDescription
++            android:id="@+id/kiwi_tab_view_list"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="@dimen/min_touch_target_size"
++            android:paddingTop="@dimen/settings_item_default_padding"
++            android:paddingBottom="@dimen/settings_item_default_padding"
++            app:primaryText="@string/kiwi_tab_view_list"
++            app:descriptionText="@string/kiwi_tab_view_list_summary" />
++
++        <org.chromium.components.browser_ui.widget.RadioButtonWithDescription
++            android:id="@+id/kiwi_tab_view_stack"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="@dimen/min_touch_target_size"
++            android:paddingTop="@dimen/settings_item_default_padding"
++            android:paddingBottom="@dimen/settings_item_default_padding"
++            app:primaryText="@string/kiwi_tab_view_stack"
++            app:descriptionText="@string/kiwi_tab_view_stack_summary" />
++
++    </org.chromium.components.browser_ui.widget.RadioButtonWithDescriptionLayout>
++
++</LinearLayout>
 --- a/chrome/android/java/res/xml/appearance_preferences.xml
 +++ b/chrome/android/java/res/xml/appearance_preferences.xml
 @@ -58,4 +58,35 @@ exclusive options. -->
          android:order="6"
          android:title="@string/tab_position_settings_title" />
- 
+
 +    <!-- Kiwi NXT: own switches. -->
 +    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
 +        android:key="kiwi_menu_extensions_first"
@@ -33,13 +119,29 @@ author: Kiwi NXT
 +        android:title="@string/kiwi_edge_swipe_title"
 +        android:summary="@string/kiwi_edge_swipe_summary" />
 +
-+    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
-+        android:key="kiwi_tab_list"
++    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++        android:fragment="org.chromium.chrome.browser.appearance.settings.KiwiTabViewSettingsFragment"
++        android:key="kiwi_tab_view"
 +        android:order="11"
-+        android:title="@string/kiwi_tab_list_title"
-+        android:summary="@string/kiwi_tab_list_summary" />
++        android:title="@string/kiwi_tab_view_title" />
 +
  </PreferenceScreen>
+--- /dev/null
++++ b/chrome/android/java/res/xml/kiwi_tab_view_preferences.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++Copyright 2026 The Chromium Authors
++Use of this source code is governed by a BSD-style license that can be
++found in the LICENSE file.
++-->
++<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
++
++    <org.chromium.chrome.browser.appearance.settings.RadioButtonGroupKiwiTabViewPreference
++        android:key="kiwi_tab_view_group"
++        android:title="@string/kiwi_tab_view_title" />
++
++</PreferenceScreen>
 --- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 @@ -28,6 +28,7 @@ import org.chromium.chrome.browser.flags.ChromeFeatureList;
@@ -53,18 +155,18 @@ author: Kiwi NXT
 @@ -61,6 +62,13 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
      public static final String PREF_UI_THEME = "ui_theme";
      public static final String PREF_TAB_POSITION = "tab_position";
- 
+
 +    // Kiwi NXT: own switches.
 +    private static final String PREF_KIWI_MENU_EXTENSIONS_FIRST = "kiwi_menu_extensions_first";
 +    private static final String PREF_KIWI_BAR_ALWAYS_VISIBLE = "kiwi_bar_always_visible";
 +    private static final String PREF_KIWI_KEEP_BAR_TEXT = "kiwi_keep_bar_text";
 +    private static final String PREF_KIWI_EDGE_SWIPE = "kiwi_edge_swipe";
-+    private static final String PREF_KIWI_TAB_LIST = "kiwi_tab_list";
++    private static final String PREF_KIWI_TAB_VIEW = "kiwi_tab_view";
 +
      private static final String USER_ACTION_BOTTOM_BAR_ENABLED = "Settings.BottomBar.Enabled";
      private static final String USER_ACTION_BOTTOM_BAR_DISABLED = "Settings.BottomBar.Disabled";
- 
-@@ -88,6 +96,12 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+
+@@ -88,6 +96,11 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
          initBottomBarPref();
          initHomepagePref();
          initTabPositionPref();
@@ -73,14 +175,23 @@ author: Kiwi NXT
 +        initKiwiSwitch(PREF_KIWI_BAR_ALWAYS_VISIBLE, ChromePreferenceKeys.KIWI_BAR_ALWAYS_VISIBLE);
 +        initKiwiSwitch(PREF_KIWI_KEEP_BAR_TEXT, ChromePreferenceKeys.KIWI_KEEP_BAR_TEXT);
 +        initKiwiSwitch(PREF_KIWI_EDGE_SWIPE, ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION);
-+        initKiwiSwitch(PREF_KIWI_TAB_LIST, ChromePreferenceKeys.KIWI_TAB_LIST);
      }
- 
+
      @Override
-@@ -166,6 +180,17 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
- 
+@@ -132,6 +145,9 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+             updateHomepagePref();
+         }
+         updateTabPositionPref();
++        // Kiwi NXT: it may have changed in its own screen.
++        findPreference(PREF_KIWI_TAB_VIEW)
++                .setSummary(KiwiTabViewSettingsFragment.getTitleRes(KiwiPreferences.getTabView()));
+
+         TrackerFactory.getTrackerForProfile(getProfile())
+                 .notifyEvent(EventConstants.SETTINGS_APPEARANCE_OPENED);
+@@ -166,6 +182,17 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+
      // Private methods.
- 
+
 +    /** Kiwi NXT: ties a switch of this screen to one of the browser's own preferences. */
 +    private void initKiwiSwitch(String preferenceKey, String storageKey) {
 +        ChromeSwitchPreference kiwiSwitch = (ChromeSwitchPreference) findPreference(preferenceKey);
@@ -95,6 +206,183 @@ author: Kiwi NXT
      private void initBookmarkBarPref() {
          if (!shouldShowBookmarkPref(getContext())) {
              removePreference(PREF_BOOKMARK_BAR);
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/KiwiTabViewSettingsFragment.java
+@@ -0,0 +1,73 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.appearance.settings;
++
++import android.os.Bundle;
++
++import androidx.annotation.StringRes;
++
++import org.chromium.base.supplier.MonotonicObservableSupplier;
++import org.chromium.base.supplier.ObservableSuppliers;
++import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences.TabView;
++import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
++import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
++import org.chromium.components.browser_ui.settings.CustomDividerFragment;
++import org.chromium.components.browser_ui.settings.SettingsUtils;
++
++/** Kiwi NXT: chooses how the tab switcher shows the open tabs. */
++@NullMarked
++public class KiwiTabViewSettingsFragment extends ChromeBaseSettingsFragment
++        implements CustomDividerFragment {
++    private static final String PREF_TAB_VIEW = "kiwi_tab_view_group";
++
++    private final SettableMonotonicObservableSupplier<String> mPageTitle =
++            ObservableSuppliers.createMonotonic();
++
++    /** Returns the name of a way of showing the open tabs. */
++    public static @StringRes int getTitleRes(@TabView int view) {
++        if (view == TabView.LIST) return R.string.kiwi_tab_view_list;
++        if (view == TabView.STACK) return R.string.kiwi_tab_view_stack;
++        return R.string.kiwi_tab_view_grid;
++    }
++
++    @Override
++    public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
++        mPageTitle.set(getString(R.string.kiwi_tab_view_title));
++        SettingsUtils.addPreferencesFromResource(this, R.xml.kiwi_tab_view_preferences);
++
++        RadioButtonGroupKiwiTabViewPreference group = findPreference(PREF_TAB_VIEW);
++        group.setTabView(KiwiPreferences.getTabView());
++        group.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiPreferences.setTabView((int) newValue);
++                    return true;
++                });
++    }
++
++    @Override
++    public MonotonicObservableSupplier<String> getPageTitle() {
++        return mPageTitle;
++    }
++
++    @Override
++    public boolean hasDivider() {
++        return false;
++    }
++
++    @Override
++    public @AnimationType int getAnimationType() {
++        return AnimationType.PROPERTY;
++    }
++
++    public static final ChromeBaseSearchIndexProvider SEARCH_INDEX_DATA_PROVIDER =
++            new ChromeBaseSearchIndexProvider(
++                    KiwiTabViewSettingsFragment.class.getName(),
++                    ChromeBaseSearchIndexProvider.INDEX_OPT_OUT);
++}
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RadioButtonGroupKiwiTabViewPreference.java
+@@ -0,0 +1,62 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.appearance.settings;
++
++import android.content.Context;
++import android.util.AttributeSet;
++import android.widget.RadioGroup;
++
++import androidx.annotation.IdRes;
++import androidx.preference.PreferenceViewHolder;
++
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.preferences.KiwiPreferences.TabView;
++import org.chromium.components.browser_ui.settings.ContainedRadioButtonGroupPreference;
++import org.chromium.components.browser_ui.widget.RadioButtonWithDescription;
++import org.chromium.components.browser_ui.widget.RadioButtonWithDescriptionLayout;
++
++/** Kiwi NXT: the three ways of showing the open tabs, as a group of radio buttons. */
++@NullMarked
++public class RadioButtonGroupKiwiTabViewPreference extends ContainedRadioButtonGroupPreference
++        implements RadioGroup.OnCheckedChangeListener {
++    private @TabView int mTabView = TabView.GRID;
++
++    public RadioButtonGroupKiwiTabViewPreference(Context context, AttributeSet attrs) {
++        super(context, attrs);
++        setLayoutResource(R.layout.radio_button_group_kiwi_tab_view_preference);
++    }
++
++    @Override
++    public void onBindViewHolder(PreferenceViewHolder holder) {
++        super.onBindViewHolder(holder);
++        ((RadioButtonWithDescription) holder.findViewById(getButtonId(mTabView))).setChecked(true);
++        ((RadioButtonWithDescriptionLayout) holder.findViewById(R.id.kiwi_tab_view_group))
++                .setOnCheckedChangeListener(this);
++    }
++
++    @Override
++    public void onCheckedChanged(RadioGroup group, int checkedId) {
++        if (checkedId == R.id.kiwi_tab_view_list) {
++            mTabView = TabView.LIST;
++        } else if (checkedId == R.id.kiwi_tab_view_stack) {
++            mTabView = TabView.STACK;
++        } else {
++            mTabView = TabView.GRID;
++        }
++        callChangeListener(mTabView);
++    }
++
++    /** Sets which way is marked. To be called before the preference is shown. */
++    public void setTabView(@TabView int view) {
++        mTabView = view;
++    }
++
++    private static @IdRes int getButtonId(@TabView int view) {
++        if (view == TabView.LIST) return R.id.kiwi_tab_view_list;
++        if (view == TabView.STACK) return R.id.kiwi_tab_view_stack;
++        return R.id.kiwi_tab_view_grid;
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsFragmentRegistry.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsFragmentRegistry.java
+@@ -22,6 +22,7 @@ import org.chromium.chrome.browser.about_settings.AboutChromeSettings;
+ import org.chromium.chrome.browser.about_settings.LegalInformationSettings;
+ import org.chromium.chrome.browser.appearance.settings.AppearanceSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.BookmarkBarSettingsFragment;
++import org.chromium.chrome.browser.appearance.settings.KiwiTabViewSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.TabPositionSettingsFragment;
+ import org.chromium.chrome.browser.autofill.settings.AndroidPaymentAppsFragment;
+ import org.chromium.chrome.browser.autofill.settings.AutofillAndPasswordsFragment;
+@@ -357,6 +358,7 @@ public class SettingsFragmentRegistry {
+         // Appearance
+         registerMapping("/appearance", AppearanceSettingsFragment.class);
+         registerMapping("/bookmarkBar", BookmarkBarSettingsFragment.class);
++        registerMapping("/kiwiTabView", KiwiTabViewSettingsFragment.class);
+         registerMapping("/theme", ThemeSettingsFragment.class);
+         registerMapping("/toolbar", AdaptiveToolbarSettingsFragment.class)
+                 // The toolbar shortcut's "Edit shortcut" menu passes a snapshot of the toolbar's UI
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/search/SearchIndexProviderRegistry.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/search/SearchIndexProviderRegistry.java
+@@ -9,6 +9,7 @@ import org.chromium.chrome.browser.about_settings.AboutChromeSettings;
+ import org.chromium.chrome.browser.about_settings.LegalInformationSettings;
+ import org.chromium.chrome.browser.appearance.settings.AppearanceSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.BookmarkBarSettingsFragment;
++import org.chromium.chrome.browser.appearance.settings.KiwiTabViewSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.TabPositionSettingsFragment;
+ import org.chromium.chrome.browser.autofill.settings.AndroidPaymentAppsFragment;
+ import org.chromium.chrome.browser.autofill.settings.AutofillAndPasswordsFragment;
+@@ -118,6 +119,7 @@ public final class SearchIndexProviderRegistry {
+                     AndroidPaymentAppsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     AppearanceSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     BookmarkBarSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
++                    KiwiTabViewSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     TabPositionSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     AutofillAndPasswordsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     AutofillBuyNowPayLaterFragment.SEARCH_INDEX_DATA_PROVIDER,
 --- a/chrome/browser/preferences/BUILD.gn
 +++ b/chrome/browser/preferences/BUILD.gn
 @@ -11,6 +11,7 @@ android_library("java") {
@@ -110,7 +398,7 @@ author: Kiwi NXT
 @@ -521,6 +521,23 @@ public final class ChromePreferenceKeys {
      public static final String IN_APP_UPDATE_RESTART_BACKOFF_TIMESTAMP =
              "Chrome.InAppUpdate.RestartBackoffTimestamp";
- 
+
 +    // Kiwi NXT: own settings. Read them through KiwiPreferences, which holds the default values.
 +    public static final String KIWI_BAR_ALWAYS_VISIBLE = "Chrome.Kiwi.BarAlwaysVisible";
 +    public static final String KIWI_EDGE_SWIPE_NAVIGATION = "Chrome.Kiwi.EdgeSwipeNavigation";
@@ -119,8 +407,8 @@ author: Kiwi NXT
 +    public static final String KIWI_NIGHT_CONTRAST = "Chrome.Kiwi.NightContrast";
 +    public static final String KIWI_NIGHT_GRAYSCALE = "Chrome.Kiwi.NightGrayscale";
 +    public static final String KIWI_NIGHT_PHOTO_BRIGHTNESS = "Chrome.Kiwi.NightPhotoBrightness";
-+    public static final String KIWI_NIGHT_PREVIOUS_THEME = "Chrome.Kiwi.NightPreviousTheme";
 +    public static final String KIWI_TAB_LIST = "Chrome.Kiwi.TabList";
++    public static final String KIWI_TAB_VIEW = "Chrome.Kiwi.TabView";
 +    public static final String KIWI_UPDATE_AUTO = "Chrome.Kiwi.UpdateAuto";
 +    public static final String KIWI_UPDATE_AVAILABLE = "Chrome.Kiwi.UpdateAvailable";
 +    public static final String KIWI_UPDATE_CHECKED_INSTALL = "Chrome.Kiwi.UpdateCheckedInstall";
@@ -142,8 +430,8 @@ author: Kiwi NXT
 +                KIWI_NIGHT_CONTRAST,
 +                KIWI_NIGHT_GRAYSCALE,
 +                KIWI_NIGHT_PHOTO_BRIGHTNESS,
-+                KIWI_NIGHT_PREVIOUS_THEME,
 +                KIWI_TAB_LIST,
++                KIWI_TAB_VIEW,
 +                KIWI_UPDATE_AUTO,
 +                KIWI_UPDATE_AVAILABLE,
 +                KIWI_UPDATE_CHECKED_INSTALL,
@@ -155,21 +443,38 @@ author: Kiwi NXT
                  IS_MVT_VISIBLE,
 --- /dev/null
 +++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/KiwiPreferences.java
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,82 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
 +package org.chromium.chrome.browser.preferences;
 +
++import androidx.annotation.IntDef;
++
 +import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++
++import java.lang.annotation.Retention;
++import java.lang.annotation.RetentionPolicy;
 +
 +/**
-+ * Kiwi NXT: the browser's own switches, in one place so that the settings screen and the code that
-+ * obeys each switch can never disagree about its default value.
++ * Kiwi NXT: the browser's own settings, in one place so that the settings screen and the code that
++ * obeys each of them can never disagree about its default value.
 + */
 +@NullMarked
 +public class KiwiPreferences {
++    /** How the open tabs are shown. These values are stored: do not change them. */
++    @IntDef({TabView.GRID, TabView.LIST, TabView.STACK})
++    @Retention(RetentionPolicy.SOURCE)
++    public @interface TabView {
++        int GRID = 0;
++        int LIST = 1;
++        int STACK = 2;
++    }
++
++    private static @Nullable Integer sTabViewInUse;
++
 +    private KiwiPreferences() {}
 +
 +    /** Whether the switch stored under {@code key} is on, using its default if never touched. */
@@ -182,6 +487,37 @@ author: Kiwi NXT
 +        ChromeSharedPreferences.getInstance().writeBoolean(key, enabled);
 +    }
 +
++    /** The chosen way of showing the open tabs. */
++    public static @TabView int getTabView() {
++        // Before there were three, this was a switch between the grid and the list.
++        @TabView
++        int defaultView =
++                isEnabled(ChromePreferenceKeys.KIWI_TAB_LIST) ? TabView.LIST : TabView.GRID;
++        int view =
++                ChromeSharedPreferences.getInstance()
++                        .readInt(ChromePreferenceKeys.KIWI_TAB_VIEW, defaultView);
++        return view == TabView.LIST || view == TabView.STACK ? view : TabView.GRID;
++    }
++
++    /** Stores how to show the open tabs. */
++    public static void setTabView(@TabView int view) {
++        ChromeSharedPreferences.getInstance().writeInt(ChromePreferenceKeys.KIWI_TAB_VIEW, view);
++    }
++
++    /**
++     * How the tab switcher shows the tabs. Read once: a tab switcher that already exists cannot
++     * turn into another one, so a change waits until the browser is opened again.
++     */
++    public static @TabView int getTabViewInUse() {
++        if (sTabViewInUse == null) sTabViewInUse = getTabView();
++        return sTabViewInUse;
++    }
++
++    /** Whether the browser has to be opened again to show the tabs in the chosen way. */
++    public static boolean isTabViewChangePending() {
++        return sTabViewInUse != null && sTabViewInUse != getTabView();
++    }
++
 +    private static boolean getDefault(String key) {
 +        // Swiping from the edges already works in Chromium: its switch only lets people turn it
 +        // off. Looking for updates matters for security. Everything else changes how the browser
@@ -192,7 +528,7 @@ author: Kiwi NXT
 +}
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -988,6 +988,129 @@ For more settings that use data to improve your Chrome experience, go to <ph nam
+@@ -988,6 +988,159 @@ For more settings that use data to improve your Chrome experience, go to <ph nam
        <message name="IDS_APPEARANCE_SETTINGS" desc="Title for Appearance settings.">
          Appearance
        </message>
@@ -222,20 +558,44 @@ author: Kiwi NXT
 +      <message name="IDS_KIWI_EDGE_SWIPE_SUMMARY" desc="Summary of the switch for swiping from the screen edges to navigate the history.">
 +        For phones with navigation buttons. If your phone uses gestures, the system handles the edges
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_MODE_TURN_ON" desc="Menu item that turns on the dark theme and darkens websites. [CHAR_LIMIT=27]">
-+        Turn on night mode
++      <message name="IDS_KIWI_TAB_VIEW_TITLE" desc="Title of the setting to choose how the open tabs are shown.">
++        How to show tabs
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_MODE_TURN_OFF" desc="Menu item that turns off the dark theme and stops darkening websites. [CHAR_LIMIT=27]">
-+        Turn off night mode
++      <message name="IDS_KIWI_TAB_VIEW_GRID" desc="Option to show the open tabs as a grid. It is the default.">
++        Grid (recommended)
 +      </message>
-+      <message name="IDS_KIWI_TAB_LIST_TITLE" desc="Title of the switch that shows the open tabs as a list instead of a grid.">
-+        Show tabs as a list
++      <message name="IDS_KIWI_TAB_VIEW_GRID_SUMMARY" desc="Description of the option to show the open tabs as a grid.">
++        Two columns with previews
 +      </message>
-+      <message name="IDS_KIWI_TAB_LIST_SUMMARY" desc="Summary of the switch that shows the open tabs as a list instead of a grid.">
-+        Only titles, without previews, so more tabs fit. Applies the next time you open the browser
++      <message name="IDS_KIWI_TAB_VIEW_LIST" desc="Option to show the open tabs as a list of titles.">
++        Classic list
++      </message>
++      <message name="IDS_KIWI_TAB_VIEW_LIST_SUMMARY" desc="Description of the option to show the open tabs as a list of titles.">
++        Only titles, without previews. More tabs fit
++      </message>
++      <message name="IDS_KIWI_TAB_VIEW_STACK" desc="Option to show the open tabs as overlapping cards, like folders in a mailbox.">
++        Stacked folders
++      </message>
++      <message name="IDS_KIWI_TAB_VIEW_STACK_SUMMARY" desc="Description of the option to show the open tabs as overlapping cards.">
++        Overlapping cards, with the title and part of each page
 +      </message>
 +      <message name="IDS_KIWI_DELETE_ALL_NOTE" desc="Text of the dialog to delete browsing data, shown when everything is going to be deleted.">
 +        Also deletes saved forms, addresses, payment methods and site permissions. Keeps your bookmarks, passwords and downloaded files
++      </message>
++      <message name="IDS_KIWI_FORCE_DARK_TITLE" desc="Title of the switch that darkens the websites without a dark theme.">
++        Force dark theme for sites
++      </message>
++      <message name="IDS_KIWI_FORCE_DARK_SUMMARY" desc="Summary of the switch that darkens the websites without a dark theme.">
++        Darkens sites that don’t have their own dark theme. If a site is already dark but doesn’t say so, its colors may change
++      </message>
++      <message name="IDS_KIWI_NIGHT_ADVANCED_TITLE" desc="Title of the screen with the options for darkened websites.">
++        Advanced dark mode
++      </message>
++      <message name="IDS_KIWI_NIGHT_ADVANCED_SUMMARY" desc="Summary of the button that opens the options for darkened websites.">
++        Grayscale, contrast and brightness of photos
++      </message>
++      <message name="IDS_KIWI_NIGHT_ADVANCED_NEEDS_FORCE" desc="Note shown when the options for darkened websites are disabled, because websites are not being darkened.">
++        These options change the sites that the browser darkens. To use them, first turn on “Force dark theme for sites” in Theme
 +      </message>
 +      <message name="IDS_KIWI_NIGHT_GRAYSCALE_TITLE" desc="Title of the switch that removes the color from darkened websites.">
 +        Darkened websites in grayscale
@@ -264,14 +624,20 @@ author: Kiwi NXT
 +      <message name="IDS_KIWI_NIGHT_PHOTOS_TITLE" desc="Title of the setting that dims the photos of darkened websites.">
 +        Brightness of photos in darkened websites
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_APPLY_TITLE" desc="Title of the button that restarts the browser to apply the changes of this screen.">
-+        Apply the changes now
++      <message name="IDS_KIWI_RESTART_TITLE" desc="Title of the dialog shown after changing a setting that applies when the browser restarts.">
++        You changed the settings
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_APPLY_SUMMARY" desc="Summary of the button that restarts the browser to apply the changes of this screen.">
-+        Reopens the browser. Incognito tabs are closed
++      <message name="IDS_KIWI_RESTART_MESSAGE" desc="Text of the dialog shown after changing a setting that applies when the browser restarts.">
++        Do you want to restart the browser now to apply it? Incognito tabs will be closed
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_APPLY_SUMMARY_CLOSES_TABS" desc="Summary of the button that restarts the browser, when the setting to close all tabs on exit is on.">
-+        Reopens the browser and closes all tabs, because you chose to close them on exit
++      <message name="IDS_KIWI_RESTART_MESSAGE_CLOSES_TABS" desc="Text of the dialog shown after changing a setting that applies when the browser restarts, if the setting to close all tabs on exit is on.">
++        Do you want to restart the browser now to apply it? All tabs will be closed, because you chose to close them on exit
++      </message>
++      <message name="IDS_KIWI_RESTART_OK" desc="Button that restarts the browser now.">
++        Ok
++      </message>
++      <message name="IDS_KIWI_RESTART_NOT_NOW" desc="Button that leaves the restart for later. The setting is applied the next time the browser is opened.">
++        Not now
 +      </message>
 +      <message name="IDS_KIWI_UPDATE_CHECK_TITLE" desc="Title of the button that looks for a new version of the browser.">
 +        Check for updates
@@ -324,7 +690,7 @@ author: Kiwi NXT
        </message>
 --- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
 +++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
-@@ -1,6 +1,49 @@
+@@ -1,6 +1,58 @@
  <?xml version="1.0" ?>
  <!DOCTYPE translationbundle>
  <translationbundle lang="es-419">
@@ -336,10 +702,6 @@ author: Kiwi NXT
 +<translation id="7780829215816710691">La dirección de la página se queda en la barra, seleccionada, para editarla o escribir encima</translation>
 +<translation id="4108708876040729353">Deslizar desde los bordes para ir atrás o adelante</translation>
 +<translation id="2746823249510282960">Para teléfonos con botones de navegación. Si tu teléfono usa gestos, el sistema controla los bordes</translation>
-+<translation id="2124132057966320781">Activar modo noche</translation>
-+<translation id="8163173752504040978">Desactivar modo noche</translation>
-+<translation id="563856190321378875">Mostrar las pestañas en lista</translation>
-+<translation id="5505433200285799044">Solo títulos, sin vistas previas, para que quepan más. Se aplica la próxima vez que abras el navegador</translation>
 +<translation id="8023085299198586343">También borra formularios, direcciones, métodos de pago y permisos de los sitios. Conserva tus marcadores, contraseñas y archivos descargados</translation>
 +<translation id="1616147785040154378">Páginas oscurecidas en escala de grises</translation>
 +<translation id="2281868199548094542">Quita el color, también de las fotos</translation>
@@ -350,9 +712,6 @@ author: Kiwi NXT
 +<translation id="8061464966246066292">Contraste alto</translation>
 +<translation id="3205491717291630261">Contraste muy alto</translation>
 +<translation id="7765318082431999845">Brillo de las fotos en páginas oscurecidas</translation>
-+<translation id="25653921067055214">Aplicar los cambios ahora</translation>
-+<translation id="7051243674858416414">Vuelve a abrir el navegador. Se cierran las pestañas de incógnito</translation>
-+<translation id="8882173732347806332">Vuelve a abrir el navegador y cierra todas las pestañas, porque elegiste cerrarlas al salir</translation>
 +<translation id="7717845620320228976">Buscar actualizaciones</translation>
 +<translation id="7768823018086878586">Toca para ver si hay una versión nueva</translation>
 +<translation id="5469342165908761916">Buscando…</translation>
@@ -368,6 +727,22 @@ author: Kiwi NXT
 +<translation id="2282191203339604218">Entiendo, activar</translation>
 +<translation id="6523211036530183873">Versiones y descargas</translation>
 +<translation id="4096980407777579767">Abre la página de versiones del proyecto en GitHub</translation>
++<translation id="4025299927522429207">Cómo mostrar las pestañas</translation>
++<translation id="2427424838635175622">Cuadrícula (recomendada)</translation>
++<translation id="2961909871148501259">Dos columnas con vista previa</translation>
++<translation id="3083382733534575442">Lista clásica</translation>
++<translation id="7935851889063099638">Solo títulos, sin vista previa. Caben más pestañas</translation>
++<translation id="2635298792153072438">Buzón de carpetas</translation>
++<translation id="716735593882224171">Tarjetas encimadas, con el título y un trozo de cada página</translation>
++<translation id="3335203640495067271">Forzar tema oscuro para sitios</translation>
++<translation id="8049790930158543242">Oscurece los sitios que no traen su propio tema oscuro. Si un sitio ya es oscuro pero no lo indica, sus colores pueden cambiar</translation>
++<translation id="6315161281219582002">Modo oscuro avanzado</translation>
++<translation id="5035332316612125251">Escala de grises, contraste y brillo de las fotos</translation>
++<translation id="4234812891114900523">Estas opciones cambian los sitios que oscurece el navegador. Para usarlas, activa antes “Forzar tema oscuro para sitios” en Tema</translation>
++<translation id="7380462481149614760">Cambiaste la configuración</translation>
++<translation id="2201548360055468777">¿Quieres reiniciar el navegador ahora para aplicarla? Se cerrarán las pestañas de incógnito</translation>
++<translation id="2924549661944454974">¿Quieres reiniciar el navegador ahora para aplicarla? Se cerrarán todas las pestañas, porque elegiste cerrarlas al salir</translation>
++<translation id="2740531572673183784">Ok</translation>
 +<translation id="7407707055453283472">Cerrar todas las pestañas al salir</translation>
 +<translation id="7913447137835844285">No guarda las pestañas entre una sesión y otra. Ten en cuenta que los parámetros de las direcciones pueden relacionar sesiones distintas.</translation>
 +<translation id="9148058034647219655">Salir</translation>
@@ -376,7 +751,7 @@ author: Kiwi NXT
  <translation id="1011749477052068769">Mover aquí</translation>
 --- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
 +++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
-@@ -1,6 +1,49 @@
+@@ -1,6 +1,58 @@
  <?xml version="1.0" ?>
  <!DOCTYPE translationbundle>
  <translationbundle lang="es">
@@ -388,10 +763,6 @@ author: Kiwi NXT
 +<translation id="7780829215816710691">La dirección de la página se queda en la barra, seleccionada, para editarla o escribir encima</translation>
 +<translation id="4108708876040729353">Deslizar desde los bordes para ir atrás o adelante</translation>
 +<translation id="2746823249510282960">Para teléfonos con botones de navegación. Si tu teléfono usa gestos, el sistema controla los bordes</translation>
-+<translation id="2124132057966320781">Activar modo noche</translation>
-+<translation id="8163173752504040978">Desactivar modo noche</translation>
-+<translation id="563856190321378875">Mostrar las pestañas en lista</translation>
-+<translation id="5505433200285799044">Solo títulos, sin vistas previas, para que quepan más. Se aplica la próxima vez que abras el navegador</translation>
 +<translation id="8023085299198586343">También borra formularios, direcciones, métodos de pago y permisos de los sitios. Conserva tus marcadores, contraseñas y archivos descargados</translation>
 +<translation id="1616147785040154378">Páginas oscurecidas en escala de grises</translation>
 +<translation id="2281868199548094542">Quita el color, también de las fotos</translation>
@@ -402,9 +773,6 @@ author: Kiwi NXT
 +<translation id="8061464966246066292">Contraste alto</translation>
 +<translation id="3205491717291630261">Contraste muy alto</translation>
 +<translation id="7765318082431999845">Brillo de las fotos en páginas oscurecidas</translation>
-+<translation id="25653921067055214">Aplicar los cambios ahora</translation>
-+<translation id="7051243674858416414">Vuelve a abrir el navegador. Se cierran las pestañas de incógnito</translation>
-+<translation id="8882173732347806332">Vuelve a abrir el navegador y cierra todas las pestañas, porque elegiste cerrarlas al salir</translation>
 +<translation id="7717845620320228976">Buscar actualizaciones</translation>
 +<translation id="7768823018086878586">Toca para ver si hay una versión nueva</translation>
 +<translation id="5469342165908761916">Buscando…</translation>
@@ -420,6 +788,22 @@ author: Kiwi NXT
 +<translation id="2282191203339604218">Entiendo, activar</translation>
 +<translation id="6523211036530183873">Versiones y descargas</translation>
 +<translation id="4096980407777579767">Abre la página de versiones del proyecto en GitHub</translation>
++<translation id="4025299927522429207">Cómo mostrar las pestañas</translation>
++<translation id="2427424838635175622">Cuadrícula (recomendada)</translation>
++<translation id="2961909871148501259">Dos columnas con vista previa</translation>
++<translation id="3083382733534575442">Lista clásica</translation>
++<translation id="7935851889063099638">Solo títulos, sin vista previa. Caben más pestañas</translation>
++<translation id="2635298792153072438">Buzón de carpetas</translation>
++<translation id="716735593882224171">Tarjetas encimadas, con el título y un trozo de cada página</translation>
++<translation id="3335203640495067271">Forzar tema oscuro para sitios</translation>
++<translation id="8049790930158543242">Oscurece los sitios que no traen su propio tema oscuro. Si un sitio ya es oscuro pero no lo indica, sus colores pueden cambiar</translation>
++<translation id="6315161281219582002">Modo oscuro avanzado</translation>
++<translation id="5035332316612125251">Escala de grises, contraste y brillo de las fotos</translation>
++<translation id="4234812891114900523">Estas opciones cambian los sitios que oscurece el navegador. Para usarlas, activa antes “Forzar tema oscuro para sitios” en Tema</translation>
++<translation id="7380462481149614760">Cambiaste la configuración</translation>
++<translation id="2201548360055468777">¿Quieres reiniciar el navegador ahora para aplicarla? Se cerrarán las pestañas de incógnito</translation>
++<translation id="2924549661944454974">¿Quieres reiniciar el navegador ahora para aplicarla? Se cerrarán todas las pestañas, porque elegiste cerrarlas al salir</translation>
++<translation id="2740531572673183784">Ok</translation>
 +<translation id="7407707055453283472">Cerrar todas las pestañas al salir</translation>
 +<translation id="7913447137835844285">No guarda las pestañas entre una sesión y otra. Ten en cuenta que los parámetros de las direcciones pueden relacionar sesiones distintas.</translation>
 +<translation id="9148058034647219655">Salir</translation>

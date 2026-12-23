@@ -1,0 +1,124 @@
+description: Kiwi NXT - aviso "Cambiaste la configuracion": al salir de una pantalla con ajustes que se aplican al arrancar, si lo elegido no es lo que el navegador esta usando, pregunta si reiniciar ahora (Ok / Ahora no). Solo lo llaman esas pantallas: nunca sale al ir hacia atras navegando
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/KiwiTabViewSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/KiwiTabViewSettingsFragment.java
+@@ -14,6 +14,7 @@ import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
++import org.chromium.chrome.browser.lifetime.KiwiRestartPrompt;
+ import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.preferences.KiwiPreferences.TabView;
+ import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
+@@ -51,6 +52,12 @@ public class KiwiTabViewSettingsFragment extends ChromeBaseSettingsFragment
+                 });
+     }
+
++    @Override
++    public void onDestroy() {
++        super.onDestroy();
++        KiwiRestartPrompt.onSettingsDestroyed(this, KiwiPreferences.isTabViewChangePending());
++    }
++
+     @Override
+     public MonotonicObservableSupplier<String> getPageTitle() {
+         return mPageTitle;
+--- a/chrome/browser/lifetime/android/BUILD.gn
++++ b/chrome/browser/lifetime/android/BUILD.gn
+@@ -9,11 +9,17 @@ android_library("java") {
+   srcjar_deps = [ ":jni_headers" ]
+   sources = [
+     "java/src/org/chromium/chrome/browser/lifetime/ApplicationLifetime.java",
++    "java/src/org/chromium/chrome/browser/lifetime/KiwiRestartPrompt.java",
+   ]
+   deps = [
+     "//base:base_java",
++    "//chrome/browser/ui/android/strings:ui_strings_grd",
++    "//components/browser_ui/widget/android:java_resources",
++    "//third_party/androidx:androidx_appcompat_appcompat_java",
++    "//third_party/androidx:androidx_fragment_fragment_java",
+     "//third_party/jni_zero:jni_zero_java",
+   ]
++  resources_package = "org.chromium.chrome.browser.lifetime"
+ }
+
+ generate_jni("jni_headers") {
+--- /dev/null
++++ b/chrome/browser/lifetime/android/java/src/org/chromium/chrome/browser/lifetime/KiwiRestartPrompt.java
+@@ -0,0 +1,74 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.lifetime;
++
++import android.app.Activity;
++
++import androidx.appcompat.app.AlertDialog;
++import androidx.fragment.app.Fragment;
++
++import org.chromium.base.ApplicationStatus;
++import org.chromium.base.ContextUtils;
++import org.chromium.base.task.PostTask;
++import org.chromium.base.task.TaskTraits;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++
++/**
++ * Kiwi NXT: some settings are applied when the browser starts. This asks whether to restart it when
++ * the user leaves the screen of one of those settings after changing it, and never on its own.
++ */
++@NullMarked
++public class KiwiRestartPrompt {
++    // The switch of Settings > Privacy and security. ChromeTabbedActivity reads it too.
++    private static final String CLOSE_TABS_ON_EXIT = "close_tabs_on_exit";
++
++    private KiwiRestartPrompt() {}
++
++    /**
++     * Asks whether to restart the browser if there is something to apply. To be called from {@link
++     * Fragment#onDestroy}.
++     *
++     * @param fragment The screen with the settings.
++     * @param isChangePending Whether the chosen settings are not the ones that the browser uses.
++     */
++    public static void onSettingsDestroyed(Fragment fragment, boolean isChangePending) {
++        Activity activity = fragment.getActivity();
++        if (!isChangePending || activity == null) return;
++        // The user did not leave: the screen was rotated, or the system needs the memory.
++        if (activity.isChangingConfigurations()) return;
++        if (!fragment.isRemoving() && !activity.isFinishing()) return;
++
++        PostTask.postTask(TaskTraits.UI_DEFAULT, () -> show(activity));
++    }
++
++    private static void show(Activity settingsActivity) {
++        // The settings can be closed by now. If so, ask on top of the browser itself.
++        Activity activity =
++                isAlive(settingsActivity)
++                        ? settingsActivity
++                        : ApplicationStatus.getLastTrackedFocusedActivity();
++        if (activity == null || !isAlive(activity)) return;
++
++        boolean closesTabs =
++                ContextUtils.getAppSharedPreferences().getBoolean(CLOSE_TABS_ON_EXIT, false);
++        new AlertDialog.Builder(activity, R.style.ThemeOverlay_BrowserUI_AlertDialog)
++                .setTitle(R.string.kiwi_restart_title)
++                .setMessage(
++                        closesTabs
++                                ? R.string.kiwi_restart_message_closes_tabs
++                                : R.string.kiwi_restart_message)
++                .setPositiveButton(
++                        R.string.kiwi_restart_ok,
++                        (dialog, which) -> ApplicationLifetime.terminate(/* restart= */ true))
++                // It is already saved: it will be applied the next time that the browser starts.
++                .setNegativeButton(R.string.kiwi_restart_not_now, null)
++                .show();
++    }
++
++    private static boolean isAlive(@Nullable Activity activity) {
++        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
++    }
++}

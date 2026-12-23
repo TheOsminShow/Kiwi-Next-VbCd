@@ -1,4 +1,4 @@
-description: Kiwi NXT - datos de las extensiones incluidas (Kiwi NXT DevKit 0.1.6, Tamper Dev 2.1.0, uBlock Origin 1.78.0). Generado por scripts/07-extensiones-incluidas.py: no editar a mano.
+description: Kiwi NXT - datos de las extensiones incluidas (Kiwi NXT DevKit 0.1.7, Tamper Dev 2.1.0, uBlock Origin 1.78.0). Generado por scripts/07-extensiones-incluidas.py: no editar a mano.
 author: Kiwi NXT
 
 ---
@@ -32,7 +32,7 @@ author: Kiwi NXT
 +  return texto;
 +}
 +
-+// Kiwi NXT DevKit 0.1.6: zip de 89865 bytes con 29 archivos.
++// Kiwi NXT DevKit 0.1.7: zip de 89865 bytes con 29 archivos.
 +constexpr std::array<const char*, 1665> kZip0 = {{
 +    "UEsDBBQAAAAIAAAAIQCYhkdPKSsAAGSTAAANAAAAYXBsaWNhY2lvbi5qc9V9XW/cRrbgu39F",
 +    "2cheknGLlifJxUX7egxZdiaeOLZXsicLCNpxNVkt0c0mO/xoSVEa2Kf7vNh/kJcF7kMeLuZh",
@@ -1017,20 +1017,20 @@ author: Kiwi NXT
 +    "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",
-+    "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",
++    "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",
@@ -1684,7 +1684,7 @@ author: Kiwi NXT
 +    "UEsBAhQDFAAAAAgAAAAhAL2lf9s0BgAALwYAAA0AAAAAAAAAAAAAAKQBG7QAAGljb25vcy8z",
 +    "Mi5wbmdQSwECFAMUAAAACAAAACEA0RYPI9UJAADQCQAADQAAAAAAAAAAAAAApAF6ugAAaWNv",
 +    "bm9zLzQ4LnBuZ1BLAQIUAxQAAAAIAAAAIQC49znGugoAAFEhAAAJAAAAAAAAAAAAAACkAXrE",
-+    "AABsZXhpY28uanNQSwECFAMUAAAACAAAACEAq4/rk6YCAABzBAAADQAAAAAAAAAAAAAApAFb",
++    "AABsZXhpY28uanNQSwECFAMUAAAACAAAACEAbpULF6YCAABzBAAADQAAAAAAAAAAAAAApAFb",
 +    "zwAAbWFuaWZlc3QuanNvblBLAQIUAxQAAAAIAAAAIQBHA8wKgwIAABUFAAAJAAAAAAAAAAAA",
 +    "AACkASzSAABwYWdpbmEuanNQSwECFAMUAAAACAAAACEA4la7n9cMAAB8IwAADwAAAAAAAAAA",
 +    "AAAApAHW1AAAcGFzYXItc2VzaW9uLmpzUEsBAhQDFAAAAAgAAAAhAKAWbITlAQAAowMAAA4A",
@@ -89516,7 +89516,7 @@ author: Kiwi NXT
 +
 +std::vector<ExtensionIncluida> ExtensionesIncluidas() {
 +  return {
-+      {"daeaildgcdpanmpafgjopdcddbljnclm", "0.1.6", "Kiwi NXT DevKit"},
++      {"daeaildgcdpanmpafgjopdcddbljnclm", "0.1.7", "Kiwi NXT DevKit"},
 +      {"daaabidocimgmoahfgmiekilfmenicke", "2.1.0", "Tamper Dev"},
 +      {"bncimfmgabhhplnbdohifclfceoimpjo", "1.78.0", "uBlock Origin"},
 +  };

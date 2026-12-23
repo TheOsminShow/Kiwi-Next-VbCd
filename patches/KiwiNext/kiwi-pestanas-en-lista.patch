@@ -1,10 +1,22 @@
-description: Kiwi NXT - Ajustes > Apariencia: interruptor para ver las pestanas en lista. Apagado por defecto. Chromium ya no tiene modo lista: es su cuadricula con una columna y tarjetas del alto del titulo
+description: Kiwi NXT - las otras dos formas de ver las pestanas, que se eligen en Configuracion > Apariencia. Las dos son la cuadricula de Chromium con una columna: la lista tiene tarjetas del alto del titulo, y el buzon de carpetas las encima dejando ver el titulo y un trozo de la pagina. Dentro de un grupo sigue la cuadricula
 author: Kiwi NXT
 
 ---
+--- a/chrome/android/features/tab_ui/java/res/values/dimens.xml
++++ b/chrome/android/features/tab_ui/java/res/values/dimens.xml
+@@ -43,6 +43,9 @@ found in the LICENSE file.
+     <dimen name="tab_grid_card_margin_wrapper">3dp</dimen>
+     <!-- The tab card highlight size is equal to tab_grid_card_margin - tab_grid_card_margin_wrapper -->
+     <dimen name="tab_grid_card_margin">8dp</dimen>
++    <!-- Kiwi NXT: tab switcher as a stack of cards. -->
++    <dimen name="kiwi_tab_stack_preview_height">44dp</dimen>
++    <dimen name="kiwi_tab_stack_card_elevation">4dp</dimen>
+     <dimen name="tab_grid_focus_ring_inset">4dp</dimen>
+     <dimen name="tab_grid_card_title_fading_length">20dp</dimen>
+     <dimen name="tab_grid_card_title_end_margin">44dp</dimen>
 --- /dev/null
 +++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/KiwiTabList.java
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,151 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -12,43 +24,53 @@ author: Kiwi NXT
 +package org.chromium.chrome.browser.tasks.tab_management;
 +
 +import android.content.Context;
++import android.content.res.Resources;
++import android.graphics.Outline;
++import android.graphics.Rect;
 +import android.util.Size;
++import android.view.View;
++import android.view.ViewOutlineProvider;
++
++import androidx.recyclerview.widget.RecyclerView;
 +
 +import org.chromium.build.annotations.NullMarked;
-+import org.chromium.build.annotations.Nullable;
 +import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider;
-+import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
 +import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences.TabView;
 +import org.chromium.chrome.browser.tab.TabUtils;
++import org.chromium.chrome.browser.tasks.tab_management.TabListMediator.TabListLayoutType;
 +import org.chromium.chrome.tab_ui.R;
 +
 +/**
-+ * Kiwi NXT: the tab switcher as a list of titles (Settings > Appearance, off by default).
++ * Kiwi NXT: the other two ways of showing the open tabs (Settings > Appearance).
 + *
-+ * <p>Chromium no longer has a list mode, so this is its own grid with a single column and cards that
-+ * are only as tall as their header. Selecting, closing, moving and grouping tabs is still Chromium's
-+ * code. The inside of a tab group keeps its previews.
++ * <p>Both are Chromium's own grid with a single column:
++ *
++ * <ul>
++ *   <li>The list has cards that are only as tall as their header, without a preview.
++ *   <li>The stack has cards that lie on top of each other, like folders in a mailbox. Of each one
++ *       its header and a strip of its preview are visible: the rest is below the next card.
++ * </ul>
++ *
++ * <p>Selecting, closing, moving and grouping tabs is still Chromium's code. The inside of a tab
++ * group is always a grid.
 + */
 +@NullMarked
 +class KiwiTabList {
 +    static final int SPAN_COUNT = 1;
 +
-+    private static @Nullable Boolean sEnabled;
-+
 +    private KiwiTabList() {}
 +
-+    /**
-+     * Whether the switch of Settings > Appearance is on. Read once: a tab switcher that already
-+     * exists cannot turn from a grid into a list, so a change waits until the browser is reopened.
-+     */
++    /** Whether the tab switcher has a single column, because it is a list or a stack. */
 +    static boolean isEnabled() {
-+        if (sEnabled == null) {
-+            sEnabled = KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_TAB_LIST);
-+        }
-+        return sEnabled;
++        return KiwiPreferences.getTabViewInUse() != TabView.GRID;
 +    }
 +
-+    /** Height of a card. Only a list has one column: Chromium's grids have two or more. */
++    private static boolean isStack() {
++        return KiwiPreferences.getTabViewInUse() == TabView.STACK;
++    }
++
++    /** Height of a card. Only these views have one column: Chromium's grids have two or more. */
 +    static int getCardHeight(
 +            int cardWidthPx,
 +            int spanCount,
@@ -58,22 +80,108 @@ author: Kiwi NXT
 +            return TabUtils.deriveGridCardHeight(
 +                    cardWidthPx, context, browserControlsStateProvider);
 +        }
-+        int header =
-+                context.getResources().getDimensionPixelSize(R.dimen.tab_grid_card_header_height);
-+        return header + 2 * Math.round(TabUiThemeProvider.getTabGridCardMargin(context));
++        return isStack() ? getStackCardHeight(context) : getListCardHeight(context);
 +    }
 +
 +    /** Whether a card of this size has no room for the preview of the page. */
 +    static boolean isListCard(Size cardSize, Context context) {
 +        return isEnabled() && TabUtils.deriveThumbnailSize(cardSize, context).getHeight() <= 0;
 +    }
++
++    /**
++     * How much of the bottom of each card is below the next one, in a tab list of this type. It is
++     * zero if the cards are not stacked.
++     */
++    static int getCardOverlap(Context context, @TabListLayoutType int layoutType) {
++        return isStack() && layoutType == TabListLayoutType.GROUPED ? getStackOverlap(context) : 0;
++    }
++
++    /**
++     * Puts each card on top of the end of the previous one. The space that a card takes is smaller
++     * than the card, so everything that depends on the position of the cards needs no changes.
++     */
++    static void stackCards(RecyclerView recyclerView, int cardOverlap) {
++        if (cardOverlap == 0) return;
++        recyclerView.addItemDecoration(
++                new RecyclerView.ItemDecoration() {
++                    @Override
++                    public void getItemOffsets(
++                            Rect outRect,
++                            View view,
++                            RecyclerView parent,
++                            RecyclerView.State state) {
++                        int type = parent.getChildViewHolder(view).getItemViewType();
++                        // The messages between the cards keep their own size.
++                        outRect.set(0, 0, 0, UiTypeHelper.isTabOrTabGroup(type) ? -cardOverlap : 0);
++                    }
++                });
++    }
++
++    /** Gives a shadow to the stacked cards, to tell where each one ends and the next begins. */
++    static void updateCardShadow(View cardContent, Size cardSize) {
++        Context context = cardContent.getContext();
++        boolean isStacked = isStack() && cardSize.getHeight() == getStackCardHeight(context);
++        if (isStacked == cardContent.getElevation() > 0) return;
++
++        if (!isStacked) {
++            cardContent.setElevation(0);
++            cardContent.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
++            return;
++        }
++        Resources res = context.getResources();
++        int margin = Math.round(TabUiThemeProvider.getTabGridCardMargin(context));
++        float radius = res.getDimension(R.dimen.tab_grid_card_bg_radius);
++        cardContent.setOutlineProvider(
++                new ViewOutlineProvider() {
++                    @Override
++                    public void getOutline(View view, Outline outline) {
++                        outline.setRoundRect(
++                                margin,
++                                margin,
++                                view.getWidth() - margin,
++                                view.getHeight() - margin,
++                                radius);
++                    }
++                });
++        cardContent.setElevation(res.getDimension(R.dimen.kiwi_tab_stack_card_elevation));
++    }
++
++    private static int getListCardHeight(Context context) {
++        int header =
++                context.getResources().getDimensionPixelSize(R.dimen.tab_grid_card_header_height);
++        return header + 2 * Math.round(TabUiThemeProvider.getTabGridCardMargin(context));
++    }
++
++    private static int getStackCardHeight(Context context) {
++        Resources res = context.getResources();
++        return res.getDimensionPixelSize(R.dimen.tab_grid_card_header_height)
++                + res.getDimensionPixelSize(R.dimen.kiwi_tab_stack_preview_height)
++                + getStackOverlap(context);
++    }
++
++    /**
++     * The margins between two cards, so that they touch, and the round corners of the next card, so
++     * that this one is seen behind them.
++     */
++    private static int getStackOverlap(Context context) {
++        return 2 * Math.round(TabUiThemeProvider.getTabGridCardMargin(context))
++                + context.getResources().getDimensionPixelSize(R.dimen.tab_grid_card_bg_radius);
++    }
 +}
 --- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabGridViewBinder.java
 +++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabGridViewBinder.java
-@@ -400,6 +400,13 @@ public class TabGridViewBinder {
+@@ -197,6 +197,7 @@ public class TabGridViewBinder {
+             // If the size changed we always need to update. Otherwise we only need to update if the
+             // current thumbnail is a placeholder and we were waiting on a thumbnail.
+             updateThumbnail(view, model, /* onlyUpdateIfPlaceholder= */ !sizeChanged);
++            KiwiTabList.updateCardShadow(view.fastFindViewById(R.id.content_view), cardSize);
+         } else if (TabProperties.THUMBNAIL_FETCHER == propertyKey) {
+             updateThumbnail(view, model, /* onlyUpdateIfPlaceholder= */ false);
+         } else if (TabProperties.TAB_ACTION_BUTTON_DATA == propertyKey) {
+@@ -400,6 +401,13 @@ public class TabGridViewBinder {
              return;
          }
- 
+
 +        // Kiwi NXT: in the list there is no room for the preview, so do not even load it.
 +        if (KiwiTabList.isListCard(cardSize, view.getContext())) {
 +            thumbnail.setImageDrawable(null);
@@ -82,7 +190,7 @@ author: Kiwi NXT
 +        }
 +
          if (onlyUpdateIfPlaceholder && !thumbnail.isPlaceholder()) return;
- 
+
          // TODO(crbug.com/40882123): Consider unsetting the bitmap early to allow memory reuse if
 --- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListContainerViewBinder.java
 +++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListContainerViewBinder.java
@@ -110,7 +218,33 @@ author: Kiwi NXT
  }
 --- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListCoordinator.java
 +++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListCoordinator.java
-@@ -683,8 +683,11 @@ public class TabListCoordinator implements PriceWelcomeMessageProvider, DestroyO
+@@ -394,8 +394,25 @@ public class TabListCoordinator implements PriceWelcomeMessageProvider, DestroyO
+             if (recyclerListener != null) mRecyclerView.setRecyclerListener(recyclerListener);
+
+             if (mMode == TabListMode.GRID) {
++                final int cardOverlap = KiwiTabList.getCardOverlap(activity, layoutType);
++                KiwiTabList.stackCards(mRecyclerView, cardOverlap);
+                 GridLayoutManager gridLayoutManager =
+                         new GridLayoutManager(activity, GRID_LAYOUT_SPAN_COUNT_COMPACT) {
++                            // Kiwi NXT: stacked cards are taller than the space they take, so leave
++                            // room for the end of the last one, and keep the card above the first
++                            // visible one, because it shows behind its corners.
++                            @Override
++                            public int getPaddingBottom() {
++                                return super.getPaddingBottom() + cardOverlap;
++                            }
++
++                            @Override
++                            protected void calculateExtraLayoutSpace(
++                                    RecyclerView.State state, int[] extraLayoutSpace) {
++                                super.calculateExtraLayoutSpace(state, extraLayoutSpace);
++                                extraLayoutSpace[0] += cardOverlap;
++                            }
++
+                             @Override
+                             public void onLayoutCompleted(RecyclerView.State state) {
+                                 super.onLayoutCompleted(state);
+@@ -683,8 +700,11 @@ public class TabListCoordinator implements PriceWelcomeMessageProvider, DestroyO
                  ((viewWidth - mRecyclerView.getPaddingStart() - mRecyclerView.getPaddingEnd())
                          / layoutManager.getSpanCount());
          final int cardHeightPx =
@@ -121,7 +255,7 @@ author: Kiwi NXT
 +                        layoutManager.getSpanCount(),
 +                        mActivity,
 +                        mBrowserControlsStateProvider);
- 
+
          final Size oldDefaultSize = mMediator.getDefaultGridCardSize();
          final Size newDefaultSize = new Size(cardWidthPx, cardHeightPx);
 --- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListMediator.java
@@ -130,21 +264,81 @@ author: Kiwi NXT
       */
      @VisibleForTesting
      int getSpanCount(int screenWidthDp) {
-+        // Kiwi NXT: tab switcher as a list. Not for the dialog of a tab group (flat layout).
++        // Kiwi NXT: tab switcher as a list or a stack. The dialog of a tab group is another layout.
 +        if (mTabListConfig.layoutType == TabListLayoutType.GROUPED && KiwiTabList.isEnabled()) {
 +            return KiwiTabList.SPAN_COUNT;
 +        }
          if (DeviceInfo.isXr()) {
              // The layout span count is restricted to medium on XR immersive devices to display
              // larger tab thumbnails, despite the large screen width.
+--- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListRecyclerView.java
++++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListRecyclerView.java
+@@ -31,6 +31,7 @@ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab.TabId;
+ import org.chromium.chrome.browser.tab_ui.RecyclerViewPosition;
+ import org.chromium.chrome.browser.tabmodel.TabModel;
++import org.chromium.chrome.browser.tasks.tab_management.TabListMediator.TabListLayoutType;
+ import org.chromium.chrome.tab_ui.R;
+ import org.chromium.ui.animation.RunOnNextLayout;
+ import org.chromium.ui.animation.RunOnNextLayoutDelegate;
+@@ -248,6 +249,9 @@ public class TabListRecyclerView extends RecyclerView
+             RecyclerView recyclerView, View view, float dX, float dY, float threshold) {
+         RecyclerView.Adapter adapter = recyclerView.getAdapter();
+         assumeNonNull(adapter);
++        // Kiwi NXT: neighbors in a stack always overlap, so compare only the space they take.
++        int cardOverlap =
++                KiwiTabList.getCardOverlap(recyclerView.getContext(), TabListLayoutType.GROUPED);
+         for (int i = 0; i < adapter.getItemCount(); i++) {
+             ViewHolder viewHolder = recyclerView.findViewHolderForAdapterPosition(i);
+             if (viewHolder == null) continue;
+@@ -255,29 +259,34 @@ public class TabListRecyclerView extends RecyclerView
+             if (child.getLeft() == view.getLeft() && child.getTop() == view.getTop()) {
+                 continue;
+             }
+-            if (isOverlap(child, view, (int) dX, (int) dY, threshold)) {
++            if (isOverlap(child, view, (int) dX, (int) dY, threshold, cardOverlap)) {
+                 return i;
+             }
+         }
+         return -1;
+     }
+
+-    private static boolean isOverlap(View child, View view, int dX, int dY, float threshold) {
++    private static boolean isOverlap(
++            View child, View view, int dX, int dY, float threshold, int cardOverlap) {
++        int viewHeight = view.getHeight() - cardOverlap;
++        // Only the cards of tabs are stacked: a message has another height.
++        int childHeight =
++                child.getHeight() == view.getHeight() ? viewHeight : child.getHeight();
+         int minWidth = Math.min(child.getWidth(), view.getWidth());
+-        int minHeight = Math.min(child.getHeight(), view.getHeight());
++        int minHeight = Math.min(childHeight, viewHeight);
+
+         Rect childRect =
+                 new Rect(
+                         child.getLeft(),
+                         child.getTop(),
+                         child.getLeft() + child.getWidth(),
+-                        child.getTop() + child.getHeight());
++                        child.getTop() + childHeight);
+         Rect viewRect =
+                 new Rect(
+                         view.getLeft() + dX,
+                         view.getTop() + dY,
+                         view.getLeft() + view.getWidth() + dX,
+-                        view.getTop() + view.getHeight() + dY);
++                        view.getTop() + viewHeight + dY);
+
+         // Reuse the child rect as the overlap when choosing if the overlap qualifies for a merge.
+         if (!childRect.setIntersect(childRect, viewRect)) return false;
 --- a/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneBase.java
 +++ b/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneBase.java
 @@ -319,7 +319,8 @@ public abstract class TabSwitcherPaneBase extends PaneBase
                  || isFullSpaceModeOnAndroidXr;
- 
+
          @Nullable Tab tab = getCurrentTab();
 -        if (tab == null || SysUtils.isLowEndDevice()) {
-+        // Kiwi NXT: the list has no preview for the page to shrink into or grow from.
++        // Kiwi NXT: a list or a stack has no whole preview that the page can shrink into.
 +        if (tab == null || SysUtils.isLowEndDevice() || KiwiTabList.isEnabled()) {
              return FadeHubLayoutAnimationFactory.createFadeInAnimatorProvider(
                      hubContainerView, HUB_LAYOUT_FADE_DURATION_MS, mOnToolbarAlphaChange);
@@ -154,7 +348,7 @@ author: Kiwi NXT
          assert !DeviceFormFactor.isNonMultiDisplayContextOnTablet(hubContainerView.getContext());
          Tab tab = getCurrentTab();
 -        if (tab == null || SysUtils.isLowEndDevice()) {
-+        // Kiwi NXT: the list has no preview for the page to shrink into or grow from.
++        // Kiwi NXT: a list or a stack has no whole preview that the page can shrink into.
 +        if (tab == null || SysUtils.isLowEndDevice() || KiwiTabList.isEnabled()) {
              return FadeHubLayoutAnimationFactory.createFadeOutAnimatorProvider(
                      hubContainerView, HUB_LAYOUT_FADE_DURATION_MS, mOnToolbarAlphaChange);
@@ -169,3 +363,34 @@ author: Kiwi NXT
    "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/MessageService.java",
    "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/NestedLayoutDelegate.java",
    "//chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/NestedTabReorderUtils.java",
+--- a/chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/TabContentManager.java
++++ b/chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/TabContentManager.java
+@@ -29,6 +29,7 @@ import org.jni_zero.NativeMethods;
+ import org.chromium.base.Callback;
+ import org.chromium.base.CommandLine;
+ import org.chromium.base.PathUtils;
++import org.chromium.base.SysUtils;
+ import org.chromium.base.TraceEvent;
+ import org.chromium.base.metrics.RecordHistogram;
+ import org.chromium.base.task.PostTask;
+@@ -37,6 +38,7 @@ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider;
+ import org.chromium.chrome.browser.flags.ChromeSwitches;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tabwindow.TabWindowManager;
+ import org.chromium.chrome.browser.ui.native_page.FrozenNativePage;
+@@ -177,6 +179,12 @@ public class TabContentManager {
+             // devices with resolution higher than HDPI (crbug.com/40358244).
+             if (deviceDensity > 1.5f) {
+                 thumbnailScale = 1.5f / deviceDensity;
++                // Kiwi NXT: in a stack the previews are as wide as the screen, twice as much as in a
++                // grid. Keep them just as sharp.
++                if (KiwiPreferences.getTabViewInUse() == KiwiPreferences.TabView.STACK
++                        && !SysUtils.isLowEndDevice()) {
++                    thumbnailScale = min(1.f, 2 * thumbnailScale);
++                }
+             }
+         }
+         mThumbnailScale = thumbnailScale;
