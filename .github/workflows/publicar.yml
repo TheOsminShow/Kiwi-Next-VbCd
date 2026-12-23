@@ -1,7 +1,8 @@
-# Publica en Releases el APK de un run de "Compilar Kiwi NXT" que ya probaste.
-# Como se usa: tutoriales/GUIA-GITHUB-GRATIS.md (Fase 7).
+# Publica en Releases un APK que ya probaste: el de un run de "Compilar Kiwi NXT" o el
+# de un servidor rentado, que se sube antes a un borrador de release.
+# Como se usa: tutoriales/GUIA-GITHUB-GRATIS.md (Fase 7) y GUIA-UPCLOUD.md (Fase 9).
 #
-# No compila nada: baja el APK que ya hizo ese run, revisa que lleve tu llave (la
+# No compila nada: baja el APK de ese run o del borrador, revisa que lleve tu llave (la
 # misma de la release anterior), le pone etiqueta (v<version>-r1, -r2...) y lo
 # publica con sus datos. Si algo no cuadra, no publica y dice por que.
 name: Publicar en Releases
@@ -10,11 +11,16 @@ on:
   workflow_dispatch:
     inputs:
       run:
-        description: 'Run de "Compilar Kiwi NXT" a publicar: su numero (ej. 6), lo que sale despues de /runs/ o la direccion'
+        description: 'Numero o direccion del run de "Compilar Kiwi NXT" (ej. 6). Para los APK de UpCloud: guardalos en un borrador de release y escribe upcloud'
         required: true
         type: string
       notas:
         description: 'Que cambio en esta version (opcional; luego puedes editarlo en la release)'
+        required: false
+        default: ''
+        type: string
+      commit:
+        description: 'Solo UpCloud: commit que compilaste (vacio = el ultimo de main que cambio lo que se compila)'
         required: false
         default: ''
         type: string
@@ -41,11 +47,13 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+          fetch-depth: 0   # para saber que commit cambio por ultimo lo que se compila
       - name: Revisar el APK y publicarlo
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run }}
+          COMMIT: ${{ inputs.commit }}
           NOTAS: ${{ inputs.notas }}
           PRUEBA: ${{ inputs.prueba }}
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}

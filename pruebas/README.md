@@ -12,7 +12,7 @@ Todas corren a la vez y terminan en menos de un minuto. Para correr solo algunas
 
 | Prueba | Qué revisa |
 |---|---|
-| `publicar` | El flujo **Publicar en Releases**, con un GitHub simulado: firma, runs vencidos o repetidos, 1 o 2 APK, notas y etiqueta |
+| `publicar` | El flujo **Publicar en Releases**, con un GitHub simulado: firma, runs vencidos o repetidos, 1 o 2 APK, APK de un servidor en un borrador, notas y etiqueta |
 | `firma` | Que tu llave de `mi-llave/` se use con la misma firma, y qué pasa con contraseñas malas o 2 llaves |
 | `apks` | Los 2 APK con `bundletool`, `aapt2` y `apksigner` de verdad, sobre una app mínima: en el servidor y en GitHub |
 | `servidor` | Que el servidor rentado espere al script de inicio, lo repita si falló y no arranque antes de reiniciarse |

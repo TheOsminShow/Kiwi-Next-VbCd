@@ -24,11 +24,13 @@ case "$ep" in
   /actions/workflows/compilar.yml/runs*) echo '{"workflow_runs":[]}' | salida;;
   /actions/runs/*/artifacts*) id="${ep#/actions/runs/}"; id="${id%%/*}"; salida < "$M/arts_$id.json";;
   /actions/runs/*) id="${ep#/actions/runs/}"; [[ -f "$M/run_$id.json" ]] || { echo '{"message":"Not Found"}' >&2; exit 1; }; salida < "$M/run_$id.json";;
+  /releases/assets/*) cat "$M/asset_${ep#/releases/assets/}";;
   /releases/[0-9]*) echo "borrado ${ep#/releases/}" >> "$M/borrados.txt"; echo '{}';;
   "/releases?per_page=100") if [[ -f "$M/releases.json" ]]; then salida < "$M/releases.json"; else echo '[]' | salida; fi;;
   /actions/artifacts/*/zip) id="${ep#/actions/artifacts/}"; id="${id%/zip}"; cat "$M/art_$id.zip";;
   /git/matching-refs/tags/*) if [[ -f "$M/tags.json" ]]; then salida < "$M/tags.json"; else echo '[]' | salida; fi;;
-  /commits/*) [[ -f "$M/sin_commit" ]] && exit 1; echo '{}' | salida;;
+  /commits/*) [[ -f "$M/sin_commit" ]] && exit 1; [[ "$ep" == */fffffff ]] && exit 1
+    echo "{\"sha\":\"$(printf '%-40s' "${ep#/commits/}" | tr ' ' 0)\"}" | salida;;
   "") echo '{"default_branch":"main"}' | salida;;
   *) echo "endpoint simulado desconocido: $ep" >&2; exit 3;;
 esac
