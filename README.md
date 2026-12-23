@@ -55,9 +55,15 @@ En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre
 <table>
   <tr>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-ublock.webp" alt="Panel de uBlock Origin con 6 peticiones bloqueadas en una página de prueba" width="100%"><br><b>uBlock Origin</b><br><sub>El bloqueador completo,<br>con sus listas ya puestas</sub></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-extensiones.webp" alt="Menú de extensiones con Kiwi NXT DevKit, Tamper Dev y uBlock Origin" width="100%"><br><b>Extensiones incluidas</b><br><sub>Se abren desde el menú,<br>aunque no estén fijadas</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-extensiones.webp" alt="Menú de extensiones con Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev y uBlock Origin" width="100%"><br><b>Extensiones incluidas</b><br><sub>Se abren desde el menú,<br>aunque no estén fijadas</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-tienda.webp" alt="Panel de Kiwi NXT Tienda con Chrome Web Store, Edge Add-ons y Opera Addons" width="100%"><br><b>Kiwi NXT Tienda</b><br><sub>Extensiones de 3 tiendas,<br>con un botón</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-dns.webp" alt="Lista de servicios de DNS seguro, con AdGuard DNS al principio" width="100%"><br><b>DNS seguro</b><br><sub>14 servicios, también<br>contra anuncios</sub></td>
+  </tr>
+  <tr>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-menu.webp" alt="Menú principal con un icono propio en cada opción" width="100%"><br><b>Iconos propios</b><br><sub>Un dibujo distinto<br>para cada opción</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-oscuro.webp" alt="Menú con el Tema oscuro encendido" width="100%"><br><b>Tema oscuro</b><br><sub>Se enciende y se apaga<br>desde el menú</sub></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-pestanas.webp" alt="Vista de pestañas en cuadrícula con seis pestañas abiertas" width="100%"><br><b>Tus pestañas</b><br><sub>En cuadrícula,<br>o en lista si la prefieres</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-buzon.webp" alt="Pestañas como tarjetas encimadas, con el título y un trozo de cada página" width="100%"><br><b>Buzón de carpetas</b><br><sub>Otra forma de ver<br>tus pestañas</sub></td>
   </tr>
   <tr>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-red.webp" alt="Panel Red del DevKit con la velocidad y la lista de peticiones" width="100%"><br><b>DevKit: Red</b><br><sub>De 5G a sin conexión,<br>y cada petición</sub></td>
@@ -67,7 +73,7 @@ En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre
   </tr>
 </table>
 
-<p align="center"><sub>Capturas reales. Las de arriba son la versión r5 en un Android 10 emulado; las de abajo, el DevKit y Tamper Dev que vienen incluidos, en Chromium a tamaño de teléfono. La tienda «Café Kiwi» es una página de prueba.</sub></p>
+<p align="center"><sub>Capturas reales. Las 2 primeras filas son del navegador (r5 y r6) en un Android 10 emulado; la última, el DevKit y Tamper Dev que vienen incluidos, en Chromium a tamaño de teléfono. La tienda «Café Kiwi» es una página de prueba.</sub></p>
 
 ## Qué trae
 
@@ -85,7 +91,7 @@ En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Función | Cómo funciona |
 |:-:|---|---|
 | <img src="docs/iconos/menu.svg" width="36" alt=""> | **Menú a tu manera** | Cada opción tiene su icono y, si quieres, las extensiones salen primero (Ajustes > Apariencia). |
-| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Modo noche ajustable** | Oscurece también las páginas. Puedes pasarlas a escala de grises, subir o bajar el contraste y atenuar las fotos (Ajustes > Apariencia > Tema). En la r6 se enciende con un solo "Tema oscuro" en el menú. |
+| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Modo noche ajustable** | En Ajustes > Apariencia > Tema puedes oscurecer también las páginas, pasarlas a escala de grises, subir o bajar el contraste y atenuar las fotos. En la r6, el "Tema oscuro" se enciende desde el menú. |
 | <img src="docs/iconos/pestanas.svg" width="36" alt=""> | **Pestañas a tu gusto** | En cuadrícula, en la lista clásica de títulos o, en la r6, en un buzón de carpetas (Ajustes > Apariencia). |
 | <img src="docs/iconos/buscar.svg" width="36" alt=""> | **Barra y gestos** | La barra puede quedarse siempre visible y no borrar la dirección al tocarla. Con botones de navegación, deslizar desde un borde va atrás o adelante. |
 | <img src="docs/iconos/borrar.svg" width="36" alt=""> | **Borrar datos desde el menú** | Historial, cookies, caché y pestañas, desde siempre y con confirmación. También puedes cerrar todas las pestañas al salir. |

@@ -55,9 +55,15 @@ In Settings you can add secure DNS, which encrypts your lookups, and pick it fro
 <table>
   <tr>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-ublock.webp" alt="uBlock Origin panel with 6 blocked requests on a test page" width="100%"><br><b>uBlock Origin</b><br><sub>The full blocker,<br>with its lists already on</sub></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-extensiones.webp" alt="Extensions menu with Kiwi NXT DevKit, Tamper Dev and uBlock Origin" width="100%"><br><b>Built-in extensions</b><br><sub>They open from the menu,<br>pinned or not</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-extensiones.webp" alt="Extensions menu with Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev and uBlock Origin" width="100%"><br><b>Built-in extensions</b><br><sub>They open from the menu,<br>pinned or not</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-tienda.webp" alt="Kiwi NXT Tienda panel with Chrome Web Store, Edge Add-ons and Opera Addons" width="100%"><br><b>Kiwi NXT Tienda</b><br><sub>Extensions from 3 stores,<br>with one button</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-dns.webp" alt="List of secure DNS services, with AdGuard DNS first" width="100%"><br><b>Secure DNS</b><br><sub>14 services, some of<br>them against ads</sub></td>
+  </tr>
+  <tr>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-menu.webp" alt="Main menu with its own icon for every option" width="100%"><br><b>Its own menu icons</b><br><sub>A different drawing<br>for every option</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-oscuro.webp" alt="Menu with the dark theme on" width="100%"><br><b>Dark theme</b><br><sub>Turn it on and off<br>from the menu</sub></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-pestanas.webp" alt="Tab grid with six open tabs" width="100%"><br><b>Your tabs</b><br><sub>As a grid,<br>or as a list if you prefer</sub></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-buzon.webp" alt="Tabs as overlapping cards, with the title and a strip of each page" width="100%"><br><b>Stack of folders</b><br><sub>Another way to see<br>your tabs</sub></td>
   </tr>
   <tr>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-red.webp" alt="DevKit Network panel with the speed and the request list" width="100%"><br><b>DevKit: Network</b><br><sub>From 5G to offline,<br>and every request</sub></td>
@@ -67,7 +73,7 @@ In Settings you can add secure DNS, which encrypts your lookups, and pick it fro
   </tr>
 </table>
 
-<p align="center"><sub>Real screenshots. The top row is version r5 on an emulated Android 10; the bottom row is the built-in DevKit and Tamper Dev, in Chromium at phone size. The browser follows your phone's language (Spanish here), the DevKit is in Spanish and Tamper Dev in English. The "Café Kiwi" shop is a test page.</sub></p>
+<p align="center"><sub>Real screenshots. The first 2 rows are the browser (r5 and r6) on an emulated Android 10; the last one is the built-in DevKit and Tamper Dev, in Chromium at phone size. The browser follows your phone's language (Spanish here), the DevKit is in Spanish and Tamper Dev in English. The "Café Kiwi" shop is a test page.</sub></p>
 
 ## What's inside
 
@@ -85,7 +91,7 @@ In Settings you can add secure DNS, which encrypts your lookups, and pick it fro
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Feature | How it works |
 |:-:|---|---|
 | <img src="docs/iconos/menu.svg" width="36" alt=""> | **A menu your way** | Every option has its own icon and, if you like, extensions come first (Settings > Appearance). |
-| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Adjustable night mode** | It darkens web pages too. You can turn them grayscale, raise or lower the contrast and dim the photos (Settings > Appearance > Theme). In r6 a single "Dark theme" switch in the menu turns it on. |
+| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Adjustable night mode** | In Settings > Appearance > Theme you can darken web pages too, turn them grayscale, raise or lower the contrast and dim the photos. In r6 the "Dark theme" turns on from the menu. |
 | <img src="docs/iconos/pestanas.svg" width="36" alt=""> | **Tabs your way** | As a grid, as the classic list of titles or, in r6, as a stack of folders (Settings > Appearance). |
 | <img src="docs/iconos/buscar.svg" width="36" alt=""> | **Toolbar and gestures** | The toolbar can stay visible all the time and keep the address when you tap it. With navigation buttons, swiping from an edge goes back or forward. |
 | <img src="docs/iconos/borrar.svg" width="36" alt=""> | **Clear data from the menu** | History, cookies, cache and tabs, from all time and with a confirmation. You can also close all tabs on exit. |

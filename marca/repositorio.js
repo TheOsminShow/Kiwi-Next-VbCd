@@ -55,7 +55,7 @@ const ICONOS = {
 };
 
 // Capturas (marca/pantallas/) de la galeria del README, y las que van juntas en las guias.
-const CAPTURAS = ['nav-ublock', 'nav-extensiones', 'nav-menu', 'nav-pestanas', 'devkit-red', 'devkit-rendimiento', 'devkit-sesion', 'tamper-dev'];
+const CAPTURAS = ['nav-ublock', 'nav-extensiones', 'nav-tienda', 'nav-dns', 'nav-menu', 'nav-oscuro', 'nav-pestanas', 'nav-buzon', 'devkit-red', 'devkit-rendimiento', 'devkit-sesion', 'tamper-dev'];
 const HOJAS = {
   'guia-devkit': ['devkit-menu', 'devkit-red'], 'guia-peticion': ['devkit-encabezados', 'devkit-tiempos', 'devkit-respuesta'], 'guia-sesion': ['devkit-sesion', 'devkit-sesion-recibir'],
   'guia-aplicacion': ['devkit-cookies', 'devkit-indexeddb', 'devkit-almacenamiento'], 'guia-fuentes': ['devkit-fuentes', 'devkit-codigo'], 'guia-rendimiento': ['devkit-rendimiento', 'devkit-interacciones', 'devkit-memoria'],

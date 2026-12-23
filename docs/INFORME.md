@@ -890,7 +890,9 @@ El usuario pidió poner al día el README, el banner social, los iconos y las ca
 
 Después de verlo, el usuario pidió 2 cambios: que el README diga que las funciones nuevas ya están disponibles (en la r6, publicada como versión de prueba) y otro icono para el DNS seguro, que ahora es un globo con candado.
 
-**Pendiente:** la vista social se sube a mano en Settings > General > Social preview. Tomar con la r6 las capturas de la Tienda, el buzón de carpetas y el "Tema oscuro".
+Con la r6 publicada se tomaron las capturas de la Tienda, el DNS seguro, el "Tema oscuro" y el buzón de carpetas, y la galería pasó a 3 filas. Se instaló encima de la r5 en el emulador y conservó sus pestañas.
+
+**Pendiente:** la vista social se sube a mano en Settings > General > Social preview.
 
 ### 10.49 Notas de las releases sin datos de la compilación (23 dic 2026)
 
