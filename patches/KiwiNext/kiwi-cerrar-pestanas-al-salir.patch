@@ -1,0 +1,67 @@
+description: Kiwi NXT - corrige "Cerrar todas las pestanas al salir" (viene en la base, de Cromite): tambien borraba las pestanas y los grupos cuando Android recreaba la ventana sin salir, por ejemplo al cambiar al tema oscuro
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -437,6 +437,7 @@ import java.lang.annotation.Retention;
+ import java.lang.annotation.RetentionPolicy;
+ import java.util.ArrayList;
+ import java.util.Collections;
++import java.util.HashSet;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Set;
+@@ -470,6 +471,9 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+ 
+     private static final String TAG = "ChromeTabbedActivity";
+ 
++    // Kiwi NXT: tasks (windows) that already started since the browser was opened.
++    private static final Set<Integer> sTasksStartedInThisProcess = new HashSet<>();
++
+     // How long to delay closing the current tab when our app is minimized.  Have to delay this
+     // so that we don't show the contents of the next tab while minimizing.
+     private static final long CLOSE_TAB_ON_MINIMIZE_DELAY_MS = 500;
+@@ -2606,6 +2610,14 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+                 ContextUtils.getAppSharedPreferences().getBoolean(PREF_CLOSE_TABS_ON_EXIT, false);
+             boolean shouldShowNtpAsHomeSurfaceAtStartup = false;
+             final AtomicBoolean isActiveUrlNtp = new AtomicBoolean(false);
++            // Kiwi NXT: Android also recreates this activity while the browser is still open, for
++            // example when switching to the dark theme. That is not exiting, so keep the tabs.
++            boolean isRecreation =
++                    !sTasksStartedInThisProcess.add(getTaskId()) && getSavedInstanceState() != null;
++            if (isRecreation) {
++                noRestoreState =
++                        CommandLine.getInstance().hasSwitch(ChromeSwitches.NO_RESTORE_STATE);
++            }
+             if (noRestoreState) {
+                 // Clear the state files because they are inconsistent and useless from now on.
+                 mTabModelOrchestrator.clearState();
+--- a/chrome/browser/tab_group_sync/android/java/src/org/chromium/chrome/browser/tab_group_sync/StartupHelper.java
++++ b/chrome/browser/tab_group_sync/android/java/src/org/chromium/chrome/browser/tab_group_sync/StartupHelper.java
+@@ -29,6 +29,8 @@ import java.util.Set;
+ @NullMarked
+ public class StartupHelper {
+     private static final String TAG = "TG.StartupHelper";
++    private static boolean sRemovedGroupsFromLastSession;
++
+     private final TabModel mTabModel;
+     private final TabGroupSyncService mTabGroupSyncService;
+     private final LocalTabGroupMutationHelper mLocalTabGroupMutationHelper;
+@@ -74,11 +76,15 @@ public class StartupHelper {
+      */
+     public void initializeTabGroupSync() {
+         LogUtils.log(TAG, "initializeTabGroupSync");
+-        if (ContextUtils.getAppSharedPreferences().getBoolean("close_tabs_on_exit", false)) {
++        // Kiwi NXT: only the first time in each process. This also runs when a window is recreated
++        // or another one opens, and the groups that exist by then belong to this session.
++        if (!sRemovedGroupsFromLastSession
++                && ContextUtils.getAppSharedPreferences().getBoolean("close_tabs_on_exit", false)) {
+             for (String tabGroupId : mTabGroupSyncService.getAllGroupIds()) {
+                 mTabGroupSyncService.removeGroup(tabGroupId);
+             }
+         }
++        sRemovedGroupsFromLastSession = true;
+         // First close the groups that were deleted remotely when the activity was not running.
+         closeDeletedGroupsFromTabModel();
+ 

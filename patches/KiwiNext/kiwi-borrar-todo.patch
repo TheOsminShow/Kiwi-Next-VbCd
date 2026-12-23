@@ -1,0 +1,81 @@
+description: Kiwi NXT - "Borrar datos de navegacion" del menu viene en "todo el tiempo" en vez de los ultimos 15 minutos, y asi borra tambien formularios y permisos de los sitios. Se puede elegir un tiempo mas corto; las contrasenas y los marcadores se conservan
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteDelegateImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteDelegateImpl.java
+@@ -17,6 +17,7 @@ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab_ui.TabSwitcher;
+ import org.chromium.components.user_prefs.UserPrefs;
+ 
++import java.util.Arrays;
+ import java.util.List;
+ import java.util.function.Supplier;
+ 
+@@ -54,6 +55,14 @@ public class QuickDeleteDelegateImpl extends QuickDeleteDelegate {
+             dataTypes = new int[] {BrowsingDataType.SITE_DATA, BrowsingDataType.CACHE};
+         }
+ 
++        if (timePeriod == TimePeriod.ALL_TIME) {
++            // Kiwi NXT: everything that the browser collected. Passwords and bookmarks stay.
++            int count = dataTypes.length;
++            dataTypes = Arrays.copyOf(dataTypes, count + 2);
++            dataTypes[count] = BrowsingDataType.FORM_DATA;
++            dataTypes[count + 1] = BrowsingDataType.SITE_SETTINGS;
++        }
++
+         BrowsingDataBridge.getForProfile(mProfile)
+                 .clearBrowsingData(onDeleteFinished::run, dataTypes, timePeriod);
+     }
+--- a/chrome/browser/quick_delete/android/java/res/layout/quick_delete_dialog.xml
++++ b/chrome/browser/quick_delete/android/java/res/layout/quick_delete_dialog.xml
+@@ -165,6 +165,16 @@ found in the LICENSE file.
+             android:text="@string/quick_delete_dialog_cookies_cache_and_other_site_data_text"
+             android:textAppearance="@style/TextAppearance.TextLarge.Primary" />
+ 
++        <!-- Kiwi NXT: what else is deleted when the time is "all time". -->
++        <TextView
++            android:id="@+id/kiwi_quick_delete_all_note"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginBottom="@dimen/qd_dialog_items_bottom_margin_small"
++            android:text="@string/kiwi_delete_all_note"
++            android:textAppearance="@style/TextAppearance.TextMedium.Secondary"
++            android:visibility="gone" />
++
+         <org.chromium.ui.widget.ButtonCompat
+             android:id="@+id/quick_delete_more_options"
+             android:layout_width="match_parent"
+--- a/chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteDialogDelegate.java
++++ b/chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteDialogDelegate.java
+@@ -167,6 +167,12 @@ class QuickDeleteDialogDelegate {
+         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+ 
+         quickDeleteSpinner.setAdapter(adapter);
++        // Kiwi NXT: delete everything, unless the user picks a shorter time.
++        for (int i = 0; i < options.length; i++) {
++            if (options[i].getTimePeriod() == TimePeriod.ALL_TIME) {
++                quickDeleteSpinner.setSelection(i);
++            }
++        }
+         // Disable focus/click on the spinner itself so the parent row handles accessibility.
+         // This must be done programmatically after setAdapter() because setAdapter() resets
+         // the focusability of the AdapterView based on whether it has items.
+--- a/chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteViewBinder.java
++++ b/chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteViewBinder.java
+@@ -32,6 +32,15 @@ import org.chromium.ui.widget.TextViewWithClickableSpans;
+ @NullMarked
+ class QuickDeleteViewBinder {
+     public static void bind(PropertyModel model, View quickDeleteView, PropertyKey propertyKey) {
++        if (QuickDeleteProperties.TIME_PERIOD == propertyKey) {
++            // Kiwi NXT: "all time" deletes more kinds of data (see QuickDeleteDelegateImpl).
++            boolean isAllTime =
++                    model.get(QuickDeleteProperties.TIME_PERIOD) == TimePeriod.ALL_TIME;
++            quickDeleteView
++                    .findViewById(R.id.kiwi_quick_delete_all_note)
++                    .setVisibility(isAllTime ? VISIBLE : GONE);
++        }
++
+         if (QuickDeleteProperties.DOMAIN_VISITED_DATA == propertyKey) {
+             assert model.get(QuickDeleteProperties.DOMAIN_VISITED_DATA) != null;
+             updateBrowsingHistoryRow(

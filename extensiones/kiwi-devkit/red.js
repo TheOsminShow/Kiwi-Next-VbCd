@@ -324,6 +324,17 @@ export function crearPanelRed({ tabId, contenedor, avisar, alRecargar, pagina })
     marcar(r);
   }
 
+  // Para el documento de un iframe de otro sitio que termino antes de poder escucharlo.
+  // "fin" llega en hora de reloj; se pasa a la escala de los eventos con la propia peticion.
+  function terminarDocumento(marco, { url, fin, tamano }) {
+    const sinAncla = (u) => String(u).split('#')[0];
+    const r = filas.findLast((x) => x.tipo === 'Document' && x.marco === marco);
+    if (!r || r.fin || sinAncla(r.url) !== sinAncla(url) || !Number.isFinite(fin)) return;
+    r.fin = Math.max(r.inicio, r.inicio + fin - r.reloj);
+    if (tamano > 0) r.tamano = tamano;
+    marcar(r);
+  }
+
   function evento(metodo, p, sesion) {
     switch (metodo) {
       case 'Network.requestWillBeSent': {
@@ -343,7 +354,7 @@ export function crearPanelRed({ tabId, contenedor, avisar, alRecargar, pagina })
           dcl = null;
           carga = null;
         }
-        nueva(p, sesion, { url: p.request.url + (p.request.urlFragment || ''), metodo: p.request.method, tipo: p.type, inicio: p.timestamp, peticion: p.request, documento: p.documentURL });
+        nueva(p, sesion, { url: p.request.url + (p.request.urlFragment || ''), metodo: p.request.method, tipo: p.type, inicio: p.timestamp, peticion: p.request, documento: p.documentURL, marco: p.frameId });
         break;
       }
       case 'Network.requestWillBeSentExtraInfo': ponerExtra(p.requestId, 'extraPeticion', p); break;
@@ -631,7 +642,7 @@ export function crearPanelRed({ tabId, contenedor, avisar, alRecargar, pagina })
 
   pintarChips();
   pintarResumen();
-  return { evento, limpiar,
+  return { evento, terminarDocumento, limpiar,
     ponerMarco: (id) => { marcoPrincipal = id; },
     reconectar: () => (sinCache.checked ? enviar(tabId, 'Network.setCacheDisabled', { cacheDisabled: true }) : null),
     peticiones: () => filas, tiempos: () => ({ dcl, carga }), curl: (r) => aCurl(r),

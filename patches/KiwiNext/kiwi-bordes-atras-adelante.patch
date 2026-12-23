@@ -1,0 +1,49 @@
+description: Kiwi NXT - Ajustes > Apariencia: interruptor para deslizar desde los bordes y ir atras o adelante. Chromium 158 ya trae el gesto (telefonos con botones de navegacion); esto permite apagarlo, como en Kiwi. Encendido por defecto
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/src/org/chromium/chrome/browser/gesturenav/HistoryNavigationCoordinator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/gesturenav/HistoryNavigationCoordinator.java
+@@ -22,6 +22,8 @@ import org.chromium.chrome.browser.fullscreen.FullscreenManager;
+ import org.chromium.chrome.browser.fullscreen.FullscreenOptions;
+ import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
+ import org.chromium.chrome.browser.lifecycle.PauseResumeWithNativeObserver;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.tab.CurrentTabObserver;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab.TabObserver;
+@@ -355,7 +357,9 @@ public class HistoryNavigationCoordinator
+      *     history entries in the given direction.
+      */
+     public boolean triggerUi(@BackGestureEventSwipeEdge int initiatingEdge) {
+-        return mNavigationHandler != null
++        // Kiwi NXT: web pages. The switch lives in Settings > Appearance.
++        return KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION)
++                && mNavigationHandler != null
+                 && mNavigationHandler.triggerUi(
+                         initiatingEdge, NavigationHandler.TriggerUiCallSource.WEBPAGE_OVERSCROLL);
+     }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/gesturenav/NavigationHandler.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/gesturenav/NavigationHandler.java
+@@ -34,6 +34,8 @@ import org.chromium.cc.input.BrowserControlsState;
+ import org.chromium.chrome.browser.back_press.BackPressMetrics;
+ import org.chromium.chrome.browser.gesturenav.BackActionDelegate.ActionType;
+ import org.chromium.chrome.browser.gesturenav.NavigationBubble.CloseTarget;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab.TabBrowserControlsConstraintsHelper;
+ import org.chromium.chrome.browser.tab.TabObserver;
+@@ -230,7 +232,10 @@ class NavigationHandler implements TouchEventObserver {
+     }
+ 
+     private boolean shouldProcessTouchEvents() {
+-        return mTab != null && mTab.isNativePage();
++        // Kiwi NXT: native pages (new tab page, history...) obey the same switch as web pages.
++        return mTab != null
++                && mTab.isNativePage()
++                && KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION);
+     }
+ 
+     /**

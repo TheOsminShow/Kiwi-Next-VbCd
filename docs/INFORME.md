@@ -734,3 +734,29 @@ Por qué así y no "moverla abajo" o "minimizarla": en Android el aviso lo dibuj
 **Verificado:** los 15 parches de Kiwi NXT entran limpios en Chromium 158.0.8127.88 (`06-probar-version.sh`), este incluido, y el revisor de CSS pasa. El cambio de C++ repite línea por línea el patrón que ya usa el mismo archivo (`base::CommandLine::ForCurrentProcess()->HasSwitch(...)`), así que compila; `base::CommandLine` ya está incluido.
 
 **Sin probar:** en un teléfono real, que necesita compilar el APK. No cambia nada hasta el próximo build.
+
+### 10.41 Las 10 funciones de Kiwi para 2027 (22 dic 2026)
+
+El usuario pidió las 10 de la hoja de ruta en un solo pull request. Son 10 parches de función más uno común (`kiwi-ajustes-propios`: interruptores en **Ajustes > Apariencia** y textos en inglés y español).
+
+**Lo que ya existía.** Al buscar el código de Chromium 158 y de la base aparecieron tres que no había que portar enteras:
+- **Borrar datos desde el menú:** ya está en el menú ⋮, pero de fábrica solo borra los últimos 15 minutos (ver la segunda revisión, abajo).
+- **Deslizar en los bordes:** ya funciona si el teléfono usa botones de navegación. Faltaba poder apagarlo.
+- **Cerrar todas las pestañas al salir:** viene de Cromite, en Privacidad y seguridad, pero con un fallo: `ChromeTabbedActivity` borraba las pestañas cada vez que Android creaba la ventana, también al cambiar de tema sin haber salido. Con el modo noche en el menú se habrían perdido todas con un toque. Ahora solo se borran cuando la ventana se abre de nuevo.
+
+**Lo nuevo, y por qué así:**
+- **Modo noche en el menú.** Enciende la función de Chromium `DarkenWebsitesCheckboxInThemesSetting`, que venía apagada. De fábrica esa función oscurece las páginas a todo el que usa tema oscuro; se cambió (`opt_out` en `false`) para que solo pase si se pide.
+- **Grises y contraste.** Chromium quitó esas opciones de Blink, pero el interruptor `--dark-mode-settings` seguía llegando a cada proceso sin que nadie lo leyera. El parche lo vuelve a leer. Como cada proceso lo toma al arrancar, hay que volver a abrir el navegador. Los videos no pasan por ahí: siguen a color.
+- **Iconos.** Se asignan por elemento en una clase aparte (`KiwiMenuIcons`), sin tocar los sitios donde Chromium arma el menú, para que las versiones nuevas entren mejor.
+- **Pestañas en lista.** Chromium 158 ya no tiene modo lista. Es su propia cuadrícula con una columna y tarjetas del alto del título; elegir, cerrar, mover y agrupar sigue siendo código de Chromium. Apagada por defecto: **Ajustes > Apariencia**.
+
+**Verificado:** los 26 parches entran limpios en Chromium 158.0.8127.88 (`06-probar-version.sh`). Los 27 archivos Java tocados se pasaron por `javac` antes y después del cambio: sin las librerías de Android no compila entero, pero la comparación encontró un error de tipos (corregido) y lo que queda son solo librerías ausentes. Los XML son válidos y los 28 textos coinciden con sus traducciones (`es` y `es-419`). La fórmula de grises y contraste se probó suelta.
+
+**Sin probar:** no se ha compilado, ni el C++ de Blink ni el Java completo, y nada se ha visto en un teléfono. Al probar, conviene mirar primero la lista de pestañas (animación al abrir y cerrar, grupos) y el modo noche con "Cerrar todas las pestañas al salir" encendido.
+
+**DevKit 0.1.6, un arreglo que salió al revisar este cambio.** La prueba de peticiones falló en GitHub. No era por las funciones nuevas: con el equipo ocupado, el documento de un `iframe` de otro sitio podía terminar antes de que el DevKit alcanzara a escucharlo, y en **Red** se quedaba "..." para siempre. Ahora, al conectarse al `iframe`, el DevKit le pregunta cuándo terminó. La prueba también esperaba mal al recargar (se conformaba con la página vieja) y se corrigió. Con 6 pruebas a la vez, antes fallaban 11 de 18; ahora pasan 24 de 24. Sube a 0.1.6 porque una copia ya instalada solo se actualiza a una versión mayor.
+
+**Segunda revisión (23 dic 2026).** El usuario pidió comprobar 8 de las 10 contra lo planeado. Cinco estaban completas; tres se quedaban cortas y se completaron:
+- **Borrar datos** solo borraba los últimos 15 minutos si no se cambiaba el tiempo. Ahora viene en "todo el tiempo" y así borra también formularios (con direcciones y métodos de pago) y permisos de los sitios. El aviso lo dice antes de confirmar. Con un tiempo más corto borra lo mismo que Chromium. Contraseñas, marcadores y archivos descargados se conservan.
+- **Pestañas en lista** se elegía en `chrome://flags`. Ahora es un interruptor en Ajustes > Apariencia. Se lee una vez por arranque, porque un selector ya creado no puede pasar de cuadrícula a lista.
+- **Modo noche** tenía 6 combinaciones fijas. Ahora grises, contraste y brillo de las fotos se ajustan por separado, con un botón que reabre el navegador para aplicarlos. Qué sitios se oscurecen se decide con lo que ya trae Chromium: el menú ⋮ de la página y Configuración de sitios.
