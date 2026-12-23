@@ -1,4 +1,4 @@
-description: Kiwi NXT - Ajustes > Apariencia > Tema: las paginas oscurecidas pueden verse en escala de grises (tambien las fotos) y con contraste alto o suave. Chromium quito esas opciones de Blink; aqui vuelven con --dark-mode-settings. Se aplica al volver a abrir el navegador
+description: Kiwi NXT - Ajustes > Apariencia > Tema: las paginas oscurecidas pueden verse en escala de grises (tambien las fotos), con cinco niveles de contraste y con las fotos atenuadas. Chromium quito esas opciones de Blink; aqui vuelven con --dark-mode-settings. Se aplica al volver a abrir el navegador, con un boton para hacerlo ahi mismo
 author: Kiwi NXT
 
 ---
@@ -32,122 +32,191 @@ author: Kiwi NXT
      "java/src/org/chromium/chrome/browser/night_mode/KiwiNightMode.java",
      "java/src/org/chromium/chrome/browser/night_mode/NightModeMetrics.java",
      "java/src/org/chromium/chrome/browser/night_mode/NightModeStateProvider.java",
+@@ -34,6 +35,7 @@ android_library("java") {
+     "//chrome/browser/feedback/android:factory_java",
+     "//chrome/browser/feedback/android:java",
+     "//chrome/browser/flags:java",
++    "//chrome/browser/lifetime/android:java",
+     "//chrome/browser/preferences:java",
+     "//chrome/browser/profiles/android:java",
+     "//chrome/browser/settings:java",
 --- a/chrome/browser/ui/android/night_mode/java/res/xml/theme_preferences.xml
 +++ b/chrome/browser/ui/android/night_mode/java/res/xml/theme_preferences.xml
-@@ -8,4 +8,10 @@ found in the LICENSE file.
+@@ -8,4 +8,26 @@ found in the LICENSE file.
  <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
      <org.chromium.chrome.browser.night_mode.settings.RadioButtonGroupThemePreference
          android:key="ui_theme_pref" />
 +
-+    <!-- Kiwi NXT: grayscale and contrast of darkened websites. -->
++    <!-- Kiwi NXT: how darkened websites look. -->
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_night_grayscale"
++        android:title="@string/kiwi_night_grayscale_title"
++        android:summary="@string/kiwi_night_grayscale_summary"
++        android:persistent="false" />
 +    <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
-+        android:key="kiwi_night_colors"
-+        android:title="@string/kiwi_night_colors_title"
-+        android:dialogTitle="@string/kiwi_night_colors_title" />
++        android:key="kiwi_night_contrast"
++        android:title="@string/kiwi_night_contrast_title"
++        android:dialogTitle="@string/kiwi_night_contrast_title"
++        android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
++        android:key="kiwi_night_photos"
++        android:title="@string/kiwi_night_photos_title"
++        android:dialogTitle="@string/kiwi_night_photos_title"
++        android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++        android:key="kiwi_night_apply"
++        android:title="@string/kiwi_night_apply_title"
++        android:summary="@string/kiwi_night_apply_summary"
++        android:persistent="false" />
  </PreferenceScreen>
 \ No newline at end of file
 --- /dev/null
 +++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/KiwiNightColors.java
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,79 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
 +package org.chromium.chrome.browser.night_mode;
 +
-+import android.content.Context;
-+
 +import org.chromium.base.CommandLine;
++import org.chromium.base.MathUtils;
 +import org.chromium.build.annotations.NullMarked;
 +import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
 +import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
 +
 +/**
-+ * Kiwi NXT: how darkened websites look (color or grayscale, and how much contrast). Blink reads it
-+ * from a command line switch when each process starts, so a change needs the browser to be reopened.
++ * Kiwi NXT: how darkened websites look: color or grayscale, contrast and brightness of the photos.
++ * Blink reads it from a command line switch when each process starts, so a change needs the browser
++ * to be reopened.
 + */
 +@NullMarked
 +public class KiwiNightColors {
++    /** Contrast without changes. Above it, backgrounds are blacker and text is whiter. */
++    public static final int NORMAL_CONTRAST = 0;
++
++    /** Photos without changes. */
++    public static final int FULL_BRIGHTNESS = 100;
++
 +    // Same as blink::switches::kDarkModeSettings.
 +    private static final String DARK_MODE_SETTINGS_SWITCH = "dark-mode-settings";
 +
-+    // The position in these two lists is what gets stored: only add options at the end.
-+    private static final int[] TITLES = {
-+        R.string.kiwi_night_colors_normal,
-+        R.string.kiwi_night_colors_gray,
-+        R.string.kiwi_night_colors_high,
-+        R.string.kiwi_night_colors_high_gray,
-+        R.string.kiwi_night_colors_soft,
-+        R.string.kiwi_night_colors_soft_gray,
-+    };
-+    private static final String[] SWITCH_VALUES = {
-+        "",
-+        "IsGrayScale=1",
-+        "ContrastPercent=0.15",
-+        "IsGrayScale=1,ContrastPercent=0.15",
-+        "ContrastPercent=-0.15",
-+        "IsGrayScale=1,ContrastPercent=-0.15",
-+    };
++    private static final int MAX_CONTRAST = 90;
++    private static final int MIN_BRIGHTNESS = 10;
 +
 +    private KiwiNightColors() {}
 +
-+    /** The names of all the options, in the order of their number. */
-+    public static String[] getTitles(Context context) {
-+        String[] titles = new String[TITLES.length];
-+        for (int i = 0; i < TITLES.length; i++) titles[i] = context.getString(TITLES[i]);
-+        return titles;
-+    }
-+
-+    /** The number of the chosen option. */
-+    public static int getSelected() {
-+        int selected =
++    /** The contrast, as a percentage between -90 and 90. */
++    public static int getContrast() {
++        int contrast =
 +                ChromeSharedPreferences.getInstance()
-+                        .readInt(ChromePreferenceKeys.KIWI_NIGHT_COLORS, 0);
-+        return selected >= 0 && selected < TITLES.length ? selected : 0;
++                        .readInt(ChromePreferenceKeys.KIWI_NIGHT_CONTRAST, NORMAL_CONTRAST);
++        return MathUtils.clamp(contrast, -MAX_CONTRAST, MAX_CONTRAST);
 +    }
 +
-+    /** Stores the chosen option. */
-+    public static void setSelected(int selected) {
-+        ChromeSharedPreferences.getInstance()
-+                .writeInt(ChromePreferenceKeys.KIWI_NIGHT_COLORS, selected);
++    /** The brightness of the photos, as a percentage. */
++    public static int getPhotoBrightness() {
++        int brightness =
++                ChromeSharedPreferences.getInstance()
++                        .readInt(ChromePreferenceKeys.KIWI_NIGHT_PHOTO_BRIGHTNESS, FULL_BRIGHTNESS);
++        return MathUtils.clamp(brightness, MIN_BRIGHTNESS, FULL_BRIGHTNESS);
 +    }
 +
-+    /** Tells Blink about the chosen option. Must run before the native library starts. */
++    /** Tells Blink about the chosen options. Must run before the native library starts. */
 +    public static void applyToCommandLine() {
-+        String value = SWITCH_VALUES[getSelected()];
 +        CommandLine commandLine = CommandLine.getInstance();
-+        if (value.isEmpty() || commandLine.hasSwitch(DARK_MODE_SETTINGS_SWITCH)) return;
-+        commandLine.appendSwitchWithValue(DARK_MODE_SETTINGS_SWITCH, value);
++        if (commandLine.hasSwitch(DARK_MODE_SETTINGS_SWITCH)) return;
++
++        List<String> settings = new ArrayList<>();
++        if (KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_NIGHT_GRAYSCALE)) {
++            settings.add("IsGrayScale=1");
++        }
++        if (getContrast() != NORMAL_CONTRAST) {
++            settings.add("ContrastPercent=" + toFraction(getContrast()));
++        }
++        if (getPhotoBrightness() != FULL_BRIGHTNESS) {
++            settings.add("PhotoBrightness=" + toFraction(getPhotoBrightness()));
++        }
++        if (settings.isEmpty()) return;
++        commandLine.appendSwitchWithValue(
++                DARK_MODE_SETTINGS_SWITCH, String.join(",", settings));
++    }
++
++    private static String toFraction(int percentage) {
++        // Not the language of the phone: Blink needs a dot.
++        return String.format(Locale.US, "%.2f", percentage / 100f);
 +    }
 +}
 --- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/settings/ThemeSettingsFragment.java
 +++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/settings/ThemeSettingsFragment.java
-@@ -13,6 +13,7 @@ import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
+@@ -7,23 +7,35 @@ package org.chromium.chrome.browser.night_mode.settings;
+ import android.content.Context;
+ import android.os.Bundle;
+ 
++import androidx.preference.Preference;
++
++import org.chromium.base.ContextUtils;
+ import org.chromium.base.supplier.MonotonicObservableSupplier;
+ import org.chromium.base.supplier.ObservableSuppliers;
+ import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
  import org.chromium.build.annotations.NullMarked;
  import org.chromium.build.annotations.Nullable;
  import org.chromium.chrome.browser.flags.ChromeFeatureList;
++import org.chromium.chrome.browser.lifetime.ApplicationLifetime;
 +import org.chromium.chrome.browser.night_mode.KiwiNightColors;
  import org.chromium.chrome.browser.night_mode.NightModeUtils;
  import org.chromium.chrome.browser.night_mode.R;
  import org.chromium.chrome.browser.night_mode.ThemeType;
-@@ -20,6 +21,7 @@ import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
+ import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
  import org.chromium.chrome.browser.night_mode.WebContentsDarkModeMessageController;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
  import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
  import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
 +import org.chromium.components.browser_ui.settings.ChromeBaseListPreference;
++import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
  import org.chromium.components.browser_ui.settings.CustomDividerFragment;
  import org.chromium.components.browser_ui.settings.SettingsUtils;
  import org.chromium.components.browser_ui.settings.search.SettingsIndexData;
-@@ -32,6 +34,8 @@ public class ThemeSettingsFragment extends ChromeBaseSettingsFragment
+ 
++import java.text.NumberFormat;
++
+ /** Fragment to manage the theme user settings. */
+ @NullMarked
+ public class ThemeSettingsFragment extends ChromeBaseSettingsFragment
+@@ -32,6 +44,25 @@ public class ThemeSettingsFragment extends ChromeBaseSettingsFragment
      private static final String PREF_UI_THEME_PREF_LIGHT = "ui_theme_pref_light";
      private static final String PREF_UI_THEME_PREF_DARK = "ui_theme_pref_dark";
  
-+    private static final String PREF_KIWI_NIGHT_COLORS = "kiwi_night_colors";
++    // Kiwi NXT: how darkened websites look. Both lists go from less to more.
++    private static final String PREF_KIWI_NIGHT_GRAYSCALE = "kiwi_night_grayscale";
++    private static final String PREF_KIWI_NIGHT_CONTRAST = "kiwi_night_contrast";
++    private static final String PREF_KIWI_NIGHT_PHOTOS = "kiwi_night_photos";
++    private static final String PREF_KIWI_NIGHT_APPLY = "kiwi_night_apply";
++    private static final int[] KIWI_CONTRASTS = {
++        -30, -15, KiwiNightColors.NORMAL_CONTRAST, 15, 30,
++    };
++    private static final int[] KIWI_CONTRAST_TITLES = {
++        R.string.kiwi_night_contrast_very_soft,
++        R.string.kiwi_night_contrast_soft,
++        R.string.kiwi_night_contrast_normal,
++        R.string.kiwi_night_contrast_high,
++        R.string.kiwi_night_contrast_very_high,
++    };
++    private static final int[] KIWI_PHOTO_BRIGHTNESSES = {
++        40, 55, 70, 85, KiwiNightColors.FULL_BRIGHTNESS,
++    };
 +
      private boolean mWebContentsDarkModeEnabled;
  
      private final SettableMonotonicObservableSupplier<String> mPageTitle =
-@@ -69,6 +73,30 @@ public class ThemeSettingsFragment extends ChromeBaseSettingsFragment
+@@ -69,6 +100,75 @@ public class ThemeSettingsFragment extends ChromeBaseSettingsFragment
                  ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)) {
              WebContentsDarkModeMessageController.notifyEventSettingsOpened(getProfile());
          }
@@ -155,24 +224,69 @@ author: Kiwi NXT
 +        initKiwiNightColors();
 +    }
 +
-+    /** Kiwi NXT: list to pick the grayscale and the contrast of darkened websites. */
++    /** Kiwi NXT: grayscale, contrast and brightness of the photos of darkened websites. */
 +    private void initKiwiNightColors() {
-+        ChromeBaseListPreference list =
-+                (ChromeBaseListPreference) findPreference(PREF_KIWI_NIGHT_COLORS);
-+        String[] titles = KiwiNightColors.getTitles(getContext());
-+        String[] values = new String[titles.length];
-+        for (int i = 0; i < values.length; i++) values[i] = String.valueOf(i);
++        ChromeSwitchPreference grayscale =
++                (ChromeSwitchPreference) findPreference(PREF_KIWI_NIGHT_GRAYSCALE);
++        grayscale.setChecked(KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_NIGHT_GRAYSCALE));
++        grayscale.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiPreferences.setEnabled(
++                            ChromePreferenceKeys.KIWI_NIGHT_GRAYSCALE, (boolean) newValue);
++                    return true;
++                });
++
++        String[] contrastTitles = new String[KIWI_CONTRAST_TITLES.length];
++        for (int i = 0; i < contrastTitles.length; i++) {
++            contrastTitles[i] = getString(KIWI_CONTRAST_TITLES[i]);
++        }
++        initKiwiList(
++                PREF_KIWI_NIGHT_CONTRAST,
++                ChromePreferenceKeys.KIWI_NIGHT_CONTRAST,
++                KIWI_CONTRASTS,
++                contrastTitles,
++                KiwiNightColors.getContrast());
++
++        String[] brightnessTitles = new String[KIWI_PHOTO_BRIGHTNESSES.length];
++        for (int i = 0; i < brightnessTitles.length; i++) {
++            brightnessTitles[i] =
++                    NumberFormat.getPercentInstance().format(KIWI_PHOTO_BRIGHTNESSES[i] / 100.0);
++        }
++        initKiwiList(
++                PREF_KIWI_NIGHT_PHOTOS,
++                ChromePreferenceKeys.KIWI_NIGHT_PHOTO_BRIGHTNESS,
++                KIWI_PHOTO_BRIGHTNESSES,
++                brightnessTitles,
++                KiwiNightColors.getPhotoBrightness());
++
++        Preference apply = findPreference(PREF_KIWI_NIGHT_APPLY);
++        // The same preference that ChromeTabbedActivity reads when it starts.
++        if (ContextUtils.getAppSharedPreferences().getBoolean("close_tabs_on_exit", false)) {
++            apply.setSummary(R.string.kiwi_night_apply_summary_closes_tabs);
++        }
++        apply.setOnPreferenceClickListener(
++                preference -> {
++                    ApplicationLifetime.terminate(/* restart= */ true);
++                    return true;
++                });
++    }
++
++    /** Kiwi NXT: ties a list of this screen to a number. The summary is the chosen option. */
++    private void initKiwiList(
++            String preferenceKey, String storageKey, int[] numbers, String[] titles, int current) {
++        ChromeBaseListPreference list = (ChromeBaseListPreference) findPreference(preferenceKey);
++        String[] values = new String[numbers.length];
++        for (int i = 0; i < values.length; i++) values[i] = String.valueOf(numbers[i]);
 +        list.setEntries(titles);
 +        list.setEntryValues(values);
-+
-+        int selected = KiwiNightColors.getSelected();
-+        list.setValueIndex(selected);
-+        list.setSummary(getString(R.string.kiwi_night_colors_summary, titles[selected]));
++        list.setValue(String.valueOf(current));
++        // ListPreference puts the chosen title here. Passing the title itself would crash with the
++        // percentages, because it treats the summary as a format.
++        list.setSummary("%s");
 +        list.setOnPreferenceChangeListener(
 +                (preference, newValue) -> {
-+                    int option = Integer.parseInt((String) newValue);
-+                    KiwiNightColors.setSelected(option);
-+                    list.setSummary(getString(R.string.kiwi_night_colors_summary, titles[option]));
++                    ChromeSharedPreferences.getInstance()
++                            .writeInt(storageKey, Integer.parseInt((String) newValue));
 +                    return true;
 +                });
      }
@@ -284,7 +398,7 @@ author: Kiwi NXT
  #include "third_party/blink/public/common/switches.h"
  #include "third_party/blink/renderer/platform/graphics/color.h"
  #include "third_party/blink/renderer/platform/graphics/dark_mode_color_classifier.h"
-@@ -124,9 +125,19 @@ DarkModeFilter::ImmutableData::ImmutableData(const DarkModeSettings& settings)
+@@ -124,9 +125,27 @@ DarkModeFilter::ImmutableData::ImmutableData(const DarkModeSettings& settings)
        image_classifier(nullptr),
        color_filter(nullptr),
        image_filter(nullptr) {
@@ -293,19 +407,27 @@ author: Kiwi NXT
 +      DarkModeColorFilter::Create(settings.grayscale, settings.contrast);
    CHECK(color_filter);
    image_filter = color_filter->ToColorFilter();
-+  if (settings.grayscale) {
-+    // Kiwi NXT: removes the color and nothing else.
-+    static constexpr float kLuma[20] = {
-+        0.2126f, 0.7152f, 0.0722f, 0.0f, 0.0f,  //
-+        0.2126f, 0.7152f, 0.0722f, 0.0f, 0.0f,  //
-+        0.2126f, 0.7152f, 0.0722f, 0.0f, 0.0f,  //
-+        0.0f,    0.0f,    0.0f,    1.0f, 0.0f};
-+    photo_filter = cc::ColorFilter::MakeMatrix(kLuma);
++  if (settings.grayscale || settings.photo_brightness < 1.0f) {
++    // Kiwi NXT: removes the color and dims, and nothing else.
++    const float b = settings.photo_brightness;
++    const float red = 0.2126f * b;
++    const float green = 0.7152f * b;
++    const float blue = 0.0722f * b;
++    const float gray_matrix[20] = {red,  green, blue, 0.0f, 0.0f,  //
++                                   red,  green, blue, 0.0f, 0.0f,  //
++                                   red,  green, blue, 0.0f, 0.0f,  //
++                                   0.0f, 0.0f,  0.0f, 1.0f, 0.0f};
++    const float color_matrix[20] = {b,    0.0f, 0.0f, 0.0f, 0.0f,  //
++                                    0.0f, b,    0.0f, 0.0f, 0.0f,  //
++                                    0.0f, 0.0f, b,    0.0f, 0.0f,  //
++                                    0.0f, 0.0f, 0.0f, 1.0f, 0.0f};
++    photo_filter = cc::ColorFilter::MakeMatrix(
++        settings.grayscale ? gray_matrix : color_matrix);
 +  }
  
    foreground_classifier =
        DarkModeColorClassifier::MakeForegroundColorClassifier(settings);
-@@ -191,7 +202,7 @@ SkColor4f DarkModeFilter::InvertColorIfNeeded(const SkColor4f& color,
+@@ -191,7 +210,7 @@ SkColor4f DarkModeFilter::InvertColorIfNeeded(const SkColor4f& color,
          immutable_.color_filter.get(), color);
    }
  
@@ -314,7 +436,7 @@ author: Kiwi NXT
  }
  
  void DarkModeFilter::ApplyFilterToImage(Image* image,
-@@ -244,6 +255,10 @@ sk_sp<cc::ColorFilter> DarkModeFilter::GenerateImageFilter(
+@@ -244,6 +263,10 @@ sk_sp<cc::ColorFilter> DarkModeFilter::GenerateImageFilter(
               : nullptr;
  }
  
@@ -325,7 +447,7 @@ author: Kiwi NXT
  sk_sp<cc::ColorFilter> DarkModeFilter::GetImageFilter() const {
    DCHECK(immutable_.image_filter);
    return immutable_.image_filter;
-@@ -261,6 +276,8 @@ std::optional<cc::PaintFlags> DarkModeFilter::ApplyToFlagsIfNeeded(
+@@ -261,6 +284,8 @@ std::optional<cc::PaintFlags> DarkModeFilter::ApplyToFlagsIfNeeded(
    if (ShouldApplyToColor(flags_color, role)) {
      flags_color = inverted_color_cache_->GetInvertedColor(
          immutable_.color_filter.get(), flags_color);
@@ -357,7 +479,7 @@ author: Kiwi NXT
    SkColor4f AdjustDarkenColor(const SkColor4f& color,
 --- a/third_party/blink/renderer/platform/graphics/dark_mode_settings.h
 +++ b/third_party/blink/renderer/platform/graphics/dark_mode_settings.h
-@@ -21,6 +21,13 @@ struct DarkModeSettings {
+@@ -21,6 +21,16 @@ struct DarkModeSettings {
    //
    // Warning: This behavior is the opposite of foreground_brightness_threshold!
    int background_brightness_threshold = 0;
@@ -368,6 +490,9 @@ author: Kiwi NXT
 +  // Kiwi NXT: contrast of the result, from -1 to 1. 0 leaves it as it is,
 +  // above 0 gives blacker backgrounds and whiter text, below 0 is gentler.
 +  float contrast = 0.0f;
++
++  // Kiwi NXT: brightness of the images that are not inverted, from 0 to 1.
++  float photo_brightness = 1.0f;
  };
  
  }  // namespace blink
@@ -381,11 +506,11 @@ author: Kiwi NXT
  #include "third_party/blink/renderer/platform/graphics/dark_mode_settings.h"
  
  namespace blink {
-@@ -27,12 +28,37 @@ T Clamp(T value, T min_value, T max_value) {
+@@ -27,12 +28,40 @@ T Clamp(T value, T min_value, T max_value) {
    return std::max(min_value, std::min(value, max_value));
  }
  
-+// Kiwi NXT: reads the two parameters that the browser sends in
++// Kiwi NXT: reads the three parameters that the browser sends in
 +// --dark-mode-settings (see KiwiNightColors.java). Anything else is ignored.
 +void ReadKiwiSettings(DarkModeSettings& settings) {
 +  const std::string value =
@@ -405,6 +530,9 @@ author: Kiwi NXT
 +      // in the same gray.
 +      settings.contrast =
 +          Clamp<float>(static_cast<float>(number), -0.9f, 0.9f);
++    } else if (name == "PhotoBrightness") {
++      settings.photo_brightness =
++          Clamp<float>(static_cast<float>(number), 0.1f, 1.0f);
 +    }
 +  }
 +}
@@ -471,8 +599,8 @@ author: Kiwi NXT
    DarkModeFilter* GetDarkModeFilter();
    DarkModeFilter* GetDarkModeFilterForImage(
        const ImageAutoDarkMode& auto_dark_mode);
-+  // Kiwi NXT: makes |flags| paint the image in grayscale if dark mode asks for
-+  // it. See DarkModeSettings::grayscale.
++  // Kiwi NXT: makes |flags| paint the image dimmed or in grayscale if dark mode
++  // asks for it. See DarkModeSettings.
 +  void ApplyPhotoFilterIfNeeded(const ImageAutoDarkMode& auto_dark_mode,
 +                                cc::PaintFlags& flags);
  

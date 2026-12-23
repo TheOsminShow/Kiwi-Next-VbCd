@@ -4,7 +4,7 @@ author: Kiwi NXT
 ---
 --- a/chrome/android/java/res/xml/appearance_preferences.xml
 +++ b/chrome/android/java/res/xml/appearance_preferences.xml
-@@ -58,4 +58,29 @@ exclusive options. -->
+@@ -58,4 +58,35 @@ exclusive options. -->
          android:order="6"
          android:title="@string/tab_position_settings_title" />
  
@@ -33,6 +33,12 @@ author: Kiwi NXT
 +        android:title="@string/kiwi_edge_swipe_title"
 +        android:summary="@string/kiwi_edge_swipe_summary" />
 +
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_tab_list"
++        android:order="11"
++        android:title="@string/kiwi_tab_list_title"
++        android:summary="@string/kiwi_tab_list_summary" />
++
  </PreferenceScreen>
 --- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
@@ -44,7 +50,7 @@ author: Kiwi NXT
  import org.chromium.chrome.browser.preferences.Pref;
  import org.chromium.chrome.browser.preferences.PrefServiceUtil;
  import org.chromium.chrome.browser.profiles.Profile;
-@@ -61,6 +62,12 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+@@ -61,6 +62,13 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
      public static final String PREF_UI_THEME = "ui_theme";
      public static final String PREF_TAB_POSITION = "tab_position";
  
@@ -53,11 +59,12 @@ author: Kiwi NXT
 +    private static final String PREF_KIWI_BAR_ALWAYS_VISIBLE = "kiwi_bar_always_visible";
 +    private static final String PREF_KIWI_KEEP_BAR_TEXT = "kiwi_keep_bar_text";
 +    private static final String PREF_KIWI_EDGE_SWIPE = "kiwi_edge_swipe";
++    private static final String PREF_KIWI_TAB_LIST = "kiwi_tab_list";
 +
      private static final String USER_ACTION_BOTTOM_BAR_ENABLED = "Settings.BottomBar.Enabled";
      private static final String USER_ACTION_BOTTOM_BAR_DISABLED = "Settings.BottomBar.Disabled";
  
-@@ -88,6 +95,11 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+@@ -88,6 +96,12 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
          initBottomBarPref();
          initHomepagePref();
          initTabPositionPref();
@@ -66,10 +73,11 @@ author: Kiwi NXT
 +        initKiwiSwitch(PREF_KIWI_BAR_ALWAYS_VISIBLE, ChromePreferenceKeys.KIWI_BAR_ALWAYS_VISIBLE);
 +        initKiwiSwitch(PREF_KIWI_KEEP_BAR_TEXT, ChromePreferenceKeys.KIWI_KEEP_BAR_TEXT);
 +        initKiwiSwitch(PREF_KIWI_EDGE_SWIPE, ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION);
++        initKiwiSwitch(PREF_KIWI_TAB_LIST, ChromePreferenceKeys.KIWI_TAB_LIST);
      }
  
      @Override
-@@ -166,6 +178,17 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+@@ -166,6 +180,17 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
  
      // Private methods.
  
@@ -99,7 +107,7 @@ author: Kiwi NXT
    ]
 --- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
 +++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
-@@ -521,6 +521,14 @@ public final class ChromePreferenceKeys {
+@@ -521,6 +521,17 @@ public final class ChromePreferenceKeys {
      public static final String IN_APP_UPDATE_RESTART_BACKOFF_TIMESTAMP =
              "Chrome.InAppUpdate.RestartBackoffTimestamp";
  
@@ -108,13 +116,16 @@ author: Kiwi NXT
 +    public static final String KIWI_EDGE_SWIPE_NAVIGATION = "Chrome.Kiwi.EdgeSwipeNavigation";
 +    public static final String KIWI_KEEP_BAR_TEXT = "Chrome.Kiwi.KeepBarText";
 +    public static final String KIWI_MENU_EXTENSIONS_FIRST = "Chrome.Kiwi.MenuExtensionsFirst";
-+    public static final String KIWI_NIGHT_COLORS = "Chrome.Kiwi.NightColors";
++    public static final String KIWI_NIGHT_CONTRAST = "Chrome.Kiwi.NightContrast";
++    public static final String KIWI_NIGHT_GRAYSCALE = "Chrome.Kiwi.NightGrayscale";
++    public static final String KIWI_NIGHT_PHOTO_BRIGHTNESS = "Chrome.Kiwi.NightPhotoBrightness";
 +    public static final String KIWI_NIGHT_PREVIOUS_THEME = "Chrome.Kiwi.NightPreviousTheme";
++    public static final String KIWI_TAB_LIST = "Chrome.Kiwi.TabList";
 +
      /** Whether Google is set as Chrome's default search engine. Default value is false. */
      public static final String IS_CHROME_DEFAULT_SEARCH_ENGINE_GOOGLE =
              "Chrome.GoogleBottomBar.IsDefaultSearchEngineGoogle";
-@@ -1278,6 +1286,12 @@ public final class ChromePreferenceKeys {
+@@ -1278,6 +1289,15 @@ public final class ChromePreferenceKeys {
                  IN_APP_UPDATE_FAILURE_BACKOFF_TIMESTAMP,
                  IN_APP_UPDATE_RESTART_BACKOFF_TIMESTAMP,
                  IS_CHROME_DEFAULT_SEARCH_ENGINE_GOOGLE,
@@ -122,8 +133,11 @@ author: Kiwi NXT
 +                KIWI_EDGE_SWIPE_NAVIGATION,
 +                KIWI_KEEP_BAR_TEXT,
 +                KIWI_MENU_EXTENSIONS_FIRST,
-+                KIWI_NIGHT_COLORS,
++                KIWI_NIGHT_CONTRAST,
++                KIWI_NIGHT_GRAYSCALE,
++                KIWI_NIGHT_PHOTO_BRIGHTNESS,
 +                KIWI_NIGHT_PREVIOUS_THEME,
++                KIWI_TAB_LIST,
                  IS_LAST_VISITED_TAB_SRP,
                  IS_DSE_GOOGLE,
                  IS_MVT_VISIBLE,
@@ -164,7 +178,7 @@ author: Kiwi NXT
 +}
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -988,6 +988,63 @@ For more settings that use data to improve your Chrome experience, go to <ph nam
+@@ -988,6 +988,84 @@ For more settings that use data to improve your Chrome experience, go to <ph nam
        <message name="IDS_APPEARANCE_SETTINGS" desc="Title for Appearance settings.">
          Appearance
        </message>
@@ -200,29 +214,50 @@ author: Kiwi NXT
 +      <message name="IDS_KIWI_NIGHT_MODE_TURN_OFF" desc="Menu item that turns off the dark theme and stops darkening websites. [CHAR_LIMIT=27]">
 +        Turn off night mode
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_COLORS_TITLE" desc="Title of the setting that picks how darkened websites look.">
-+        Colors of darkened websites
++      <message name="IDS_KIWI_TAB_LIST_TITLE" desc="Title of the switch that shows the open tabs as a list instead of a grid.">
++        Show tabs as a list
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_COLORS_SUMMARY" desc="Summary of the setting that picks how darkened websites look. Shows the chosen option.">
-+        <ph name="OPTION">%1$s<ex>High contrast</ex></ph>. Changes apply the next time you open the browser
++      <message name="IDS_KIWI_TAB_LIST_SUMMARY" desc="Summary of the switch that shows the open tabs as a list instead of a grid.">
++        Only titles, without previews, so more tabs fit. Applies the next time you open the browser
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_COLORS_NORMAL" desc="Option for how darkened websites look: no changes.">
-+        Normal colors
++      <message name="IDS_KIWI_DELETE_ALL_NOTE" desc="Text of the dialog to delete browsing data, shown when everything is going to be deleted.">
++        Also deletes saved forms, addresses, payment methods and site permissions. Keeps your bookmarks, passwords and downloaded files
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_COLORS_GRAY" desc="Option for how darkened websites look: no color.">
-+        Grayscale
++      <message name="IDS_KIWI_NIGHT_GRAYSCALE_TITLE" desc="Title of the switch that removes the color from darkened websites.">
++        Darkened websites in grayscale
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_COLORS_HIGH" desc="Option for how darkened websites look: blacker backgrounds and whiter text.">
-+        High contrast
++      <message name="IDS_KIWI_NIGHT_GRAYSCALE_SUMMARY" desc="Summary of the switch that removes the color from darkened websites.">
++        Removes the color, also from photos
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_COLORS_HIGH_GRAY" desc="Option for how darkened websites look: blacker backgrounds, whiter text and no color.">
-+        High contrast in grayscale
++      <message name="IDS_KIWI_NIGHT_CONTRAST_TITLE" desc="Title of the setting for the contrast of darkened websites.">
++        Contrast of darkened websites
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_COLORS_SOFT" desc="Option for how darkened websites look: gentler difference between text and background.">
++      <message name="IDS_KIWI_NIGHT_CONTRAST_VERY_SOFT" desc="Option for the contrast of darkened websites.">
++        Very soft contrast
++      </message>
++      <message name="IDS_KIWI_NIGHT_CONTRAST_SOFT" desc="Option for the contrast of darkened websites.">
 +        Soft contrast
 +      </message>
-+      <message name="IDS_KIWI_NIGHT_COLORS_SOFT_GRAY" desc="Option for how darkened websites look: gentler difference between text and background, and no color.">
-+        Soft contrast in grayscale
++      <message name="IDS_KIWI_NIGHT_CONTRAST_NORMAL" desc="Option for the contrast of darkened websites.">
++        Normal contrast
++      </message>
++      <message name="IDS_KIWI_NIGHT_CONTRAST_HIGH" desc="Option for the contrast of darkened websites: blacker backgrounds and whiter text.">
++        High contrast
++      </message>
++      <message name="IDS_KIWI_NIGHT_CONTRAST_VERY_HIGH" desc="Option for the contrast of darkened websites: black backgrounds and white text.">
++        Very high contrast
++      </message>
++      <message name="IDS_KIWI_NIGHT_PHOTOS_TITLE" desc="Title of the setting that dims the photos of darkened websites.">
++        Brightness of photos in darkened websites
++      </message>
++      <message name="IDS_KIWI_NIGHT_APPLY_TITLE" desc="Title of the button that restarts the browser to apply the changes of this screen.">
++        Apply the changes now
++      </message>
++      <message name="IDS_KIWI_NIGHT_APPLY_SUMMARY" desc="Summary of the button that restarts the browser to apply the changes of this screen.">
++        Reopens the browser. Incognito tabs are closed
++      </message>
++      <message name="IDS_KIWI_NIGHT_APPLY_SUMMARY_CLOSES_TABS" desc="Summary of the button that restarts the browser, when the setting to close all tabs on exit is on.">
++        Reopens the browser and closes all tabs, because you chose to close them on exit
 +      </message>
 +
        <message name="IDS_BOOKMARK_BAR_SETTINGS_TITLE" desc="Title for the bookmarks bar settings page.">
@@ -230,7 +265,7 @@ author: Kiwi NXT
        </message>
 --- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
 +++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
-@@ -1,6 +1,27 @@
+@@ -1,6 +1,34 @@
  <?xml version="1.0" ?>
  <!DOCTYPE translationbundle>
  <translationbundle lang="es-419">
@@ -244,14 +279,21 @@ author: Kiwi NXT
 +<translation id="2746823249510282960">Para teléfonos con botones de navegación. Si tu teléfono usa gestos, el sistema controla los bordes</translation>
 +<translation id="2124132057966320781">Activar modo noche</translation>
 +<translation id="8163173752504040978">Desactivar modo noche</translation>
-+<translation id="2206275993471609230">Colores de las páginas oscurecidas</translation>
-+<translation id="3775320013667818276"><ph name="OPTION"/>. Los cambios se aplican la próxima vez que abras el navegador</translation>
-+<translation id="3101478006698026418">Colores normales</translation>
-+<translation id="6050189528197190982">Escala de grises</translation>
-+<translation id="8061464966246066292">Contraste alto</translation>
-+<translation id="5822259094899871040">Contraste alto en escala de grises</translation>
++<translation id="563856190321378875">Mostrar las pestañas en lista</translation>
++<translation id="5505433200285799044">Solo títulos, sin vistas previas, para que quepan más. Se aplica la próxima vez que abras el navegador</translation>
++<translation id="8023085299198586343">También borra formularios, direcciones, métodos de pago y permisos de los sitios. Conserva tus marcadores, contraseñas y archivos descargados</translation>
++<translation id="1616147785040154378">Páginas oscurecidas en escala de grises</translation>
++<translation id="2281868199548094542">Quita el color, también de las fotos</translation>
++<translation id="4049244476333350141">Contraste de las páginas oscurecidas</translation>
++<translation id="6129668218579982738">Contraste muy suave</translation>
 +<translation id="5410284257713841860">Contraste suave</translation>
-+<translation id="2492375797659359852">Contraste suave en escala de grises</translation>
++<translation id="829978823538833616">Contraste normal</translation>
++<translation id="8061464966246066292">Contraste alto</translation>
++<translation id="3205491717291630261">Contraste muy alto</translation>
++<translation id="7765318082431999845">Brillo de las fotos en páginas oscurecidas</translation>
++<translation id="25653921067055214">Aplicar los cambios ahora</translation>
++<translation id="7051243674858416414">Vuelve a abrir el navegador. Se cierran las pestañas de incógnito</translation>
++<translation id="8882173732347806332">Vuelve a abrir el navegador y cierra todas las pestañas, porque elegiste cerrarlas al salir</translation>
 +<translation id="7407707055453283472">Cerrar todas las pestañas al salir</translation>
 +<translation id="7913447137835844285">No guarda las pestañas entre una sesión y otra. Ten en cuenta que los parámetros de las direcciones pueden relacionar sesiones distintas.</translation>
 +<translation id="9148058034647219655">Salir</translation>
@@ -260,7 +302,7 @@ author: Kiwi NXT
  <translation id="1011749477052068769">Mover aquí</translation>
 --- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
 +++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
-@@ -1,6 +1,27 @@
+@@ -1,6 +1,34 @@
  <?xml version="1.0" ?>
  <!DOCTYPE translationbundle>
  <translationbundle lang="es">
@@ -274,14 +316,21 @@ author: Kiwi NXT
 +<translation id="2746823249510282960">Para teléfonos con botones de navegación. Si tu teléfono usa gestos, el sistema controla los bordes</translation>
 +<translation id="2124132057966320781">Activar modo noche</translation>
 +<translation id="8163173752504040978">Desactivar modo noche</translation>
-+<translation id="2206275993471609230">Colores de las páginas oscurecidas</translation>
-+<translation id="3775320013667818276"><ph name="OPTION"/>. Los cambios se aplican la próxima vez que abras el navegador</translation>
-+<translation id="3101478006698026418">Colores normales</translation>
-+<translation id="6050189528197190982">Escala de grises</translation>
-+<translation id="8061464966246066292">Contraste alto</translation>
-+<translation id="5822259094899871040">Contraste alto en escala de grises</translation>
++<translation id="563856190321378875">Mostrar las pestañas en lista</translation>
++<translation id="5505433200285799044">Solo títulos, sin vistas previas, para que quepan más. Se aplica la próxima vez que abras el navegador</translation>
++<translation id="8023085299198586343">También borra formularios, direcciones, métodos de pago y permisos de los sitios. Conserva tus marcadores, contraseñas y archivos descargados</translation>
++<translation id="1616147785040154378">Páginas oscurecidas en escala de grises</translation>
++<translation id="2281868199548094542">Quita el color, también de las fotos</translation>
++<translation id="4049244476333350141">Contraste de las páginas oscurecidas</translation>
++<translation id="6129668218579982738">Contraste muy suave</translation>
 +<translation id="5410284257713841860">Contraste suave</translation>
-+<translation id="2492375797659359852">Contraste suave en escala de grises</translation>
++<translation id="829978823538833616">Contraste normal</translation>
++<translation id="8061464966246066292">Contraste alto</translation>
++<translation id="3205491717291630261">Contraste muy alto</translation>
++<translation id="7765318082431999845">Brillo de las fotos en páginas oscurecidas</translation>
++<translation id="25653921067055214">Aplicar los cambios ahora</translation>
++<translation id="7051243674858416414">Vuelve a abrir el navegador. Se cierran las pestañas de incógnito</translation>
++<translation id="8882173732347806332">Vuelve a abrir el navegador y cierra todas las pestañas, porque elegiste cerrarlas al salir</translation>
 +<translation id="7407707055453283472">Cerrar todas las pestañas al salir</translation>
 +<translation id="7913447137835844285">No guarda las pestañas entre una sesión y otra. Ten en cuenta que los parámetros de las direcciones pueden relacionar sesiones distintas.</translation>
 +<translation id="9148058034647219655">Salir</translation>

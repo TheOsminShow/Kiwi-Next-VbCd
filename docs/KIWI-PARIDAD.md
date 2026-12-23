@@ -48,7 +48,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Importar y exportar marcadores | ✅ | Base (`Add-bookmark-import-export-actions`) |
 | Iconos propios de Kiwi en cada opción | ✅ por probar en el Note 9 | 31 iconos propios en vector (`kiwi-menu-iconos`), más la luna y el sol del modo noche. Salen de `marca/iconos_menu.py`. La fila de arriba del menú (adelante, estrella, recargar...) sigue con los de Chromium |
 | "Activar modo noche" directo en el menú | ✅ por probar en el Note 9 | Un toque: tema oscuro y páginas oscurecidas; otro toque y vuelve el tema de antes (`kiwi-menu-modo-noche`) |
-| Borrar datos desde el menú | ✅ por probar en el Note 9 | Chromium 158 ya trae "Borrar datos de navegación" en el menú ⋮. No hizo falta un parche: solo lleva icono propio |
+| Borrar datos desde el menú | ✅ por probar en el Note 9 | "Borrar datos de navegación" en el menú ⋮ borra **todo, desde siempre**: historial, cookies y datos de sitios, caché, pestañas, formularios y permisos (`kiwi-borrar-todo`). Pide confirmar y deja elegir menos tiempo. Conserva marcadores, contraseñas y descargas |
 | Herramientas para desarrolladores | 🔧 en partes | **Kiwi NXT DevKit** 0.1.6 (`extensiones/kiwi-devkit.zip`): **Red ✅** (8 perfiles de velocidad, lista de peticiones y, al tocar una, su detalle como el F12: encabezados reales, cookies, carga, respuesta y tiempos, con Copiar cURL y Guardar HAR), **Aplicación ✅** (cookies con HttpOnly, **Pasar sesión** a otro teléfono, Local/Session Storage, IndexedDB, Cache Storage, service workers, manifiesto, marcos, atrás/adelante, borrar datos del sitio; las cookies salen en texto plano JSON, Netscape o cadena de encabezado) **Fuentes ✅** (archivos de la página, scripts en línea y eval, visor con colores, búsqueda y Formatear) y **Rendimiento ✅** (Web Vitals por navegación, también SPA; interacciones lentas; memoria; grabar traza), 160 comprobaciones en Chromium 158. **Incluido en el navegador** junto con Tamper Dev (parche `kiwi-extensiones-incluidas`, falta compilarlo). El código de DevTools de Kiwi en `src.next` está incompleto (faltan `AppMenuBridge`, `FixDevToolsWindow` y `devtools-frontend`) |
 | Bloqueador de anuncios integrado (interruptor) | ✅ distinto | uBlock Origin MV2 viene instalado (`kiwi-extensiones-incluidas`). Se apaga desde su panel y no rompe con cada versión de Chromium |
 | Protección contra sitios peligrosos (Safe Browsing) | ✅ sin Google | La base quita Safe Browsing de raíz. En su lugar: listas de malware de uBlock Origin (activas de fábrica) y 14 servicios en Ajustes > Privacidad > Usar DNS seguro, 4 de ellos contra anuncios y malware a la vez (`kiwi-quad9-en-dns-seguro`). Nada se manda a Google |
@@ -65,7 +65,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Barra siempre visible al desplazar | ✅ por probar en el Note 9 | Ajustes > Apariencia (`kiwi-barra-siempre-visible`). Apagado por defecto; con videos en pantalla completa se oculta igual |
 | No borrar lo escrito al tocar la barra | ✅ por probar en el Note 9 | Ajustes > Apariencia (`kiwi-direccion-sin-borrar`). Apagado por defecto. La dirección de la página se queda seleccionada |
 | Reacomodar texto al hacer zoom | ⛔ descartada | Descartada para 2027: delicada de portar. Kiwi: `text_rewrap` |
-| Selector de pestañas clásico / lista | ✅ por probar en el Note 9 | **Opcional**: `chrome://flags/#kiwi-tab-list` (`kiwi-pestanas-en-lista`), con la cuadrícula de Chromium **por defecto**. Lista de títulos en una columna, sin vistas previas. Por dentro, un grupo de pestañas sigue en cuadrícula |
+| Selector de pestañas clásico / lista | ✅ por probar en el Note 9 | **Opcional**: Ajustes > Apariencia > Mostrar las pestañas en lista (`kiwi-pestanas-en-lista`; se aplica al volver a abrir), con la cuadrícula de Chromium **por defecto**. Lista de títulos en una columna, sin vistas previas. Por dentro, un grupo de pestañas sigue en cuadrícula |
 
 ## 4. Modo noche y apariencia
 
@@ -73,7 +73,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 |---|---|---|
 | Tema oscuro de la app | ✅ | Chromium 158: Ajustes > Tema |
 | Oscurecer páginas web | ✅ parcial | Chromium 158: `chrome://flags/#darken-websites-checkbox-in-themes-setting` |
-| Modo noche en escala de grises y con contraste ajustable | ✅ por probar en el Note 9 | Ajustes > Apariencia > Tema > Colores de las páginas oscurecidas: 6 opciones (`kiwi-modo-noche-grises`). Se aplica al volver a abrir el navegador |
+| Modo noche en escala de grises y con contraste ajustable | ✅ por probar en el Note 9 | Ajustes > Apariencia > Tema: grises (interruptor), contraste (5 niveles) y brillo de las fotos (5 niveles), que se combinan (`kiwi-modo-noche-grises`). Se aplica al volver a abrir; hay un botón para hacerlo ahí mismo |
 
 ## 5. Privacidad y descargas
 
