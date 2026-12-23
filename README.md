@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
   <img alt="arm64-v8a" src="https://img.shields.io/badge/arquitectura-arm64--v8a-2F7FD6">
-  <img alt="Chromium 158" src="https://img.shields.io/badge/base-ungoogled--chromium%20158-4FD8C4">
+  <img alt="Chromium 158" src="https://img.shields.io/badge/base-ungoogled--chromium%20158-38BDB8">
   <img alt="Extensiones MV2 y MV3" src="https://img.shields.io/badge/extensiones-MV2%20%2B%20MV3-10263F">
   <img alt="Licencia GPL-3.0" src="https://img.shields.io/badge/licencia-GPL--3.0-blue">
 </p>

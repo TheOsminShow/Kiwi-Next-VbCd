@@ -1,0 +1,62 @@
+{
+  "azul": {
+    "nombre": "Azul",
+    "hex": "#2F7FD6",
+    "uso": "Viene de Kiwi Browser. Botones"
+  },
+  "turquesa": {
+    "nombre": "Turquesa",
+    "hex": "#38BDB8",
+    "uso": "Une los dos, brillos y detalles"
+  },
+  "verde": {
+    "nombre": "Verde Kiwi",
+    "hex": "#76DB93",
+    "uso": "Viene de Kiwi Browser (Dev)"
+  },
+  "tinta": {
+    "nombre": "Tinta",
+    "hex": "#10263F",
+    "uso": "Títulos, siluetas y fondo oscuro"
+  },
+  "blanco": {
+    "nombre": "Blanco",
+    "hex": "#FFFFFF",
+    "uso": "Kiwi del icono y fondos"
+  },
+  "nube": {
+    "nombre": "Nube",
+    "hex": "#F1F8FB",
+    "uso": "Fondo claro"
+  },
+  "menta": {
+    "nombre": "Menta",
+    "hex": "#E3F4F1",
+    "uso": "Fondo claro con color"
+  },
+  "grafito": {
+    "nombre": "Grafito",
+    "hex": "#2B3A4D",
+    "uso": "Texto corrido"
+  },
+  "pizarra": {
+    "nombre": "Pizarra",
+    "hex": "#5F7B96",
+    "uso": "Texto secundario grande"
+  },
+  "petroleo": {
+    "nombre": "Petróleo",
+    "hex": "#0E4A5C",
+    "uso": "Texto de etiquetas"
+  },
+  "error": {
+    "nombre": "Error",
+    "hex": "#C62828",
+    "uso": "Rojo de los avisos del DevKit"
+  },
+  "exito": {
+    "nombre": "Éxito",
+    "hex": "#2E7D32",
+    "uso": "Verde de los avisos del DevKit"
+  }
+}

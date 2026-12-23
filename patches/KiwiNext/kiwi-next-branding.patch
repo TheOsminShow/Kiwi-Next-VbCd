@@ -4,7 +4,7 @@ author: Kiwi NXT
 ---
 --- a/chrome/android/java/res_base/drawable/ic_launcher.xml
 +++ b/chrome/android/java/res_base/drawable/ic_launcher.xml
-@@ -5,8 +5,52 @@
+@@ -5,8 +5,54 @@
  found in the LICENSE file.
  -->
  
@@ -12,7 +12,7 @@ author: Kiwi NXT
 -    <background android:drawable="@android:color/white"/>
 -    <foreground android:drawable="@mipmap/layered_app_icon"/>
 -    <monochrome android:drawable="@drawable/themed_app_icon"/>
-+<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado turquesa-azul) en vector.
++<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado azul-turquesa-verde) en vector.
 +     Generado por marca/icono.py: el kiwi queda dentro de la zona segura (radio 33),
 +     asi ninguna mascara lo corta (Material You, One UI, MIUI/HyperOS...).
 +     La capa monocroma es para los iconos con tema (Android 13+, One UI 6+). -->
@@ -23,8 +23,10 @@ author: Kiwi NXT
 +            <shape android:shape="rectangle">
 +                <gradient
 +                    android:angle="315"
-+                    android:startColor="#FF4FD8C4"
-+                    android:endColor="#FF2F7FD6"/>
++                    android:startColor="#FF2F7FD6"
++                    android:centerColor="#FF38BDB8"
++                    android:centerX="0.6"
++                    android:endColor="#FF76DB93"/>
 +            </shape>
 +        </aapt:attr>
 +    </background>
@@ -32,7 +34,7 @@ author: Kiwi NXT
 +        <aapt:attr name="android:drawable">
 +            <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
 +                <group android:pivotX="53.100" android:pivotY="59.400" android:scaleX="1.0656" android:scaleY="1.0656" android:translateX="0.900" android:translateY="-5.400">
-+                    <path android:pathData="M49.40,46.20a13.2,13.2 0 1,0 26.4,0a13.2,13.2 0 1,0 -26.4,0z" android:strokeColor="#FFFFFF" android:strokeAlpha="0.26" android:strokeWidth="1.1"/>
++                    <path android:pathData="M49.40,46.20a13.2,13.2 0 1,0 26.4,0a13.2,13.2 0 1,0 -26.4,0z" android:strokeColor="#FFFFFF" android:strokeAlpha="0.4" android:strokeWidth="1.1"/>
 +                    <group android:rotation="-14" android:pivotX="47" android:pivotY="58">
 +                        <path android:pathData="M26.00,58.00a21,16.5 0 1,0 42,0a21,16.5 0 1,0 -42,0z" android:fillColor="#FFFFFF"/>
 +                    </group>
@@ -48,7 +50,7 @@ author: Kiwi NXT
 +        <aapt:attr name="android:drawable">
 +            <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
 +                <group android:pivotX="53.100" android:pivotY="59.400" android:scaleX="0.8658" android:scaleY="0.8658" android:translateX="0.900" android:translateY="-5.400">
-+                    <path android:pathData="M49.40,46.20a13.2,13.2 0 1,0 26.4,0a13.2,13.2 0 1,0 -26.4,0z" android:strokeColor="#000000" android:strokeAlpha="0.26" android:strokeWidth="1.1"/>
++                    <path android:pathData="M49.40,46.20a13.2,13.2 0 1,0 26.4,0a13.2,13.2 0 1,0 -26.4,0z" android:strokeColor="#000000" android:strokeAlpha="0.4" android:strokeWidth="1.1"/>
 +                    <group android:rotation="-14" android:pivotX="47" android:pivotY="58">
 +                        <path android:pathData="M26.00,58.00a21,16.5 0 1,0 42,0a21,16.5 0 1,0 -42,0z" android:fillColor="#000000"/>
 +                    </group>
@@ -63,7 +65,7 @@ author: Kiwi NXT
  </adaptive-icon>
 --- a/chrome/android/java/res_base/drawable/ic_launcher_round.xml
 +++ b/chrome/android/java/res_base/drawable/ic_launcher_round.xml
-@@ -5,8 +5,52 @@
+@@ -5,8 +5,54 @@
  found in the LICENSE file.
  -->
  
@@ -71,7 +73,7 @@ author: Kiwi NXT
 -    <background android:drawable="@mipmap/layered_app_icon_background"/>
 -    <foreground android:drawable="@mipmap/layered_app_icon_foreground"/>
 -    <monochrome android:drawable="@drawable/themed_app_icon"/>
-+<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado turquesa-azul) en vector.
++<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado azul-turquesa-verde) en vector.
 +     Generado por marca/icono.py: el kiwi queda dentro de la zona segura (radio 33),
 +     asi ninguna mascara lo corta (Material You, One UI, MIUI/HyperOS...).
 +     La capa monocroma es para los iconos con tema (Android 13+, One UI 6+). -->
@@ -82,8 +84,10 @@ author: Kiwi NXT
 +            <shape android:shape="rectangle">
 +                <gradient
 +                    android:angle="315"
-+                    android:startColor="#FF4FD8C4"
-+                    android:endColor="#FF2F7FD6"/>
++                    android:startColor="#FF2F7FD6"
++                    android:centerColor="#FF38BDB8"
++                    android:centerX="0.6"
++                    android:endColor="#FF76DB93"/>
 +            </shape>
 +        </aapt:attr>
 +    </background>
@@ -91,7 +95,7 @@ author: Kiwi NXT
 +        <aapt:attr name="android:drawable">
 +            <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
 +                <group android:pivotX="53.100" android:pivotY="59.400" android:scaleX="1.0656" android:scaleY="1.0656" android:translateX="0.900" android:translateY="-5.400">
-+                    <path android:pathData="M49.40,46.20a13.2,13.2 0 1,0 26.4,0a13.2,13.2 0 1,0 -26.4,0z" android:strokeColor="#FFFFFF" android:strokeAlpha="0.26" android:strokeWidth="1.1"/>
++                    <path android:pathData="M49.40,46.20a13.2,13.2 0 1,0 26.4,0a13.2,13.2 0 1,0 -26.4,0z" android:strokeColor="#FFFFFF" android:strokeAlpha="0.4" android:strokeWidth="1.1"/>
 +                    <group android:rotation="-14" android:pivotX="47" android:pivotY="58">
 +                        <path android:pathData="M26.00,58.00a21,16.5 0 1,0 42,0a21,16.5 0 1,0 -42,0z" android:fillColor="#FFFFFF"/>
 +                    </group>
@@ -107,7 +111,7 @@ author: Kiwi NXT
 +        <aapt:attr name="android:drawable">
 +            <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
 +                <group android:pivotX="53.100" android:pivotY="59.400" android:scaleX="0.8658" android:scaleY="0.8658" android:translateX="0.900" android:translateY="-5.400">
-+                    <path android:pathData="M49.40,46.20a13.2,13.2 0 1,0 26.4,0a13.2,13.2 0 1,0 -26.4,0z" android:strokeColor="#000000" android:strokeAlpha="0.26" android:strokeWidth="1.1"/>
++                    <path android:pathData="M49.40,46.20a13.2,13.2 0 1,0 26.4,0a13.2,13.2 0 1,0 -26.4,0z" android:strokeColor="#000000" android:strokeAlpha="0.4" android:strokeWidth="1.1"/>
 +                    <group android:rotation="-14" android:pivotX="47" android:pivotY="58">
 +                        <path android:pathData="M26.00,58.00a21,16.5 0 1,0 42,0a21,16.5 0 1,0 -42,0z" android:fillColor="#000000"/>
 +                    </group>
