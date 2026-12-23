@@ -784,3 +784,13 @@ Si hay una versión nueva, el menú ⋮ muestra un punto y la opción "Actualiza
 **Verificado:** los 27 parches entran limpios en Chromium 158.0.8127.88. La comparación se compila y se corre en 16 casos (`pruebas/actualizaciones.sh`). El Java nuevo se pasó por `javac` con las clases de Chromium y sustitutos de las de Android: sin errores en lo agregado. Los textos coinciden con sus traducciones (`es` y `es-419`).
 
 **Sin probar:** no se ha compilado el APK ni visto en un teléfono. Quien tenga la r4 o una anterior no recibe avisos: esto empieza a servir desde el primer APK que lo traiga.
+
+### 10.43 Icono con los colores de los dos Kiwi y kit de marca (23 dic 2026)
+
+El usuario pidió un kit de marca y, antes de subirlo, que el icono combinara los colores de Kiwi Browser y Kiwi Browser (Dev), porque Kiwi NXT junta lo de ambos: liviano para teléfonos modestos y con herramientas para quien desarrolla y prueba.
+
+- **Degradado nuevo:** verde `#76DB93`, turquesa `#38BDB8` y azul `#2F7FD6`, de arriba a la izquierda a abajo a la derecha. El verde y el azul se midieron en una captura del teléfono con los dos iconos, compensando que la captura salía oscurecida. El turquesa en medio evita el gris que sale al mezclar verde y azul directo.
+- **El kiwi no cambia.** Su halo pasa de 26 % a 40 % de opacidad, para que se note en tamaño de icono. Para el usuario significa que Kiwi está canonizado en este proyecto.
+- **Dónde se aplicó:** `marca/icono.py`, `kiwi-next-branding.patch` (la versión anterior quedó en `anteriores/kiwi-next-branding.v4.patch`), banner, vista para redes y pilares. El DevKit conserva sus colores.
+- **Kit de marca en `marca/kit/`:** manual en PDF de 13 páginas, isotipo, logotipo e imagotipos (a color, en negativo y a una tinta), favicon, piezas para redes, fondos, paleta y Poppins. Se regenera con los scripts de `marca/kit/fuente/`.
+- **Pendiente:** el kit trae una silueta para notificaciones (`ic_notificacion.xml`) que el navegador todavía no usa. El icono nuevo no se ha visto en un teléfono: entra con el próximo APK.

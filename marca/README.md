@@ -20,6 +20,7 @@
 | `iconos_menu.py` | Dibuja los iconos del menú del navegador (parches `kiwi-menu-iconos` y `kiwi-menu-modo-noche`) |
 | `vista-previa-menu.png` | Los iconos del menú en claro y en oscuro |
 | `renderizar.js` | Saca los PNG con Chromium |
+| [`kit/`](kit/) | **Kit de marca:** manual en PDF, isotipo, logotipo e imagotipos en todas sus versiones, favicon, piezas para redes, fondos, paleta y tipografía |
 
 ![Vista previa de los iconos](vista-previa-iconos.png)
 
@@ -27,16 +28,17 @@
 
 | | |
 |---|---|
-| Turquesa | `#4FD8C4` |
+| Verde Kiwi | `#76DB93` |
+| Turquesa | `#38BDB8` |
 | Azul | `#2F7FD6` |
 | Tinta (texto y silueta) | `#10263F` |
 
-El fondo del icono es un degradado de turquesa (arriba a la izquierda) a azul (abajo a la derecha). Tipografía de las imágenes: Poppins.
+El fondo del icono es un degradado de verde (arriba a la izquierda) a azul (abajo a la derecha), con el turquesa en medio. Junta a los dos Kiwi: el verde de Kiwi Browser (Dev), para quien desarrolla y prueba, y el azul de Kiwi Browser, liviano para cualquier teléfono. Tipografía de las imágenes: Poppins.
 
 ## Por qué el icono se ve bien en todos los teléfonos
 
 - Es un **icono adaptable** en vector: Android recorta la forma según el launcher (círculo en Pixel, squircle en One UI, cuadrado redondeado en MIUI/HyperOS) y se ve nítido en cualquier pantalla.
-- El kiwi, con su **aro sutil alrededor de la cabeza y el cuello** (en referencia al globo terráqueo del logo original de Kiwi Browser), queda **dentro de la zona segura** (un círculo de 66 dp de diámetro que todo launcher muestra). Así ninguna máscara le corta las patas, el pico ni el aro. `python3 marca/icono.py medidas` lo comprueba.
+- El kiwi, con su **halo alrededor de la cabeza y el cuello** (en este proyecto Kiwi está canonizado; también recuerda al globo terráqueo del logo original de Kiwi Browser), queda **dentro de la zona segura** (un círculo de 66 dp de diámetro que todo launcher muestra). Así ninguna máscara le corta las patas, el pico ni el aro. `python3 marca/icono.py medidas` lo comprueba.
 - Tiene **capa monocroma** para los iconos con tema (Material You en Android 13+ y One UI 6+), un poco más chica, como piden esos iconos.
 
 ## Cambiar el logo
@@ -47,7 +49,8 @@ El fondo del icono es un degradado de turquesa (arriba a la izquierda) a azul (a
    ```bash
    node marca/renderizar.js /ruta/a/poppins
    ```
-4. Para el navegador, regenera el parche `kiwi-next-branding.patch` con la salida de `python3 marca/icono.py ic_launcher` (archivos `ic_launcher.xml` e `ic_launcher_round.xml`) y guarda la versión anterior en `patches/KiwiNext/anteriores/`.
+4. Regenera el kit (ver [`kit/README.md`](kit/README.md)).
+5. Para el navegador, regenera el parche `kiwi-next-branding.patch` con la salida de `python3 marca/icono.py ic_launcher` (archivos `ic_launcher.xml` e `ic_launcher_round.xml`) y guarda la versión anterior en `patches/KiwiNext/anteriores/`.
 
 ## Uso del nombre y el logo
 
