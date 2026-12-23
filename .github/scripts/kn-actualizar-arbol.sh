@@ -11,6 +11,10 @@
 # recompila solo lo que cambio. Solo toca el arbol si confirma que lo UNICO
 # distinto son parches de Kiwi; si no, no toca nada y pide empezar de cero.
 #
+# Tambien pone el nombre del navegador en los textos: build.sh solo lo hace al
+# aplicar los parches de cero, y al continuar se perderian los textos que
+# kn-marca-textos.py haya aprendido a cambiar despues de guardar el arbol.
+#
 # Como sabe que parches tiene el arbol:
 #   1. La nota que deja kn-empacar.sh dentro del arbol (arboles nuevos).
 #   2. Si no hay nota (arboles de antes), prueba las combinaciones posibles: solo
@@ -71,6 +75,18 @@ hay_filterdiff() {
   }
 }
 
+# Pone el nombre del navegador en los textos del arbol. Si ya lo tienen, no escribe
+# nada y ninja no recompila. Un fallo aqui no vale perder horas ya compiladas: avisa y sigue.
+marcar_textos() {
+  local linea nombre
+  linea="$(grep -m1 'kiwi-nxt/kn-marca-textos.py src ' "$KN_UCA/build.sh" || true)"
+  [[ -n "$linea" ]] || return 0
+  nombre="$(sed -E "s/.* src '(.*)'\$/\1/" <<< "$linea")"
+  echo "Nombre \"$nombre\" en los textos:"
+  python3 "$KN_UCA/kiwi-nxt/kn-marca-textos.py" "$UGC_WORK/src" "$nombre" ||
+    echo "::warning title=Textos::No pude cambiar el nombre en algunos textos: pueden decir Chrome. La compilacion sigue."
+}
+
 # Deja la nota igual a los parches actuales y la huella nueva en el sello.
 sellar() {
   sed -i "s/^fingerprint .*/fingerprint $QUIERE/" "$STAMP"
@@ -91,6 +107,7 @@ TIENE="$(grep -m1 '^fingerprint ' "$STAMP" | awk '{print $2}')"
 QUIERE="$(huella "${KN_UCA:?}")"
 if [[ "$TIENE" == "$QUIERE" ]]; then
   echo "El arbol ya tiene los parches actuales."
+  marcar_textos
   exit 0
 fi
 
@@ -191,6 +208,10 @@ if [[ -f "$NOTA/series" ]]; then
     (( ${#resumen[@]} == 0 )) || echo "Se quitan y se ponen de nuevo, por compartir archivo: ${resumen[*]}"
     # Quitar las partes viejas en orden inverso y poner las nuevas en orden.
     trabajo="$(mktemp -d)"
+    antes="$(mktemp -d)"
+    for f in "${!CAMBIA[@]}"; do
+      [[ ! -f "$UGC_WORK/src/$f" ]] || (cd "$UGC_WORK/src" && cp -p --parents "$f" "$antes/")
+    done
     quitadas=()
     puestas=()
     k=0
@@ -230,7 +251,17 @@ if [[ -f "$NOTA/series" ]]; then
         puestas+=("$pieza")
       done
     done
-    rm -rf "$trabajo"
+    marcar_textos
+    # Un archivo que quedo igual recupera su fecha: ninja decide por la fecha, y uno
+    # como graphics_context.h (Blink) haria recompilar miles de archivos para nada.
+    iguales=0
+    for f in "${!CAMBIA[@]}"; do
+      cmp -s "$antes/$f" "$UGC_WORK/src/$f" || continue
+      touch -r "$antes/$f" "$UGC_WORK/src/$f"
+      iguales=$((iguales + 1))
+    done
+    (( iguales == 0 )) || echo "Quedaron igual y no se recompilan: $iguales archivo(s)."
+    rm -rf "$trabajo" "$antes"
     sellar "${cambiados[*]:-ninguno}"
     exit 0
   fi
