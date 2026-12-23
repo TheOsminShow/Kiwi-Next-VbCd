@@ -46,7 +46,7 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 Al 22 de diciembre de 2026, en `main` quedó:
 
-1. **Kiwi NXT DevKit 0.1.5**: la extensión propia de desarrollo (abajo tiene su sección).
+1. **Kiwi NXT DevKit 0.1.6**: la extensión propia de desarrollo (abajo tiene su sección).
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
@@ -59,11 +59,11 @@ Al 22 de diciembre de 2026, en `main` quedó:
 
 ---
 
-## 4. El Kiwi NXT DevKit 0.1.5
+## 4. El Kiwi NXT DevKit 0.1.6
 
 Es una extensión MV3 propia que usa `chrome.debugger` para dar herramientas tipo F12 dentro del navegador Android, donde no hay DevTools cómodo. Se puede probar sin compilar el APK: se carga el `.zip` en Chrome de escritorio. ID fijo `daeaildgcdpanmpafgjopdcddbljnclm`.
 
-Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola.
+Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red.
 
 **Paneles (todos probados en Chromium 158):**
 
@@ -139,7 +139,7 @@ Además, en el DevKit (pendiente): modo oscuro propio e interfaz formal con tama
 ## 8. Qué sigue
 
 1. Probar en el Note 9 el APK del run 11: aviso de depuración oculto, pasar la sesión por cookies y las `.crx` encendidas al instalarlas. No trae las 10 funciones de 2027.
-2. Fusionar el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32), si sigue abierto: trae las 10 funciones y el DevKit 0.1.6. No hay que volver a hacerlas.
+2. Fusionar el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32), si sigue abierto: trae las 10 funciones. No hay que volver a hacerlas.
 3. Compilar un APK con las 10 funciones y con el arreglo que deja al DevKit 0.1.x reemplazar al 1.3.1 (INFORME 10.39). El run 11 no lo trae: al instalarlo encima de un APK anterior se queda el DevKit viejo.
 4. Probar ese APK en el Note 9 y anotar el resultado en `docs/KIWI-PARIDAD.md`.
 5. DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
