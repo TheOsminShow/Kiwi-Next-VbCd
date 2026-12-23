@@ -46,11 +46,13 @@ const errores = [];
   const propias = await page.evaluate(() => ({
     ttfb: performance.getEntriesByType('navigation')[0].responseStart,
     fcp: performance.getEntriesByName('first-contentful-paint')[0].startTime,
-    lcp: new Promise((ok) => new PerformanceObserver((l) => { const e = l.getEntries(); ok(e[e.length - 1].startTime); }).observe({ type: 'largest-contentful-paint', buffered: true })),
   }));
-  // Esperar a que la imagen ya este pintada (su LCP llega un cuadro despues de cargar).
-  await page.waitForFunction(() => new Promise((ok) => new PerformanceObserver((l) => { const e = l.getEntries(); ok(e[e.length - 1].startTime >= 400); }).observe({ type: 'largest-contentful-paint', buffered: true })));
-  propias.lcp = await page.evaluate(() => new Promise((ok) => new PerformanceObserver((l) => { const e = l.getEntries(); ok(e[e.length - 1].startTime); }).observe({ type: 'largest-contentful-paint', buffered: true })));
+  // La imagen tarda 400 ms: se espera su LCP, que llega un cuadro después de cargar. waitForFunction no sirve, no espera promesas.
+  propias.lcp = await page.evaluate(() => new Promise((ok) => {
+    let ultimo = 0;
+    new PerformanceObserver((l) => { ultimo = l.getEntries().at(-1).startTime; if (ultimo >= 400) ok(ultimo); }).observe({ type: 'largest-contentful-paint', buffered: true });
+    setTimeout(() => ok(ultimo), 8000);
+  }));
   await page.waitForTimeout(1600);
   const tabId = await sw.evaluate(async (b) => (await chrome.tabs.query({ url: b + '/*' }))[0].id, base);
   const dk = await ctx.newPage(); dk.on('pageerror', e => errores.push('devkit: ' + e));
