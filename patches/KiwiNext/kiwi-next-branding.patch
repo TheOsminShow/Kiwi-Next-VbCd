@@ -12,7 +12,7 @@ author: Kiwi NXT
 -    <background android:drawable="@android:color/white"/>
 -    <foreground android:drawable="@mipmap/layered_app_icon"/>
 -    <monochrome android:drawable="@drawable/themed_app_icon"/>
-+<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado verde-turquesa-azul) en vector.
++<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado azul-turquesa-verde) en vector.
 +     Generado por marca/icono.py: el kiwi queda dentro de la zona segura (radio 33),
 +     asi ninguna mascara lo corta (Material You, One UI, MIUI/HyperOS...).
 +     La capa monocroma es para los iconos con tema (Android 13+, One UI 6+). -->
@@ -23,9 +23,9 @@ author: Kiwi NXT
 +            <shape android:shape="rectangle">
 +                <gradient
 +                    android:angle="315"
-+                    android:startColor="#FF76DB93"
++                    android:startColor="#FF2F7FD6"
 +                    android:centerColor="#FF38BDB8"
-+                    android:endColor="#FF2F7FD6"/>
++                    android:endColor="#FF76DB93"/>
 +            </shape>
 +        </aapt:attr>
 +    </background>
@@ -72,7 +72,7 @@ author: Kiwi NXT
 -    <background android:drawable="@mipmap/layered_app_icon_background"/>
 -    <foreground android:drawable="@mipmap/layered_app_icon_foreground"/>
 -    <monochrome android:drawable="@drawable/themed_app_icon"/>
-+<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado verde-turquesa-azul) en vector.
++<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado azul-turquesa-verde) en vector.
 +     Generado por marca/icono.py: el kiwi queda dentro de la zona segura (radio 33),
 +     asi ninguna mascara lo corta (Material You, One UI, MIUI/HyperOS...).
 +     La capa monocroma es para los iconos con tema (Android 13+, One UI 6+). -->
@@ -83,9 +83,9 @@ author: Kiwi NXT
 +            <shape android:shape="rectangle">
 +                <gradient
 +                    android:angle="315"
-+                    android:startColor="#FF76DB93"
++                    android:startColor="#FF2F7FD6"
 +                    android:centerColor="#FF38BDB8"
-+                    android:endColor="#FF2F7FD6"/>
++                    android:endColor="#FF76DB93"/>
 +            </shape>
 +        </aapt:attr>
 +    </background>

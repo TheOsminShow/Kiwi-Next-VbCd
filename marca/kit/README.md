@@ -15,7 +15,7 @@ Abre primero **Manual de marca Kiwi NXT.pdf**: explica qué pieza usar, colores,
 | `09-tipografia` | Poppins, con su licencia |
 | `fuente` | Los scripts que generan todo |
 
-El degradado va del verde de Kiwi Browser (Dev) al azul de Kiwi Browser, unidos por el turquesa.
+El degradado va del azul de Kiwi Browser al verde de Kiwi Browser (Dev), unidos por el turquesa.
 
 Versiones de los logos: `color` (fondo claro), `negativo` (fondo oscuro), `tinta`, `blanco` y `negro` (una sola tinta).
 

@@ -24,7 +24,7 @@ CENTRO = 54
 ZONA_SEGURA = 33              # todo launcher muestra al menos este circulo
 RADIO_COLOR = 32.0            # el kiwi (con su aro) llega hasta aqui: margen de 1 a la zona segura
 RADIO_MONO = 26.0             # la silueta de los iconos con tema, mas chica
-# El degradado junta los dos Kiwi: el verde de Kiwi Browser (Dev) y el azul de Kiwi Browser,
+# El degradado junta los dos Kiwi: el azul de Kiwi Browser y el verde de Kiwi Browser (Dev),
 # unidos por el turquesa.
 VERDE, TURQUESA, AZUL = "#76DB93", "#38BDB8", "#2F7FD6"
 TINTA = "#10263F"             # texto y silueta oscura
@@ -129,7 +129,7 @@ Use of this source code is governed by a BSD-style license that can be
 found in the LICENSE file.
 -->
 
-<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado verde-turquesa-azul) en vector.
+<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado azul-turquesa-verde) en vector.
      Generado por marca/icono.py: el kiwi queda dentro de la zona segura (radio 33),
      asi ninguna mascara lo corta (Material You, One UI, MIUI/HyperOS...).
      La capa monocroma es para los iconos con tema (Android 13+, One UI 6+). -->
@@ -140,9 +140,9 @@ found in the LICENSE file.
             <shape android:shape="rectangle">
                 <gradient
                     android:angle="315"
-                    android:startColor="#FF{VERDE[1:]}"
+                    android:startColor="#FF{AZUL[1:]}"
                     android:centerColor="#FF{TURQUESA[1:]}"
-                    android:endColor="#FF{AZUL[1:]}"/>
+                    android:endColor="#FF{VERDE[1:]}"/>
             </shape>
         </aapt:attr>
     </background>
@@ -176,7 +176,7 @@ def svg_kiwi(color, radio):
 
 
 DEGRADADO = (f'<linearGradient id="kiwiG" x1="0" y1="0" x2="1" y2="1">'
-             f'<stop offset="0" stop-color="{VERDE}"/><stop offset=".5" stop-color="{TURQUESA}"/><stop offset="1" stop-color="{AZUL}"/></linearGradient>')
+             f'<stop offset="0" stop-color="{AZUL}"/><stop offset=".5" stop-color="{TURQUESA}"/><stop offset="1" stop-color="{VERDE}"/></linearGradient>')
 
 
 def svg_icono(redondeo=24):
@@ -299,7 +299,7 @@ def pilares(idioma="es"):
 .lienzo{{width:1280px;height:400px;background:linear-gradient(135deg,#FFFFFF 0%,#F1F8FB 55%,#E3F4F1 100%);display:flex;align-items:center}}
 .fila{{display:flex;gap:28px;padding:0 44px;width:100%;box-sizing:border-box}}
 .tarjeta{{flex:1;background:#fff;border:1px solid rgba(16,38,63,.08);border-radius:22px;padding:30px 30px 26px;box-shadow:0 14px 34px rgba(16,38,63,.10);display:flex;flex-direction:column}}
-.icono{{flex:none;width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,{VERDE},{TURQUESA},{AZUL});display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(47,127,214,.25)}}
+.icono{{flex:none;width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,{AZUL},{TURQUESA},{VERDE});display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(47,127,214,.25)}}
 .icono svg{{width:32px;height:32px;fill:#fff}}
 .cabeza{{display:flex;align-items:center;gap:18px;min-height:76px;margin-bottom:16px}}
 h3{{margin:0;color:{TINTA};font-size:27px;line-height:1.18;font-weight:600;letter-spacing:-.4px}}
@@ -333,7 +333,7 @@ def cabecera(ancho, alto, grande, idioma="es"):
 .fila{{position:absolute;inset:0;display:flex;align-items:center;gap:{56 if grande else 44}px;padding:0 {84 if grande else 64}px}}
 .icono svg{{width:100%;height:100%;filter:drop-shadow(0 14px 30px rgba(16,38,63,.22))}}
 .nombre{{color:{TINTA};font-weight:600;letter-spacing:-1px;line-height:1}}
-.nombre b{{font-weight:700;background:linear-gradient(135deg,{VERDE},{TURQUESA},{AZUL});-webkit-background-clip:text;color:transparent}}
+.nombre b{{font-weight:700;background:linear-gradient(135deg,{AZUL},{TURQUESA},{VERDE});-webkit-background-clip:text;color:transparent}}
 .nombre span{{font-weight:400;color:#5F7B96;font-size:.55em;letter-spacing:0}}
 .lema{{color:#2B3A4D;font-size:{29 if grande else 27}px;margin-top:{18 if grande else 12}px;white-space:nowrap}}
 .chips{{display:flex;flex-wrap:{'nowrap' if grande else 'wrap'};gap:10px;margin-top:{30 if grande else 20}px;max-width:960px}}

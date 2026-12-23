@@ -1,18 +1,18 @@
 {
-  "verde": {
-    "nombre": "Verde Kiwi",
-    "hex": "#76DB93",
-    "uso": "Viene de Kiwi Browser (Dev)"
+  "azul": {
+    "nombre": "Azul",
+    "hex": "#2F7FD6",
+    "uso": "Viene de Kiwi Browser. Botones"
   },
   "turquesa": {
     "nombre": "Turquesa",
     "hex": "#38BDB8",
     "uso": "Une los dos, brillos y detalles"
   },
-  "azul": {
-    "nombre": "Azul",
-    "hex": "#2F7FD6",
-    "uso": "Viene de Kiwi Browser. Botones"
+  "verde": {
+    "nombre": "Verde Kiwi",
+    "hex": "#76DB93",
+    "uso": "Viene de Kiwi Browser (Dev)"
   },
   "tinta": {
     "nombre": "Tinta",

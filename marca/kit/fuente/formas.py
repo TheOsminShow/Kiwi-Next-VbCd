@@ -75,7 +75,7 @@ def texto(t, peso, tam, x=0.0, y=0.0, tracking=0.0):
     return p, x
 
 
-def degradado(idd, c, colores=(VERDE, TURQUESA, AZUL)):
+def degradado(idd, c, colores=(AZUL, TURQUESA, VERDE)):
     """Degradado a 135 grados sobre la caja c, igual que linear-gradient(135deg) de CSS."""
     x0, y0, x1, y1 = c; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; d = ((x1 - x0) + (y1 - y0)) / 4
     return (f'<linearGradient id="{idd}" gradientUnits="userSpaceOnUse" x1="{cx-d:.2f}" y1="{cy-d:.2f}" x2="{cx+d:.2f}" y2="{cy+d:.2f}">'

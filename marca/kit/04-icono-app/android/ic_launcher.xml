@@ -5,7 +5,7 @@ Use of this source code is governed by a BSD-style license that can be
 found in the LICENSE file.
 -->
 
-<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado verde-turquesa-azul) en vector.
+<!-- Kiwi NXT: icono propio (kiwi blanco sobre degradado azul-turquesa-verde) en vector.
      Generado por marca/icono.py: el kiwi queda dentro de la zona segura (radio 33),
      asi ninguna mascara lo corta (Material You, One UI, MIUI/HyperOS...).
      La capa monocroma es para los iconos con tema (Android 13+, One UI 6+). -->
@@ -16,9 +16,9 @@ found in the LICENSE file.
             <shape android:shape="rectangle">
                 <gradient
                     android:angle="315"
-                    android:startColor="#FF76DB93"
+                    android:startColor="#FF2F7FD6"
                     android:centerColor="#FF38BDB8"
-                    android:endColor="#FF2F7FD6"/>
+                    android:endColor="#FF76DB93"/>
             </shape>
         </aapt:attr>
     </background>

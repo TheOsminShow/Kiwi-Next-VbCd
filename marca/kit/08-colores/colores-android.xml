@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="kn_verde">#76DB93</color>
-    <color name="kn_turquesa">#38BDB8</color>
     <color name="kn_azul">#2F7FD6</color>
+    <color name="kn_turquesa">#38BDB8</color>
+    <color name="kn_verde">#76DB93</color>
     <color name="kn_tinta">#10263F</color>
     <color name="kn_blanco">#FFFFFF</color>
     <color name="kn_nube">#F1F8FB</color>

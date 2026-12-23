@@ -87,20 +87,20 @@ for n, a in (("claro", ("#F1F8FB", AZ, .16)), ("oscuro", (TI, TQ, .16))):
     png(f"07-fondos/svg/kiwi-nxt-patron-{n}.svg", f"07-fondos/png/kiwi-nxt-patron-{n}.png", 1280)
 
 # 8. Colores
-COL = [("verde", "Verde Kiwi", VE, "Viene de Kiwi Browser (Dev)"), ("turquesa", "Turquesa", TQ, "Une los dos, brillos y detalles"), ("azul", "Azul", AZ, "Viene de Kiwi Browser. Botones"),
+COL = [("azul", "Azul", AZ, "Viene de Kiwi Browser. Botones"), ("turquesa", "Turquesa", TQ, "Une los dos, brillos y detalles"), ("verde", "Verde Kiwi", VE, "Viene de Kiwi Browser (Dev)"),
        ("tinta", "Tinta", TI, "Títulos, siluetas y fondo oscuro"),
        ("blanco", "Blanco", "#FFFFFF", "Kiwi del icono y fondos"), ("nube", "Nube", "#F1F8FB", "Fondo claro"), ("menta", "Menta", "#E3F4F1", "Fondo claro con color"),
        ("grafito", "Grafito", "#2B3A4D", "Texto corrido"), ("pizarra", "Pizarra", "#5F7B96", "Texto secundario grande"), ("petroleo", "Petróleo", "#0E4A5C", "Texto de etiquetas"),
        ("error", "Error", "#C62828", "Rojo de los avisos del DevKit"), ("exito", "Éxito", "#2E7D32", "Verde de los avisos del DevKit")]
 escribir("08-colores/colores.css", ":root {\n" + "".join(f"  --kn-{k}: {h};\n" for k, _, h, _ in COL) +
-         f"  --kn-degradado: linear-gradient(135deg, {VE}, {TQ}, {AZ});\n  --kn-aro: {I.ARO['alfa']};\n  --kn-radio-tarjeta: 22px;\n  --kn-radio-boton: 10px;\n  --kn-tipografia: Poppins, system-ui, sans-serif;\n}}\n")
+         f"  --kn-degradado: linear-gradient(135deg, {AZ}, {TQ}, {VE});\n  --kn-aro: {I.ARO['alfa']};\n  --kn-radio-tarjeta: 22px;\n  --kn-radio-boton: 10px;\n  --kn-tipografia: Poppins, system-ui, sans-serif;\n}}\n")
 escribir("08-colores/colores.json", json.dumps({k: dict(nombre=n, hex=h, uso=u) for k, n, h, u in COL}, ensure_ascii=False, indent=2) + "\n")
 escribir("08-colores/colores-android.xml", '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n' + "".join(f'    <color name="kn_{k}">{h}</color>\n' for k, _, h, _ in COL) + "</resources>\n")
 escribir("08-colores/kiwi-nxt.gpl", "GIMP Palette\nName: Kiwi NXT\nColumns: 3\n#\n" + "".join(f"{int(h[1:3],16):3d} {int(h[3:5],16):3d} {int(h[5:],16):3d}\t{n}\n" for _, n, h, _ in COL))
 
 # ---- Paginas HTML (redes, fondos, manual) ----
 FUENTE = "".join(f"@font-face{{font-family:Poppins;font-weight:{w};src:url(../../09-tipografia/Poppins-{n}.ttf)}}" for w, n in ((400, "Regular"), (500, "Medium"), (600, "SemiBold"), (700, "Bold")))
-DEG = f"linear-gradient(135deg,{VE},{TQ},{AZ})"
+DEG = f"linear-gradient(135deg,{AZ},{TQ},{VE})"
 def pagina(nom, cuerpo, css=""):
     (TMP / f"{nom}.html").write_text(f'<!doctype html><html lang="es"><meta charset="utf-8"><title>Kiwi NXT: manual de marca</title><style>{FUENTE}*{{box-sizing:border-box}}body{{margin:0;font-family:Poppins;color:{TI}}}{css}</style>{cuerpo}', encoding="utf-8")
 def aro(x, y, r, g, color, a=I.ARO["alfa"]):
@@ -152,7 +152,7 @@ def marco(rel, alto, fondo="#fff", pie="", extra=""):
 P.append(f'<section class="portada" style="background:{DEG}">{kiwi_aro(700, 180, 780, "blanco", "#fff")}<h1>Manual<br>de marca</h1>{img("02-logotipo/svg/kiwi-nxt-logotipo-tinta.svg", "position:absolute;left:90px;top:90px;height:58px")}<p>Logos, iconos y línea gráfica<br>Diciembre de 2026</p></section>')
 pag("Qué dice la marca", "Kiwi NXT es un navegador para Android hecho para que las extensiones de Chrome funcionen en el teléfono como en la computadora.",
     f'<div class="dos"><div><h3>Lema</h3><p class="grande">{LEMA}</p><p>En inglés: Chrome extensions on Android, no compromises.</p></div><div><h3>Los tres pilares</h3><ol><li><b>Extensiones sin recortes.</b> MV2 y MV3, desde un .zip o un .crx.</li><li><b>Liviano.</b> Sin servicios de Google corriendo de fondo.</li><li><b>Protegido desde el inicio.</b> uBlock Origin ya viene instalado.</li></ol></div>'
-    f'<div><h3>El símbolo</h3><p>Un kiwi de perfil con un halo: en este proyecto, Kiwi está canonizado. El aro también recuerda al globo del logo original.</p></div><div><h3>Los colores</h3><p>El degradado une a los dos Kiwi: el verde de Kiwi Browser (Dev), para quien desarrolla y prueba, y el azul de Kiwi Browser, liviano para cualquier teléfono.</p></div><div><h3>El nombre</h3><p>Se escribe <b>Kiwi NXT</b>: “Kiwi” con mayúscula inicial y “NXT” todo en mayúsculas. El nombre largo es Kiwi NXT Browser.</p></div></div>')
+    f'<div><h3>El símbolo</h3><p>Un kiwi de perfil con un halo: en este proyecto, Kiwi está canonizado. El aro también recuerda al globo del logo original.</p></div><div><h3>Los colores</h3><p>El degradado une a los dos Kiwi: el azul de Kiwi Browser, liviano para cualquier teléfono, y el verde de Kiwi Browser (Dev), para quien desarrolla y prueba.</p></div><div><h3>El nombre</h3><p>Se escribe <b>Kiwi NXT</b>: “Kiwi” con mayúscula inicial y “NXT” todo en mayúsculas. El nombre largo es Kiwi NXT Browser.</p></div></div>')
 pag("Las piezas del logo", "Cada pieza tiene su momento. Si dudas, usa el imagotipo horizontal.",
     '<div class="g3">' + marco("01-isotipo/svg/kiwi-nxt-isotipo-color.svg", 170, pie="<b>Isotipo.</b> El kiwi solo, donde el nombre ya se lee cerca.") + marco("02-logotipo/svg/kiwi-nxt-logotipo-color.svg", 66, pie="<b>Logotipo.</b> El nombre solo, en encabezados y pies.") +
     marco(f"{C}/svg/kiwi-nxt-icono-redondeado.svg", 180, pie="<b>Icono de la app.</b> En el teléfono, tiendas y perfiles.") + marco(HOR.format("color"), 92, pie="<b>Imagotipo horizontal.</b> La versión principal.") +
@@ -182,7 +182,7 @@ def muestra(k, n, h, u, cl=""):
     return f'<div class="col {cl}" style="background:{h};color:{t}"><b>{n}</b><span>{h}<br>RGB {rgb(h)}</span><em>{u}</em></div>'
 pares = [(TI, "#FFFFFF"), ("#2B3A4D", "#F1F8FB"), ("#0E4A5C", "#E3F4F1"), ("#FFFFFF", TI), (TI, TQ), ("#FFFFFF", AZ), ("#5F7B96", "#FFFFFF"), (AZ, "#FFFFFF"), ("#FFFFFF", TQ)]
 def veredicto(r): return "Cualquier texto" if r >= 4.5 else "Solo títulos grandes" if r >= 3 else "No para texto"
-pag("Colores", "", f'<div class="prim">{"".join(muestra(*c) for c in COL[:4])}<div class="col" style="background:{DEG}"><b>Degradado</b><span>Verde, Turquesa, Azul<br>135 grados</span><em>Solo en ese sentido</em></div></div><div class="sec">{"".join(muestra(*c) for c in COL[4:])}</div>'
+pag("Colores", "", f'<div class="prim">{"".join(muestra(*c) for c in COL[:4])}<div class="col" style="background:{DEG}"><b>Degradado</b><span>Azul, Turquesa, Verde<br>135 grados</span><em>Solo en ese sentido</em></div></div><div class="sec">{"".join(muestra(*c) for c in COL[4:])}</div>'
     f'<h3 style="margin:26px 0 12px">Qué texto se lee sobre qué fondo</h3><div class="pares">{"".join(f"<div><span style=background:{b};color:{a}>Aa</span><small><b>{con(a,b):.1f}:1</b><br>{veredicto(con(a,b))}</small></div>" for a, b in pares)}</div>', "densa")
 pag("Tipografía", "Poppins para todo lo que lleva la marca. Es gratis, con licencia abierta (OFL), y viene en el kit. Dentro del navegador se usa la fuente del sistema.",
     f'<div class="tipo"><div class="aa">Aa</div><div><p style="font-weight:600;font-size:64px;letter-spacing:-1px;line-height:1.1">Título, SemiBold 600</p><p style="font-weight:500;font-size:36px">Subtítulo, Medium 500</p><p style="font-size:26px;color:#2B3A4D;line-height:1.5">Texto corrido, Regular 400, con interlínea de 1.45. ABCDEFGHIJKLMNÑOPQRSTUVWXYZ abcdefghijklmnñopqrstuvwxyz 0123456789 áéíóúü ¿? ¡!</p><p style="font-weight:700;font-size:30px">Bold 700 se guarda para “NXT” y cifras.</p></div></div>'
