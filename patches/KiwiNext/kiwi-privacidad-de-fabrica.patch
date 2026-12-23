@@ -1,0 +1,81 @@
+description: Kiwi NXT - privacidad de fabrica: se quita "Administrador de contrasenas de Google" de Configuracion, de su buscador y del menu (en esta base no puede guardar nada y solo decia que dejo de funcionar), y "Do Not Track" viene encendido. Se puede apagar en Configuracion. Otro gestor se elige en "Configuracion de Autocompletar"
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/src/org/chromium/chrome/browser/autofill/settings/AutofillAndPasswordsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/autofill/settings/AutofillAndPasswordsFragment.java
+@@ -184,6 +184,9 @@ public class AutofillAndPasswordsFragment extends ChromeBaseSettingsFragment {
+                 });
+
+         PasswordsPreference passwordsPreference = findPreference(PREF_PASSWORDS);
++        // Kiwi NXT: this base has no Google Play services password backend, so the entry could only
++        // say that it stopped working. Another manager is chosen in "Autofill settings" below.
++        passwordsPreference.setVisible(false);
+         passwordsPreference.setProfile(getProfile());
+         passwordsPreference.setManagedPreferenceDelegate(createManagedPreferenceDelegate());
+         passwordsPreference.setOnPreferenceClickListener(
+@@ -397,6 +400,9 @@ public class AutofillAndPasswordsFragment extends ChromeBaseSettingsFragment {
+                     // - we don't want it to be indexed.
+                     indexData.removeEntry(getUniqueId(PREF_SIGNIN_PROMO));
+
++                    // Kiwi NXT: the Google Password Manager entry is hidden.
++                    indexData.removeEntry(getUniqueId(PREF_PASSWORDS));
++
+                     String autofillSettingsEntryId = getUniqueId(PREF_AUTOFILL_SETTINGS);
+                     SettingsIndexData.Entry autofillSettingsEntry =
+                             indexData.getEntry(autofillSettingsEntryId);
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+@@ -1047,18 +1047,6 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+         return isSubmenusEnabled(mContext);
+     }
+
+-    private ListItem buildGooglePasswordManagerItem() {
+-        return AppMenuItemUtils.createStandardListItem(
+-                AppMenuItemUtils.buildModelForStandardMenuItem(
+-                        mContext,
+-                        getAppMenuItemTheme(),
+-                        R.id.google_password_manager_menu_id,
+-                        R.string.menu_google_password_manager,
+-                        Resources.ID_NULL,
+-                        isMenuIconAtStart()),
+-                /* showIcon= */ false);
+-    }
+-
+     private ListItem buildPaymentsItem() {
+         return AppMenuItemUtils.createStandardListItem(
+                 AppMenuItemUtils.buildModelForStandardMenuItem(
+@@ -1087,7 +1075,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+         assert shouldShowPasswordsAndAutofillParentItem();
+
+         List<ListItem> submenuItems = new ArrayList<>();
+-        submenuItems.add(buildGooglePasswordManagerItem());
++        // Kiwi NXT: no Google Password Manager here, it does not work without Google Play services.
+         submenuItems.add(buildPaymentsItem());
+         submenuItems.add(buildAddressesAndMoreItem());
+
+--- a/chrome/browser/autofill/android/java/res/xml/autofill_and_passwords_preferences.xml
++++ b/chrome/browser/autofill/android/java/res/xml/autofill_and_passwords_preferences.xml
+@@ -21,7 +21,8 @@ found in the LICENSE file.
+         android:order="1"
+         android:title="@string/password_manager_settings_title"
+         android:icon="@drawable/ic_password_manager_key"
+-        android:summary="@string/autofill_and_passwords_password_manager_summary"/>
++        android:summary="@string/autofill_and_passwords_password_manager_summary"
++        app:isPreferenceVisible="false" />
+
+     <org.chromium.components.browser_ui.settings.ChromeBasePreference
+         android:key="autofill_and_passwords_payments"
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -150,8 +150,9 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacement);
+   registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacementPopup);
+   registry->RegisterDictionaryPref(prefs::kAppWindowPlacement);
++  // Kiwi NXT: "Do Not Track" is on by default. Settings can turn it off.
+   registry->RegisterBooleanPref(
+-      prefs::kEnableDoNotTrack, false,
++      prefs::kEnableDoNotTrack, true,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+ #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
+   registry->RegisterBooleanPref(prefs::kPrintPreviewUseSystemDefaultPrinter,

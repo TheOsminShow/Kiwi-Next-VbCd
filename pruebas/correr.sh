@@ -3,13 +3,13 @@
 #
 #   pruebas/correr.sh                 todas
 #   pruebas/correr.sh publicar apks   solo esas
-#   pruebas/correr.sh devkit          las 5 del DevKit (necesitan node y un Chromium)
+#   pruebas/correr.sh devkit          las del DevKit y la Tienda (necesitan node y un Chromium)
 #
 # Ninguna toca GitHub, tu llave ni un servidor. Que necesita cada una: pruebas/README.md
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS=(publicar firma apks servidor tramo ublock extensiones actualizaciones)
-DEVKIT=(red peticiones aplicacion aplicacion2 sesion fuentes rendimiento incluidas)
+DEVKIT=(red peticiones aplicacion aplicacion2 sesion fuentes rendimiento incluidas tienda)
 PEDIDAS=("$@")
 (( $# )) || PEDIDAS=("${SCRIPTS[@]}" devkit)
 

@@ -8,8 +8,9 @@ Uso:
   python3 marca/iconos_menu.py xml CARPETA   # escribe kiwi_menu_*.xml en CARPETA
   python3 marca/iconos_menu.py vista         # HTML con todos, en claro y en oscuro
 El parche patches/KiwiNext/kiwi-menu-iconos.patch lleva lo que sale de aqui (y
-kiwi-menu-modo-noche.patch, la luna y el sol). Si cambias un dibujo, vuelve a generarlo.
+kiwi-menu-modo-noche.patch, la luna). Si cambias un dibujo, vuelve a generarlo.
 """
+import math
 import os
 import sys
 
@@ -27,6 +28,17 @@ def caja(x, y, w, h, r):
             f"v{-(h - 2 * r):g}a{r:g},{r:g} 0 0,1 {r:g},{-r:g}z")
 
 
+def tuerca(cx, cy, fuera, dentro, dientes):
+    """Contorno de una tuerca: cada diente es un trapecio, mas ancho en la base."""
+    puntos = []
+    paso = 2 * math.pi / dientes
+    for i in range(dientes):
+        for radio, corrido in ((dentro, -0.36), (fuera, -0.25), (fuera, 0.25), (dentro, 0.36)):
+            a = (i + 0.5 + corrido) * paso
+            puntos.append(f"{cx + radio * math.cos(a):.2f},{cy + radio * math.sin(a):.2f}")
+    return "M" + "L".join(puntos) + "z"
+
+
 # Cada icono es una lista de (tipo, trazo). Tipos: "linea", "suave" (solo relleno tenue),
 # "ambos" (relleno tenue con su linea) y "punto" (relleno entero).
 HOJA = "M6.5,3.5h7.5l4.5,4.5v10.5a2,2 0 0,1 -2,2h-10a2,2 0 0,1 -2,-2v-13a2,2 0 0,1 2,-2z"
@@ -36,8 +48,16 @@ ICONOS = {
     "incognito": [("ambos", "M6.8,10.5l1.3,-5a1.6,1.6 0 0,1 2,-1.1l1.9,0.6l1.9,-0.6a1.6,1.6 0 0,1 2,1.1l1.3,5z"),
                   ("linea", "M3.5,10.5h17"), ("linea", circulo(7.6, 16.4, 2.9)), ("linea", circulo(16.4, 16.4, 2.9)),
                   ("linea", "M10.5,16q1.5,-1 3,0")],
+    "incognito_window": [("ambos", caja(3, 4, 18, 16, 2.5)), ("linea", "M3.3,8h17.4"), ("linea", circulo(8.6, 14.2, 2.1)), ("linea", circulo(15.4, 14.2, 2.1)),
+                         ("linea", "M10.8,13.9q1.2,-0.8 2.4,0")],
+    # Grupos de pestanas: cada opcion lleva su dibujo, porque pueden salir juntas.
     "tab_group": [("ambos", caja(3.5, 3.5, 7, 7, 2)), ("linea", caja(13.5, 3.5, 7, 7, 2)),
                   ("linea", caja(3.5, 13.5, 7, 7, 2)), ("linea", "M17,13.8v6.4M13.8,17h6.4")],
+    "tab_groups": [("ambos", caja(3.5, 3.5, 7, 7, 2)), ("linea", caja(13.5, 3.5, 7, 7, 2)),
+                   ("linea", caja(3.5, 13.5, 7, 7, 2)), ("ambos", caja(13.5, 13.5, 7, 7, 2))],
+    "tab_group_add": [("ambos", caja(3.5, 3.5, 7, 7, 2)), ("linea", caja(13.5, 3.5, 7, 7, 2)),
+                      ("linea", caja(3.5, 13.5, 7, 7, 2)), ("linea", "M20.5,20.5l-6,-6M14.2,19.2v-5h5")],
+    "tab_group_create": [("ambos", caja(7.5, 3.5, 13, 13, 3)), ("linea", "M3.5,8v9.5a3,3 0 0,0 3,3h9.5"), ("linea", "M14,7v6M11,10h6")],
     "new_window": [("ambos", "M20.5,11v-4a2.5,2.5 0 0,0 -2.5,-2.5h-12a2.5,2.5 0 0,0 -2.5,2.5v10a2.5,2.5 0 0,0 2.5,2.5h5"),
                    ("linea", "M3.8,8.8h16.4"), ("linea", "M17.3,14v6.6M14,17.3h6.6")],
     "move_window": [("ambos", "M20.5,10v-3a2.5,2.5 0 0,0 -2.5,-2.5h-12a2.5,2.5 0 0,0 -2.5,2.5v10a2.5,2.5 0 0,0 2.5,2.5h4"),
@@ -58,6 +78,7 @@ ICONOS = {
     "zoom": [("ambos", circulo(10.5, 10.5, 6.8)), ("linea", "M15.6,15.6l4.9,4.9"), ("linea", "M10.5,7.6v5.8M7.6,10.5h5.8")],
     "share": [("linea", "M8.4,10.7l7.2,-3.8M8.4,13.3l7.2,3.8"), ("ambos", circulo(6, 12, 2.6)), ("ambos", circulo(18, 5.8, 2.6)),
               ("ambos", circulo(18, 18.2, 2.6))],
+    "save_share": [("linea", "M12,14.8v-11M7.6,8l4.4,-4.4l4.4,4.4"), ("ambos", "M4,12.5v5.5a2.5,2.5 0 0,0 2.5,2.5h11a2.5,2.5 0 0,0 2.5,-2.5v-5.5")],
     "download_page": [("ambos", HOJA), ("linea", "M13.8,3.7v4.5h4.5"), ("linea", "M11.5,10.5v6M8.9,14l2.6,2.6l2.6,-2.6")],
     "print": [("linea", "M7,8.5v-3a2,2 0 0,1 2,-2h6a2,2 0 0,1 2,2v3"), ("ambos", "M7,17h-1.5a2,2 0 0,1 -2,-2v-4.5a2,2 0 0,1 2,-2h13a2,2 0 0,1 2,2v4.5a2,2 0 0,1 -2,2h-1.5"),
               ("linea", caja(7, 13.5, 10, 7, 1.5)), ("linea", "M17,11.3h0.1")],
@@ -70,19 +91,20 @@ ICONOS = {
                   ("linea", "M14.5,3.5h6v6M20.3,3.7l-9,9")],
     "add_to_home": [("ambos", "M18,12.5v-7a2,2 0 0,0 -2,-2h-8a2,2 0 0,0 -2,2v13a2,2 0 0,0 2,2h4"), ("linea", "M10.8,6.3h2.4"), ("linea", "M17,15v6M14,18h6")],
     "desktop_site": [("ambos", caja(3, 4, 18, 12.5, 2.5)), ("linea", "M12,16.8v3.4M8,20.4h8")],
-    "darken_site": [("linea", circulo(12, 12, 8.3)), ("punto", "M12,6.8a5.2,5.2 0 0,1 0,10.4z")],
-    "settings": [("linea", "M3.5,7h8.3M17.2,7h3.3M3.5,17h3.3M12.2,17h8.3"), ("ambos", circulo(14.5, 7, 2.7)), ("ambos", circulo(9.5, 17, 2.7))],
+    "settings": [("ambos", tuerca(12, 12, 9.2, 6.9, 8)), ("linea", circulo(12, 12, 2.9))],
+    "site_controls": [("linea", "M3.5,7h8.3M17.2,7h3.3M3.5,17h3.3M12.2,17h8.3"), ("ambos", circulo(14.5, 7, 2.7)), ("ambos", circulo(9.5, 17, 2.7))],
     "customize": [("ambos", "M4,20l0.9,-4.2l11,-11a2.1,2.1 0 0,1 3,0l0.3,0.3a2.1,2.1 0 0,1 0,3l-11,11z"), ("linea", "M13.8,7l3.3,3.3")],
     "help": [("ambos", circulo(12, 12, 8.5)), ("linea", "M9.4,9.6a2.6,2.6 0 1,1 3.9,2.2q-1.3,0.8 -1.3,2"), ("punto", circulo(12, 16.7, 1.05))],
     "more_tools": [("ambos", "M4.5,8h15a1.5,1.5 0 0,1 1.5,1.5v8.5a2,2 0 0,1 -2,2h-14a2,2 0 0,1 -2,-2v-8.5a1.5,1.5 0 0,1 1.5,-1.5z"),
                    ("linea", "M8.5,7.8v-1.8a2,2 0 0,1 2,-2h3a2,2 0 0,1 2,2v1.8M3.2,13h5.8M15,13h5.8"), ("linea", caja(9, 11.3, 6, 3.6, 1))],
     "close_tabs": [("ambos", caja(3.5, 3.5, 17, 17, 4.5)), ("linea", "M9.2,9.2l5.6,5.6M14.8,9.2l-5.6,5.6")],
+    "close_incognito": [("ambos", "M6.8,9.5l1.2,-4.6a1.6,1.6 0 0,1 2,-1.1l2,0.6l2,-0.6a1.6,1.6 0 0,1 2,1.1l1.2,4.6z"), ("linea", "M3.5,9.5h17"),
+                        ("linea", "M8.9,13.8l6.2,6.2M15.1,13.8l-6.2,6.2")],
     "select_tabs": [("ambos", caja(3.5, 3.5, 17, 17, 4.5)), ("linea", "M8,12.3l2.8,2.8l5.2,-5.8")],
     "exit": [("ambos", "M14,16.5v1.5a2.5,2.5 0 0,1 -2.5,2.5h-5.5a2.5,2.5 0 0,1 -2.5,-2.5v-12a2.5,2.5 0 0,1 2.5,-2.5h5.5a2.5,2.5 0 0,1 2.5,2.5v1.5"),
              ("linea", "M9,12h11.3M17,8.5l3.5,3.5l-3.5,3.5")],
-    # Van en kiwi-menu-modo-noche.patch:
-    "night_on": [("ambos", LUNA), ("linea", "M17.3,3.6v3.4M15.6,5.3h3.4")],
-    "night_off": [("ambos", circulo(12, 12, 4)), ("linea", "M12,3v2.2M12,18.8v2.2M3,12h2.2M18.8,12h2.2M5.6,5.6l1.6,1.6M16.8,16.8l1.6,1.6M18.4,5.6l-1.6,1.6M7.2,16.8l-1.6,1.6")],
+    # Va en kiwi-menu-modo-noche.patch:
+    "dark_theme": [("ambos", LUNA), ("linea", "M17.3,3.6v3.4M15.6,5.3h3.4")],
 }
 
 CABECERA = """<?xml version="1.0" encoding="utf-8"?>

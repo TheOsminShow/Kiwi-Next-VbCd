@@ -55,6 +55,7 @@ In Settings you can add secure DNS, which encrypts your lookups, and pick it fro
 | **uBlock Origin** | The full blocker (MV2), with its lists against ads, trackers and malware. You manage it from its panel. |
 | **Kiwi NXT DevKit** | Developer tools on your phone: network speed, cookies and storage, the page's code and its performance (Web Vitals). |
 | **Tamper Dev** | Intercepts and edits HTTP and HTTPS requests without setting up a proxy. |
+| **Kiwi NXT Tienda** | One button to add extensions from Chrome Web Store, Edge Add-ons and Opera Addons. Coming in the next version. |
 | **Secure DNS** | 14 services one tap away in Settings > Privacy and security. 4 of them block ads and malware at the same time. [Which one to pick](docs/DNS-SEGURO.md) (in Spanish). |
 | **What people missed from Kiwi** | Installing `.zip` and `.crx` from `chrome://extensions` (also with the `manifest.json` inside a folder), extensions without developer mode, and extension windows as tabs. |
 
@@ -97,7 +98,7 @@ If you already had uBlock Origin installed from its `.zip`, yours stays and it i
 ## Status
 
 - Builds for free on GitHub Actions and on rented servers. Tested on Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15.
-- The DevKit, Tamper Dev and the extension fixes pass 90 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
+- The DevKit, the store helper, Tamper Dev and the extension fixes pass 182 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
 - **Known issue up to r3:** extensions installed from a `.zip`, including the 3 built-in ones, disappear when you reopen the browser. It's already fixed in the code and ships with the next version. Install it on top and the built-in ones come back on their own with their settings.
 - Still to be tested on phones: that fix, the toolbar, windows and extensions page that adapt to each screen, the built-in uBlock Origin, the secure DNS list and Chrome-style site isolation.
 - uBlock Origin stays current on its own: every Monday a workflow checks for a new release and prepares the update. Its filter lists update by themselves on the phone.
@@ -128,7 +129,7 @@ Want your own browser? Fork it, change the name, the package and the repository 
 | Where | What you'll find |
 |---|---|
 | [`tutoriales/`](tutoriales/) | Build for free on GitHub, on a rented server or on your PC, and [measure memory use](tutoriales/MEDIR-MEMORIA.md) |
-| [`extensiones/README.md`](extensiones/README.md) | DevKit, Tamper Dev and uBlock Origin: usage, tests and how to update the bundled ones |
+| [`extensiones/README.md`](extensiones/README.md) | DevKit, Tienda (store helper), Tamper Dev and uBlock Origin: usage, tests and how to update the bundled ones |
 | [`marca/`](marca/) | Logo, icons, banner and how to regenerate them |
 | [`docs/`](docs/) | Technical report, parity with Kiwi Browser and DevKit plan |
 
