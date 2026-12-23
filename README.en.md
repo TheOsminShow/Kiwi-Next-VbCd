@@ -98,7 +98,7 @@ If you already had uBlock Origin installed from its `.zip`, yours stays and it i
 ## Status
 
 - Builds for free on GitHub Actions and on rented servers. Tested on Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15.
-- The DevKit, the store helper, Tamper Dev and the extension fixes pass 182 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
+- The DevKit, the store helper, Tamper Dev and the extension fixes pass 184 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
 - **Known issue up to r3:** extensions installed from a `.zip`, including the 3 built-in ones, disappear when you reopen the browser. It's already fixed in the code and ships with the next version. Install it on top and the built-in ones come back on their own with their settings.
 - Still to be tested on phones: that fix, the toolbar, windows and extensions page that adapt to each screen, the built-in uBlock Origin, the secure DNS list and Chrome-style site isolation.
 - uBlock Origin stays current on its own: every Monday a workflow checks for a new release and prepares the update. Its filter lists update by themselves on the phone.

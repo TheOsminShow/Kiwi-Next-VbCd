@@ -50,7 +50,7 @@ Al 23 de diciembre de 2026:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los 32 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Pruebas automáticas: 182 comprobaciones del DevKit, la Tienda y Tamper Dev, más las de los scripts.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los 32 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Pruebas automáticas: 184 comprobaciones del DevKit, la Tienda y Tamper Dev, más las de los scripts.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 
