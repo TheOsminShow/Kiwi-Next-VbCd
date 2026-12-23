@@ -794,3 +794,16 @@ El usuario pidió un kit de marca y, antes de subirlo, que el icono combinara lo
 - **Dónde se aplicó:** `marca/icono.py`, `kiwi-next-branding.patch` (la versión anterior quedó en `anteriores/kiwi-next-branding.v4.patch`), banner, vista para redes y pilares. El DevKit conserva sus colores.
 - **Kit de marca en `marca/kit/`:** manual en PDF de 13 páginas, isotipo, logotipo e imagotipos (a color, en negativo y a una tinta), favicon, piezas para redes, fondos, paleta y Poppins. Se regenera con los scripts de `marca/kit/fuente/`.
 - **Pendiente:** el kit trae una silueta para notificaciones (`ic_notificacion.xml`) que el navegador todavía no usa. El icono nuevo no se ha visto en un teléfono: entra con el próximo APK.
+
+### 10.44 Publicar en Releases lo que se compila en un servidor (23 dic 2026)
+
+El usuario preguntó si podía publicar con GitHub Actions los APK compilados en UpCloud, por ejemplo con un ZIP. **Publicar en Releases** solo aceptaba runs de GitHub, y un formulario de Actions no recibe archivos.
+
+- **Cómo queda:** los 2 APK se suben a mano a un borrador de release, que solo ve quien puede escribir en el repositorio. Con `upcloud` en el campo **run**, el flujo los toma de ahí, los revisa, publica la release con su etiqueta `-rN` y borra el borrador. Pasos: Fase 9 de `tutoriales/GUIA-UPCLOUD.md`.
+- **Por qué no un ZIP:** la carpeta `resultado` trae la llave de firma con su contraseña. Con los APK sueltos, el flujo se niega a publicar si ve cualquier otro archivo y pide borrarlo.
+- **Por qué no desde el servidor:** habría que dejar en una máquina rentada un permiso de escritura del repositorio.
+- **Qué revisa:** lo mismo que con un run (firma de Android, tu llave, la release anterior) y además que los APK sean de `org.kiwinext.browser`, de la misma versión, con la suma SHA-256 que da GitHub y sin publicar todavía. La versión sale del propio APK con `aapt2`, porque los del servidor no traen `LEEME.txt`.
+- **El commit:** el servidor recibe los archivos sin historial de git y no sabe de qué commit salió el APK. Se puede escribir en el campo **commit**; vacío, usa el último de `main` que cambió `patches`, `flags`, `scripts` o `config.env`, y lo avisa.
+- **Buscar actualizaciones (10.42)** funciona igual: compara la etiqueta y el SHA-256, y las dos cosas quedan como en una release hecha desde un run.
+- **Verificado:** 13 casos nuevos con un `gh` simulado, y un ensayo sin publicar con los 2 APK reales de la r4 puestos como si fueran un borrador.
+- **Sin probar:** el recorrido completo en GitHub, que necesita unir el cambio a `main` y los APK de UpCloud.

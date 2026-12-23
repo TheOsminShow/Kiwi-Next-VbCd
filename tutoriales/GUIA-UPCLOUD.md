@@ -114,6 +114,27 @@ Para mirar cómo va: doble clic en **`2-ver-progreso.bat`** y Enter (recuerda la
 
 Para revisar las extensiones incluidas, sigue la Fase 7 de `GUIA-PASO-A-PASO.md`: es igual.
 
+## Fase 9. Publicar en Releases (10 minutos, opcional)
+
+Para que cualquiera pueda bajar el APK que compilaste aquí. Hazlo cuando ya lo probaste en tu teléfono. Un formulario de GitHub Actions no recibe archivos, así que primero los dejas en un **borrador** de release, que solo ves tú, y Actions los toma de ahí.
+
+> **Sube solo los 2 APK. Nunca la carpeta `resultado` completa ni un ZIP de ella:** adentro está tu llave (`uc_keystore`) con su contraseña.
+
+1. En tu repositorio, entra a **Releases** > **Draft a new release**.
+2. En la etiqueta (**Choose a tag** o **Select tag**) escribe `upcloud` y elige crearla. Es provisional: el flujo pone la definitiva.
+3. Arrastra al cuadro de archivos **`KiwiNXT-arm64-smalldownload.apk`** y **`KiwiNXT-arm64-smallinstall.apk`**, sin cambiarles el nombre. Espera a que terminen de subir: son unos 550 MB entre los dos.
+4. Toca **Save draft**. **No toques Publish release.**
+5. Ve a **Actions** > **Publicar en Releases** > **Run workflow**:
+   - **run:** escribe `upcloud`.
+   - **notas:** qué cambió (opcional).
+   - **commit:** déjalo vacío si compilaste con lo último de `main`. Si después uniste cambios del navegador, pon el commit que compilaste.
+   - **prueba:** márcalo si es una versión para probar.
+6. Toca **Run workflow**. En unos minutos aparece la release con su etiqueta (`-r5`, `-r6`...), y el borrador se borra solo.
+
+Antes de publicar revisa que los 2 APK sean de Kiwi NXT y de la misma versión, que hayan subido completos, que no estén publicados ya y que lleven tu llave y la firma de la release anterior. Si algo no cuadra, no publica nada, el borrador se queda y el **Resumen** del run dice por qué.
+
+Si compilaste lo mismo en GitHub y en UpCloud, publica solo uno: dos releases del mismo código harían que el navegador avise de una versión nueva que no trae nada nuevo.
+
 ## Si algo sale mal
 
 | Ves esto | Qué hacer |
@@ -130,6 +151,8 @@ Para revisar las extensiones incluidas, sigue la Fase 7 de `GUIA-PASO-A-PASO.md`
 | `npm: command not found` y luego `Removing src` (vuelve a descargar todo) | Pasaba con los archivos del proyecto de antes del 21 de diciembre de 2026. Sin cerrar nada, abre otro "Símbolo del sistema" y escribe `ssh root@LA_IP "apt-get install -y -qq nodejs npm rsync && npm --version"`. Si sale un número, listo: el siguiente reintento pasa solo (espera unos 2 minutos entre intentos) |
 | `El servidor se va a reiniciar en menos de 1 minuto` | El script de inicio acaba de terminar. Espera 2 minutos y vuelve a abrir `1-subir-y-compilar.bat` |
 | `La preparacion del servidor fallo otra vez` | El script de inicio tuvo un problema y el `.bat` ya lo repitió una vez. Copia las últimas líneas de la pantalla y mándaselas a Claude. Para ver en qué va sin compilar: `ssh root@LA_IP "cat /root/kiwi-servidor/estado.txt"` (dice `preparando`, `listo` o `error`) |
+| **Publicar en Releases** dice `Otra llave` o `Firma distinta` | El APK salió con una llave nueva porque faltó la Fase 2. Sirve para tu teléfono, pero no se puede publicar: hay que compilar otra vez con tu llave en `mi-llave` |
+| **Publicar en Releases** dice `Archivos de mas` | El borrador trae algo que no es un APK. Ábrelo con el lápiz, borra ese archivo, **Save draft** y corre el flujo otra vez |
 | `[ERROR]` en la pantalla del servidor | Abre `2-ver-progreso.bat`, copia las últimas líneas y mándaselas a Claude. Ya corregido, vuelve a abrir `1-subir-y-compilar.bat`: sigue donde quedó |
 
 Mientras esperas ayuda, el servidor sigue cobrando. Si vas a tardar más de un día, bórralo.

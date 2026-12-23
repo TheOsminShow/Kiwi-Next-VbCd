@@ -100,6 +100,8 @@ Antes de publicar revisa que el APK lleve tu llave y la misma firma de la releas
 
 Para cambiar el texto después: abre la release y toca el lápiz.
 
+¿Compilaste en un servidor rentado? Este mismo botón publica esos APK: sigue la Fase 9 de [`GUIA-UPCLOUD.md`](GUIA-UPCLOUD.md).
+
 ## Actualizar tu Kiwi NXT con un cambio chico (nombre, icono, un parche)
 
 No hace falta compilar todo otra vez si la compilación anterior es de hace menos de 3 días y sigue en **Actions** (si borras un run, su árbol guardado se borra con él).

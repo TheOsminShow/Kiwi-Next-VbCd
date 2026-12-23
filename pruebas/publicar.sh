@@ -199,4 +199,66 @@ ok "enlace_b: las notas comparan hasta el commit del APK" tiene $C/enlace_b/nota
 base $C/enlace_sin; empaca $C/enlace_sin; r1_con_commit > $C/enlace_sin/releases.json; touch $C/enlace_sin/sin_commit
 correr enlace_sin 0 "la etiqueta apunta a main" RUN=6
 ok "enlace_sin: sin enlace a un commit que no existe" no_tiene $C/enlace_sin/notas_publicadas.md "/compare/"
+
+# --- APK de un servidor, en un borrador de release (RUN=upcloud) ---
+CHICO=KiwiNXT-arm64-smalldownload.apk
+INSTALA=KiwiNXT-arm64-smallinstall.apk
+borrador() {  # dir, apk instala, apk chica: deja un borrador (id 77) con los 2
+  local M=$1
+  rm -rf "$M"; mkdir -p "$M"
+  cp "$2" "$M/asset_1"; cp "$3" "$M/asset_2"
+  jq -n --arg i "$INSTALA" --arg c "$CHICO" \
+    --arg di "sha256:$(sha256sum "$2" | cut -d' ' -f1)" --arg dc "sha256:$(sha256sum "$3" | cut -d' ' -f1)" \
+    '[{id:77, tag_name:"untagged-abc", draft:true, body:"", assets:[
+       {id:1, name:$i, state:"uploaded", digest:$di}, {id:2, name:$c, state:"uploaded", digest:$dc}]}]' > "$M/releases.json"
+}
+cambiar() { jq "$2" "$1/releases.json" > "$1/r.tmp" && mv "$1/r.tmp" "$1/releases.json"; }  # dir, filtro de jq
+MIA=(KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123)
+# 41. normal: publica los 2 con la version que trae el APK, el commit escrito, y borra el borrador
+borrador $C/upcloud $S/firmado-mia.apk $S/firmado-mia.apk
+correr upcloud 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8127.88-r1" RUN=UpCloud COMMIT=$SHA_RUN "${MIA[@]}"
+ok "upcloud: publica los 2 APK" test -f $C/upcloud/asset_1-$INSTALA -a -f $C/upcloud/asset_2-$CHICO
+ok "upcloud: dice que salio de un servidor" tiene $C/upcloud/notas_publicadas.md "| Compilado en | Servidor rentado"
+ok "upcloud: pone el commit escrito" tiene $C/upcloud/notas_publicadas.md "/commit/$SHA_RUN)"
+ok "upcloud: borra el borrador ya publicado" grep -qx 'borrado 77' $C/upcloud/borrados.txt
+# 42. sin commit: usa el ultimo que cambio lo que se compila
+borrador $C/up_sincommit $S/firmado-mia.apk $S/firmado-mia.apk
+correr up_sincommit 0 "No escribiste el commit" RUN=upcloud "${MIA[@]}"
+ok "up_sincommit: es el de git" tiene $C/up_sincommit/notas_publicadas.md \
+  "/commit/$(git -C "$RAIZ" log --first-parent -1 --format=%H -- patches flags scripts config.env))"
+# 43 y 44. commit que no existe o mal escrito
+borrador $C/up_commitmalo $S/firmado-mia.apk $S/firmado-mia.apk
+correr up_commitmalo 1 "No encuentro el commit fffffff" RUN=upcloud COMMIT=fffffff "${MIA[@]}"
+borrador $C/up_commitraro $S/firmado-mia.apk $S/firmado-mia.apk
+correr up_commitraro 1 "title=Commit" RUN=upcloud COMMIT='main;ls' "${MIA[@]}"
+# 45. no hay borrador; uno que dejo este script al fallar no cuenta
+borrador $C/up_nada $S/firmado-mia.apk $S/firmado-mia.apk; cambiar $C/up_nada '.[0].body = "| Certificado SHA-256 | x |"'
+correr up_nada 1 "title=Sin borrador" RUN=upcloud "${MIA[@]}"
+# 46. dos borradores con archivos
+borrador $C/up_varios $S/firmado-mia.apk $S/firmado-mia.apk; cambiar $C/up_varios '. + [.[0] | .id = 78]'
+correr up_varios 1 "title=Varios borradores" RUN=upcloud "${MIA[@]}"
+# 47. el borrador trae la llave: no publica y avisa
+borrador $C/up_llave $S/firmado-mia.apk $S/firmado-mia.apk; cambiar $C/up_llave '.[0].assets += [{id:3, name:"uc-release-key.keystore", state:"uploaded"}]'
+correr up_llave 1 "title=Archivos de mas" RUN=upcloud "${MIA[@]}"
+# 48. un APK a medio subir
+borrador $C/up_medias $S/firmado-mia.apk $S/firmado-mia.apk; cambiar $C/up_medias '.[0].assets[1].state = "starter"'
+correr up_medias 1 "title=Subida a medias" RUN=upcloud "${MIA[@]}"
+# 49. lo que se bajo no es lo que GitHub dice que tiene
+borrador $C/up_danado $S/firmado-mia.apk $S/firmado-mia.apk; echo x >> $C/up_danado/asset_2
+correr up_danado 1 "title=APK danado" RUN=upcloud "${MIA[@]}"
+# 50. nombre cambiado
+borrador $C/up_nombre $S/firmado-mia.apk $S/firmado-mia.apk; cambiar $C/up_nombre '.[0].assets[0].name = "kiwi.apk"'
+correr up_nombre 1 "title=Nombre del APK" RUN=upcloud "${MIA[@]}"
+# 51. compilado en el servidor con otra llave (sin la Fase 2)
+borrador $C/up_otrallave $S/firmado-otra.apk $S/firmado-otra.apk
+correr up_otrallave 1 "carpeta mi-llave" RUN=upcloud "${MIA[@]}"
+ok "up_otrallave: el borrador sigue ahi" test ! -e $C/up_otrallave/borrados.txt
+# 52. esos mismos APK ya estan publicados
+borrador $C/up_ya $S/firmado-mia.apk $S/firmado-mia.apk
+cambiar $C/up_ya '. + [{id:5, tag_name:"v158.0.8127.88-r4", draft:false, body:"", assets:.[0].assets}]'
+correr up_ya 1 "ya esta en la release v158.0.8127.88-r4" RUN=upcloud "${MIA[@]}"
+# 53. si GitHub no deja publicar, el borrador no se borra aunque tenga la etiqueta que toca
+borrador $C/up_falla $S/firmado-mia.apk $S/firmado-mia.apk; cambiar $C/up_falla '.[0].tag_name = "v158.0.8127.88-r1"'
+correr up_falla 1 "GitHub no dejo crear la release" RUN=upcloud MOCK_422=1 "${MIA[@]}"
+ok "up_falla: el borrador sigue ahi" test ! -e $C/up_falla/borrados.txt
 fin
