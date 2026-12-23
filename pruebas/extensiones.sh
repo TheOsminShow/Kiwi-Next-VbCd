@@ -186,6 +186,12 @@ ok "la quita y la vuelve a poner: recibe la version nueva" queda 1.1   abre=1.0 
 ok "la quita, la vuelve a poner y se pierde: vuelve"       queda 1.0   abre=1.0 quita pone=1.0 abre=1.0 pierde abre=1.0
 ok "navegador con una version nueva: se actualiza"         queda 1.10  abre=1.9 abre=1.10
 ok "una mas nueva que la del navegador no se baja"         queda 2.0   abre=1.0 pone=2.0 abre=1.1
+ok "el DevKit cambio de 1.3.1 a 0.1.5: se cambia"           queda 0.1.5 abre=1.3.1 abre=0.1.5 abre=0.1.5
+ok "y despues sigue subiendo"                              queda 0.1.6 abre=1.3.1 abre=0.1.5 abre=0.1.6
+ok "puso a mano la 0.1.5 sobre la 1.3.1: recibe la 0.1.6"  queda 0.1.6 abre=1.3.1 pone=0.1.5 abre=0.1.6
+ok "puso a mano una mas nueva: no se baja al reabrir"      queda 0.2.0 abre=1.3.1 abre=0.1.5 pone=0.2.0 abre=0.1.5 abre=0.1.6
+ok "la quito con el numero viejo: no vuelve con el nuevo"  queda falta abre=1.3.1 quita abre=0.1.5
+ok "la 1.3.1 la puso el usuario: no se toca"               queda 1.3.1 pone=1.3.1 abre=0.1.5
 ok "la puso el usuario desde el principio: no se toca"     queda 0.9   pone=0.9 abre=1.0
 ok "el usuario tiene otra igual: no se agrega"             queda falta otra abre=1.0 abre=1.1
 ok "quita esa otra: la incluida no aparece en su lugar"    queda falta otra abre=1.0 sin-otra abre=1.0

@@ -12,7 +12,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Tamper Dev** (MV3) y **uBlock Or
 
 **Cómo se comporta:**
 1. La primera vez que abres el navegador, las instala solas (unos segundos después de arrancar).
-2. Si una versión nueva del navegador trae una versión nueva de ellas, las actualiza. Tus datos se conservan: el ID no cambia.
+2. Si el navegador trae otra versión de ellas, las cambia por esa. Tus datos se conservan: el ID no cambia. Si pusiste una a mano encima, solo la cambia por una más nueva.
 3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**: se sigue actualizando como antes.
 4. **Si una se pierde sin que la quites, vuelve sola** la siguiente vez que abres el navegador, con sus ajustes y filtros. Los `.zip` van dentro del APK, así que no se pueden borrar por error.
 5. **Si ya tenías una con el mismo nombre** (por ejemplo, uBlock Origin instalado desde su `.zip`), se queda la tuya y no se agrega otra.

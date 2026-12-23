@@ -715,6 +715,8 @@ El DevKit se renumeró a 0.1.5 (versión preliminar: el usuario piensa seguir me
 
 **Verificado** en Chromium 158.0.8127.88 (la versión de Kiwi NXT), 160 comprobaciones del DevKit (versión 0.1.5), todas pasan: Red 17, detalle de peticiones 37, Aplicación 21, Aplicación nuevas 12, pasar sesión 20 (con dos navegadores, en los tres formatos), Fuentes 29, Rendimiento 18, incluidas 6. El parche de las incluidas se regeneró (`07-extensiones-incluidas.py`) y quedó al día.
 
+**Que el 0.1.5 reemplace al 1.3.1 ya instalado (23 dic).** Los APK hasta la r4 llevan el DevKit 1.3.1, y el instalador de las incluidas solo cambiaba una copia por una versión mayor. Con la numeración 0.1.x, quien instalara un APK nuevo encima se quedaba con el DevKit viejo. Ahora, si la copia sigue siendo la que puso el navegador, se cambia por la que traiga el APK, aunque el número sea menor. Si el usuario puso otra a mano, solo se cambia por una mayor; y si la quitó, no vuelve. Chromium solo prohíbe bajar de versión a las extensiones que no son `.zip` (`extension_registrar.cc`). Probado con las funciones del parche en 6 casos nuevos (`pruebas/extensiones.sh`) y en Chromium 158 de escritorio: de 1.3.1 a 0.1.5 con el mismo ID y los datos guardados intactos. El archivo compila limpio con el clang de Chromium y sus plugins. Falta verlo en un teléfono. El run 11 se lanzó antes y no lo trae.
+
 **La barra "started debugging this browser" (resuelto, ver 10.40):** la pidió el usuario abajo o fuera del medio; se terminó ocultándola por defecto con un parche del navegador, porque descartarla cerraba la extensión.
 
 **Sin probar:** en un teléfono real (Note 9). Pasar sesión depende del sitio: algunos la cierran por aparato, red o navegador.
