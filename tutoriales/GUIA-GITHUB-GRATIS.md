@@ -130,7 +130,7 @@ Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva
 | X roja en `Preparar` o en un `Tramo` | Primero toca **Re-run failed jobs** (arriba a la derecha): a veces es un corte de red. Si vuelve a fallar, abre el paso en rojo, copia las últimas 60 líneas y mándaselas a Claude con la dirección de la página. Cuando esté corregido, **Run workflow** con **continuar_run** = el número de ese run: sigue desde lo último guardado, sin empezar de cero |
 | **Publicar en Releases** dice `Otra llave` o `Firma distinta` | Ese APK no lleva tu llave. Compila otra vez sin marcar **Compilar sin mi llave** y publica ese run |
 | **Publicar en Releases** dice `APK vencido` | Pasaron más de 30 días. Compila otra vez y publica el run nuevo |
-| `Parches cruzados` al continuar | Un archivo que cambió también lo toca otro parche que no cambió, y el orden importa. Compila de cero: **Run workflow** con **continuar_run** vacío |
+| `No pude quitar la version anterior` o `La version nueva no aplica` al continuar | El árbol guardado no se puede poner al día, y no se tocó. Compila de cero: **Run workflow** con **continuar_run** vacío |
 | El teléfono dice "App no instalada" | Revisa que tenga Android 10. Si ya tenías otro Kiwi NXT firmado con otra llave, desinstálalo primero |
 
 ¿Quieres probar sin crear la llave? En **Run workflow** marca **Compilar sin mi llave**. Salen los 2 APK con `-SIN-LLAVE` en el nombre: sirven para probar, pero después no podrás instalar encima la versión con tu llave sin desinstalar y perder tus datos.
