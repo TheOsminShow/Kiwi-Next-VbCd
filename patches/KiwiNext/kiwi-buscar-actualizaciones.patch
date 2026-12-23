@@ -1,0 +1,693 @@
+description: Kiwi NXT - buscar actualizaciones en Ajustes > Acerca de: a mano o cada 15 dias, comparando el APK instalado con las releases de KN_REPO en GitHub. Si hay una nueva lo dice ahi y en el menu, y abre la pagina de releases; no descarga ni instala nada. KN_REPO lo pone 01-preparar.sh
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/xml/about_chrome_preferences.xml
++++ b/chrome/android/java/res/xml/about_chrome_preferences.xml
+@@ -9,6 +9,22 @@ found in the LICENSE file.
+     <org.chromium.chrome.browser.about_settings.LongClickCopySummaryPreference
+         android:key="application_version"
+         android:title="@string/application_version_title" />
++    <!-- Kiwi NXT: updates. -->
++    <Preference
++        android:key="kiwi_update_check"
++        android:title="@string/kiwi_update_check_title" />
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_update_auto"
++        android:title="@string/kiwi_update_auto_title"
++        android:summary="@string/kiwi_update_auto_summary" />
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_update_prereleases"
++        android:title="@string/kiwi_update_prereleases_title"
++        android:summary="@string/kiwi_update_prereleases_summary" />
++    <Preference
++        android:key="kiwi_update_page"
++        android:title="@string/kiwi_update_page_title"
++        android:summary="@string/kiwi_update_page_summary" />
+     <org.chromium.chrome.browser.about_settings.AboutChromePreferenceOSVersion
+         android:key="os_version"
+         android:title="@string/os_version_title" />
+--- a/chrome/android/java/src/org/chromium/chrome/browser/about_settings/AboutChromeSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/about_settings/AboutChromeSettings.java
+@@ -12,6 +12,7 @@ import android.content.pm.PackageManager.NameNotFoundException;
+ import android.os.Bundle;
+ import android.text.format.DateUtils;
+ 
++import androidx.appcompat.app.AlertDialog;
+ import androidx.preference.Preference;
+ 
+ import org.chromium.base.supplier.MonotonicObservableSupplier;
+@@ -21,9 +22,13 @@ import org.chromium.base.version_info.VersionInfo;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
++import org.chromium.chrome.browser.omaha.KiwiUpdateChecker;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
+ import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
+ import org.chromium.chrome.browser.tracing.settings.DeveloperSettings;
++import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
+ import org.chromium.components.browser_ui.settings.EmbeddableSettingsPage;
+ import org.chromium.components.browser_ui.settings.SettingsFragment;
+ import org.chromium.components.browser_ui.settings.SettingsUtils;
+@@ -46,6 +51,12 @@ public class AboutChromeSettings extends ChromeBaseSettingsFragment
+     private static final String PREF_OS_VERSION = "os_version";
+     private static final String PREF_LEGAL_INFORMATION = "legal_information";
+ 
++    // Kiwi NXT: updates.
++    private static final String PREF_KIWI_UPDATE_CHECK = "kiwi_update_check";
++    private static final String PREF_KIWI_UPDATE_AUTO = "kiwi_update_auto";
++    private static final String PREF_KIWI_UPDATE_PRERELEASES = "kiwi_update_prereleases";
++    private static final String PREF_KIWI_UPDATE_PAGE = "kiwi_update_page";
++
+     // Non-translated strings:
+     @SuppressWarnings("InlineFormatString")
+     private static final String MSG_DEVELOPER_ENABLE_COUNTDOWN =
+@@ -82,6 +93,102 @@ public class AboutChromeSettings extends ChromeBaseSettingsFragment
+         calendar.setTimeInMillis(System.currentTimeMillis());
+         int currentYear = calendar.get(Calendar.YEAR);
+         p.setSummary(getString(R.string.legal_information_summary, currentYear));
++
++        initKiwiUpdates();
++    }
++
++    /** Kiwi NXT: the button to look for updates, its automatic switch and the downloads page. */
++    private void initKiwiUpdates() {
++        Preference check = findPreference(PREF_KIWI_UPDATE_CHECK);
++        assumeNonNull(check);
++        showKiwiUpdateStatus(check);
++        check.setOnPreferenceClickListener(
++                preference -> {
++                    if (KiwiUpdateChecker.getAvailableUpdate() != null) {
++                        KiwiUpdateChecker.openReleasesPage(requireActivity());
++                        return true;
++                    }
++                    check.setEnabled(false);
++                    check.setSummary(R.string.kiwi_update_checking);
++                    KiwiUpdateChecker.check(
++                            success -> {
++                                // The screen may have been closed in the meantime.
++                                if (!isAdded()) return;
++                                check.setEnabled(true);
++                                if (success) {
++                                    showKiwiUpdateStatus(check);
++                                } else {
++                                    check.setSummary(R.string.kiwi_update_failed);
++                                }
++                            });
++                    return true;
++                });
++
++        ChromeSwitchPreference auto = findPreference(PREF_KIWI_UPDATE_AUTO);
++        assumeNonNull(auto);
++        auto.setChecked(KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_UPDATE_AUTO));
++        auto.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiPreferences.setEnabled(
++                            ChromePreferenceKeys.KIWI_UPDATE_AUTO, (boolean) newValue);
++                    return true;
++                });
++
++        ChromeSwitchPreference prereleases = findPreference(PREF_KIWI_UPDATE_PRERELEASES);
++        assumeNonNull(prereleases);
++        prereleases.setChecked(
++                KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_UPDATE_PRERELEASES));
++        prereleases.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    if ((boolean) newValue) {
++                        // The switch only turns on once the risks are accepted.
++                        confirmKiwiPrereleases(prereleases, check);
++                        return false;
++                    }
++                    KiwiUpdateChecker.setPrereleasesEnabled(false);
++                    showKiwiUpdateStatus(check);
++                    return true;
++                });
++
++        Preference page = findPreference(PREF_KIWI_UPDATE_PAGE);
++        assumeNonNull(page);
++        page.setOnPreferenceClickListener(
++                preference -> {
++                    KiwiUpdateChecker.openReleasesPage(requireActivity());
++                    return true;
++                });
++    }
++
++    private void confirmKiwiPrereleases(ChromeSwitchPreference prereleases, Preference check) {
++        new AlertDialog.Builder(requireActivity(), R.style.ThemeOverlay_BrowserUI_AlertDialog)
++                .setTitle(R.string.kiwi_update_prereleases_warning_title)
++                .setMessage(R.string.kiwi_update_prereleases_warning)
++                .setPositiveButton(
++                        R.string.kiwi_update_prereleases_accept,
++                        (dialog, which) -> {
++                            KiwiUpdateChecker.setPrereleasesEnabled(true);
++                            prereleases.setChecked(true);
++                            if (isAdded()) showKiwiUpdateStatus(check);
++                        })
++                .setNegativeButton(R.string.cancel, null)
++                .show();
++    }
++
++    private void showKiwiUpdateStatus(Preference check) {
++        String update = KiwiUpdateChecker.getAvailableUpdate();
++        long lastCheck = KiwiUpdateChecker.getLastCheckTime();
++        if (update != null) {
++            check.setSummary(getString(R.string.kiwi_update_available, update));
++        } else if (lastCheck != 0) {
++            String date =
++                    DateUtils.formatDateTime(
++                            requireActivity(),
++                            lastCheck,
++                            DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME);
++            check.setSummary(getString(R.string.kiwi_update_none, date));
++        } else {
++            check.setSummary(R.string.kiwi_update_never_checked);
++        }
+     }
+ 
+     @Override
+--- a/chrome/android/java/src/org/chromium/chrome/browser/init/ProcessInitializationHandler.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/init/ProcessInitializationHandler.java
+@@ -81,6 +81,7 @@ import org.chromium.chrome.browser.notifications.NotificationUmaTracker;
+ import org.chromium.chrome.browser.notifications.TrampolineActivityTracker;
+ import org.chromium.chrome.browser.notifications.channels.ChannelsUpdater;
+ import org.chromium.chrome.browser.offlinepages.measurements.OfflineMeasurementsBackgroundTask;
++import org.chromium.chrome.browser.omaha.KiwiUpdateChecker;
+ import org.chromium.chrome.browser.optimization_guide.OptimizationGuideBridge;
+ import org.chromium.chrome.browser.optimization_guide.OptimizationGuideBridgeFactory;
+ import org.chromium.chrome.browser.partnercustomizations.PartnerBrowserCustomizations;
+@@ -716,6 +717,9 @@ public class ProcessInitializationHandler {
+                             new ApplicationStatusAccessibilityStateVisibilityManager());
+                 });
+         tasks.add(TabPersistentStoreImpl::onDeferredStartup);
++
++        // Kiwi NXT: look for a new version if 15 days have gone by.
++        tasks.add(KiwiUpdateChecker::checkIfDue);
+     }
+ 
+     /**
+--- a/chrome/browser/omaha/android/BUILD.gn
++++ b/chrome/browser/omaha/android/BUILD.gn
+@@ -8,6 +8,8 @@ android_library("java") {
+   resources_package = "org.chromium.chrome.browser.omaha"
+   sources = [
+     "java/src/org/chromium/chrome/browser/omaha/ExponentialBackoffScheduler.java",
++    "java/src/org/chromium/chrome/browser/omaha/KiwiReleases.java",
++    "java/src/org/chromium/chrome/browser/omaha/KiwiUpdateChecker.java",
+     "java/src/org/chromium/chrome/browser/omaha/MarketURLGetter.java",
+     "java/src/org/chromium/chrome/browser/omaha/OmahaBase.java",
+     "java/src/org/chromium/chrome/browser/omaha/OmahaDelegate.java",
+--- /dev/null
++++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/KiwiReleases.java
+@@ -0,0 +1,147 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.omaha;
++
++import org.json.JSONArray;
++import org.json.JSONException;
++import org.json.JSONObject;
++
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++
++import java.io.IOException;
++import java.time.Instant;
++import java.time.format.DateTimeParseException;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/**
++ * Kiwi NXT: finds out whether the project's releases on GitHub have something newer than the
++ * installed browser.
++ *
++ * <p>Several releases share one Chromium version (v158.0.8127.88-r3, v158.0.8127.88-r4) and the
++ * browser cannot know its own "-rN", because that number is chosen when it is published. So the
++ * installed APK is recognized by its SHA-256, which GitHub gives for each published file.
++ */
++@NullMarked
++class KiwiReleases {
++    private static final Pattern TAG = Pattern.compile("v(\\d+\\.\\d+\\.\\d+\\.\\d+)-r(\\d{1,6})");
++    private static final String DIGEST_PREFIX = "sha256:";
++
++    /** The installed browser. */
++    interface InstalledApk {
++        /** Chromium version, such as 158.0.8127.88. */
++        String getVersion();
++
++        /** When it was installed or last updated, in milliseconds since the epoch. */
++        long getInstallTime();
++
++        /** Size of the APK in bytes. */
++        long getSize();
++
++        /** SHA-256 of the APK, in lowercase hexadecimal. Slow: only called if a size matches. */
++        String getSha256() throws IOException;
++    }
++
++    private static class Release {
++        final VersionNumber mVersion;
++        final int mRevision;
++        final boolean mIsPrerelease;
++
++        Release(VersionNumber version, int revision, boolean isPrerelease) {
++            mVersion = version;
++            mRevision = revision;
++            mIsPrerelease = isPrerelease;
++        }
++
++        boolean isOlderThan(Release other) {
++            if (mVersion.isSmallerThan(other.mVersion)) return true;
++            if (other.mVersion.isSmallerThan(mVersion)) return false;
++            return mRevision < other.mRevision;
++        }
++
++        @Override
++        public String toString() {
++            return mVersion + " (r" + mRevision + (mIsPrerelease ? ", pre-release)" : ")");
++        }
++    }
++
++    private KiwiReleases() {}
++
++    /**
++     * Returns the name of the newest release if it is newer than the installed browser, or null if
++     * the browser is up to date. Drafts are never offered.
++     *
++     * @param json The answer of GitHub's "list releases" API.
++     * @param includePrereleases Whether to also offer pre-releases, which are test versions.
++     * @param apk The installed browser.
++     */
++    static @Nullable String findUpdate(
++            String json, boolean includePrereleases, InstalledApk apk)
++            throws JSONException, IOException {
++        JSONArray releases = new JSONArray(json);
++        Release newest = null;
++        long newestPublishTime = 0;
++        Release installed = null;
++        String installedSha256 = null;
++
++        for (int i = 0; i < releases.length(); i++) {
++            JSONObject item = releases.getJSONObject(i);
++            if (item.optBoolean("draft")) continue;
++            Release release = parseRelease(item);
++            if (release == null) continue;
++
++            // People can also be on a pre-release, so those count to recognize the installed one.
++            JSONArray assets = item.optJSONArray("assets");
++            for (int j = 0; assets != null && installed == null && j < assets.length(); j++) {
++                JSONObject asset = assets.getJSONObject(j);
++                if (asset.optLong("size") != apk.getSize()) continue;
++                if (installedSha256 == null) installedSha256 = apk.getSha256();
++                if (asset.optString("digest").equals(DIGEST_PREFIX + installedSha256)) {
++                    installed = release;
++                }
++            }
++
++            if (release.mIsPrerelease && !includePrereleases) continue;
++            if (newest == null || newest.isOlderThan(release)) {
++                newest = release;
++                newestPublishTime = parseTime(item.optString("published_at"));
++            }
++        }
++
++        if (newest == null) return null;
++        boolean isNewer;
++        if (installed != null) {
++            isNewer = installed.isOlderThan(newest);
++        } else {
++            // An APK that was never published, such as a test build. With the same Chromium
++            // version, only something published after it was installed can be newer.
++            VersionNumber version = VersionNumber.fromString(apk.getVersion());
++            if (version == null) return null;
++            isNewer =
++                    version.isSmallerThan(newest.mVersion)
++                            || (!newest.mVersion.isSmallerThan(version)
++                                    && newestPublishTime > apk.getInstallTime());
++        }
++        return isNewer ? newest.toString() : null;
++    }
++
++    private static @Nullable Release parseRelease(JSONObject item) {
++        Matcher matcher = TAG.matcher(item.optString("tag_name"));
++        if (!matcher.matches()) return null;
++        VersionNumber version = VersionNumber.fromString(matcher.group(1));
++        if (version == null) return null;
++        return new Release(
++                version, Integer.parseInt(matcher.group(2)), item.optBoolean("prerelease"));
++    }
++
++    private static long parseTime(String time) {
++        try {
++            return Instant.parse(time).toEpochMilli();
++        } catch (DateTimeParseException e) {
++            return 0;
++        }
++    }
++}
+--- /dev/null
++++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/KiwiUpdateChecker.java
+@@ -0,0 +1,280 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.omaha;
++
++import android.app.Activity;
++import android.content.Context;
++import android.content.Intent;
++import android.content.pm.PackageInfo;
++import android.net.Uri;
++import android.provider.Browser;
++
++import org.json.JSONException;
++
++import org.chromium.base.Callback;
++import org.chromium.base.ContextUtils;
++import org.chromium.base.FileUtils;
++import org.chromium.base.Log;
++import org.chromium.base.PackageUtils;
++import org.chromium.base.ThreadUtils;
++import org.chromium.base.shared_preferences.SharedPreferencesManager;
++import org.chromium.base.task.PostTask;
++import org.chromium.base.task.TaskTraits;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.net.ChromiumNetworkAdapter;
++import org.chromium.net.NetworkTrafficAnnotationTag;
++
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.security.NoSuchAlgorithmException;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++import java.util.concurrent.TimeUnit;
++
++/**
++ * Kiwi NXT: looks for new versions in the project's releases on GitHub, when asked from the
++ * settings or by itself every 15 days. It never downloads or installs anything: it only says that
++ * there is a new version and opens the page where people can read about it and download it.
++ *
++ * <p>Must be used on the UI thread, except for {@link #getAvailableUpdate()}.
++ */
++@NullMarked
++public class KiwiUpdateChecker {
++    private static final String TAG = "KiwiUpdateChecker";
++
++    /** Page with every version, its news and its downloads. */
++    static final String RELEASES_PAGE_URL = "https://github.com/@KN_REPO@/releases";
++
++    private static final String RELEASES_API_URL =
++            "https://api.github.com/repos/@KN_REPO@/releases?per_page=30";
++
++    private static final long AUTOMATIC_INTERVAL_MS = TimeUnit.DAYS.toMillis(15);
++    private static final long RETRY_INTERVAL_MS = TimeUnit.DAYS.toMillis(1);
++    private static final int TIMEOUT_MS = 15_000;
++
++    /** Who is waiting for the check in progress. Null if there is none. */
++    private static @Nullable List<Callback<Boolean>> sPendingCallbacks;
++
++    private KiwiUpdateChecker() {}
++
++    /** Called once per browser start: checks only if enabled and 15 days have gone by. */
++    public static void checkIfDue() {
++        ThreadUtils.assertOnUiThread();
++        if (!KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_UPDATE_AUTO)) return;
++
++        SharedPreferencesManager prefs = ChromeSharedPreferences.getInstance();
++        long now = System.currentTimeMillis();
++        long next = prefs.readLong(ChromePreferenceKeys.KIWI_UPDATE_NEXT_CHECK, 0);
++        // The first start only sets the date, so that there is time to turn this off before
++        // anything is sent. The date is also set again if the clock of the device moved back.
++        if (next == 0 || next > now + AUTOMATIC_INTERVAL_MS) {
++            scheduleNextCheck(now + AUTOMATIC_INTERVAL_MS);
++            return;
++        }
++        if (now < next) return;
++
++        // If this check fails, try again tomorrow instead of on every start.
++        scheduleNextCheck(now + RETRY_INTERVAL_MS);
++        check(success -> {});
++    }
++
++    /**
++     * Checks now.
++     *
++     * @param callback Gets whether GitHub could be asked. The result is then in {@link
++     *     #getAvailableUpdate()}.
++     */
++    public static void check(Callback<Boolean> callback) {
++        ThreadUtils.assertOnUiThread();
++        if (sPendingCallbacks != null) {
++            sPendingCallbacks.add(callback);
++            return;
++        }
++        sPendingCallbacks = new ArrayList<>();
++        sPendingCallbacks.add(callback);
++        PostTask.postTask(
++                TaskTraits.USER_VISIBLE_MAY_BLOCK,
++                () -> {
++                    boolean success = checkInBackground();
++                    PostTask.postTask(TaskTraits.UI_DEFAULT, () -> onCheckFinished(success));
++                });
++    }
++
++    /** Returns the name of the new version found by the last check, or null if there is none. */
++    public static @Nullable String getAvailableUpdate() {
++        if (getLastCheckTime() == 0) return null;
++        return ChromeSharedPreferences.getInstance()
++                .readString(ChromePreferenceKeys.KIWI_UPDATE_AVAILABLE, null);
++    }
++
++    /** Returns when the installed version was last checked, or 0 if it never was. */
++    public static long getLastCheckTime() {
++        SharedPreferencesManager prefs = ChromeSharedPreferences.getInstance();
++        // What was found for the previous version says nothing about the one just installed.
++        long checkedInstall = prefs.readLong(ChromePreferenceKeys.KIWI_UPDATE_CHECKED_INSTALL, 0);
++        if (checkedInstall != PackageUtils.getApplicationPackageInfo(0).lastUpdateTime) return 0;
++        return prefs.readLong(ChromePreferenceKeys.KIWI_UPDATE_LAST_CHECK, 0);
++    }
++
++    /** Sets whether test versions count as updates. The next check will take it into account. */
++    public static void setPrereleasesEnabled(boolean enabled) {
++        ThreadUtils.assertOnUiThread();
++        KiwiPreferences.setEnabled(ChromePreferenceKeys.KIWI_UPDATE_PRERELEASES, enabled);
++        // What was found with the previous choice may not be right anymore.
++        SharedPreferencesManager prefs = ChromeSharedPreferences.getInstance();
++        prefs.removeKey(ChromePreferenceKeys.KIWI_UPDATE_AVAILABLE);
++        prefs.removeKey(ChromePreferenceKeys.KIWI_UPDATE_LAST_CHECK);
++        UpdateStatusProvider.getInstance().onKiwiUpdateChecked();
++    }
++
++    /** Opens the page with every version in a new tab. */
++    public static void openReleasesPage(Context context) {
++        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_PAGE_URL));
++        intent.putExtra(Browser.EXTRA_APPLICATION_ID, context.getPackageName());
++        intent.putExtra(Browser.EXTRA_CREATE_NEW_TAB, true);
++        intent.setPackage(context.getPackageName());
++        if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++        context.startActivity(intent);
++    }
++
++    private static void scheduleNextCheck(long time) {
++        ChromeSharedPreferences.getInstance()
++                .writeLong(ChromePreferenceKeys.KIWI_UPDATE_NEXT_CHECK, time);
++    }
++
++    private static void onCheckFinished(boolean success) {
++        if (success) {
++            scheduleNextCheck(System.currentTimeMillis() + AUTOMATIC_INTERVAL_MS);
++            UpdateStatusProvider.getInstance().onKiwiUpdateChecked();
++        }
++        List<Callback<Boolean>> callbacks = sPendingCallbacks;
++        sPendingCallbacks = null;
++        if (callbacks == null) return;
++        for (Callback<Boolean> callback : callbacks) callback.onResult(success);
++    }
++
++    /** Asks GitHub and stores the result. Returns whether it could. */
++    private static boolean checkInBackground() {
++        try {
++            PackageInfo info = PackageUtils.getApplicationPackageInfo(0);
++            String releases = download();
++            boolean includePrereleases =
++                    KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_UPDATE_PRERELEASES);
++            String update =
++                    KiwiReleases.findUpdate(
++                            releases, includePrereleases, new InstalledApkImpl(info));
++
++            SharedPreferencesManager prefs = ChromeSharedPreferences.getInstance();
++            if (update == null) {
++                prefs.removeKey(ChromePreferenceKeys.KIWI_UPDATE_AVAILABLE);
++            } else {
++                prefs.writeString(ChromePreferenceKeys.KIWI_UPDATE_AVAILABLE, update);
++            }
++            prefs.writeLong(ChromePreferenceKeys.KIWI_UPDATE_CHECKED_INSTALL, info.lastUpdateTime);
++            prefs.writeLong(
++                    ChromePreferenceKeys.KIWI_UPDATE_LAST_CHECK, System.currentTimeMillis());
++            return true;
++        } catch (IOException | JSONException e) {
++            Log.w(TAG, "Could not check for updates", e);
++            return false;
++        }
++    }
++
++    private static String download() throws IOException {
++        NetworkTrafficAnnotationTag annotation =
++                NetworkTrafficAnnotationTag.createComplete(
++                        "kiwi_update_check",
++                        """
++                        semantics {
++                          sender: 'Kiwi NXT update check'
++                          description:
++                            'Gets the list of published versions of the browser from GitHub, '
++                            'to tell the user if there is a newer one.'
++                          trigger:
++                            'The user taps "Check for updates" in the settings, or 15 days '
++                            'have gone by since the last check.'
++                          data: 'None. The installed version is compared on the device.'
++                          destination: OTHER
++                          destination_other: 'The GitHub API.'
++                        }
++                        policy {
++                          cookies_allowed: NO
++                          setting:
++                            'The automatic check can be turned off in Settings > About.'
++                          policy_exception_justification: 'Not implemented.'
++                        }\
++                        """);
++        HttpURLConnection connection =
++                (HttpURLConnection)
++                        ChromiumNetworkAdapter.openConnection(
++                                new URL(RELEASES_API_URL), annotation);
++        try {
++            connection.setConnectTimeout(TIMEOUT_MS);
++            connection.setReadTimeout(TIMEOUT_MS);
++            connection.setUseCaches(false);
++            connection.setRequestProperty("Accept", "application/vnd.github+json");
++            // GitHub requires a user agent. The default one tells the model of the phone.
++            connection.setRequestProperty("User-Agent", "KiwiNXT");
++            int code = connection.getResponseCode();
++            if (code != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + code);
++            try (InputStream stream = connection.getInputStream()) {
++                return new String(FileUtils.readStream(stream), StandardCharsets.UTF_8);
++            }
++        } finally {
++            connection.disconnect();
++        }
++    }
++
++    private static class InstalledApkImpl implements KiwiReleases.InstalledApk {
++        private final PackageInfo mInfo;
++        private final File mFile;
++
++        InstalledApkImpl(PackageInfo info) {
++            mInfo = info;
++            mFile = new File(ContextUtils.getApplicationContext().getApplicationInfo().sourceDir);
++        }
++
++        @Override
++        public String getVersion() {
++            return mInfo.versionName == null ? "" : mInfo.versionName;
++        }
++
++        @Override
++        public long getInstallTime() {
++            return mInfo.lastUpdateTime;
++        }
++
++        @Override
++        public long getSize() {
++            return mFile.length();
++        }
++
++        @Override
++        public String getSha256() throws IOException {
++            try (InputStream stream = new FileInputStream(mFile)) {
++                MessageDigest digest = MessageDigest.getInstance("SHA-256");
++                byte[] buffer = new byte[1 << 16];
++                int read;
++                while ((read = stream.read(buffer)) != -1) digest.update(buffer, 0, read);
++                StringBuilder hex = new StringBuilder();
++                for (byte b : digest.digest()) hex.append(String.format(Locale.US, "%02x", b));
++                return hex.toString();
++            } catch (NoSuchAlgorithmException e) {
++                throw new IOException(e);
++            }
++        }
++    }
++}
+--- a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateMenuItemHelper.java
++++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateMenuItemHelper.java
+@@ -229,7 +229,7 @@ public class UpdateMenuItemHelper {
+                                 getPrefService()
+                                         .getString(
+                                                 Pref.LATEST_VERSION_WHEN_CLICKED_UPDATE_MENU_ITEM),
+-                                mStatus.latestUnsupportedVersion);
++                                mStatus.latestVersion);
+ 
+                 if (showBadge) {
+                     mMenuUiState.buttonState = new MenuButtonState();
+--- a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateStatusProvider.java
++++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateStatusProvider.java
+@@ -176,6 +176,23 @@ public class UpdateStatusProvider {
+         pingObservers();
+     }
+ 
++    /** Kiwi NXT: shows or removes the update notice after looking for a new version. */
++    void onKiwiUpdateChecked() {
++        ThreadUtils.assertOnUiThread();
++        // If the status has not been read yet, it will already include this result.
++        if (mStatus == null || mStatus.mIsSimulated) return;
++        setKiwiUpdate(mStatus);
++        pingObservers();
++    }
++
++    /** Kiwi NXT: fills {@code status} with the result of the last check for updates. */
++    private static void setKiwiUpdate(UpdateStatus status) {
++        String update = KiwiUpdateChecker.getAvailableUpdate();
++        status.updateState = update == null ? UpdateState.NONE : UpdateState.UPDATE_AVAILABLE;
++        status.updateUrl = update == null ? null : KiwiUpdateChecker.RELEASES_PAGE_URL;
++        status.latestVersion = update;
++    }
++
+     /**
+      * Starts the intent update process, if possible
+      * @param context An {@link Context} that will be used to fire off the update intent.
+@@ -186,6 +203,12 @@ public class UpdateStatusProvider {
+         if (mStatus == null || mStatus.updateState != UpdateState.UPDATE_AVAILABLE) return false;
+         if (TextUtils.isEmpty(mStatus.updateUrl)) return false;
+ 
++        // Kiwi NXT: this is a web page, not an app store. Open it in this browser.
++        if (KiwiUpdateChecker.RELEASES_PAGE_URL.equals(mStatus.updateUrl)) {
++            KiwiUpdateChecker.openReleasesPage(context);
++            return true;
++        }
++
+         try {
+             mMetrics.startUpdate();
+ 
+@@ -290,6 +313,9 @@ public class UpdateStatusProvider {
+         private UpdateStatus getRealStatus() {
+             UpdateStatus status = new UpdateStatus();
+ 
++            setKiwiUpdate(status);
++            if (status.updateState == UpdateState.UPDATE_AVAILABLE) return status;
++
+             if (VersionNumberGetter.isNewerVersionAvailable()) {
+                 status.updateUrl = MarketURLGetter.getMarketUrl();
+                 status.latestVersion = VersionNumberGetter.getInstance().getLatestKnownVersion();

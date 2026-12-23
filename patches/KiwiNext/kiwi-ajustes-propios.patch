@@ -107,7 +107,7 @@ author: Kiwi NXT
    ]
 --- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
 +++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
-@@ -521,6 +521,17 @@ public final class ChromePreferenceKeys {
+@@ -521,6 +521,23 @@ public final class ChromePreferenceKeys {
      public static final String IN_APP_UPDATE_RESTART_BACKOFF_TIMESTAMP =
              "Chrome.InAppUpdate.RestartBackoffTimestamp";
  
@@ -121,11 +121,17 @@ author: Kiwi NXT
 +    public static final String KIWI_NIGHT_PHOTO_BRIGHTNESS = "Chrome.Kiwi.NightPhotoBrightness";
 +    public static final String KIWI_NIGHT_PREVIOUS_THEME = "Chrome.Kiwi.NightPreviousTheme";
 +    public static final String KIWI_TAB_LIST = "Chrome.Kiwi.TabList";
++    public static final String KIWI_UPDATE_AUTO = "Chrome.Kiwi.UpdateAuto";
++    public static final String KIWI_UPDATE_AVAILABLE = "Chrome.Kiwi.UpdateAvailable";
++    public static final String KIWI_UPDATE_CHECKED_INSTALL = "Chrome.Kiwi.UpdateCheckedInstall";
++    public static final String KIWI_UPDATE_LAST_CHECK = "Chrome.Kiwi.UpdateLastCheck";
++    public static final String KIWI_UPDATE_NEXT_CHECK = "Chrome.Kiwi.UpdateNextCheck";
++    public static final String KIWI_UPDATE_PRERELEASES = "Chrome.Kiwi.UpdatePrereleases";
 +
      /** Whether Google is set as Chrome's default search engine. Default value is false. */
      public static final String IS_CHROME_DEFAULT_SEARCH_ENGINE_GOOGLE =
              "Chrome.GoogleBottomBar.IsDefaultSearchEngineGoogle";
-@@ -1278,6 +1289,15 @@ public final class ChromePreferenceKeys {
+@@ -1278,6 +1295,21 @@ public final class ChromePreferenceKeys {
                  IN_APP_UPDATE_FAILURE_BACKOFF_TIMESTAMP,
                  IN_APP_UPDATE_RESTART_BACKOFF_TIMESTAMP,
                  IS_CHROME_DEFAULT_SEARCH_ENGINE_GOOGLE,
@@ -138,12 +144,18 @@ author: Kiwi NXT
 +                KIWI_NIGHT_PHOTO_BRIGHTNESS,
 +                KIWI_NIGHT_PREVIOUS_THEME,
 +                KIWI_TAB_LIST,
++                KIWI_UPDATE_AUTO,
++                KIWI_UPDATE_AVAILABLE,
++                KIWI_UPDATE_CHECKED_INSTALL,
++                KIWI_UPDATE_LAST_CHECK,
++                KIWI_UPDATE_NEXT_CHECK,
++                KIWI_UPDATE_PRERELEASES,
                  IS_LAST_VISITED_TAB_SRP,
                  IS_DSE_GOOGLE,
                  IS_MVT_VISIBLE,
 --- /dev/null
 +++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/KiwiPreferences.java
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,34 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -172,13 +184,15 @@ author: Kiwi NXT
 +
 +    private static boolean getDefault(String key) {
 +        // Swiping from the edges already works in Chromium: its switch only lets people turn it
-+        // off. Everything else changes how the browser behaves, so it starts off.
-+        return ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION.equals(key);
++        // off. Looking for updates matters for security. Everything else changes how the browser
++        // behaves, so it starts off.
++        return ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION.equals(key)
++                || ChromePreferenceKeys.KIWI_UPDATE_AUTO.equals(key);
 +    }
 +}
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -988,6 +988,84 @@ For more settings that use data to improve your Chrome experience, go to <ph nam
+@@ -988,6 +988,129 @@ For more settings that use data to improve your Chrome experience, go to <ph nam
        <message name="IDS_APPEARANCE_SETTINGS" desc="Title for Appearance settings.">
          Appearance
        </message>
@@ -259,13 +273,58 @@ author: Kiwi NXT
 +      <message name="IDS_KIWI_NIGHT_APPLY_SUMMARY_CLOSES_TABS" desc="Summary of the button that restarts the browser, when the setting to close all tabs on exit is on.">
 +        Reopens the browser and closes all tabs, because you chose to close them on exit
 +      </message>
++      <message name="IDS_KIWI_UPDATE_CHECK_TITLE" desc="Title of the button that looks for a new version of the browser.">
++        Check for updates
++      </message>
++      <message name="IDS_KIWI_UPDATE_NEVER_CHECKED" desc="Summary of the button that looks for a new version, before using it.">
++        Tap to see if there is a new version
++      </message>
++      <message name="IDS_KIWI_UPDATE_CHECKING" desc="Summary of the button that looks for a new version, while it looks.">
++        Checking…
++      </message>
++      <message name="IDS_KIWI_UPDATE_NONE" desc="Summary of the button that looks for a new version, when there is none.">
++        You have the latest version. Last checked: <ph name="DATE">%1$s<ex>December 23, 10:15</ex></ph>
++      </message>
++      <message name="IDS_KIWI_UPDATE_AVAILABLE" desc="Summary of the button that looks for a new version, when there is one.">
++        New version: <ph name="VERSION">%1$s<ex>158.0.8127.88 (r5)</ex></ph>. Tap to see what’s new and download it from GitHub
++      </message>
++      <message name="IDS_KIWI_UPDATE_FAILED" desc="Summary of the button that looks for a new version, when GitHub did not answer.">
++        Couldn’t check. Try again later or open the downloads page
++      </message>
++      <message name="IDS_KIWI_UPDATE_AUTO_TITLE" desc="Title of the switch that looks for a new version from time to time.">
++        Check automatically every 15 days
++      </message>
++      <message name="IDS_KIWI_UPDATE_AUTO_SUMMARY" desc="Summary of the switch that looks for a new version from time to time.">
++        If there is a new version, the menu tells you. Nothing is downloaded or installed on its own
++      </message>
++      <message name="IDS_KIWI_UPDATE_PRERELEASES_TITLE" desc="Title of the switch that also offers test versions of the browser.">
++        Include test versions (pre-releases)
++      </message>
++      <message name="IDS_KIWI_UPDATE_PRERELEASES_SUMMARY" desc="Summary of the switch that also offers test versions of the browser.">
++        They come out earlier, but may have bugs and security flaws
++      </message>
++      <message name="IDS_KIWI_UPDATE_PRERELEASES_WARNING_TITLE" desc="Title of the warning shown before offering test versions of the browser.">
++        Turn on test versions?
++      </message>
++      <message name="IDS_KIWI_UPDATE_PRERELEASES_WARNING" desc="Text of the warning shown before offering test versions of the browser.">
++        These are early versions, published for testing. They may have bugs, security flaws, crashes or data loss. This browser is a vibe coded app, made with the help of AI, so expect assorted problems. Use them only if you accept the risk, and avoid them for important accounts
++      </message>
++      <message name="IDS_KIWI_UPDATE_PRERELEASES_ACCEPT" desc="Button that accepts the warning and starts offering test versions of the browser.">
++        I understand, turn on
++      </message>
++      <message name="IDS_KIWI_UPDATE_PAGE_TITLE" desc="Title of the button that opens the page with every version of the browser.">
++        Versions and downloads
++      </message>
++      <message name="IDS_KIWI_UPDATE_PAGE_SUMMARY" desc="Summary of the button that opens the page with every version of the browser.">
++        Opens the project’s releases page on GitHub
++      </message>
 +
        <message name="IDS_BOOKMARK_BAR_SETTINGS_TITLE" desc="Title for the bookmarks bar settings page.">
          Bookmarks bar
        </message>
 --- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
 +++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
-@@ -1,6 +1,34 @@
+@@ -1,6 +1,49 @@
  <?xml version="1.0" ?>
  <!DOCTYPE translationbundle>
  <translationbundle lang="es-419">
@@ -294,6 +353,21 @@ author: Kiwi NXT
 +<translation id="25653921067055214">Aplicar los cambios ahora</translation>
 +<translation id="7051243674858416414">Vuelve a abrir el navegador. Se cierran las pestañas de incógnito</translation>
 +<translation id="8882173732347806332">Vuelve a abrir el navegador y cierra todas las pestañas, porque elegiste cerrarlas al salir</translation>
++<translation id="7717845620320228976">Buscar actualizaciones</translation>
++<translation id="7768823018086878586">Toca para ver si hay una versión nueva</translation>
++<translation id="5469342165908761916">Buscando…</translation>
++<translation id="3440628544070578359">Tienes la versión más reciente. Última comprobación: <ph name="DATE" /></translation>
++<translation id="8127705506452259321">Hay una versión nueva: <ph name="VERSION" />. Toca para ver las novedades y descargarla en GitHub</translation>
++<translation id="4461350448542722648">No se pudo comprobar. Inténtalo más tarde o abre la página de descargas</translation>
++<translation id="6277456512070085091">Buscar automáticamente cada 15 días</translation>
++<translation id="5691790443347326364">Si hay una versión nueva, el menú te avisa. No descarga ni instala nada por su cuenta</translation>
++<translation id="6951262071142230299">Incluir versiones de prueba (pre-releases)</translation>
++<translation id="1830370966822666650">Salen antes, pero pueden traer errores y fallos de seguridad</translation>
++<translation id="7477605864309471545">¿Activar las versiones de prueba?</translation>
++<translation id="6889499158097137363">Son versiones previas, publicadas para hacer pruebas. Pueden tener errores, fallos de seguridad, cierres inesperados o pérdida de datos. Este navegador es una app vibecodeada, hecha con ayuda de IA, así que puede haber problemas varios. Úsalas solo si aceptas el riesgo y evítalas para tus cuentas importantes</translation>
++<translation id="2282191203339604218">Entiendo, activar</translation>
++<translation id="6523211036530183873">Versiones y descargas</translation>
++<translation id="4096980407777579767">Abre la página de versiones del proyecto en GitHub</translation>
 +<translation id="7407707055453283472">Cerrar todas las pestañas al salir</translation>
 +<translation id="7913447137835844285">No guarda las pestañas entre una sesión y otra. Ten en cuenta que los parámetros de las direcciones pueden relacionar sesiones distintas.</translation>
 +<translation id="9148058034647219655">Salir</translation>
@@ -302,7 +376,7 @@ author: Kiwi NXT
  <translation id="1011749477052068769">Mover aquí</translation>
 --- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
 +++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
-@@ -1,6 +1,34 @@
+@@ -1,6 +1,49 @@
  <?xml version="1.0" ?>
  <!DOCTYPE translationbundle>
  <translationbundle lang="es">
@@ -331,6 +405,21 @@ author: Kiwi NXT
 +<translation id="25653921067055214">Aplicar los cambios ahora</translation>
 +<translation id="7051243674858416414">Vuelve a abrir el navegador. Se cierran las pestañas de incógnito</translation>
 +<translation id="8882173732347806332">Vuelve a abrir el navegador y cierra todas las pestañas, porque elegiste cerrarlas al salir</translation>
++<translation id="7717845620320228976">Buscar actualizaciones</translation>
++<translation id="7768823018086878586">Toca para ver si hay una versión nueva</translation>
++<translation id="5469342165908761916">Buscando…</translation>
++<translation id="3440628544070578359">Tienes la versión más reciente. Última comprobación: <ph name="DATE" /></translation>
++<translation id="8127705506452259321">Hay una versión nueva: <ph name="VERSION" />. Toca para ver las novedades y descargarla en GitHub</translation>
++<translation id="4461350448542722648">No se pudo comprobar. Inténtalo más tarde o abre la página de descargas</translation>
++<translation id="6277456512070085091">Buscar automáticamente cada 15 días</translation>
++<translation id="5691790443347326364">Si hay una versión nueva, el menú te avisa. No descarga ni instala nada por su cuenta</translation>
++<translation id="6951262071142230299">Incluir versiones de prueba (pre-releases)</translation>
++<translation id="1830370966822666650">Salen antes, pero pueden traer errores y fallos de seguridad</translation>
++<translation id="7477605864309471545">¿Activar las versiones de prueba?</translation>
++<translation id="6889499158097137363">Son versiones previas, publicadas para hacer pruebas. Pueden tener errores, fallos de seguridad, cierres inesperados o pérdida de datos. Este navegador es una app vibecodeada, hecha con ayuda de IA, así que puede haber problemas varios. Úsalas solo si aceptas el riesgo y evítalas para tus cuentas importantes</translation>
++<translation id="2282191203339604218">Entiendo, activar</translation>
++<translation id="6523211036530183873">Versiones y descargas</translation>
++<translation id="4096980407777579767">Abre la página de versiones del proyecto en GitHub</translation>
 +<translation id="7407707055453283472">Cerrar todas las pestañas al salir</translation>
 +<translation id="7913447137835844285">No guarda las pestañas entre una sesión y otra. Ten en cuenta que los parámetros de las direcciones pueden relacionar sesiones distintas.</translation>
 +<translation id="9148058034647219655">Salir</translation>
