@@ -875,7 +875,7 @@ El usuario preguntó si las correcciones se pueden compilar encima de la #12 o h
 
 **Verificado:** después de la puesta al día, los archivos quedan **idénticos** a los de compilar de cero, y una segunda pasada no toca ninguno.
 
-**Sin probar:** en una compilación real. El árbol de la #12 se borra de GitHub el 26 de diciembre a las 12:59 p. m. de El Salvador.
+**Comprobado en una compilación real:** terminó bien en 45 minutos (desde cero son unas 15 horas) y corrió el cambio de nombre. El APK salió con la misma firma y es la r6.
 
 ### 10.48 Imagen del repositorio con la marca actual (23 dic 2026)
 
@@ -891,3 +891,11 @@ El usuario pidió poner al día el README, el banner social, los iconos y las ca
 Después de verlo, el usuario pidió 2 cambios: que el README diga que las funciones nuevas ya están disponibles (en la r6, publicada como versión de prueba) y otro icono para el DNS seguro, que ahora es un globo con candado.
 
 **Pendiente:** la vista social se sube a mano en Settings > General > Social preview. Tomar con la r6 las capturas de la Tienda, el buzón de carpetas y el "Tema oscuro".
+
+### 10.49 Notas de las releases sin datos de la compilación (23 dic 2026)
+
+El usuario pidió que las releases no digan el número de la compilación.
+
+- **Notas:** se quitó la fila "Compilado en" de lo que escribe "Publicar en Releases", tanto para los APK de Actions como para los de un servidor. Se quedan el commit y el enlace a los cambios, como en la r1 a la r5, donde el usuario ya había quitado esa fila a mano.
+- **Ya publicado:** el flujo buscaba el número en las notas viejas para no publicar 2 veces lo mismo, así que al quitarlo a mano esa revisión dejó de servir. Ahora compara el SHA-256 de cada APK con los que ya están en Releases.
+- **Verificado:** `pruebas/publicar.sh`, 71 comprobaciones. Con el script anterior fallan 5.

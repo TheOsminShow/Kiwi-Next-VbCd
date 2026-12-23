@@ -7,7 +7,8 @@
 #   2. el APK no sea de prueba (SIN-LLAVE), no este danado y pase la firma de Android;
 #   3. la firma sea la de tu llave (secretos KEYSTORE_B64 y KEYSTORE_PASS) y la misma
 #      de la release anterior: si cambia, nadie podria actualizar encima;
-#   4. ese run, o esos mismos APK, no esten publicados ya.
+#   4. esos mismos APK no esten publicados ya.
+# Las notas son para quien instala: no llevan el numero del run ni donde se compilo.
 # Si algo no cuadra no publica nada y dice por que en el resumen del run.
 #
 # Entradas (variables de entorno):
@@ -85,14 +86,12 @@ buscar_run() {
     || falla "Run" "El run todavia no termina. Espera a que acabe y vuelve a intentarlo."
   NUMERO="$(jq -r .run_number <<<"$datos")"
   SHA="$(jq -r .head_sha <<<"$datos")"
-  RUN_URL="$(jq -r .html_url <<<"$datos")"
   conclusion="$(jq -r '.conclusion // ""' <<<"$datos")"
   [[ "$conclusion" == "success" ]] \
     || aviso "Run" "El run #$NUMERO termino como '$conclusion'. Sigo porque lo que cuenta es el APK, y lo reviso abajo."
   echo "Run #$NUMERO (id $RUN_ID), commit ${SHA:0:7}"
   ORIGEN="del run #$NUMERO"
   OTRA_VEZ="Compila con tu llave y publica ese run."
-  COMPILADO="[run #$NUMERO]($RUN_URL)"
 }
 [[ "$MODO" == borrador ]] || buscar_run
 
@@ -101,11 +100,15 @@ releases="$(gh api "repos/$REPO/releases?per_page=100")"
 # --- 2. El APK ---------------------------------------------------------------
 mkdir "$TRABAJO/apk"
 
-bajar_de_run() {
-  ya="$(jq -r --arg id "$RUN_ID" \
-    '[.[] | select(.draft | not) | select((.body // "") | test("/actions/runs/" + $id + "([^0-9]|$)")) | .tag_name][0] // empty' <<<"$releases")"
-  [[ -z "$ya" ]] || falla "Ya publicado" "El run #$NUMERO ya esta en la release $ya."
+sin_publicar() {  # apk, sha256
+  local ya
+  ya="$(jq -r --arg d "sha256:$2" \
+    '[.[] | select(.draft | not) | select(any((.assets // [])[]; .digest == $d)) | .tag_name][0] // empty' <<<"$releases")"
+  [[ -z "$ya" ]] || falla "Ya publicado" "$(basename "$1") ya esta en la release $ya."
+}
 
+bajar_de_run() {
+  local a
   arts="$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?per_page=100")"
   apk_arts="$(jq -c '[.artifacts[] | select(.name | test("-(arm64|arm)$")) | select(.name | startswith("build-tree") | not)]' <<<"$arts")"
   cuantos="$(jq 'length' <<<"$apk_arts")"
@@ -121,12 +124,15 @@ bajar_de_run() {
   echo "Bajo el artefacto $ART_NOMBRE"
   gh api "repos/$REPO/actions/artifacts/$ART_ID/zip" > "$TRABAJO/apk.zip"
   unzip -q "$TRABAJO/apk.zip" -d "$TRABAJO/apk"
+  while IFS= read -r a; do
+    sin_publicar "$a" "$(sha256sum "$a" | cut -d' ' -f1)"
+  done < <(find "$TRABAJO/apk" -maxdepth 1 -type f -name '*.apk')
 }
 
 # Los APK de un servidor llegan en un borrador de release: un formulario de Actions no
 # recibe archivos, y el borrador solo lo ve quien puede escribir en el repositorio.
 bajar_de_borrador() {
-  local borradores cuantos ajenos sin_subir a id nombre digest suma publicada
+  local borradores cuantos ajenos sin_subir a id nombre digest suma
   # Un borrador con "Certificado SHA-256" en su texto lo dejo este script al fallar a medias.
   borradores="$(jq -c '[.[] | select(.draft)
     | select((.body // "") | test("Certificado SHA-256") | not)
@@ -155,12 +161,10 @@ bajar_de_borrador() {
     a="$TRABAJO/apk/$nombre"
     gh api "repos/$REPO/releases/assets/$id" -H "Accept: application/octet-stream" > "$a" \
       || falla "Borrador" "No pude bajar $nombre del borrador. Vuelve a correr este flujo."
-    suma="sha256:$(sha256sum "$a" | cut -d' ' -f1)"
-    [[ -z "$digest" || "$suma" == "$digest" ]] \
+    suma="$(sha256sum "$a" | cut -d' ' -f1)"
+    [[ -z "$digest" || "sha256:$suma" == "$digest" ]] \
       || falla "APK danado" "$nombre no se bajo completo. Vuelve a correr este flujo."
-    publicada="$(jq -r --arg d "$suma" \
-      '[.[] | select(.draft | not) | select(any((.assets // [])[]; .digest == $d)) | .tag_name][0] // empty' <<<"$releases")"
-    [[ -z "$publicada" ]] || falla "Ya publicado" "$nombre ya esta en la release $publicada."
+    sin_publicar "$a" "$suma"
   done < <(jq -r '.[0].assets[] | [.id, .name, .digest // ""] | @tsv' <<<"$borradores")
 
   (( $(jq '.[0].assets | length' <<<"$borradores") > 1 )) \
@@ -180,7 +184,6 @@ bajar_de_borrador() {
     || falla "Commit" "No encuentro el commit $commit en este repositorio."
   ORIGEN="del borrador (servidor rentado)"
   OTRA_VEZ="Compila en el servidor con tu llave en la carpeta mi-llave (Fase 2 de tutoriales/GUIA-UPCLOUD.md)."
-  COMPILADO="Servidor rentado, con los scripts del repositorio"
 }
 
 ARCH=""
@@ -377,7 +380,6 @@ NOTAS_MD="$TRABAJO/notas.md"
       echo "| SHA-256 de ${NOMBRES[$i]} | \`$(sha256sum "${ASSETS[$i]}" | cut -d' ' -f1)\` |"
     done
   fi
-  echo "| Compilado en | $COMPILADO |"
   echo "| Código | [\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA) |"
 } > "$NOTAS_MD"
 
