@@ -8,7 +8,7 @@
 # Ninguna toca GitHub, tu llave ni un servidor. Que necesita cada una: pruebas/README.md
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SCRIPTS=(publicar firma apks servidor tramo ublock extensiones)
+SCRIPTS=(publicar firma apks servidor tramo ublock extensiones actualizaciones)
 DEVKIT=(red peticiones aplicacion aplicacion2 sesion fuentes rendimiento incluidas)
 PEDIDAS=("$@")
 (( $# )) || PEDIDAS=("${SCRIPTS[@]}" devkit)

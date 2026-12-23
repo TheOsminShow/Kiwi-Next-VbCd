@@ -762,3 +762,25 @@ El usuario pidió las 10 de la hoja de ruta en un solo pull request. Son 10 parc
 - **Borrar datos** solo borraba los últimos 15 minutos si no se cambiaba el tiempo. Ahora viene en "todo el tiempo" y así borra también formularios (con direcciones y métodos de pago) y permisos de los sitios. El aviso lo dice antes de confirmar. Con un tiempo más corto borra lo mismo que Chromium. Contraseñas, marcadores y archivos descargados se conservan.
 - **Pestañas en lista** se elegía en `chrome://flags`. Ahora es un interruptor en Ajustes > Apariencia. Se lee una vez por arranque, porque un selector ya creado no puede pasar de cuadrícula a lista.
 - **Modo noche** tenía 6 combinaciones fijas. Ahora grises, contraste y brillo de las fotos se ajustan por separado, con un botón que reabre el navegador para aplicarlos. Qué sitios se oscurecen se decide con lo que ya trae Chromium: el menú ⋮ de la página y Configuración de sitios.
+
+### 10.42 Buscar actualizaciones desde la app (22 dic 2026)
+
+El usuario pidió poder comprobar si hay una versión nueva desde los ajustes, como en los navegadores de PC, a mano o una vez cada 15 días, y que lleve a Releases para descargarla. Después pidió poder recibir también las pre-releases, con una advertencia. Es el parche `kiwi-buscar-actualizaciones`; los textos y las claves están en `kiwi-ajustes-propios`.
+
+**Qué hay en Ajustes > Acerca de:**
+- **Buscar actualizaciones:** pregunta en el momento y dice si estás al día, con la fecha. Si hay una nueva, al tocar se abre Releases.
+- **Buscar automáticamente cada 15 días:** encendido de fábrica, se puede apagar. La primera vez que se abre el navegador solo anota la fecha: hay 15 días para apagarlo antes de que pregunte nada. Si falla, reintenta al día siguiente.
+- **Incluir versiones de prueba (pre-releases):** apagado de fábrica. Antes de encenderse muestra una advertencia (errores, fallos de seguridad, pérdida de datos, app vibecodeada) que hay que aceptar.
+- **Versiones y descargas:** abre Releases siempre.
+
+Si hay una versión nueva, el menú ⋮ muestra un punto y la opción "Actualizar Kiwi NXT". Es el aviso que Chromium ya traía para Google Play, que aquí nunca se encendía. No descarga ni instala nada.
+
+**Cómo sabe qué versión tienes.** r3 y r4 llevan la misma versión de Chromium, y el `-rN` se elige al publicar, después de compilar: el APK no lo conoce. Por eso compara el SHA-256 del APK instalado con el que GitHub da de cada archivo publicado, sin cambiar la compilación. Solo lo calcula si el tamaño coincide con alguno. Con un APK que no está publicado (uno de Actions) se guía por la versión de Chromium y, si es la misma, por la fecha en que se instaló.
+
+**Privacidad:** hace una sola consulta a `api.github.com`, sin cookies ni datos del teléfono; la comparación se hace en el teléfono. Usa la conexión de Android, no el DNS seguro del navegador. Un fork consulta su propio repositorio (`KN_REPO`).
+
+**De paso:** Chromium comparaba mal el dato que apaga el punto del menú (`latestUnsupportedVersion` en vez de `latestVersion`) y no se habría quitado al tocarlo.
+
+**Verificado:** los 27 parches entran limpios en Chromium 158.0.8127.88. La comparación se compila y se corre en 16 casos (`pruebas/actualizaciones.sh`). El Java nuevo se pasó por `javac` con las clases de Chromium y sustitutos de las de Android: sin errores en lo agregado. Los textos coinciden con sus traducciones (`es` y `es-419`).
+
+**Sin probar:** no se ha compilado el APK ni visto en un teléfono. Quien tenga la r4 o una anterior no recibe avisos: esto empieza a servir desde el primer APK que lo traiga.
