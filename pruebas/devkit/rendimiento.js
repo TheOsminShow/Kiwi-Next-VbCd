@@ -14,8 +14,10 @@ document.getElementById('ir').addEventListener('click', (e) => {
   document.getElementById('main').innerHTML = '<h1 class="grande">Página 2 de la SPA</h1><p id="texto2">' + 'Texto nuevo de la página dos. '.repeat(60) + '</p>';
 });
 document.getElementById('lento').addEventListener('click', function lento() { const t = performance.now(); while (performance.now() - t < 300) {} document.body.append(' x'); });
-document.getElementById('rapido').addEventListener('click', () => { document.body.append(' r'); });
-document.getElementById('mover').addEventListener('click', () => { setTimeout(() => { const d = document.createElement('div'); d.style.height = '320px'; document.body.prepend(d); }, 1200); });
+// 40 ms: rápido (menos de 104), pero sobre los 16 desde los que Chromium avisa.
+const ocupar = () => { const t = performance.now(); while (performance.now() - t < 40) {} };
+document.getElementById('rapido').addEventListener('click', () => { ocupar(); document.body.append(' r'); });
+document.getElementById('mover').addEventListener('click', () => { ocupar(); setTimeout(() => { const d = document.createElement('div'); d.style.height = '320px'; document.body.prepend(d); }, 1200); });
 document.getElementById('nodos').addEventListener('click', () => { const f = document.createDocumentFragment(); for (let i = 0; i < 5000; i++) f.append(document.createElement('div')); document.body.append(f); });
 </script></body></html>`;
 const srv = http.createServer((q, r) => {
@@ -44,11 +46,13 @@ const errores = [];
   const propias = await page.evaluate(() => ({
     ttfb: performance.getEntriesByType('navigation')[0].responseStart,
     fcp: performance.getEntriesByName('first-contentful-paint')[0].startTime,
-    lcp: new Promise((ok) => new PerformanceObserver((l) => { const e = l.getEntries(); ok(e[e.length - 1].startTime); }).observe({ type: 'largest-contentful-paint', buffered: true })),
   }));
-  // Esperar a que la imagen ya este pintada (su LCP llega un cuadro despues de cargar).
-  await page.waitForFunction(() => new Promise((ok) => new PerformanceObserver((l) => { const e = l.getEntries(); ok(e[e.length - 1].startTime >= 400); }).observe({ type: 'largest-contentful-paint', buffered: true })));
-  propias.lcp = await page.evaluate(() => new Promise((ok) => new PerformanceObserver((l) => { const e = l.getEntries(); ok(e[e.length - 1].startTime); }).observe({ type: 'largest-contentful-paint', buffered: true })));
+  // La imagen tarda 400 ms: se espera su LCP, que llega un cuadro después de cargar. waitForFunction no sirve, no espera promesas.
+  propias.lcp = await page.evaluate(() => new Promise((ok) => {
+    let ultimo = 0;
+    new PerformanceObserver((l) => { ultimo = l.getEntries().at(-1).startTime; if (ultimo >= 400) ok(ultimo); }).observe({ type: 'largest-contentful-paint', buffered: true });
+    setTimeout(() => ok(ultimo), 8000);
+  }));
   await page.waitForTimeout(1600);
   const tabId = await sw.evaluate(async (b) => (await chrome.tabs.query({ url: b + '/*' }))[0].id, base);
   const dk = await ctx.newPage(); dk.on('pageerror', e => errores.push('devkit: ' + e));
@@ -121,7 +125,12 @@ const errores = [];
   await page.waitForFunction(() => document.getElementById('hero')?.complete);
   await dk.waitForTimeout(1500);
   await enPagina(() => page.click('#rapido'));
-  e = await estado();
+  // Chromium entrega la interacción cuando puede: se espera a que llegue, no un tiempo fijo.
+  for (let i = 0; i < 40; i++) {
+    e = await estado();
+    if (e.actual.interacciones.some((x) => x.obj === 'button#rapido')) break;
+    await dk.waitForTimeout(200);
+  }
   const rapida = e.actual.interacciones.find((i) => i.obj === 'button#rapido');
   ok(e.actual.desde < 300 && e.anteriores.length === 1 && e.anteriores[0].navs.length === 2 && await dk.$('#anteriores .nav-tarjeta[data-tipo="suave"]'),
     `6) "Recargar y medir": empieza a medir a los ${e.actual.desde} ms; la carga anterior (con su navegación suave) queda en "Cargas anteriores"`);
