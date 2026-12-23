@@ -50,9 +50,9 @@ Al 22 de diciembre de 2026, en `main` quedó:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los 15 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Las pruebas automáticas pasan completas: DevKit 160 comprobaciones, scripts 145.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los 27 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Las pruebas automáticas pasan completas: DevKit 160 comprobaciones, scripts 145.
 
-**Lo que falta probar en teléfono real (el primer APK con esto sale del run 11 de GitHub, lanzado el 22 de diciembre y en marcha al escribir esto):**
+**Lo que falta probar en teléfono real (ningún APK lo trae todavía: el run 11 se canceló):**
 - El aviso de depuración oculto en Android.
 - Pasar la sesión (cookies) entre dos Kiwi.
 - Que las `.crx` ya no lleguen apagadas (ver sección 6).
@@ -100,7 +100,7 @@ Al probar APK en un Android 12 emulado (22 dic): las extensiones .zip y las incl
 
 - **Causa:** `StartFileLoad` en el parche `load-crx.patch` de la base usa `CrxInstaller::CreateSilent` sin permitir la instalación silenciosa, y sin eso Chromium no concede los permisos.
 - **Arreglo (probado cambiando el binario en el emulador):** `installer->set_allow_silent_install(true);` antes de `InstallCrx`, en `patches/KiwiNext/kiwi-instalar-zip-desde-boton.patch`.
-- **Estado:** la línea ya está en el parche (INFORME 10.38). Falta probarlo en un teléfono real con el APK del run 11. Preguntar al usuario antes de abrir PR o lanzar un run.
+- **Estado:** la línea ya está en el parche (INFORME 10.38). Falta compilarlo y probarlo en un teléfono real. Preguntar al usuario antes de abrir PR o lanzar un run.
 
 ---
 
@@ -120,7 +120,7 @@ Al probar APK en un Android 12 emulado (22 dic): las extensiones .zip y las incl
 9. Cerrar todas las pestañas al salir.
 10. Selector de pestañas clásico en lista (opcional por `chrome://flags`, con la cuadrícula de Chromium por defecto por si la lista falla).
 
-**Estado:** las 10 ya tienen su parche, o ya venían en Chromium 158 o en la base. Se hicieron en el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32). Falta compilarlas y probarlas en el Note 9. El estado de cada una está en `docs/KIWI-PARIDAD.md`.
+**Estado:** las 10 ya tienen su parche, o ya venían en Chromium 158 o en la base. Llegaron a `main` el 23 de diciembre con el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32). Falta compilarlas y probarlas en el Note 9. El estado de cada una está en `docs/KIWI-PARIDAD.md`.
 
 Además, en el DevKit (pendiente): modo oscuro propio e interfaz formal con tamaño por dispositivo.
 
@@ -138,10 +138,10 @@ Además, en el DevKit (pendiente): modo oscuro propio e interfaz formal con tama
 
 ## 8. Qué sigue
 
-1. Probar en el Note 9 el APK del run 11: aviso de depuración oculto, pasar la sesión por cookies y las `.crx` encendidas al instalarlas. No trae las 10 funciones de 2027.
-2. Fusionar el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32), si sigue abierto: trae las 10 funciones. No hay que volver a hacerlas.
-3. Compilar un APK con las 10 funciones y con el arreglo que deja al DevKit 0.1.x reemplazar al 1.3.1 (INFORME 10.39). El run 11 no lo trae: al instalarlo encima de un APK anterior se queda el DevKit viejo.
-4. Probar ese APK en el Note 9 y anotar el resultado en `docs/KIWI-PARIDAD.md`.
+1. Esperar la compilación #12 de GitHub (run `51241520531`), lanzada el 22 de diciembre desde cero con `main` hasta el PR 35: trae las 10 funciones de 2027, el DevKit 0.1.6, la búsqueda de actualizaciones y el icono nuevo.
+2. Si la compilación falla, corregir el error y continuar desde lo último guardado (`continuar_run`; INFORME 10.45). Las funciones de 2027 nunca se han compilado.
+3. Probar ese APK en el Note 9: las 10 funciones, el aviso de depuración oculto, pasar la sesión por cookies, las `.crx` encendidas y que el DevKit cambie de 1.3.1 a 0.1.6 al instalar encima.
+4. Anotar el resultado en `docs/KIWI-PARIDAD.md`.
 5. DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
 
 ---
