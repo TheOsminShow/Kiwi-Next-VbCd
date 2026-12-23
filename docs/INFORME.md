@@ -876,3 +876,16 @@ El usuario preguntó si las correcciones se pueden compilar encima de la #12 o h
 **Verificado:** después de la puesta al día, los archivos quedan **idénticos** a los de compilar de cero, y una segunda pasada no toca ninguno.
 
 **Sin probar:** en una compilación real. El árbol de la #12 se borra de GitHub el 26 de diciembre a las 12:59 p. m. de El Salvador.
+
+### 10.48 Imagen del repositorio con la marca actual (23 dic 2026)
+
+El usuario pidió poner al día el README, el banner social, los iconos y las capturas de las funciones con el kit de marca.
+
+- **Banner y pilares** nuevos, con el kiwi grande, el halo y Poppins, en español e inglés y en versión clara y oscura: GitHub muestra la que toca según el tema de quien lo ve. En `.webp` al doble de resolución. La vista social sigue en PNG, porque GitHub la pide así.
+- **Iconos** del menú del navegador sobre el degradado de la marca en las tablas de los dos README (`docs/iconos/`).
+- **Capturas reales** en teléfonos con el fondo de la marca (`docs/capturas/`): uBlock Origin, extensiones, menú y pestañas, con el APK público de la r5 en Android 10 emulado; y el DevKit 0.1.7 y Tamper Dev en Chromium. También las 6 imágenes de la guía del DevKit en `extensiones/README.md`, que eran de versiones viejas.
+- **Kit al día con el menú de 10.46:** tenía los iconos de antes (sin la tuerca de Configuración, Tema oscuro ni los de incógnito y grupos) y `generar.py` habría fallado al regenerarlo. Ahora son 38, los mismos del menú, y la hoja del manual también.
+- **Generadores:** `marca/repositorio.js` hace todas estas imágenes a partir del kit y `marca/capturar.js` toma las del DevKit y Tamper Dev. `icono.py` y `renderizar.js` quedan solo para el icono. Cómo cambiarlas: `marca/README.md`.
+- **README corregido:** el error de la r3 decía "llega con la siguiente versión", y ya está resuelto desde la r4. Se sumaron las funciones de Kiwi que trae la r5 y lo que confirmó el usuario en el Galaxy S10.
+
+**Pendiente:** la vista social se sube a mano en Settings > General > Social preview. Al publicar la compilación #13, quitar del README lo que dice "siguiente versión" y tomar capturas de la Tienda y del buzón de carpetas.
