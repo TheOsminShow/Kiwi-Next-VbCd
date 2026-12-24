@@ -36,6 +36,36 @@ mkdir -p "$KN_WORKDIR"
 echo "== 1/5 Clonando ungoogled-chromium-android $UCA_TAG"
 git clone --depth 1 --branch "$UCA_TAG" "$UCA_REPO" "$UCA_DIR"
 
+# Chromium mas nuevo que el de la base (ver KN_CHROMIUM en config.env).
+if [[ -n "$KN_UGC" ]]; then
+  echo "   Chromium $KN_CHROMIUM en lugar de ${UCA_TAG%-*} (ungoogled-chromium $KN_UGC)"
+  ADELANTO="$ROOT/patches/adelanto/$UCA_TAG"
+  [[ -d "$ADELANTO" ]] || { echo "Falta la carpeta $ADELANTO"; exit 1; }
+  cambiados=0
+  while IFS= read -r p; do
+    # Un nombre mal escrito se copiaria sin usarse: mejor detenerse.
+    grep -qxF "$p" "$UCA_DIR/patches/series" || { echo "patches/adelanto: la base no usa $p"; exit 1; }
+    cp "$ADELANTO/$p" "$UCA_DIR/patches/$p"
+    cambiados=$((cambiados+1))
+  done < <(cd "$ADELANTO" && find . -name '*.patch' -type f | sed 's#^\./##' | sort)
+  quitados=0
+  while IFS= read -r p; do
+    grep -qxF "$p" "$UCA_DIR/patches/series" || { echo "patches/adelanto/quitar.list: la base no usa $p"; exit 1; }
+    grep -vxF "$p" "$UCA_DIR/patches/series" > "$UCA_DIR/patches/series.nuevo"
+    mv "$UCA_DIR/patches/series.nuevo" "$UCA_DIR/patches/series"
+    quitados=$((quitados+1))
+  done < <(grep -vE '^[[:space:]]*(#|$)' "$ADELANTO/quitar.list" 2>/dev/null || true)
+  sed -i -E -e "s/^chromium_version=.*/chromium_version=$KN_CHROMIUM/" \
+    -e "s/^ungoogled_chromium_version=.*/ungoogled_chromium_version=${KN_UGC%-*}/" \
+    -e "s/^ungoogled_chromium_revision=.*/ungoogled_chromium_revision=${KN_UGC##*-}/" "$UCA_DIR/.build_config"
+  # Para que el APK diga de que base sale (.github/scripts/kn-firmar.sh).
+  echo "uca_base=$UCA_TAG" >> "$UCA_DIR/.build_config"
+  for v in "chromium_version=$KN_CHROMIUM" "ungoogled_chromium_version=${KN_UGC%-*}" "ungoogled_chromium_revision=${KN_UGC##*-}"; do
+    grep -qxF "$v" "$UCA_DIR/.build_config" || { echo "No pude poner $v en .build_config (cambio el archivo de la base)"; exit 1; }
+  done
+  echo "   $cambiados parche(s) de la base cambiados y $quitados quitado(s) (patches/adelanto/$UCA_TAG)"
+fi
+
 echo "== 2/5 Agregando parches de Kiwi NXT (nombre: $KN_NOMBRE, repo: $KN_REPO)"
 mkdir -p "$UCA_DIR/patches/KiwiNext"
 shopt -s nullglob

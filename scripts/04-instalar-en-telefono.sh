@@ -43,7 +43,7 @@ RAM_MB="$("$ADB" shell cat /proc/meminfo | awk '/MemTotal/ {printf "%d", $2/1024
 echo "Telefono: $MODEL | Android $REL (API $SDK) | ABIs: $ABIS | RAM: ${RAM_MB} MB"
 
 if (( SDK < 29 )); then
-  echo "Chromium 158 pide Android 10 o mas nuevo y este telefono tiene Android $REL."
+  echo "Kiwi NXT pide Android 10 o mas nuevo y este telefono tiene Android $REL."
   echo "El Galaxy Note 9 (SM-N960U1) recibe Android 10 oficial: Ajustes > Actualizacion de software."
   exit 1
 fi

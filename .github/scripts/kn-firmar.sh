@@ -109,7 +109,7 @@ else
   INSTALAR="Instalar: pasa ${NOMBRE} al telefono y abrelo desde Mis archivos."
 fi
 cat > "$SALIDA/LEEME.txt" <<EOF
-${KN_NOMBRE} ${chromium_version} (base ungoogled-chromium-android ${chromium_version}-${ungoogled_chromium_android_revision})
+${KN_NOMBRE} ${chromium_version} (base ungoogled-chromium-android ${uca_base:-${chromium_version}-${ungoogled_chromium_android_revision}})
 Paquete:       ${KN_PACKAGE}
 Arquitectura:  ${ARCH}  (Galaxy Note 9 = arm64, necesita Android 10)
 Firma:         $( (( CON_LLAVE )) && echo "tu llave (alias ${UGC_KEYSTORE_ALIAS})" || echo "llave de PRUEBA de Chromium: no podras instalar encima una version firmada con tu llave" )

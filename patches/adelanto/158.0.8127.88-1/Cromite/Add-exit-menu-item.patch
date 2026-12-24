@@ -1,0 +1,134 @@
+From: Serg <serg.zhukovsky@gmail.com>
+Date: Tue, 31 Jan 2017 22:12:27 -0500
+Subject: Add exit menu item
+author: bearinmindcat <bearincrypto@gmail.com>
+date: Tue, 22 Jul 2026
+
+Corrected Exit functionality
+
+License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
+---
+--- a/chrome/android/java/res/values/ids.xml
++++ b/chrome/android/java/res/values/ids.xml
+@@ -233,6 +233,7 @@ found in the LICENSE file.
+     <item type="id" name="downloads_menu_id" />
+     <item type="id" name="duplicate_tab_menu_id" />
+     <item type="id" name="enable_price_tracking_menu_id" />
++    <item type="id" name="exit_id" />
+     <item type="id" name="extensions_menu_menu_id" />
+     <item type="id" name="extensions_parent_menu_id" />
+     <item type="id" name="extensions_webstore_menu_id" />
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -448,6 +448,8 @@ import java.util.Set;
+ import java.util.concurrent.atomic.AtomicBoolean;
+ import java.util.function.Supplier;
+ 
++import org.chromium.chrome.browser.lifetime.ApplicationLifetime;
++
+ /**
+  * This is the main activity for ChromeMobile when not running in document mode. All the tabs are
+  * accessible via a chrome specific tab switching UI.
+@@ -4854,6 +4856,8 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+             getTabCreator(getCurrentTabModel().isIncognito())
+                     .createNewTab(params, TabLaunchType.FROM_CHROME_UI, currentTab);
+             RecordUserAction.record("MobileMenuChromeWebstore");
++        } else if (id == R.id.exit_id) {
++            ApplicationLifetime.terminate(false);
+         } else if (id == R.id.close_all_tabs_menu_id) {
+             boolean allowUndo = TabClosureParamsUtils.shouldAllowUndo(triggeringMotion);
+ 
+--- a/chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
+@@ -80,6 +80,7 @@ import org.chromium.build.annotations.RequiresNonNull;
+ import org.chromium.chrome.R;
+ import org.chromium.chrome.browser.ActivityTabProvider;
+ import org.chromium.chrome.browser.ActivityUtils;
++import org.chromium.chrome.browser.lifetime.ApplicationLifetime;
+ import org.chromium.chrome.browser.ChromeActivitySessionTracker;
+ import org.chromium.chrome.browser.ChromeApplicationImpl;
+ import org.chromium.chrome.browser.ChromeKeyboardVisibilityDelegate;
+@@ -3100,6 +3101,11 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
+             return true;
+         }
+ 
++        if (id == R.id.exit_id) {
++            ApplicationLifetime.terminate(false);
++            return true;
++        }
++
+         if (id == R.id.quit_chrome && !fromMenu) {
+             return ConfirmQuitHelper.getInstance().handleQuitRequest(this);
+         }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/init/ChromeLifetimeController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/init/ChromeLifetimeController.java
+@@ -20,6 +20,7 @@ import org.chromium.build.annotations.MonotonicNonNull;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.chrome.browser.BrowserRestartActivity;
+ import org.chromium.chrome.browser.lifetime.ApplicationLifetime;
++import org.chromium.chrome.browser.incognito.IncognitoNotificationManager;
+ import org.chromium.chrome.browser.multiwindow.MultiInstanceManager.SessionStartupPolicy;
+ import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
+ import org.chromium.chrome.browser.multiwindow.TabbedStartupCoordinator;
+@@ -73,6 +74,7 @@ class ChromeLifetimeController
+ 
+     @Override
+     public void onTerminate(boolean restart) {
++        IncognitoNotificationManager.dismissIncognitoNotification();
+         mRestartChromeOnDestroy = restart;
+         // If the app is deterministically terminating (e.g. via an explicit restart or quit
+         // request), maybe persist the session state so that it can be restored on next launch
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+@@ -577,6 +577,19 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+             modelList.add(buildContentFilterHelpCenterMenuItem());
+         }
+ 
++        modelList.add(
++                new MVCListAdapter.ListItem(
++                        AppMenuHandler.AppMenuItemType.STANDARD,
++                        AppMenuItemUtils.buildModelForStandardMenuItem(
++                                mContext,
++                                getAppMenuItemTheme(),
++                                R.id.exit_id,
++                                R.string.menu_exit,
++                                shouldShowIconBeforeItem()
++                                        ? R.drawable.ic_exit_to_app_white_24dp
++                                        : 0,
++                                isMenuIconAtStart())));
++
+         // Default browser promo
+         if (shouldShowDefaultBrowserPromo()) {
+             RecordUserAction.record("MobileMenuDefaultBrowserPromoShown");
+@@ -770,6 +783,19 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+             modelList.add(buildContentFilterHelpCenterMenuItem());
+         }
+ 
++        modelList.add(
++                new MVCListAdapter.ListItem(
++                        AppMenuHandler.AppMenuItemType.STANDARD,
++                        AppMenuItemUtils.buildModelForStandardMenuItem(
++                                mContext,
++                                getAppMenuItemTheme(),
++                                R.id.exit_id,
++                                R.string.menu_exit,
++                                shouldShowIconBeforeItem()
++                                        ? R.drawable.ic_exit_to_app_white_24dp
++                                        : 0,
++                                isMenuIconAtStart())));
++
+         // Default browser promo menu item (entry point).
+         if (shouldShowDefaultBrowserPromo()) {
+             // Used to track how many people saw the promo.
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -4626,6 +4626,9 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
+       <message name="IDS_MENU_MORE_TOOLS" desc="Menu item to more tools. [CHAR_LIMIT=27]">
+         More tools
+       </message>
++      <message name="IDS_MENU_EXIT" desc="Menu item for exit browser. [CHAR-LIMIT=27]">
++        Exit
++      </message>
+       <message name="IDS_MENU_TASK_MANAGER" desc="Menu item to show the task manager. [CHAR_LIMIT=27]">
+         Task manager
+       </message>

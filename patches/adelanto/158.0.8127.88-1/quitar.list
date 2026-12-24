@@ -1,0 +1,3 @@
+# Parches de la base que ya no hacen falta en el Chromium nuevo (ruta tal como esta en patches/series).
+# ungoogled-chromium 159 ya trae este cambio.
+src-fix/fix-webview-safebrowsing-155.patch

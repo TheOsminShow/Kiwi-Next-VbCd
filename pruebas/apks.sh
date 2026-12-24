@@ -7,7 +7,7 @@ buscar_android
 [[ -n "$ANDROID_JAR" ]] || { echo "Falta android.jar (sudo apt install android-sdk-platform-23)"; exit 1; }
 # shellcheck source=../config.env
 source "$RAIZ/config.env"
-CHROMIUM="${UCA_TAG%-*}"
+CHROMIUM="$KN_CHROMIUM"
 
 # --- Herramientas: bundletool trae su aapt2 ---
 BT_VERSION=1.18.1

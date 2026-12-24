@@ -5,7 +5,7 @@
 source "$(dirname "$0")/util.sh"
 # shellcheck source=../config.env
 source "$RAIZ/config.env"
-CHROMIUM="${UCA_TAG%-*}"
+CHROMIUM="$KN_CHROMIUM"
 command -v javac >/dev/null || { echo "Falta javac (sudo apt install default-jdk-headless)"; exit 1; }
 PARCHE="$RAIZ/patches/KiwiNext/kiwi-buscar-actualizaciones.patch"
 OMAHA=chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha
