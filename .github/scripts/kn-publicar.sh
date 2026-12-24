@@ -8,7 +8,8 @@
 #   3. la firma sea la de tu llave (secretos KEYSTORE_B64 y KEYSTORE_PASS) y la misma
 #      de la release anterior: si cambia, nadie podria actualizar encima;
 #   4. esos mismos APK no esten publicados ya.
-# Las notas son para quien instala: no llevan el numero del run ni donde se compilo.
+# Las notas son para quien instala: van primero en ingles y luego en espanol, y no llevan
+# el numero del run ni donde se compilo.
 # Si algo no cuadra no publica nada y dice por que en el resumen del run.
 #
 # Entradas (variables de entorno):
@@ -16,7 +17,8 @@
 #                   "upcloud" (o "servidor", "borrador") = los APK del borrador
 #   COMMIT          solo con el borrador: commit del que salio el APK. Vacio = el ultimo
 #                   de la rama principal que cambio lo que se compila
-#   NOTAS           texto opcional para la release
+#   NOTAS_INGLES    texto opcional para la release, en ingles
+#   NOTAS           el mismo texto en espanol
 #   PRUEBA          "true" = marcarla como pre-release (version de prueba)
 #   KEYSTORE_B64, KEYSTORE_PASS   los mismos secretos que usa compilar.yml
 #   GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL, RUNNER_TEMP   los pone GitHub Actions
@@ -329,25 +331,94 @@ for i in "${!APKS[@]}"; do
   ASSETS+=("$TRABAJO/${NOMBRES[$i]}")
 done
 megas() { echo "$(( ($(stat -c %s "$1") + 524288) / 1048576 ))"; }
-BITS="64 bits (arm64)"
-[[ "$ARCH" == "arm" ]] && BITS="32 bits (arm)"
+BITS_EN="64-bit (arm64)"
+BITS_ES="64 bits (arm64)"
+if [[ "$ARCH" == "arm" ]]; then BITS_EN="32-bit (arm)"; BITS_ES="32 bits (arm)"; fi
 TITULO="$KN_NOMBRE $VERSION ($R)"
-[[ "${PRUEBA:-false}" == "true" ]] && TITULO="$TITULO, versión de prueba"
+TITULO_ES="$TITULO"
+if [[ "${PRUEBA:-false}" == "true" ]]; then
+  TITULO="$TITULO, test version"
+  TITULO_ES="$TITULO_ES, versión de prueba"
+fi
 
-NOTAS_MD="$TRABAJO/notas.md"
-{
+CAMBIOS_EN="${NOTAS_INGLES:-}"
+CAMBIOS_ES="${NOTAS:-}"
+if [[ -n "$CAMBIOS_ES" && -z "$CAMBIOS_EN" ]]; then
+  CAMBIOS_EN="What changed is described in Spanish below."
+  aviso "Notas" "Falta que cambio en ingles: esa parte manda a leer el espanol. Puedes agregarlo en la release con el lapiz."
+elif [[ -n "$CAMBIOS_EN" && -z "$CAMBIOS_ES" ]]; then
+  CAMBIOS_ES="Lo que cambió está arriba, en inglés."
+  aviso "Notas" "Falta que cambio en espanol: esa parte manda a leer el ingles. Puedes agregarlo en la release con el lapiz."
+fi
+CAMBIOS_EN="${CAMBIOS_EN:-$KN_NOMBRE built on Chromium $VERSION.}"
+CAMBIOS_ES="${CAMBIOS_ES:-Compilación de $KN_NOMBRE sobre Chromium $VERSION.}"
+
+# De commit a commit, no de etiqueta a etiqueta: con el plan B la etiqueta apunta a la
+# rama principal, que puede llevar cambios que este APK no trae (paso en la r2).
+COMPARAR=""
+if [[ -n "$TAG_ANTERIOR" && -n "$HASTA" ]]; then
+  COMPARAR="$SERVER/$REPO/compare/${COMMIT_ANTERIOR:-$TAG_ANTERIOR}...$HASTA"
+fi
+ENLACE_COMMIT="[\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA)"
+SUMAS=()
+for a in "${ASSETS[@]}"; do SUMAS+=("$(sha256sum "$a" | cut -d' ' -f1)"); done
+ETIQUETA_EN_RAMA=""   # con el plan B, la rama a la que apunta la etiqueta
+
+notas_en() {
+  local i
   echo "## $TITULO"
   echo
-  if [[ -n "${NOTAS:-}" ]]; then
-    printf '%s\n' "$NOTAS"
-  else
-    echo "Compilación de $KN_NOMBRE sobre Chromium $VERSION."
-  fi
-  # De commit a commit, no de etiqueta a etiqueta: con el plan B la etiqueta apunta a la
-  # rama principal, que puede llevar cambios que este APK no trae (paso en la r2).
-  if [[ -n "$TAG_ANTERIOR" && -n "$HASTA" ]]; then
+  echo "_En español más abajo._"
+  echo
+  printf '%s\n' "$CAMBIOS_EN"
+  if [[ -n "$COMPARAR" ]]; then
     echo
-    echo "Cambios desde $TAG_ANTERIOR: [ver commits]($SERVER/$REPO/compare/${COMMIT_ANTERIOR:-$TAG_ANTERIOR}...$HASTA)"
+    echo "Changes since $TAG_ANTERIOR: [see commits]($COMPARAR)"
+  fi
+  echo
+  echo "### Install"
+  echo
+  if (( ${#ASSETS[@]} == 2 )); then
+    echo "1. Download **one** of the 2 APKs (below, under *Assets*). They are the same browser with the same signature:"
+    echo "   - **${NOMBRES[1]}** ($(megas "${ASSETS[1]}") MB): faster to download. It takes more space once installed, because Android unpacks its libraries."
+    echo "   - **${NOMBRES[0]}** ($(megas "${ASSETS[0]}") MB): slower to download, but it takes less space once installed."
+    echo "2. Open it from your phone's file manager and allow installing apps from that source if asked."
+    echo "3. If you already have $KN_NOMBRE, it installs on top and keeps your extensions and data, whichever APK you had."
+  else
+    echo "1. Download **${NOMBRES[0]}** (below, under *Assets*)."
+    echo "2. Open it from your phone's file manager and allow installing apps from that source if asked."
+    echo "3. If you already have $KN_NOMBRE, it installs on top and keeps your extensions and data."
+  fi
+  echo
+  echo "You need Android 10 or newer and a $BITS_EN phone."
+  echo
+  echo "### Build details"
+  echo
+  echo "| | |"
+  echo "|---|---|"
+  echo "| Base | ungoogled-chromium-android ${BASE:-$VERSION} |"
+  echo "| Package | \`$PAQUETE\` |"
+  echo "| Certificate SHA-256 | \`$CERT\` |"
+  for i in "${!ASSETS[@]}"; do
+    echo "| ${NOMBRES[$i]} SHA-256 | \`${SUMAS[$i]}\` |"
+  done
+  echo "| Source code | $ENLACE_COMMIT |"
+  if [[ -n "$ETIQUETA_EN_RAMA" ]]; then
+    echo
+    echo "The tag points to \`$ETIQUETA_EN_RAMA\` as it was when this was published; the APK was built from commit $ENLACE_COMMIT."
+  fi
+}
+
+# "Certificado SHA-256" no se traduce ni se quita: por ese texto este script reconoce sus
+# propias notas y encuentra la firma de la release anterior.
+notas_es() {
+  local i
+  echo "## En español: $TITULO_ES"
+  echo
+  printf '%s\n' "$CAMBIOS_ES"
+  if [[ -n "$COMPARAR" ]]; then
+    echo
+    echo "Cambios desde $TAG_ANTERIOR: [ver commits]($COMPARAR)"
   fi
   echo
   echo "### Instalar"
@@ -364,7 +435,7 @@ NOTAS_MD="$TRABAJO/notas.md"
     echo "3. Si ya tienes $KN_NOMBRE, se instala encima y conservas tus extensiones y datos."
   fi
   echo
-  echo "Necesita Android 10 o más nuevo y un teléfono de $BITS."
+  echo "Necesita Android 10 o más nuevo y un teléfono de $BITS_ES."
   echo
   echo "### Datos de la compilación"
   echo
@@ -374,14 +445,22 @@ NOTAS_MD="$TRABAJO/notas.md"
   echo "| Paquete | \`$PAQUETE\` |"
   echo "| Certificado SHA-256 | \`$CERT\` |"
   if (( ${#ASSETS[@]} == 1 )); then
-    echo "| SHA-256 del APK | \`$(sha256sum "${ASSETS[0]}" | cut -d' ' -f1)\` |"
+    echo "| SHA-256 del APK | \`${SUMAS[0]}\` |"
   else
     for i in "${!ASSETS[@]}"; do
-      echo "| SHA-256 de ${NOMBRES[$i]} | \`$(sha256sum "${ASSETS[$i]}" | cut -d' ' -f1)\` |"
+      echo "| SHA-256 de ${NOMBRES[$i]} | \`${SUMAS[$i]}\` |"
     done
   fi
-  echo "| Código | [\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA) |"
-} > "$NOTAS_MD"
+  echo "| Código | $ENLACE_COMMIT |"
+  if [[ -n "$ETIQUETA_EN_RAMA" ]]; then
+    echo
+    echo "La etiqueta apunta a \`$ETIQUETA_EN_RAMA\` tal como estaba al publicar; el APK se compiló del commit $ENLACE_COMMIT."
+  fi
+}
+
+NOTAS_MD="$TRABAJO/notas.md"
+escribir_notas() { { notas_en; echo; echo "---"; echo; notas_es; } > "$NOTAS_MD"; }
+escribir_notas
 
 echo "=== notas de $TAG ==="
 cat "$NOTAS_MD"
@@ -420,9 +499,8 @@ if ! publicar "$TARGET"; then
   if [[ "$TARGET" != "$RAMA" ]] && grep -qE 'HTTP 403|not accessible' "$TRABAJO/error.txt"; then
     aviso "Etiqueta" "GitHub no deja etiquetar el commit ${SHA:0:7} desde Actions (cambio archivos de flujos). La etiqueta apunta a $RAMA; el APK sigue siendo el $ORIGEN."
     borrar_borradores
-    # shellcheck disable=SC2016  # las comillas invertidas son de Markdown
-    printf '\nLa etiqueta apunta a `%s` tal como estaba al publicar; el APK se compiló del commit [`%s`](%s).\n' \
-      "$RAMA" "${SHA:0:7}" "$SERVER/$REPO/commit/$SHA" >> "$NOTAS_MD"
+    ETIQUETA_EN_RAMA="$RAMA"
+    escribir_notas
     TARGET="$RAMA"
     publicar "$TARGET" \
       || falla "Releases" "GitHub no dejo crear la release ($(ultimo_error)). Si dice 403: Settings > Actions > General > Workflow permissions > Read and write permissions > Save, y vuelve a correr este flujo."

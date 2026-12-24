@@ -41,7 +41,7 @@ Kiwi NXT es un navegador para Android construido alrededor de una idea: que las 
 
 Instalas extensiones de Chrome desde un `.zip` o un `.crx`, y siguen funcionando aunque apagues el modo de desarrollador. Corren las Manifest V2, las que Chrome ya no acepta (por eso aquí sí funciona uBlock Origin completo), y también las V3.
 
-Lo que en otros navegadores falla en el teléfono, aquí está resuelto. El menú de una extensión abre aunque no esté fijada en la barra y cabe en la pantalla. Las extensiones que abren su propia ventana lo hacen en una pestaña, como en Kiwi. Y si Android cierra una extensión para liberar memoria, vuelve sola.
+Lo que en otros navegadores falla en el teléfono, aquí está resuelto. El menú de una extensión abre aunque no esté fijada en la barra y, desde la r7, su ventana se adapta a tu pantalla y a lo que muestra. Las extensiones que abren su propia ventana lo hacen en una pestaña, como en Kiwi. Y si Android cierra una extensión para liberar memoria, vuelve sola.
 
 ## Liviano
 
@@ -88,21 +88,21 @@ En Ajustes puedes sumar un DNS seguro, que cifra tus consultas, y elegirlo entre
 | <img src="docs/iconos/devkit.svg" width="36" alt=""> | **Kiwi NXT DevKit** | Herramientas de desarrollo en el teléfono: velocidad de red, cookies y almacenamiento, el código de la página y su rendimiento (Web Vitals). |
 | <img src="docs/iconos/peticiones.svg" width="36" alt=""> | **Tamper Dev** | Intercepta y edita peticiones HTTP y HTTPS sin configurar un proxy. |
 | <img src="docs/iconos/dns.svg" width="36" alt=""> | **DNS seguro** | 14 servicios a un toque en Ajustes > Privacidad y seguridad. 4 bloquean anuncios y malware a la vez. [Cuál elegir](docs/DNS-SEGURO.md). |
-| <img src="docs/iconos/extensiones.svg" width="36" alt=""> | **Instalar `.zip` y `.crx`** | Desde `chrome://extensions`, también con el `manifest.json` dentro de una carpeta. Siguen encendidas sin el modo de desarrollador. La r6 acepta también el formato viejo (CRX2), como el de Opera. |
-| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | Un botón para añadir extensiones desde Chrome Web Store, Edge Add-ons y Opera Addons. **Ya disponible en la [r6](../../releases)**. |
+| <img src="docs/iconos/extensiones.svg" width="36" alt=""> | **Instalar `.zip` y `.crx`** | Desde `chrome://extensions`, también con el `manifest.json` dentro de una carpeta. Siguen encendidas sin el modo de desarrollador. También acepta el formato viejo (CRX2), como el de Opera. |
+| <img src="docs/iconos/tienda.svg" width="36" alt=""> | **Kiwi NXT Tienda** | Un botón para añadir extensiones desde Chrome Web Store, Edge Add-ons y Opera Addons. |
 
 ### Lo que se extrañaba de Kiwi
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Función | Cómo funciona |
 |:-:|---|---|
 | <img src="docs/iconos/menu.svg" width="36" alt=""> | **Menú a tu manera** | Cada opción tiene su icono y, si quieres, las extensiones salen primero (Ajustes > Apariencia). |
-| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Modo noche ajustable** | En Ajustes > Apariencia > Tema puedes oscurecer también las páginas, pasarlas a escala de grises, subir o bajar el contraste y atenuar las fotos. En la r6, el "Tema oscuro" se enciende desde el menú. |
-| <img src="docs/iconos/pestanas.svg" width="36" alt=""> | **Pestañas a tu gusto** | En cuadrícula, en la lista clásica de títulos o, en la r6, en un buzón de carpetas (Ajustes > Apariencia). |
+| <img src="docs/iconos/oscuro.svg" width="36" alt=""> | **Modo noche ajustable** | En Ajustes > Apariencia > Tema puedes oscurecer también las páginas, pasarlas a escala de grises, subir o bajar el contraste y atenuar las fotos. El "Tema oscuro" se enciende desde el menú. |
+| <img src="docs/iconos/pestanas.svg" width="36" alt=""> | **Pestañas a tu gusto** | En cuadrícula, en la lista clásica de títulos o en un buzón de carpetas (Ajustes > Apariencia). |
 | <img src="docs/iconos/buscar.svg" width="36" alt=""> | **Barra y gestos** | La barra puede quedarse siempre visible y no borrar la dirección al tocarla. Con botones de navegación, deslizar desde un borde va atrás o adelante. |
 | <img src="docs/iconos/borrar.svg" width="36" alt=""> | **Borrar datos desde el menú** | Historial, cookies, caché y pestañas, desde siempre y con confirmación. También puedes cerrar todas las pestañas al salir. |
 | <img src="docs/iconos/historial.svg" width="36" alt=""> | **Aviso de versión nueva** | En Ajustes > Acerca de: cuando tú lo pidas o cada 15 días. Te lleva a la descarga; no instala nada por su cuenta. |
 
-Todo esto ya se puede descargar. Lo que dice **r6** está en la [versión de prueba más nueva](../../releases); lo demás, también en la r5.
+Todo esto está en la **[r7](../../releases)**, la versión estable más nueva. Si tienes la r5 o una anterior, actualiza para tener Kiwi NXT Tienda, el formato `.crx` viejo, el tema oscuro en el menú y el buzón de carpetas.
 
 El detalle función por función está en [`docs/KIWI-PARIDAD.md`](docs/KIWI-PARIDAD.md).
 
@@ -128,7 +128,7 @@ El detalle función por función está en [`docs/KIWI-PARIDAD.md`](docs/KIWI-PAR
    - `KiwiNXT-arm64-smalldownload.apk` (unos 190 MB): se baja más rápido. Ya instalado ocupa más, porque Android descomprime sus librerías.
    - `KiwiNXT-arm64-smallinstall.apk` (unos 365 MB): tarda más en bajar, pero ya instalado ocupa menos.
 3. Ábrelo. Si Android pregunta, permite instalar apps de esa fuente.
-4. Abre Kiwi NXT. En unos segundos aparecen uBlock Origin, Kiwi NXT DevKit y Tamper Dev en `chrome://extensions`, y en la r6 también Kiwi NXT Tienda.
+4. Abre Kiwi NXT. En unos segundos aparecen uBlock Origin, Kiwi NXT DevKit, Kiwi NXT Tienda y Tamper Dev en `chrome://extensions`.
 
 Las versiones nuevas se instalan encima y conservas tus datos, sin importar qué APK tenías.
 
@@ -144,7 +144,7 @@ Si ya tenías uBlock Origin instalado desde su `.zip`, se queda el tuyo y no se 
 
 - Compila gratis en GitHub Actions y en servidores propios. Se ha probado en Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15.
 - El DevKit, la Tienda, Tamper Dev y los arreglos de extensiones pasan 184 pruebas de punta a punta en Chromium 158. Están en [`pruebas/`](pruebas/) y corren solas en cada cambio, junto con las de los scripts.
-- En el Galaxy S10 ya se comprobó que funcionan el DevKit y Tamper Dev, que no sale el aviso de depuración y que una `.crx` descargada abre su ventana para instalarla.
+- En el Galaxy S10 ya se comprobó que funcionan el DevKit y Tamper Dev, que no sale el aviso de depuración, que una `.crx` descargada abre su ventana para instalarla y que el tema oscuro se enciende y se apaga desde el menú.
 - **¿Tienes la r3 o una anterior? Actualiza.** En esas versiones, las extensiones instaladas desde un `.zip`, también las 3 incluidas, desaparecen al volver a abrir el navegador. Al instalar la nueva encima, las incluidas regresan solas con sus ajustes.
 - Por probar en más teléfonos: las funciones de Kiwi de la tabla de arriba, la barra y las ventanas que se adaptan a cada pantalla, la lista de DNS seguro y el aislamiento de sitios como Chrome.
 - uBlock Origin se mantiene al día solo: cada lunes un flujo revisa si salió una versión nueva y prepara el cambio. Sus listas de filtros se actualizan solas en el teléfono.

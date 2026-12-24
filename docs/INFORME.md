@@ -955,4 +955,14 @@ El usuario quiere que quien busca un reemplazo de Kiwi Browser encuentre el proy
 - **README:** `README.md` ahora está en inglés y el español pasó a `README.es.md`, con un enlace entre los dos arriba. `README.en.md` ya no existe.
 - **Primera frase:** los dos empiezan diciendo que Kiwi NXT es la continuación no oficial de Kiwi Browser, con enlace directo a [`kiwibrowser/src.next`](https://github.com/kiwibrowser/src.next). El enlace también quedó en los créditos.
 - **Cómo aportar:** `CONTRIBUTING.md` en inglés y `CONTRIBUTING.es.md` en español.
-- **Siguen en español:** `docs/`, `tutoriales/`, los scripts, las notas de las releases y la vista social.
+- **Siguen en español:** `docs/`, `tutoriales/` y los scripts. Las notas de las releases y la vista social cambiaron después (10.52).
+
+### 10.52 Notas de las releases en 2 idiomas, vista social en inglés y README con la r7 (24 dic 2026)
+
+El usuario pidió las notas de las releases primero en inglés y luego en español, la vista social en inglés y el README al día con la r7, que ya es la versión estable.
+
+- **Notas:** "Publicar en Releases" escribe las dos partes completas y pide el texto de qué cambió en 2 casillas, una por idioma. Si falta una, publica igual, avisa y esa parte manda a leer la otra. El título va en inglés ("test version" en las de prueba).
+- **No tocar:** la fila "Certificado SHA-256" de la parte en español. Con ella el flujo encuentra la firma de la release anterior y reconoce sus propios borradores.
+- **Vista social:** `social()` en `marca/repositorio.js` usa los textos en inglés. Se sube a mano en Settings > General > Social preview.
+- **README:** en los dos idiomas ya no separa lo de la r6 como versión de prueba. Todo está en la r7.
+- **Verificado:** `pruebas/publicar.sh`, 85 comprobaciones; entre las nuevas, que las notas en 2 idiomas sirvan de release anterior en la siguiente publicación.

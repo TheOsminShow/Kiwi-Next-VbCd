@@ -83,10 +83,11 @@ function banner(idioma, tema) {
    p{margin:24px 0 22px;font-size:26px;font-weight:500;color:${t.texto};white-space:nowrap}.etiquetas{display:flex;flex-wrap:wrap;gap:10px;max-width:600px}.etiquetas span{font-size:17px;padding:5px 16px;border:1px solid;border-radius:99px;${t.etiqueta}}`);
 }
 
+// La vista al compartir el enlace es una sola, asi que va en el idioma principal del repositorio.
 function social() {
-  const x = TEXTOS.es;
+  const x = TEXTOS.en;
   return pagina(`<div class="b">${kiwi(622, 134, 580, 'blanco', '#fff')}<div class="t">${imagen('02-logotipo/svg/kiwi-nxt-logotipo-tinta.svg', 'height:74px;display:block')}
-    <p>${x.lema}</p>${etiquetas(['MV2 y MV3', 'uBlock Origin', 'Código abierto'])}</div></div>`,
+    <p>${x.lema}</p>${etiquetas(['MV2 & MV3', 'uBlock Origin', 'Open source'])}</div></div>`,
   `.b{position:relative;width:1280px;height:640px;overflow:hidden;background:${DEGRADADO}}.t{position:absolute;left:72px;top:0;bottom:0;width:540px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
    p{margin:34px 0 34px;font-size:50px;line-height:1.16;letter-spacing:-1px;font-weight:600;color:${COLOR.tinta}}.etiquetas{display:flex;gap:10px}.etiquetas span{font-size:20px;font-weight:500;padding:7px 18px;border-radius:99px;color:${COLOR.tinta};background:rgba(255,255,255,.34);white-space:nowrap}`);
 }

@@ -16,7 +16,7 @@
 | `../docs/pilares*.webp` | Los 3 pilares en tarjetas para el README, también en 2 idiomas y 2 temas |
 | `../docs/iconos/` | Iconos del menú sobre el degradado de la marca, para las tablas del README |
 | `../docs/capturas/` | Capturas dentro de un teléfono: las de la galería del README y las de la guía del DevKit |
-| `kiwi-nxt-social.png` | Vista al compartir el enlace del repositorio (1280 x 640). Súbela en GitHub: **Settings > General > Social preview** |
+| `kiwi-nxt-social.png` | Vista al compartir el enlace del repositorio (1280 x 640), en inglés. Súbela en GitHub: **Settings > General > Social preview** |
 | `vista-previa-iconos.png` | Cómo se ve el icono en cada launcher y con tema |
 | `icono.py` | Dibuja el icono del navegador (parche `kiwi-next-branding`). `renderizar.js` saca de ahí los PNG y SVG de arriba |
 | `iconos_menu.py` | Dibuja los iconos del menú del navegador (parches `kiwi-menu-iconos` y `kiwi-menu-modo-noche`) |
