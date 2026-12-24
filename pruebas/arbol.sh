@@ -48,7 +48,7 @@ FIN
   parche "$1/patches/KiwiNext/k2.patch" chrome/c.cc 30 'kiwi 2'
   printf 'Base/uno.patch\n#Base/apagado.patch\nBase/dos.patch\nKiwiNext/k1.patch\nKiwiNext/k2.patch\n' > "$1/patches/series"
 }
-huella() { ( cd "$1"; source ./.build_config; eval "$(sed -n '/^build_fingerprint() {/,/^}/p' build.sh)"; build_fingerprint | sha256sum | cut -d' ' -f1 ); }
+huella() { ( cd "$1" || exit; source ./.build_config; eval "$(sed -n '/^build_fingerprint() {/,/^}/p' build.sh)"; build_fingerprint | sha256sum | cut -d' ' -f1 ); }
 # de_cero BASE ARBOL: lo que hace build.sh hasta antes de ninja
 de_cero() {
   local p out="$2/src/out/Default"
