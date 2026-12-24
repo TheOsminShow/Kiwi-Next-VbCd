@@ -146,11 +146,29 @@ else
 fi
 probar "${KIWI[@]}"
 
+# El perfil de velocidad (flags/kiwi-next-arm64.gn) llega con la descarga de Chromium.
+# Si una version nueva lo cambia de lugar, se sabe aqui y no despues de bajar todo.
+if [[ "$KN_ARCH" == "arm64" ]]; then
+  if ! curl -fsSL --retry 3 -o "$TMP/DEPS" "https://raw.githubusercontent.com/chromium/chromium/$chromium_version/DEPS" 2> /dev/null; then
+    echo "   AVISO: no pude revisar si Chromium $chromium_version trae el perfil de velocidad."
+  elif grep -qF "'src/chrome/android/orderfiles/arm64': {" "$TMP/DEPS"; then
+    echo "   OK             perfil de velocidad de Google (lo trae Chromium $chromium_version)"
+  else
+    echo "   NO ESTA        perfil de velocidad de Google: Chromium $chromium_version ya no lo trae en chrome/android/orderfiles/arm64."
+    echo "                    Corrige las rutas de flags/kiwi-next-arm64.gn"
+    FALTA_PERFIL=1
+  fi
+fi
+
 echo
 CUALES="de Kiwi"
 [[ -n "${uca_base:-}" ]] && CUALES="de la base y de Kiwi"
 if (( FALLAN > 0 )); then
   echo "RESULTADO: $FALLAN parche(s) $CUALES no entran en Chromium $chromium_version (base $VERSION). Hay que adaptarlos antes de compilar."
+  exit 1
+fi
+if [[ -n "${FALTA_PERFIL:-}" ]]; then
+  echo "RESULTADO: los parches entran en Chromium $chromium_version, pero falta el perfil de velocidad. Corrigelo antes de compilar."
   exit 1
 fi
 

@@ -3,3 +3,9 @@
 # Se agrega al final de android_flags.release.gn de ungoogled-chromium-android.
 # El nombre del paquete lo pone scripts/01-preparar.sh desde config.env (KN_PACKAGE).
 chrome_public_manifest_package = "@KN_PACKAGE@"
+
+# Sin realidad virtual ni aumentada (WebXR): menos codigo expuesto a las paginas y
+# 2 permisos menos. Para devolverla, borra estas 3 lineas y compila desde cero.
+enable_vr = false
+enable_arcore = false
+enable_openxr = false

@@ -106,6 +106,10 @@ fi
 
 echo "== 3/5 Agregando flags de Kiwi NXT (paquete: $KN_PACKAGE)"
 sed "s#@KN_PACKAGE@#$KN_PACKAGE#g" "$ROOT/flags/kiwi-next.gn" >> "$UCA_DIR/android_flags.release.gn"
+if [[ "$KN_ARCH" == "arm64" ]]; then
+  cat "$ROOT/flags/kiwi-next-arm64.gn" >> "$UCA_DIR/android_flags.release.gn"
+  echo "   + perfil de velocidad de Google (solo arm64)"
+fi
 
 echo "== 4/5 Sin WebView del sistema (Kiwi Next no la necesita: ahorra horas y RAM al compilar)"
 sed -i -E 's#(ninja_build "\$\{output_folder\}" "\$\{TARGET_EXPANDED\}" chrome_public_apk) system_webview(_64)?_apk$#\1#' "$UCA_DIR/build.sh"

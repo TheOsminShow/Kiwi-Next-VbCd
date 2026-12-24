@@ -1,0 +1,63 @@
+description: Kiwi NXT - sin el modulo de Android XR, que trae las librerias de realidad aumentada de Google (ARCore, Impress y OpenXR) ya compiladas. Solo entra con enable_vr=true; en un visor de realidad virtual el navegador se abre como en cualquier pantalla
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -6281,8 +6281,9 @@
+     }
+ 
+     private void maybeInitializeXrSceneCoreSession() {
+-        if (DeviceInfo.isXr()) {
+-            assert XrModule.isInstalled() : "XR module must be installed on XR devices. ";
++        // Kiwi NXT: the XR module isn't packaged when WebXR is off. XR headsets then use the
++        // same UI as any other device.
++        if (DeviceInfo.isXr() && XrModule.isInstalled()) {
+             var xrSceneCoreSessionManager = assertNonNull(mXrSceneCoreSessionManagerSupplier.get());
+             mXrSceneCoreSessionInitializer =
+                     XrModule.getImpl()
+@@ -6297,8 +6298,7 @@
+ 
+         XrSceneCoreSessionManager xrSceneCoreSessionManager = null;
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+-            if (DeviceInfo.isXr()) {
+-                assert XrModule.isInstalled() : "XR module must be installed on XR devices. ";
++            if (DeviceInfo.isXr() && XrModule.isInstalled()) {
+                 xrSceneCoreSessionManager = XrModule.getImpl().getXrSceneCoreSessionManager(this);
+                 xrSceneCoreSessionManager
+                         .getXrSpaceModeObservableSupplier()
+--- a/chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/ActivityTabWebContentsDelegateAndroid.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/ActivityTabWebContentsDelegateAndroid.java
+@@ -68,6 +68,7 @@
+ import org.chromium.chrome.browser.util.AndroidTaskUtils;
+ import org.chromium.chrome.browser.util.PictureInPictureWindowOptions;
+ import org.chromium.chrome.browser.util.WindowFeatures;
++import org.chromium.chrome.browser.xr.scenecore.XrModule;
+ import org.chromium.components.embedder_support.contextmenu.ContextMenuUtils;
+ import org.chromium.components.embedder_support.delegate.WebContentsDelegateAndroid.ImmersivePlaybackConfirmationCallback;
+ import org.chromium.components.messages.MessageDispatcherProvider;
+@@ -735,6 +736,7 @@
+     @Override
+     protected boolean isImmersivePlaybackEnabled() {
+         return DeviceInfo.isXr()
++                && XrModule.isInstalled()
+                 && ChromeFeatureList.isEnabled(ChromeFeatureList.ANDROID_XR_IMMERSIVE_PLAYER);
+     }
+ 
+--- a/chrome/android/modules/chrome_feature_modules.gni
++++ b/chrome/android/modules/chrome_feature_modules.gni
+@@ -30,8 +30,13 @@
+ chrome_module_descs = [
+   on_demand_module_desc,
+   stack_unwinder_module_desc,
+-  xr_module_desc,
+ ]
++
++# Kiwi NXT: the XR module (immersive UI for Android XR headsets) brings the
++# prebuilt ARCore, Impress and OpenXR libraries. Leave it out along with WebXR.
++if (enable_vr) {
++  chrome_module_descs += [ xr_module_desc ]
++}
+ if (dfmify_dev_ui) {
+   chrome_module_descs += [ dev_ui_module_desc ]
+ }

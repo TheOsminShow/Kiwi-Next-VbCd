@@ -1,0 +1,10 @@
+
+# ---- Kiwi Next: perfil de velocidad de Google (solo arm64) ----
+# scripts/01-preparar.sh lo agrega despues de kiwi-next.gn cuando KN_ARCH=arm64.
+# Chromium se optimiza con el uso real medido por Google en telefonos: el perfil
+# (PGO) dice que codigo importa y el orden de funciones agiliza el arranque.
+# ungoogled-chromium lo apaga (chrome_pgo_phase=0); aqui vale la ultima linea.
+# Los 2 archivos llegan con la descarga normal de Chromium (DEPS), sin pasos extra.
+chrome_pgo_phase = 2
+pgo_data_path = "//chrome/android/orderfiles/arm64/pgo_profile.arm64.profdata"
+chrome_orderfile_path = "//chrome/android/orderfiles/arm64/orderfile.arm64.out"

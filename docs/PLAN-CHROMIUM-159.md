@@ -222,14 +222,18 @@ La etapa 4 espera a que termine la compilación 14, porque GitHub hace una a la 
 
 El 24 de diciembre se revisaron todos los repositorios de Helium, además de Kromite, Vanadium, Palladium, Titanium y [chromium_patches](https://github.com/KoffeinFlummi/chromium_patches). La mayoría de los parches de Helium cambia la interfaz de computadora y en Android no hace nada.
 
-**Conviene agregar antes de compilar la 159** (falta tu aprobación). Los dos cambian casi todo lo compilado, así que agregarlos después obliga a repetir la compilación completa:
+**Agregado antes de compilar la 159** (aprobado el 24 de diciembre). Los dos cambian casi todo lo compilado, así que agregarlos después habría obligado a repetir la compilación completa:
 
 | Cambio | Qué da | Prueba hecha aquí |
 |---|---|---|
-| **Perfil de velocidad de Google** (PGO y orden de funciones) para arm64 | El motor se optimiza según el uso real en teléfonos y arranca leyendo menos del almacenamiento. ungoogled-chromium lo apaga, Kromite 159 lo usa | `gn` lo acepta y 155 archivos compilan sin errores ni avisos, en casi el mismo tiempo |
-| **Quitar realidad virtual y aumentada** | Menos código expuesto a las páginas y 2 permisos menos (`HAND_TRACKING` y `SCENE_UNDERSTANDING_FINE`). Kromite, Vanadium, Palladium y la versión principal de Titanium también la quitan | El Java de la app y los 25 archivos de C++ que dependen de esto compilan |
+| **Perfil de velocidad de Google** (PGO y orden de funciones) para arm64 | El motor se optimiza según el uso real en teléfonos y arranca leyendo menos del almacenamiento. ungoogled-chromium lo apaga, Kromite 159 lo usa | `gn` lo acepta y 155 archivos compilan sin errores ni avisos, en casi el mismo tiempo. `06-probar-version.sh` revisa que cada versión nueva lo siga trayendo |
+| **Quitar realidad virtual y aumentada** | Menos código expuesto a las páginas, 2 permisos menos (`HAND_TRACKING` y `SCENE_UNDERSTANDING_FINE`) y fuera 20 MB de librerías ya compiladas de ARCore, Impress y OpenXR (estaban en el `-smallinstall`). Kromite, Vanadium, Palladium y la versión principal de Titanium también apagan estas opciones | El Java completo, R8 y los recursos pasan, y 49 archivos de C++ compilan con los 2 cambios juntos |
+
+El perfil de velocidad es un archivo de datos que solo se usa al compilar: no va dentro del APK ni agrega conexiones.
 
 No hay una cifra publicada de cuánto acelera el perfil en Android. Se sabrá al medirlo en el teléfono.
+
+Apagar las opciones de realidad virtual no bastaba. Chromium mete siempre un módulo para visores Android XR, y ese módulo trae las librerías de Google. Lo quita el parche `kiwi-sin-realidad-aumentada`.
 
 **Para después de la 159:**
 
@@ -289,5 +293,7 @@ Los dos están corregidos en `scripts/01-preparar.sh`. Se encontraron al generar
 2. Se leyeron los parches de Kiwi NXT línea por línea.
 3. En los 18 adaptados se comparó cada cambio con el parche original: solo difieren en 47 archivos.
 4. No se encontraron errores que corregir.
+
+Después se agregaron los 2 cambios de la sección 9.1 y se repitieron las pruebas con ellos puestos. El detalle está en `docs/INFORME.md`, apartado 10.54.
 
 Queda por ver en la etapa 4 el resto del C++ y la unión final.

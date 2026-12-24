@@ -586,7 +586,7 @@ Con 8 veces más núcleos, el servidor fue 13 veces más rápido. El resto se ex
 
 **Propuestas que necesitan una decisión** (cambian `args.gn`, así que obligan a compilar desde cero una vez):
 - **`symbol_level=0` y `blink_symbol_level=0`** (la base usa 1). Kiwi no usa los símbolos: `kn-firmar.sh` no sube el `symbols.zip` de `release.sh`, y no hay reportes de fallos. Quitarlos deja objetos más chicos, un árbol más liviano entre tramos y un enlace más rápido. No está medido. A cambio, los fallos ya no muestran número de línea.
-- **Sin XR** (`enable_arcore=false`, `enable_openxr=false`). Quita 19 MB del `-smallinstall` y algo de compilación. A cambio, WebXR (realidad aumentada y virtual en páginas web) deja de funcionar. El `-smalldownload` ya sale sin XR.
+- **Sin XR** (`enable_arcore=false`, `enable_openxr=false`). **Hecho para la 159 (10.54).** Quita 19 MB del `-smallinstall` y algo de compilación. A cambio, WebXR (realidad aumentada y virtual en páginas web) deja de funcionar. El `-smalldownload` ya sale sin XR.
 
 **Lo que no conviene:** subir el tiempo de cada tramo no baja de 3 tramos (13.3 h de ninja con el límite de 6 h por trabajo de GitHub). Bajaría a 2 solo si la compilación quedara por debajo de unas 11 h. En el servidor, un plan con más núcleos cuesta lo mismo por hora de núcleo y tarda menos. Hay que revisar el precio en UpCloud, que esta sesión no puede abrir.
 
@@ -1003,3 +1003,35 @@ Google publicó en diciembre cientos de arreglos de seguridad que la 158.0.8127.
 6. `pruebas/correr.sh` completo: 208 comprobaciones de las extensiones y las de los scripts. **Buscar actualizaciones** también se probó contra las 3 tiendas reales.
 
 **Sin probar:** el resto del C++ (no lo cambiamos, pero parte de él usa archivos que sí), la unión final de todo y el navegador en un teléfono. Qué mirar en el próximo APK: la lista de la sección 8 del plan y, en Kiwi NXT Tienda, actualizar una extensión de cada tienda.
+
+### 10.54 Perfil de velocidad y sin realidad virtual ni aumentada (24 dic 2026)
+
+Dos cambios que el usuario aprobó antes de compilar la 159, porque agregarlos después obligaría a compilar casi todo otra vez.
+
+**Perfil de velocidad de Google (solo arm64).** ungoogled-chromium apaga la optimización guiada por uso real (PGO) y con ella el orden de funciones. `flags/kiwi-next-arm64.gn` las enciende con los archivos que ya vienen en la descarga de Chromium. El perfil es un archivo de datos: se usa al compilar, no va dentro del APK y no agrega conexiones. `06-probar-version.sh` ahora avisa si una versión nueva de Chromium lo cambia de lugar.
+
+**Sin realidad virtual ni aumentada.** El usuario pidió dejar fuera estas librerías por depender de Google. Son 2 partes:
+
+1. `flags/kiwi-next.gn` apaga `enable_vr`, `enable_arcore` y `enable_openxr`.
+2. El parche `kiwi-sin-realidad-aumentada` quita el módulo de Android XR. Chromium lo incluye siempre, sin mirar esas opciones, y con él llegan 5 librerías ya compiladas de ARCore, Impress y OpenXR (20 MB en el `-smallinstall`). Con solo las opciones apagadas, seguían entrando.
+
+Las páginas que pregunten por un visor reciben que no hay ninguno. En un visor Android XR, el navegador se abre como en cualquier pantalla. Para devolver la realidad virtual basta con borrar las 3 líneas de `flags/kiwi-next.gn`.
+
+**Verificado con el código real de la 159:**
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Clases de ARCore y Android XR dentro del APK | 462 | 0 |
+| Librerías ya compiladas de AR y VR | 5 | 0 |
+| Permisos distintos | 52 | 50 (salen `HAND_TRACKING` y `SCENE_UNDERSTANDING_FINE`) |
+| Código Java final | 11.2 MB | 10.9 MB |
+
+1. Todo el Java, los recursos y los manifiestos se construyen sin fallas, y R8 pasa en el APK y en el bundle, sin clases faltantes.
+2. 49 archivos de C++ compilan sin errores ni avisos con los 2 cambios juntos: los que dependen de la realidad virtual y los que tocan los parches de Kiwi NXT.
+3. El orden de funciones llega a las opciones de enlace de `libchrome.so`.
+4. Al usar el perfil, Chromium separa las piezas de WebView en un grupo propio. Se revisó que el APK no use ninguna, así que no se compila nada dos veces: son 177 archivos menos que antes.
+5. `06-probar-version.sh` y `pruebas/correr.sh` pasan.
+
+Queda el código de WebXR que vive dentro del motor (Blink). Es código abierto de Chromium, no usa servicios de Google y sin las librerías no tiene con qué conectarse.
+
+**Sin probar:** la unión final con el orden de funciones, el APK y la velocidad en un teléfono.

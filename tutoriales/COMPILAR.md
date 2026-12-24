@@ -77,7 +77,8 @@ Copia `~/kiwi-next-work/uc_keystore/` fuera de la máquina. Sin esa carpeta no p
 
 ```
 config.env                         versiones, paquete, arquitectura
-flags/kiwi-next.gn                 flags GN propios (nombre del paquete)
+flags/kiwi-next.gn                 flags GN propios (nombre del paquete, sin realidad virtual ni aumentada)
+flags/kiwi-next-arm64.gn           perfil de velocidad de Google (PGO y orden de funciones); solo se usa en arm64
 patches/KiwiNext/                  parches propios:
   kiwi-next-branding                 nombre (KN_NOMBRE en config.env, hoy "Kiwi NXT") e icono propio (vector, Android 10+, con tema en 13+)
   kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip, y las .crx quedan encendidas
@@ -108,6 +109,7 @@ patches/KiwiNext/                  parches propios:
   kiwi-borrar-todo                   "Borrar datos" del menú: todo y desde siempre, si no se elige menos
   kiwi-direccion-sin-borrar          opción: al tocar la barra se queda la dirección
   kiwi-cerrar-pestanas-al-salir      corrige la opción de la base: ya no borra las pestañas al cambiar de tema
+  kiwi-sin-realidad-aumentada        deja fuera el módulo de Android XR, que trae las librerías de realidad aumentada de Google ya compiladas
   kiwi-proxy-de-extensiones          las extensiones de proxy y VPN funcionan; chrome://proxy avisa si una lo controla
   kiwi-pestanas-en-lista             pestañas en lista clásica o en buzón de carpetas (Apariencia; de fábrica, la cuadrícula)
 patches/adelanto/158.0.8127.88-1/  parches de la base adaptados a Chromium 159, mientras la base no lo publique (KN_CHROMIUM en config.env)
