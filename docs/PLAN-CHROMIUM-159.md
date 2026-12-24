@@ -96,6 +96,7 @@ flowchart BT
 | **[Kromite](https://github.com/askanen/kromite)** | Guía: ya resolvió en la 159 choques en 27 de los 38 archivos que nos fallan | Usar su APK o copiarlo completo |
 | **[Helium](https://github.com/imputnet/helium)** | Ideas para después de la 159 (sección 9) | Usar su binario: es de Linux de escritorio |
 | **[Bare](https://github.com/BareBrowser/bare-browser)** | Ideas de interfaz para después | Usar su nombre o su logo |
+| **[Vanadium](https://github.com/GrapheneOS/Vanadium)**, [Palladium](https://github.com/WeiguangTWK/Palladium) y [Titanium](https://github.com/jqssun/android-titanium-browser) | Lista de protecciones para comparar | Copiar su código: su licencia es GPL-2.0 y la nuestra GPL-3.0 |
 
 Cómo se usa Kromite, archivo por archivo:
 
@@ -217,6 +218,35 @@ La etapa 4 espera a que termine la compilación 14, porque GitHub hace una a la 
 4. **Interfaz inspirada en Bare:** panel lateral de pestañas, botones configurables, barra mínima y tema AMOLED.
 5. **Chromium 160.**
 
+### 9.1 Qué sirve de los otros navegadores
+
+El 24 de diciembre se revisaron todos los repositorios de Helium, además de Kromite, Vanadium, Palladium, Titanium y [chromium_patches](https://github.com/KoffeinFlummi/chromium_patches). La mayoría de los parches de Helium cambia la interfaz de computadora y en Android no hace nada.
+
+**Conviene agregar antes de compilar la 159** (falta tu aprobación). Los dos cambian casi todo lo compilado, así que agregarlos después obliga a repetir la compilación completa:
+
+| Cambio | Qué da | Prueba hecha aquí |
+|---|---|---|
+| **Perfil de velocidad de Google** (PGO y orden de funciones) para arm64 | El motor se optimiza según el uso real en teléfonos y arranca leyendo menos del almacenamiento. ungoogled-chromium lo apaga, Kromite 159 lo usa | `gn` lo acepta y 155 archivos compilan sin errores ni avisos, en casi el mismo tiempo |
+| **Quitar realidad virtual y aumentada** | Menos código expuesto a las páginas y 2 permisos menos (`HAND_TRACKING` y `SCENE_UNDERSTANDING_FINE`). Kromite, Vanadium, Palladium y la versión principal de Titanium también la quitan | El Java de la app y los 25 archivos de C++ que dependen de esto compilan |
+
+No hay una cifra publicada de cuánto acelera el perfil en Android. Se sabrá al medirlo en el teléfono.
+
+**Para después de la 159:**
+
+| Idea | Por qué espera |
+|---|---|
+| Lista de certificados revocados (CRLSet) dentro del APK | Hoy no la tenemos, porque se quitó el actualizador de componentes de Google. Incluirla en cada versión evita consultar a un servidor |
+| Integridad del flujo de control (CFI), como Vanadium | Es la protección más fuerte que nos falta. Kromite y Titanium no la usan en Android: puede cerrar la app en casos raros y hay que probarla sola |
+| WebGPU apagado, aislamiento por origen y permiso de JavaScript rápido por sitio | Kromite ya los tiene con una licencia compatible. Cambian cómo se ven o cuánta memoria usan algunas páginas |
+| Apagar la plataforma de segmentación | Clasifica el uso dentro del teléfono y aquí ya no sirve. Kromite la quita con un parche grande |
+
+**Se descarta:**
+
+1. **Búsqueda rápida de palabras clave** de Helium: solo se nota con miles de buscadores guardados.
+2. **Apagar la precarga de páginas:** ya viene apagada en nuestra base.
+3. **Palladium como base:** va en la 150, de mayo de 2026, y sus protecciones vienen de Vanadium.
+4. **chromium_patches:** son 23 parches de agosto de 2018 para Chromium 67 y 68, con una licencia que prohíbe el uso comercial. Lo útil ya lo tenemos.
+
 ## 10. Cierre
 
 El trabajo se da por terminado cuando:
@@ -249,5 +279,14 @@ Los dos están corregidos en `scripts/01-preparar.sh`. Se encontraron al generar
 1. Todo el Java de la app (865 módulos), sin errores.
 2. Los 207 archivos de C++ que tocan los parches, sin errores.
 3. R8, el paso que revisa la app completa: no falta ninguna clase.
+4. Los recursos y el manifiesto: la app se llama Kiwi NXT, versión 159.0.8154.112, y nuestros textos están en español e inglés.
+5. La página de extensiones, con las mismas revisiones de tipos y estilo que usa Google.
+
+**Revisión del código escrito**, hecha el 24 de diciembre:
+
+1. El árbol que se compiló es idéntico al que arman los parches del repositorio.
+2. Se leyeron los parches de Kiwi NXT línea por línea.
+3. En los 18 adaptados se comparó cada cambio con el parche original: solo difieren en 47 archivos.
+4. No se encontraron errores que corregir.
 
 Queda por ver en la etapa 4 el resto del C++ y la unión final.
