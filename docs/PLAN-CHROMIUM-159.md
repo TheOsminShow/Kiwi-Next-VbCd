@@ -1,0 +1,228 @@
+# Plan de trabajo: Kiwi NXT en Chromium 159
+
+> **Estado:** propuesta, en espera de aprobación. Todavía no se corrige nada en el repositorio.
+> **Fecha:** 24 de diciembre de 2026.
+> **Rama de trabajo:** `claude/aportes`.
+> **Revisa y aprueba:** Osmin. **Ejecuta:** Claude.
+
+## 1. En un minuto
+
+- **Problema:** Kiwi NXT usa Chromium 158.0.8127.88 y no tiene los arreglos de seguridad que Google publicó en diciembre.
+- **Solución:** pasar a Chromium **159.0.8154.112**, la versión que Google tiene en casi todos los Android.
+- **Trabajo:** adaptar 18 de 235 parches, corregir el proxy de las extensiones y preparar los scripts.
+- **Tiempo:** entre 1 y 2 horas de adaptación, unas 15 horas de compilación en GitHub y unos 30 minutos de prueba en tu teléfono.
+- **Tú decides en 3 momentos:** al aprobar este plan, antes de compilar y antes de publicar.
+
+## 2. Diagnóstico
+
+### 2.1 Cómo está hoy
+
+| Qué se revisó | Resultado |
+|---|---|
+| Versión de Chromium en Kiwi NXT | 158.0.8127.88 |
+| Versión estable de Chrome en Android | 159.0.8154.112 (99.5 % de los teléfonos) |
+| Base de Android (ungoogled-chromium-android) | Su última versión es la 158.0.8127.88-1. No hay 159 |
+| Base general (ungoogled-chromium) | Ya tiene la 159.0.8154.112-1 |
+| Compilación 14 en GitHub | Sigue en curso, también con la 158: no trae estos arreglos |
+
+Arreglos de Chrome que nos faltan, según las notas de Google. Algunos son solo de computadora:
+
+| Fecha | Arreglos | Críticos |
+|---|---:|---:|
+| 1 de diciembre | 229 | 21 |
+| 8 de diciembre | 273 | 6 |
+| 15 de diciembre | 236 | 22 |
+| 17 de diciembre | 16 | 1 |
+
+### 2.2 Qué pasa con los parches en la 159
+
+Se probaron los 235, en el mismo orden en que los aplica la compilación:
+
+| Capa | Entran | Por adaptar |
+|---|---:|---:|
+| ungoogled-chromium | 107 de 107 | 0 |
+| ungoogled-chromium-android | 79 de 95 | 16 |
+| Kiwi NXT | 31 de 33 | 2 |
+| **Total** | **217 de 235 (92 %)** | **18** |
+
+De los que entran, 9 lo hacen con un ajuste automático y hay que revisar que cayeran en su lugar.
+
+También se revisaron los argumentos de compilación, las rutas de `build.sh` y las listas de la base. No apareció nada que falte en la 159.
+
+### 2.3 Otros hallazgos
+
+1. **Las extensiones de proxy o VPN podrían no tener efecto.** Un parche de la base hace que el navegador lea el proxy de un lugar y las extensiones lo guardan en otro. Visto en el código, falta probarlo en el teléfono.
+2. **Las extensiones no se actualizan solas.** ungoogled-chromium apaga esa consulta para no contactar a Google. Una extensión con una falla se queda así hasta que la reinstales.
+3. **No hay política de seguridad.** Falta `SECURITY.md` y un canal privado para reportar fallas.
+
+### 2.4 Árbol de problemas
+
+Se lee de abajo hacia arriba: causas, problema y efectos.
+
+```mermaid
+flowchart BT
+  C1["La base de Android<br/>no ha publicado la 159"]
+  C2["18 parches chocan<br/>con el código nuevo"]
+  C3["Los scripts solo aceptan<br/>la versión de la base"]
+  C4["No hay un proceso para<br/>avanzar sin la base"]
+  P["PROBLEMA<br/>Kiwi NXT se quedó en Chromium 158<br/>sin los arreglos de diciembre"]
+  E1["Fallas ya conocidas<br/>siguen abiertas"]
+  E2["Menos protección que<br/>navegadores al día"]
+  E3["Riesgo al usar<br/>cuentas personales"]
+  C1 --> P
+  C2 --> P
+  C3 --> P
+  C4 --> P
+  P --> E1
+  P --> E2
+  P --> E3
+  classDef causa fill:#e8f1fb,stroke:#3b6ea5,color:#12263a
+  classDef problema fill:#fbe3e0,stroke:#b23a2e,color:#3d0f0a
+  classDef efecto fill:#fdf1d6,stroke:#b07d18,color:#3a2a05
+  class C1,C2,C3,C4 causa
+  class P problema
+  class E1,E2,E3 efecto
+```
+
+## 3. De dónde sale cada cosa
+
+**Los parches de seguridad salen de Google.** Ya vienen dentro del código de Chromium 159, así que no se copian uno por uno de otro navegador. Los demás proyectos ayudan a que nuestros cambios funcionen sobre esa versión.
+
+| Proyecto | Qué aporta | Qué no hacemos |
+|---|---|---|
+| **Chromium 159.0.8154.112** (Google) | Todos los arreglos de seguridad del navegador | |
+| **ungoogled-chromium 159** | Quita los servicios de Google. Entra completo | |
+| **ungoogled-chromium-android 158** | Sigue siendo nuestra base en Android. Se adaptan 16 parches | Cambiar de base |
+| **[Kromite](https://github.com/askanen/kromite)** | Guía: ya resolvió en la 159 choques en 27 de los 38 archivos que nos fallan | Usar su APK o copiarlo completo |
+| **[Helium](https://github.com/imputnet/helium)** | Ideas para después de la 159 (sección 9) | Usar su binario: es de Linux de escritorio |
+| **[Bare](https://github.com/BareBrowser/bare-browser)** | Ideas de interfaz para después | Usar su nombre o su logo |
+
+Cómo se usa Kromite, archivo por archivo:
+
+1. Se mira qué cambió Google en la 159.
+2. Se compara con la solución de Kromite.
+3. Se escribe el cambio en nuestro parche y se lee completo.
+4. Si se toma código suyo, se anota el crédito y la licencia en el parche.
+5. Se comprueba que entre junto con los demás.
+
+## 4. Objetivos
+
+**General:** publicar un Kiwi NXT con Chromium 159.0.8154.112 que conserve las extensiones y las funciones propias.
+
+| Objetivo específico | Cómo se sabe que se cumplió |
+|---|---|
+| Adaptar los parches | Entran los 235, sin ajustes automáticos por revisar |
+| Poder usar una versión de Chromium más nueva que la base | `scripts/06-probar-version.sh` pasa con la 159 |
+| Corregir el proxy de las extensiones | Con una extensión de proxy, cambia la IP que ven los sitios |
+| Compilar | GitHub entrega los 2 APK firmados con la misma llave |
+| Tener una política de seguridad | `SECURITY.md` publicado y reportes privados activados |
+
+## 5. Árbol de trabajo
+
+```mermaid
+flowchart LR
+  R["Kiwi NXT en<br/>Chromium 159"]
+  R --> A["1. Parches"]
+  R --> B["2. Versión y<br/>documentos"]
+  R --> C["3. Proxy"]
+  R --> D["4. Compilación"]
+  R --> F["5. Prueba y<br/>publicación"]
+  A --> A1["11 fáciles"]
+  A --> A2["4 medianos"]
+  A --> A3["3 difíciles"]
+  A --> A4["Revisar 9<br/>con ajuste"]
+  B --> B1["Scripts y<br/>configuración"]
+  B --> B2["SECURITY.md"]
+  B --> B3["Informe"]
+  C --> C1["Leer el proxy que<br/>pone la extensión"]
+  C --> C2["Conservar<br/>chrome://proxy"]
+  D --> D1["Tu aprobación"]
+  D --> D2["Compilar desde cero"]
+  D --> D3["Corregir errores"]
+  F --> F1["Probar en<br/>el teléfono"]
+  F --> F2["Tu aprobación"]
+  F --> F3["Publicar"]
+  classDef raiz fill:#1f4e79,stroke:#1f4e79,color:#ffffff
+  classDef etapa fill:#dcebf7,stroke:#3b6ea5,color:#12263a
+  classDef tarea fill:#ffffff,stroke:#8aa4bd,color:#12263a
+  classDef decision fill:#fdf1d6,stroke:#b07d18,color:#3a2a05
+  class R raiz
+  class A,B,C,D,F etapa
+  class A1,A2,A3,A4,B1,B2,B3,C1,C2,D2,D3,F1,F3 tarea
+  class D1,F2 decision
+```
+
+## 6. Actividades y tiempos
+
+Van en este orden. Los tiempos de compilación salen de las corridas anteriores en GitHub.
+
+| Etapa | Qué se hace | Qué queda | Cómo se comprueba | Tiempo | Quién |
+|---|---|---|---|---|---|
+| **1. Parches** | Adaptar 18 y revisar 9 | Parches de la 159 en el repositorio | Prueba de los 235 | 30 a 60 min | Claude |
+| **2. Versión y documentos** | Separar la versión de Chromium de la versión de la base, escribir `SECURITY.md` e informe | Scripts, configuración y documentos | `06-probar-version.sh` y las pruebas del repositorio | 20 a 40 min | Claude |
+| **3. Proxy** | Corregir la lectura del proxy | Un parche nuevo de Kiwi NXT | Entra limpio; el efecto se prueba en la etapa 5 | 10 a 20 min | Claude |
+| **4. Compilación** | Compilar desde cero y corregir errores | 2 APK firmados | La compilación termina bien | Unas 15 h, más las correcciones | GitHub y Claude |
+| **5. Prueba y publicación** | Instalar y probar | Versión de prueba, luego estable | Lista de la sección 8 | Unos 30 min | Osmin |
+
+**Puntos donde se espera tu aprobación:** antes de la etapa 1, antes de la 4 y antes de publicar en la 5. Los pull requests se abren solo si los pides.
+
+La etapa 4 espera a que termine la compilación 14, porque GitHub hace una a la vez por arquitectura.
+
+## 7. Los 18 parches
+
+| Nivel | Parche | Qué cambió en la 159 | ¿Kromite ayuda? |
+|---|---|---|---|
+| Fácil | `fix-degoogle-core-werror-batch2-150` | El archivo cambió de carpeta | No hace falta |
+| Fácil | `fix-safebrowsing-android-password-reuse` | Los archivos cambiaron de carpeta | No hace falta |
+| Fácil | `fix-webview-safebrowsing-155` | El archivo cambió de carpeta | No hace falta |
+| Fácil | `fix-webview-safebrowsing-154` | Cambió una parte cercana | No hace falta |
+| Fácil | `Change-package-name-chromium` | Cambió un comentario al lado | No hace falta |
+| Fácil | `Add-save-data-flag` | Cambió una parte cercana | Sí |
+| Fácil | `Add-option-to-force-tablet-UI` | Cambiaron las líneas de importación | Sí |
+| Fácil | `Add-exit-menu-item` | Cambió una parte cercana del menú | Sí |
+| Fácil | `Add-clear-data-on-exit-flag` | Depende del anterior | No hace falta |
+| Fácil | `load-crx` | Una línea en una lista | No hace falta |
+| Fácil | `kiwi-sin-sugerencias` | Google cambió la condición que apagamos | No |
+| Mediano | `android-extensions-support` | Unos 20 choques de 546 cambios. Es el soporte de extensiones | Como guía: el suyo es distinto |
+| Mediano | `kiwi-ventanas-de-extension-como-pestanas` | Cambió cómo se abren las ventanas | No |
+| Mediano | Quitar `gms.cast` (transmitir a la TV) | Google ya quitó una parte | Sí |
+| Mediano | Quitar `gms.common-auth-signin` | Cambiaron 2 archivos | Sí |
+| Difícil | `fix-gms-consumer-stubs` (contraseñas y passkeys) | Google agregó código que depende de Play | Sí |
+| Difícil | Quitar `gms.vision` (códigos de barras) | Google reescribió el lector | Sí: lo saca de la compilación |
+| Difícil | `fix-gms-dangling-deps-158` (actualizador de Play) | Google reescribió el archivo | Sí |
+
+## 8. Prueba en el teléfono
+
+1. **Actualización:** se instala encima de la versión actual sin borrar pestañas, extensiones ni datos.
+2. **Extensiones:** uBlock Origin bloquea, el DevKit abre y una `.crx` nueva se instala.
+3. **Proxy:** con una extensión de proxy activa, un sitio de "cuál es mi IP" muestra otra dirección. Al apagarla, vuelve la tuya.
+4. **Uso diario:** descargas, menú Salir, modo noche y ventanas de extensiones.
+5. **Versión:** `chrome://version` dice 159.0.8154.112.
+
+## 9. Riesgos y plan B
+
+| Riesgo | Qué tan probable | Qué se hace |
+|---|---|---|
+| Errores al compilar, aunque todos los parches entren | Alto: en versiones pasadas la base necesitó arreglos extra | Se corrige y se continúa la compilación donde quedó |
+| Algo compila pero falla en el teléfono | Medio | Sale primero como versión de prueba. La r7 sigue publicada |
+| Google publica la 160 para todos durante el trabajo | Medio | Se termina la 159. La 160 llega después, cuando ungoogled-chromium la tenga |
+| Un cambio tomado de Kromite trae un error | Bajo | Se lee cada cambio y se usa como guía, sin copiar a ciegas |
+| La 159 se atora | Bajo | Plan B: 158.0.8127.138, que pide adaptar 2 parches y trae 21 de los 29 arreglos críticos del 8, 15 y 17 de diciembre |
+
+**Queda fuera de este plan**, para no mezclar seguridad con funciones nuevas:
+
+1. **Actualizar las extensiones solas**, con Helium como guía. Es lo más útil que tiene para nosotros. Obliga a consultar la tienda de Google, así que lo decides tú.
+2. **Protección contra rastreo** de Helium: ruido en canvas, audio y número de núcleos.
+3. **Bloqueo de rastreadores disfrazados** (CNAME) para uBlock Origin, también de Helium. Es un cambio grande.
+4. **Interfaz inspirada en Bare:** panel lateral de pestañas, botones configurables, barra mínima y tema AMOLED.
+5. **Chromium 160.**
+
+## 10. Cierre
+
+El trabajo se da por terminado cuando:
+
+1. Los 235 parches, más el del proxy, entran en la 159.
+2. GitHub entrega los 2 APK firmados.
+3. La lista de la sección 8 pasa en tu teléfono.
+4. La versión queda publicada en Releases, con tu aprobación.
+5. `docs/INFORME.md` cuenta qué se hizo, qué falló y qué se aprendió.
