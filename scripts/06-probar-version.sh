@@ -93,8 +93,9 @@ faltan() { while read -r f; do [[ -e "$SRC/$f" ]] || echo "$f"; done < <(comm -2
 for _ in 1 2 3; do  # si la red corta alguno, se pide otra vez
   mapfile -t PEDIR < <(faltan)
   (( ${#PEDIR[@]} )) || break
-  printf "url = \"https://raw.githubusercontent.com/chromium/chromium/$chromium_version/%s\"\noutput = \"$SRC/%s\"\n" \
-    $(for f in "${PEDIR[@]}"; do echo "$f $f"; done) > "$TMP/bajar.cfg"
+  for f in "${PEDIR[@]}"; do
+    printf 'url = "https://raw.githubusercontent.com/chromium/chromium/%s/%s"\noutput = "%s/%s"\n' "$chromium_version" "$f" "$SRC" "$f"
+  done > "$TMP/bajar.cfg"
   curl -fsSL --create-dirs --parallel --parallel-max 24 --retry 3 --remove-on-error -K "$TMP/bajar.cfg" 2> /dev/null || true
 done
 # La compilacion real cambia los dominios de Google en estos archivos ANTES de
