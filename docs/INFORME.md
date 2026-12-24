@@ -1057,3 +1057,32 @@ El usuario pidió, antes de abrir el pull request, saber cómo se aplican los pa
 **Un dato corregido.** La base trae 2 parches para la pila de llamadas separada (*shadow call stack*), pero la opción está apagada. Lo que sí recibe el compilador es `-fstack-protector-strong`, `-ftrivial-auto-var-init=zero`, `-fstack-clash-protection` y `-mbranch-protection=standard`.
 
 **Sin probar:** la unión completa, el resto del C++ y el APK en un teléfono.
+
+### 10.56 Un arreglo no llegaba al servidor (24 dic 2026)
+
+El usuario pidió compilar la 159 en UpCloud, que tarda unas 2 horas, y mandar los errores que salgan. Al revisar ese camino aparecieron 3 fallas que lo impedían.
+
+**Qué pasaba**
+
+1. `compilar-todo.sh` reanudaba el código anterior aunque subieras un proyecto corregido. GitHub sí cambia los parches al continuar; el servidor nunca lo hizo.
+2. Si la compilación fallaba, la pantalla de `tmux` quedaba abierta esperando un Enter. `1-subir-y-compilar.bat` la tomaba por una compilación en marcha y no subía nada.
+3. Con los APK ya hechos, decía LISTO sin compilar, aunque el proyecto fuera otro.
+
+**Qué cambió**
+
+- **`scripts/kn-actualizar-arbol.sh`** (antes en `.github/scripts/`) lo usan ahora GitHub y el servidor. Antes solo cambiaba parches de Kiwi. Ahora también los de la base y las flags (corrige `args.gn`). Si no puede, deja cada archivo como estaba y pide empezar de cero. En el servidor eso pasa solo.
+- **Todos los errores en una vuelta:** en el servidor, `ninja` no se detiene en la primera falla. Sigue hasta juntar 200 (`KN_NINJA_K`). En GitHub no cambia, porque ahí cada tramo tiene un límite de tiempo.
+- **`servidor/errores.py`** arma `kiwi-next-errores.txt`: en qué parte se detuvo, cuánto llevaba, los errores agrupados y qué parche toca cada archivo. En la unión final busca qué parche nombra la función que falta. Quita la contraseña de la llave. `windows/4-bajar-errores.bat` lo baja con doble clic.
+- **`1-subir-y-compilar.bat`** comprueba si de verdad se está compilando. Si la pantalla quedó abierta pero ya terminó, la cierra y sube el proyecto.
+- **Los APK de antes** pasan a `/root/apk-anteriores` al compilar otra vez.
+
+**Cómo se probó**
+
+- Con los archivos reales de la 159 que tocan los parches (1,570). Se alteró cada uno de los 129 parches de la base y de Kiwi, se puso el cambio sobre el árbol y se deshizo. En 14 no había nada que alterar. De los otros 115, 103 entraron y al deshacerlos el árbol quedó idéntico. Con un cambio en un solo archivo de los 12 restantes, entraron 64 de 68.
+- Los que no entran son de 2 clases: otro parche depende de la línea que cambió, o la base le cambió un dominio de Google al archivo después de poner los parches.
+- `build.sh --resume` de la base aceptó el árbol antes del arreglo y después, con 2 parches y una flag distintos.
+- El informe, con fallas del `ninja` que trae Chromium.
+- La detección de la pantalla, con `tmux` real.
+- 72 comprobaciones nuevas en `pruebas/` (`arbol`, `errores` y `servidor`).
+
+**Sin probar:** los `.bat` en Windows, un servidor real con la 159 y que `ninja` recompile solo lo necesario después de un arreglo.

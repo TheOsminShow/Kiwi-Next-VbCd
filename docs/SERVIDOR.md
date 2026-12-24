@@ -32,7 +32,7 @@ Notas:
 
 ## Ruta B: servidor rentado por horas
 
-**Si es tu primera vez, usa [`GUIA-PASO-A-PASO.md`](../tutoriales/GUIA-PASO-A-PASO.md)** (Hetzner) **o [`GUIA-OVHCLOUD.md`](../tutoriales/GUIA-OVHCLOUD.md)** (OVHcloud: modelo `c3-64` o `b3-64`, Ubuntu 24.04, cobro por hora; entra como `ubuntu` y el `.bat` habilita root solo): hace lo mismo con 4 archivos de doble clic en Windows. Lo de abajo es la versión manual.
+**Si es tu primera vez, usa [`GUIA-PASO-A-PASO.md`](../tutoriales/GUIA-PASO-A-PASO.md)** (Hetzner) **o [`GUIA-OVHCLOUD.md`](../tutoriales/GUIA-OVHCLOUD.md)** (OVHcloud: modelo `c3-64` o `b3-64`, Ubuntu 24.04, cobro por hora; entra como `ubuntu` y el `.bat` habilita root solo): hace lo mismo con 5 archivos de doble clic en Windows. Lo de abajo es la versión manual.
 
 1. Crea un servidor: **Ubuntu 24.04**, **x86**, tipo **CCX53** (o cualquiera con 16+ vCPU, 64+ GB de RAM y 300+ GB de disco), con tu llave SSH.
    Opcional: si el proveedor tiene un campo de script de inicio, pon ahí `servidor/preparar-servidor.sh` (en UpCloud basta su dirección en `raw.githubusercontent.com`; ver [`GUIA-UPCLOUD.md`](../tutoriales/GUIA-UPCLOUD.md)). En el primer arranque actualiza Ubuntu, instala todo, revisa que no falte nada y reinicia una vez. `compilar-todo.sh` espera a que termine y, si falló, lo repite una vez.
@@ -49,6 +49,8 @@ Notas:
    ```bash
    mkdir -p resultado && scp "root@IP:/root/*.apk" resultado/ && scp -r root@IP:/root/kiwi-next-work/uc_keystore resultado/
    ```
+
+   Si se detuvo por un error, `python3 /root/kiwi-next/servidor/errores.py` deja el informe en `/root/kiwi-next-errores.txt`. Para seguir con un arreglo, repite el paso 2 con el proyecto nuevo: `scripts/kn-actualizar-arbol.sh` cambia en el código solo lo que cambió y `ninja` recompila lo necesario.
 
 **Al terminar, BORRA el servidor** en la consola de Hetzner. Apagarlo no basta: se sigue cobrando.
 

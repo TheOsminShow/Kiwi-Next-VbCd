@@ -11,7 +11,8 @@ elif [[ -f "$HOME"/kiwi-next-registro.txt ]]; then
   echo "Ultimas lineas del registro:"
   tail -n 20 "$HOME"/kiwi-next-registro.txt
   echo
-  echo "Si ves [ERROR], manda esas lineas a Claude. Para reintentar: 1-subir-y-compilar.bat"
+  echo "Si ves [ERROR]: abre 4-bajar-errores.bat y manda ese archivo a Claude."
+  echo "Para reintentar: 1-subir-y-compilar.bat"
 else
   echo "Todavia no empezo. Usa 1-subir-y-compilar.bat en tu PC."
 fi

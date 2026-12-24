@@ -375,7 +375,9 @@ Si falla, no se empieza de cero: se corrige el archivo y la compilación contin�
 
 ### 12.6 Qué sigue
 
-1. Lanzar la compilación desde `claude/aportes`, con `continuar_run` vacío. Tarda unas 15 horas.
-2. Instalar el APK en el teléfono y pasar la lista de la sección 8.
-3. Fusionar el pull request de `claude/aportes` hacia `main`.
+El pull request 46 ya está fusionado: `main` compila la 159.
+
+1. Compilar desde `main`. En GitHub tarda unas 15 horas (`continuar_run` vacío). En un servidor de UpCloud, unas 2 horas, con `tutoriales/GUIA-UPCLOUD.md`.
+2. Si se detiene, corregir con el informe de errores y seguir desde lo compilado.
+3. Instalar el APK en el teléfono y pasar la lista de la sección 8.
 4. Publicar, primero como versión de prueba.

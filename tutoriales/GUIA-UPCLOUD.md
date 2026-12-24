@@ -1,6 +1,6 @@
 # Guía paso a paso: compilar Kiwi NXT en UpCloud
 
-La misma idea que las guías de Hetzner y OVHcloud: rentas por horas una computadora potente en UpCloud, la usas con 4 archivos de doble clic y la borras al terminar. No escribes código.
+La misma idea que las guías de Hetzner y OVHcloud: rentas por horas una computadora potente en UpCloud, la usas con 5 archivos de doble clic y la borras al terminar. No escribes código.
 
 **Resultado:** 2 APK del mismo navegador (`-smalldownload` y `-smallinstall`), firmados con tu misma llave de GitHub si la subes (Fase 2), para instalar uno encima del que ya tienes.
 
@@ -135,6 +135,18 @@ Antes de publicar revisa que los 2 APK sean de Kiwi NXT y de la misma versión, 
 
 Si compilaste lo mismo en GitHub y en UpCloud, publica solo uno: dos releases del mismo código harían que el navegador avise de una versión nueva que no trae nada nuevo.
 
+## Si la compilación se detiene
+
+No tienes que empezar de cero. El servidor guarda lo que ya compiló.
+
+1. En la carpeta `windows`, doble clic en **`4-bajar-errores.bat`** > Enter.
+2. Se abre la carpeta `resultado` con **`kiwi-next-errores.txt`**. Mándaselo a Claude. Dice en qué parte se detuvo (descarga, parches, C++, Java, unión final o APK), cuánto llevaba, el mensaje de cada error y qué parche toca ese archivo. No lleva tu llave ni su contraseña.
+3. Cuando esté el arreglo, baja otra vez el ZIP del proyecto (**Code** > **Download ZIP**) y extráelo en una carpeta nueva.
+4. Abre el **`1-subir-y-compilar.bat`** de esa carpeta nueva y pega la IP. No hace falta copiar `mi-llave`: el servidor ya la tiene.
+5. El servidor cambia solo lo que cambió en el proyecto y sigue desde lo compilado. Si un cambio no se puede poner encima, te avisa y empieza de cero.
+
+El servidor no se detiene en el primer error: sigue con los demás archivos y junta hasta 200, para corregirlos en una sola vuelta. Mientras esperas el arreglo **sigue cobrando** (cerca de 1 € por hora). Si vas a tardar más de 2 horas, conviene borrarlo: compilar de nuevo cuesta casi lo mismo.
+
 ## Si algo sale mal
 
 | Ves esto | Qué hacer |
@@ -153,8 +165,8 @@ Si compilaste lo mismo en GitHub y en UpCloud, publica solo uno: dos releases de
 | `La preparacion del servidor fallo otra vez` | El script de inicio tuvo un problema y el `.bat` ya lo repitió una vez. Copia las últimas líneas de la pantalla y mándaselas a Claude. Para ver en qué va sin compilar: `ssh root@LA_IP "cat /root/kiwi-servidor/estado.txt"` (dice `preparando`, `listo` o `error`) |
 | **Publicar en Releases** dice `Otra llave` o `Firma distinta` | El APK salió con una llave nueva porque faltó la Fase 2. Sirve para tu teléfono, pero no se puede publicar: hay que compilar otra vez con tu llave en `mi-llave` |
 | **Publicar en Releases** dice `Archivos de mas` | El borrador trae algo que no es un APK. Ábrelo con el lápiz, borra ese archivo, **Save draft** y corre el flujo otra vez |
-| `[ERROR]` en la pantalla del servidor | Abre `2-ver-progreso.bat`, copia las últimas líneas y mándaselas a Claude. Ya corregido, vuelve a abrir `1-subir-y-compilar.bat`: sigue donde quedó |
+| `[ERROR]` en la pantalla del servidor | Sigue la sección **Si la compilación se detiene**, arriba |
 
-Mientras esperas ayuda, el servidor sigue cobrando. Si vas a tardar más de un día, bórralo.
+Mientras esperas ayuda, el servidor sigue cobrando. Si vas a tardar más de 2 horas, bórralo.
 
 Los datos de UpCloud de esta guía (planes, precios y botones) salen de su documentación pública y pueden cambiar. Si algo no coincide con tu panel, avisa para corregir la guía.

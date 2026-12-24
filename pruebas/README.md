@@ -15,7 +15,9 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `publicar` | El flujo **Publicar en Releases**, con un GitHub simulado: firma, Chromium más nuevo que el de la base, runs vencidos o repetidos, 1 o 2 APK, APK de un servidor en un borrador, notas y etiqueta |
 | `firma` | Que tu llave de `mi-llave/` se use con la misma firma, y qué pasa con contraseñas malas o 2 llaves |
 | `apks` | Los 2 APK con `bundletool`, `aapt2` y `apksigner` de verdad, sobre una app mínima: en el servidor y en GitHub |
-| `servidor` | Que el servidor rentado espere al script de inicio, lo repita si falló y no arranque antes de reiniciarse |
+| `servidor` | Que el servidor rentado espere al script de inicio, lo repita si falló y no arranque antes de reiniciarse. También el recorrido completo con programas de mentira: falla, recibe un arreglo, sigue y no confunde los APK de antes con los nuevos |
+| `errores` | El informe que se manda cuando la compilación se detiene: en qué parte, qué falló, qué parche lo toca y que no lleve la contraseña de la llave |
+| `arbol` | `kn-actualizar-arbol.sh`: cambia parches de la base, de Kiwi y flags sobre un árbol de mentira ya compilado, y lo compara con el mismo árbol hecho de cero |
 | `tramo` | Que el árbol terminado se guarde si alcanza el tiempo |
 | `ublock` | La propuesta semanal de uBlock Origin nuevo |
 | `extensiones` | Que las extensiones no desaparezcan: compila las funciones reales de los parches y las corre sobre carpetas con el enlace que usa Android, con el Chromium original como control |
@@ -36,5 +38,5 @@ Ninguna usa tu llave, tus secretos ni tu repositorio de GitHub: las llaves de pr
 ## Qué no cubren
 
 - La compilación completa de Chromium y cómo se comporta el navegador en un teléfono.
-- `kn-actualizar-arbol.sh` (lo que usa `continuar_run`): necesita un árbol de Chromium. Se prueba con compilaciones de verdad.
+- Que `ninja` recompile bien después de `kn-actualizar-arbol.sh`: necesita un árbol de Chromium. Se prueba con compilaciones de verdad.
 - uBlock Origin dentro del navegador: el Chromium de escritorio ya no carga extensiones MV2.

@@ -95,7 +95,7 @@ echo "   + nombre \"$KN_NOMBRE\" en los textos del navegador (scripts/kn-marca-t
 mkdir -p "$UCA_DIR/kiwi-nxt"
 cp "$ROOT/scripts/kn-marca-textos.py" "$UCA_DIR/kiwi-nxt/"
 # Corre dentro de build.sh justo despues de aplicar los parches. Al continuar un arbol
-# ya compilado build.sh no pasa por ahi: lo corre .github/scripts/kn-actualizar-arbol.sh.
+# ya compilado build.sh no pasa por ahi: lo corre scripts/kn-actualizar-arbol.sh.
 LINEA_PARCHES='  python3 ungoogled-chromium/utils/patches.py apply src patches'
 if grep -qxF "$LINEA_PARCHES" "$UCA_DIR/build.sh"; then
   sed -i "/^  python3 ungoogled-chromium\/utils\/patches.py apply src patches\$/a\\  python3 kiwi-nxt/kn-marca-textos.py src '$KN_NOMBRE'" "$UCA_DIR/build.sh"
@@ -118,6 +118,13 @@ if grep -q 'chrome_public_apk system_webview' "$UCA_DIR/build.sh"; then
 else
   echo "   WebView fuera"
 fi
+
+# KN_NINJA_K (servidor/compilar-todo.sh): cuantas fallas juntar antes de detenerse. Sin
+# la variable, ninja se detiene en la primera, como siempre.
+# shellcheck disable=SC2016
+sed -i 's#"\$ninja_bin" \${NINJA_JOBS:+-j \${NINJA_JOBS}}#& ${KN_NINJA_K:+-k ${KN_NINJA_K}}#' "$UCA_DIR/build.sh"
+grep -q 'KN_NINJA_K' "$UCA_DIR/build.sh" \
+  || echo "   AVISO: no encontre como llama build.sh a ninja (cambio el script de la base): se detendra en el primer error."
 
 echo "== 5/5 Arquitectura: $KN_ARCH"
 if [[ "$KN_ARCH" == "x64" ]]; then

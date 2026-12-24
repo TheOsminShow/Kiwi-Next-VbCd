@@ -26,7 +26,11 @@ ssh %SSHOPT% ubuntu@%IP% "sudo mkdir -p /root/.ssh /etc/ssh/sshd_config.d && sud
 ssh %SSHOPT% root@%IP% "echo Conectado." || goto :noconecta
 :conectado
 
-ssh %SSHOPT% root@%IP% "tmux has-session -t kiwi" >nul 2>&1 && goto :yacorre
+rem Si esta compilando, solo se muestra su pantalla. Si la pantalla quedo abierta pero
+rem ya termino o se detuvo, se cierra para subir el proyecto otra vez con el arreglo.
+ssh %SSHOPT% root@%IP% "if pgrep -f '^bash [^ ]*/[c]ompilar-todo[.]sh$' >/dev/null; then exit 0; fi; tmux kill-session -t kiwi 2>/dev/null; exit 1" >nul 2>&1
+if errorlevel 2 goto :noconecta
+if not errorlevel 1 goto :yacorre
 
 echo [2/3] Subiendo el proyecto, menos de 1 minuto...
 ssh %SSHOPT% root@%IP% "rm -rf /root/kiwi-next && mkdir -p /root/kiwi-next" || goto :noconecta
