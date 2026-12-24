@@ -63,6 +63,18 @@ if [[ -n "$KN_UGC" ]]; then
   for v in "chromium_version=$KN_CHROMIUM" "ungoogled_chromium_version=${KN_UGC%-*}" "ungoogled_chromium_revision=${KN_UGC##*-}"; do
     grep -qxF "$v" "$UCA_DIR/.build_config" || { echo "No pude poner $v en .build_config (cambio el archivo de la base)"; exit 1; }
   done
+  # build.sh crea vacio un archivo que ungoogled borra. En Chromium 159 ya no existe ni su
+  # carpeta y ese paso detendria la compilacion: se hace solo si la carpeta esta.
+  sed -i 's#^  \[\[ -f \${psa_dat} \]\] || : > \${psa_dat}$#  [[ ! -d ${psa_dat%/*} || -f ${psa_dat} ]] || : > ${psa_dat}#' "$UCA_DIR/build.sh"
+  if grep -q '^  \[\[ -f \${psa_dat}' "$UCA_DIR/build.sh"; then
+    echo "No pude corregir el paso de psa_dat en build.sh (cambio el script de la base)"; exit 1
+  fi
+  # Chromium 159 quito el argumento android_override_version_name (el APK ya toma la
+  # version de chrome/VERSION) y gn se detiene con un argumento que no existe.
+  sed -i "s#^  printf '.nandroid_override_version_name=#  ! grep -q android_override_version_name build/config/android/config.gni || &#; s#config.gni ||   printf#config.gni || printf#" "$UCA_DIR/build.sh"
+  if grep -q "^  printf '.nandroid_override_version_name" "$UCA_DIR/build.sh"; then
+    echo "No pude corregir android_override_version_name en build.sh (cambio el script de la base)"; exit 1
+  fi
   echo "   $cambiados parche(s) de la base cambiados y $quitados quitado(s) (patches/adelanto/$UCA_TAG)"
 fi
 
