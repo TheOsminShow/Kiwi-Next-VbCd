@@ -126,7 +126,7 @@ Para que cualquiera pueda bajar el APK que compilaste aquí. Hazlo cuando ya lo 
 4. Toca **Save draft**. **No toques Publish release.**
 5. Ve a **Actions** > **Publicar en Releases** > **Run workflow**:
    - **run:** escribe `upcloud`.
-   - **notas:** qué cambió (opcional).
+   - **notas:** qué cambió, en 2 casillas: primero en inglés y luego en español (opcional).
    - **commit:** déjalo vacío si compilaste con lo último de `main`. Si después uniste cambios del navegador, pon el commit que compilaste.
    - **prueba:** márcalo si es una versión para probar.
 6. Toca **Run workflow**. En unos minutos aparece la release con su etiqueta (`-r5`, `-r6`...), y el borrador se borra solo.

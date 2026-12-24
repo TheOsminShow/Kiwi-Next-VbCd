@@ -14,8 +14,13 @@ on:
         description: 'Numero o direccion del run de "Compilar Kiwi NXT" (ej. 6). Para los APK de UpCloud: guardalos en un borrador de release y escribe upcloud'
         required: true
         type: string
+      notas_ingles:
+        description: 'Que cambio, en ingles: sale primero (opcional; luego puedes editarlo en la release)'
+        required: false
+        default: ''
+        type: string
       notas:
-        description: 'Que cambio en esta version (opcional; luego puedes editarlo en la release)'
+        description: 'Lo mismo en espanol: sale despues (opcional)'
         required: false
         default: ''
         type: string
@@ -54,6 +59,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run }}
           COMMIT: ${{ inputs.commit }}
+          NOTAS_INGLES: ${{ inputs.notas_ingles }}
           NOTAS: ${{ inputs.notas }}
           PRUEBA: ${{ inputs.prueba }}
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}

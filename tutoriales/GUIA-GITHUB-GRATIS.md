@@ -93,7 +93,7 @@ Cuando un APK te guste, publícalo para que cualquiera lo baje desde **Releases*
 
 1. Copia el número de esa compilación: el que sale después de `/actions/runs/` en la dirección, o el `#6` de la lista de **Actions**.
 2. **Actions** > **Publicar en Releases** > **Run workflow**.
-3. En **run** pega ese número. En **notas** escribe qué cambió (opcional). Marca **prueba** si es una versión para probar: el navegador solo la ofrece a quien activó las versiones de prueba en Ajustes > Acerca de.
+3. En **run** pega ese número. En las 2 casillas de notas escribe qué cambió, primero en inglés y luego en español (opcional). Si llenas solo una, la release sale igual y la otra parte manda a leer esa. Marca **prueba** si es una versión para probar: el navegador solo la ofrece a quien activó las versiones de prueba en Ajustes > Acerca de.
 4. **Run workflow**. En 1 o 2 minutos aparece la release `v158.0.8127.88-r1` con sus APK y sus datos. Las compilaciones hasta la r3 traen uno solo, `KiwiNXT-arm64.apk`; las siguientes, los 2. La siguiente con la misma base será `-r2`. No cambies la forma de la etiqueta ni resubas los APK a mano: con eso el navegador sabe si hay una versión más nueva.
 
 Antes de publicar revisa que el APK lleve tu llave y la misma firma de la release anterior: así nadie pierde sus datos al actualizar. No publica un APK `-SIN-LLAVE`, uno vencido (los artefactos duran 30 días) ni un run que ya esté publicado. Si algo no cuadra, no publica nada y el **Resumen** dice por qué.

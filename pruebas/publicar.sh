@@ -54,6 +54,13 @@ correr normal 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.81
 ok "normal: las notas no dicen el run" no_tiene $C/normal/notas_publicadas.md "run"
 ok "normal: ni enlazan a Actions" no_tiene $C/normal/notas_publicadas.md "/actions/"
 ok "normal: siguen diciendo el commit" tiene $C/normal/notas_publicadas.md "/commit/$SHA_RUN)"
+antes() {  # archivo, texto, otro texto: los 2 estan y el primero sale antes
+  local a b
+  a="$(grep -nF -m1 -- "$2" "$1" | cut -d: -f1)"; b="$(grep -nF -m1 -- "$3" "$1" | cut -d: -f1)"
+  [[ -n "$a" && -n "$b" ]] && (( a < b ))
+}
+ok "normal: primero en ingles y luego en espanol" antes $C/normal/notas_publicadas.md "### Install" "### Instalar"
+ok "normal: sin texto propio, las 2 partes dicen que es" antes $C/normal/notas_publicadas.md "Kiwi NXT built on Chromium 158.0.8127.88." "Compilación de Kiwi NXT sobre Chromium 158.0.8127.88."
 # 2. por direccion con /job/
 base $C/direccion; empaca $C/direccion
 correr direccion 0 "Run #6 (id $ID)" RUN="https://github.com/dueno/repo/actions/runs/$ID/job/123" KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
@@ -100,6 +107,7 @@ correr clavemala 1 "no abre la llave" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PAS
 # 15. pre-release
 base $C/prueba; empaca $C/prueba
 correr prueba 0 "versión de prueba" RUN=6 PRUEBA=true KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+ok "prueba: el titulo de la release va en ingles" tiene $C/prueba/release_args.txt "Kiwi NXT 158.0.8127.88 (r1), test version"
 # 16. artefacto con el nombre viejo
 base $C/viejo $S/firmado-mia.apk KiwiBrowserNXT-arm64.apk KiwiBrowserNXT-arm64; sed -i 's/^Kiwi NXT/Kiwi Browser NXT/' $C/viejo/zip/LEEME.txt; empaca $C/viejo
 correr viejo 0 "Baja **KiwiNXT-arm64.apk**" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
@@ -121,6 +129,18 @@ correr norevisar 0 "KN_NO_PUBLICAR=1: no publico." RUN=6 KN_NO_PUBLICAR=1 KEYSTO
 # 22. notas con caracteres raros (no se ejecutan)
 base $C/notas; empaca $C/notas
 correr notas 0 'Arreglo `popups` $(touch '"$S"'/HACKEADO) "comillas"' RUN=6 NOTAS='Arreglo `popups` $(touch '"$S"'/HACKEADO) "comillas"' KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+ok "notas: sin ingles, esa parte manda al espanol" antes $C/notas/notas_publicadas.md "What changed is described in Spanish below." "Arreglo \`popups\`"
+ok "notas: y avisa que falta" tiene $C/notas/salida.txt "::warning title=Notas::Falta que cambio en ingles"
+# 22b. notas en los 2 idiomas, con varias lineas; tampoco se ejecutan
+base $C/notas2; empaca $C/notas2
+correr notas2 0 'Fixed `pop-ups` $(touch '"$S"'/HACKEADO)' RUN=6 NOTAS_INGLES='Fixed `pop-ups` $(touch '"$S"'/HACKEADO)
+- Second line' NOTAS='Arreglo de ventanas' KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+ok "notas2: cada texto en su parte" antes $C/notas2/notas_publicadas.md "- Second line" "Arreglo de ventanas"
+ok "notas2: el espanol va despues de instalar en ingles" antes $C/notas2/notas_publicadas.md "### Build details" "Arreglo de ventanas"
+ok "notas2: no avisa que falte un idioma" no_tiene $C/notas2/salida.txt "title=Notas"
+# 22c. solo en ingles
+base $C/notas_en; empaca $C/notas_en
+correr notas_en 0 "Lo que cambió está arriba, en inglés." RUN=6 NOTAS_INGLES='Fixed pop-ups' KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
 # 23. entrada basura
 base $C/basura; empaca $C/basura
 correr basura 1 "Escribe el numero del run" RUN="hola" KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
@@ -198,10 +218,17 @@ correr enlace 0 "compare/$COMMIT_R1...$SHA_RUN)" RUN=6
 base $C/enlace_b; empaca $C/enlace_b; r1_con_commit > $C/enlace_b/releases.json
 correr enlace_b 0 "La etiqueta apunta a main" RUN=6 MOCK_403_SHA=1
 ok "enlace_b: las notas comparan hasta el commit del APK" tiene $C/enlace_b/notas_publicadas.md "compare/$COMMIT_R1...$SHA_RUN)"
+ok "enlace_b: dicen a donde apunta la etiqueta, en los 2 idiomas" antes $C/enlace_b/notas_publicadas.md "The tag points to \`main\`" "La etiqueta apunta a \`main\`"
 # 40. si el commit del run ya no esta en el repo, no pone un enlace roto
 base $C/enlace_sin; empaca $C/enlace_sin; r1_con_commit > $C/enlace_sin/releases.json; touch $C/enlace_sin/sin_commit
 correr enlace_sin 0 "la etiqueta apunta a main" RUN=6
 ok "enlace_sin: sin enlace a un commit que no existe" no_tiene $C/enlace_sin/notas_publicadas.md "/compare/"
+
+# 40b. las notas en 2 idiomas sirven de release anterior: se leen su firma y su commit
+base $C/cadena; empaca $C/cadena
+jq -n --rawfile b $C/dos/notas_publicadas.md '[{tag_name:"v158.0.8127.88-r1", draft:false, body:$b}]' > $C/cadena/releases.json
+correr cadena 0 "La firma coincide con la release v158.0.8127.88-r1" RUN=6
+ok "cadena: compara desde el commit de esas notas" tiene $C/cadena/notas_publicadas.md "compare/$SHA_RUN...$SHA_RUN)"
 
 # --- APK de un servidor, en un borrador de release (RUN=upcloud) ---
 CHICO=KiwiNXT-arm64-smalldownload.apk
@@ -223,6 +250,7 @@ correr upcloud 0 "Publicado: https://github.com/dueno/repo/releases/tag/v158.0.8
 ok "upcloud: publica los 2 APK" test -f $C/upcloud/asset_1-$INSTALA -a -f $C/upcloud/asset_2-$CHICO
 ok "upcloud: no dice donde se compilo" no_tiene $C/upcloud/notas_publicadas.md "Compilado en"
 ok "upcloud: ni que fue un servidor" no_tiene $C/upcloud/notas_publicadas.md "ervidor"
+ok "upcloud: tampoco en ingles" no_tiene $C/upcloud/notas_publicadas.md "server"
 ok "upcloud: pone el commit escrito" tiene $C/upcloud/notas_publicadas.md "/commit/$SHA_RUN)"
 ok "upcloud: borra el borrador ya publicado" grep -qx 'borrado 77' $C/upcloud/borrados.txt
 # 42. sin commit: usa el ultimo que cambio lo que se compila
