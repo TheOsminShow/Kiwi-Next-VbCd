@@ -1,6 +1,6 @@
 # Plan de trabajo: Kiwi NXT en Chromium 159
 
-> **Estado:** aprobado el 24 de diciembre de 2026. Etapas 1, 2 y 3 hechas (sección 11). La etapa 4 espera tu aprobación.
+> **Estado:** aprobado el 24 de diciembre de 2026. Etapas 1, 2 y 3 hechas (sección 11). La etapa 4 espera tu aprobación. Qué tan probable es que compile: sección 12.
 > **Fecha:** 24 de diciembre de 2026.
 > **Rama de trabajo:** `claude/aportes`.
 > **Revisa y aprueba:** Osmin. **Ejecuta:** Claude.
@@ -23,7 +23,7 @@
 | Versión estable de Chrome en Android | 159.0.8154.112 (99.5 % de los teléfonos) |
 | Base de Android (ungoogled-chromium-android) | Su última versión es la 158.0.8127.88-1. No hay 159 |
 | Base general (ungoogled-chromium) | Ya tiene la 159.0.8154.112-1 |
-| Compilación 14 en GitHub | Sigue en curso, también con la 158: no trae estos arreglos |
+| Compilación 14 en GitHub | Terminó bien el 24 de diciembre, en 14 h 48 min. También es la 158: no trae estos arreglos |
 
 Arreglos de Chrome que nos faltan, según las notas de Google. Algunos son solo de computadora:
 
@@ -167,7 +167,7 @@ Van en este orden. Los tiempos de compilación salen de las corridas anteriores 
 
 **Puntos donde se espera tu aprobación:** antes de la etapa 1, antes de la 4 y antes de publicar en la 5. Los pull requests se abren solo si los pides.
 
-La etapa 4 espera a que termine la compilación 14, porque GitHub hace una a la vez por arquitectura.
+La compilación 14 ya terminó, así que GitHub está libre para la etapa 4.
 
 ## 7. Los 18 parches
 
@@ -282,7 +282,7 @@ Los dos están corregidos en `scripts/01-preparar.sh`. Se encontraron al generar
 **Lo que ya se compiló de verdad**, para llegar a la etapa 4 con menos riesgo:
 
 1. Todo el Java de la app (865 módulos), sin errores.
-2. Los 207 archivos de C++ que tocan los parches, sin errores.
+2. Los 445 archivos de C++ que tocan los parches y otros 1,262 elegidos por riesgo, sin errores.
 3. R8, el paso que revisa la app completa: no falta ninguna clase.
 4. Los recursos y el manifiesto: la app se llama Kiwi NXT, versión 159.0.8154.112, y nuestros textos están en español e inglés.
 5. La página de extensiones, con las mismas revisiones de tipos y estilo que usa Google.
@@ -297,3 +297,86 @@ Los dos están corregidos en `scripts/01-preparar.sh`. Se encontraron al generar
 Después se agregaron los 2 cambios de la sección 9.1 y se repitieron las pruebas con ellos puestos. El detalle está en `docs/INFORME.md`, apartado 10.54.
 
 Queda por ver en la etapa 4 el resto del C++ y la unión final.
+
+## 12. Parches, protecciones y confianza
+
+Revisado el 24 de diciembre, con el código real de la 159 y todos los parches puestos.
+
+### 12.1 Cómo se aplican los parches
+
+Van por capas, siempre en este orden. `scripts/01-preparar.sh` arma la lista y `build.sh` los aplica sobre el código de Google.
+
+| Orden | Capa | Parches | Qué hace |
+|---:|---|---:|---|
+| 1 | Chromium 159.0.8154.112 | 0 | Ya trae los arreglos de seguridad de Google |
+| 2 | ungoogled-chromium 159 | 107 | Quita los servicios de Google |
+| 3 | ungoogled-chromium-android 158 | 94 | Lo adapta a Android, con extensiones. 19 van en nuestra versión para la 159, en `patches/adelanto/` |
+| 4 | Kiwi NXT | 35 | Lo nuestro: menú, extensiones, DevKit, DNS, proxy y sin realidad virtual |
+| 5 | Opciones de compilación | | Nombre del paquete, perfil de velocidad y realidad virtual apagada (`flags/`) |
+
+Los 236 parches entran sin ajustes automáticos.
+
+### 12.2 Quién ya está en la 159
+
+| Navegador | Versión | Qué nos confirma |
+|---|---|---|
+| **[Kromite](https://github.com/askanen/kromite)** | 159.0.8154.115, 22 de diciembre | La 159 compila en Android con parches parecidos y con el mismo perfil de velocidad |
+| **[Titanium](https://github.com/jqssun/android-titanium-browser)** | 159.0.8154.112, 18 de diciembre | Compila en Android con extensiones y sin realidad virtual |
+| **[Vanadium](https://github.com/GrapheneOS/Vanadium)** | 159.0.8154.112, 18 de diciembre | Compila sin realidad virtual y con más protecciones que nosotros |
+| **[Helium](https://github.com/imputnet/helium)** | 159.0.8154.112, 18 de diciembre | Los parches de ungoogled-chromium funcionan en la 159, en computadora |
+| **Brave** | 159.0.8154.113 | Ya la publicó en Android |
+
+La .113, la .114 y la .115 solo cambian el número de versión: tienen los mismos arreglos que nuestra .112.
+
+**Nadie ha publicado todavía ungoogled-chromium-android en la 159.** Esa combinación la estamos haciendo nosotros primero, y por eso la confianza no puede ser del 100 %.
+
+### 12.3 Qué tenemos
+
+1. **Los arreglos de Google de diciembre:** 754, de ellos 50 críticos. Algunos son solo de computadora.
+2. **Protección de memoria al compilar**, comprobada en las opciones que recibe el compilador: pila protegida, variables que inician en cero, saltos firmados (PAC y BTI) y límites de arreglos.
+3. **Menos exposición:** sin servicios de Google, sin realidad virtual, sin transmisión a la TV, con sensores y sincronización de fondo apagados.
+4. **Privacidad de fábrica:** uBlock Origin 1.78.2, DNS cifrado con Quad9, caché separada por sitio y Do Not Track encendido.
+5. **Política de seguridad** en `SECURITY.md`.
+
+### 12.4 Qué no tenemos
+
+| Falta | Quién lo tiene | Qué conviene |
+|---|---|---|
+| **Apagar WebGPU.** 6 de las 22 fallas críticas del 15 de diciembre estaban en Tint, una de sus piezas | Kromite y Vanadium | Hacerlo **antes de compilar**. Vanadium lo hace con 1 línea y Kromite con 3 archivos. Algunos juegos, demos 3D o IA dentro de una página podrían dejar de funcionar |
+| Aislamiento estricto: cada sitio en su propio proceso | Vanadium y Kromite | Ya se puede encender en `chrome://flags#enable-site-per-process`. De fábrica va como en Chrome, porque gasta mucha memoria en teléfonos de 3 a 4 GB |
+| Integridad del flujo de control (CFI) | Vanadium | Después de la 159, en una prueba aparte |
+| JavaScript rápido (JIT) con permiso por sitio | Vanadium y Kromite | Después de la 159 |
+| Ruido contra rastreo y bloqueo de CNAME para uBlock Origin | Helium | Ya aprobado, para después de la 159 |
+
+Tampoco hay lista de certificados revocados dentro del APK, auditoría externa ni actualización automática. Ningún navegador de esta lista está libre de fallas: lo que más cuenta es actualizar rápido.
+
+### 12.5 Qué tan probable es que compile
+
+Son estimaciones a partir de las pruebas de abajo, no una medición. La única forma de saberlo con certeza es compilar.
+
+| Etapa | Confianza | Por qué |
+|---|---:|---|
+| Los parches entran | 100 % | Comprobado: 236 de 236 |
+| Preparación en GitHub | 97 % | Se corrieron aquí los pasos que cambiaron en la 159 |
+| Java, recursos y R8 | 97 % | Se compiló completo aquí, sin errores |
+| C++ | 93 % | 1,707 de 39,324 archivos compilados aquí, elegidos por riesgo y sin una sola falla. Entre ellos, los 445 que toca algún parche. El resto no lo toca ningún parche |
+| Unión final (`libchrome.so`) | 88 % | No cabe en el disco de aquí. Se cruzaron 34,883 funciones: 23 parecían faltar y ninguna debería dar error, porque nadie las usa o fue falsa alarma |
+| Tiempo y espacio en GitHub | 95 % | La 14 terminó con 21 GB libres |
+
+| Resultado | Confianza |
+|---|---:|
+| **Compila a la primera** (todas las etapas juntas) | **alrededor de 70 %** |
+| **Termina compilando, con 1 o 2 correcciones** | **alrededor de 95 %** |
+| Funciona bien en el teléfono desde la primera prueba | alrededor de 75 %, porque eso no se puede probar aquí |
+
+Si falla, no se empieza de cero: se corrige el archivo y la compilación continúa donde quedó.
+
+**Lo que más me preocupa es la unión final.** El perfil de velocidad cambia qué código se elimina al final. En una unión de prueba con 4 archivos, dejó viva una parte que en la 158 desaparecía sola (análisis de archivos para empresas, que sigue apagado). Todo lo que esa parte necesita sí está en la compilación, pero ahí es donde puede salir una sorpresa. El detalle está en `docs/INFORME.md`, apartado 10.55.
+
+### 12.6 Qué sigue
+
+1. Decidir si WebGPU se apaga antes de compilar.
+2. Abrir el pull request de `claude/aportes` hacia `main`.
+3. Lanzar la compilación desde `claude/aportes`, con `continuar_run` vacío. Tarda unas 15 horas.
+4. Instalar el APK en el teléfono y pasar la lista de la sección 8.
+5. Fusionar el pull request y publicar.

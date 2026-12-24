@@ -1035,3 +1035,25 @@ Las páginas que pregunten por un visor reciben que no hay ninguno. En un visor 
 Queda el código de WebXR que vive dentro del motor (Blink). Es código abierto de Chromium, no usa servicios de Google y sin las librerías no tiene con qué conectarse.
 
 **Sin probar:** la unión final con el orden de funciones, el APK y la velocidad en un teléfono.
+
+### 10.55 Confianza de la compilación 159 (24 dic 2026)
+
+El usuario pidió, antes de abrir el pull request, saber cómo se aplican los parches, qué tenemos y qué no frente a otros navegadores, y qué tan probable es que la 159 compile. La respuesta completa está en `docs/PLAN-CHROMIUM-159.md`, sección 12. Aquí queda cómo se midió.
+
+**Compilar más C++ con la configuración final.** 1,707 de los 39,324 archivos de Kiwi NXT, sin una sola falla. Se eligieron por riesgo:
+
+1. Los 445 que toca cualquier parche, contando los de ungoogled-chromium y los de la base.
+2. Los 207 archivos nuevos de la 159.
+3. Los 69 que usan el código de realidad virtual, ahora apagado.
+4. Los 489 que mencionan funciones definidas en archivos que no entran a la compilación.
+5. Todo lo de empresas y Safe Browsing, y una muestra al azar.
+
+**Buscar funciones que falten en la unión final.** No hay disco para unir `libchrome.so` aquí, así que se cruzó lo que pide cada archivo compilado con lo que está definido. De 34,883 funciones pedidas, 23 parecían definidas solo en archivos que no entran. Se revisaron todas: o el buscador se equivocó, o nadie las llama y se eliminan. Otras 1,429 no se encontraron por su nombre: son sobre todo archivos que se generan al compilar, y ninguna apunta a código que quede fuera. Los registros de la compilación 14 confirman que los mismos archivos estaban en la 158, que sí se unió.
+
+**El perfil de velocidad cambia qué se elimina.** Se hizo una unión de prueba con 4 archivos y las opciones reales, con perfil y sin él. Sin perfil, `ContentAnalysisDelegate` (análisis de archivos para empresas) desaparece, porque la base lo apaga con un `return false`. Con el perfil se queda, porque el enlazador ya no copia esa función a los lugares que se usan poco. No agrega conexiones: sigue apagado. Todo lo que necesita está definido en la compilación.
+
+**La preparación en GitHub.** Se corrieron aquí los pasos que cambian con la versión: `update_npm_deps` con las dependencias de la 159 termina bien, y los perfiles que se descargan aparte existen.
+
+**Un dato corregido.** La base trae 2 parches para la pila de llamadas separada (*shadow call stack*), pero la opción está apagada. Lo que sí recibe el compilador es `-fstack-protector-strong`, `-ftrivial-auto-var-init=zero`, `-fstack-clash-protection` y `-mbranch-protection=standard`.
+
+**Sin probar:** la unión completa, el resto del C++ y el APK en un teléfono.
