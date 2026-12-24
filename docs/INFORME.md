@@ -1083,6 +1083,8 @@ El usuario pidió compilar la 159 en UpCloud, que tarda unas 2 horas, y mandar l
 - `build.sh --resume` de la base aceptó el árbol antes del arreglo y después, con 2 parches y una flag distintos.
 - El informe, con fallas del `ninja` que trae Chromium.
 - La detección de la pantalla, con `tmux` real.
-- 72 comprobaciones nuevas en `pruebas/` (`arbol`, `errores` y `servidor`).
+- 74 comprobaciones nuevas en `pruebas/` (`arbol`, `errores` y `servidor`).
+
+**Corregido después de fusionar el pull request 47:** la corrida 15 de GitHub empezó con los scripts anteriores. Al continuarla con los nuevos, el script pedía empezar de cero, porque `build.sh` cambió al agregar `KN_NINJA_K`. Esa opción solo cambia cómo se llama a `ninja`, así que ahora también reconoce esos árboles. Se probó con una copia preparada igual que la corrida 15 y un parche de Kiwi alterado: sigue desde lo compilado.
 
 **Sin probar:** los `.bat` en Windows, un servidor real con la 159 y que `ninja` recompile solo lo necesario después de un arreglo.

@@ -145,7 +145,12 @@ elif [[ -f "$NOTA/series" ]]; then
   rm -f "$ANT"/patches/KiwiNext/*.patch
   cp "$NOTA"/*.patch "$ANT/patches/KiwiNext/"
   cp "$NOTA/series" "$ANT/patches/series"
-  [[ "$(huella "$ANT")" == "$TIENE" ]] || { rm -rf "$ANT"; ANT=""; }
+  if [[ "$(huella "$ANT")" != "$TIENE" ]]; then
+    # Esos arboles tambien son de antes de KN_NINJA_K, que solo cambia como se llama a ninja.
+    # shellcheck disable=SC2016
+    sed -i 's# ${KN_NINJA_K:+-k ${KN_NINJA_K}}##' "$ANT/build.sh"
+    [[ "$(huella "$ANT")" == "$TIENE" ]] || { rm -rf "$ANT"; ANT=""; }
+  fi
 fi
 
 # Arboles sin nota: averiguar que parches tienen.
