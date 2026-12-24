@@ -246,6 +246,7 @@ No hay una cifra publicada de cuánto acelera el perfil en Android. Se sabrá al
 2. **Apagar la precarga de páginas:** ya viene apagada en nuestra base.
 3. **Palladium como base:** va en la 150, de mayo de 2026, y sus protecciones vienen de Vanadium.
 4. **chromium_patches:** son 23 parches de agosto de 2018 para Chromium 67 y 68, con una licencia que prohíbe el uso comercial. Lo útil ya lo tenemos.
+5. **[helium-android](https://github.com/Juanoto2012/helium-android)** de Juanoto2012: es una app sobre el WebView de Android, sin código de Chromium ni parches. Además no publica licencia, así que su código no se puede copiar.
 
 ## 10. Cierre
 
