@@ -143,7 +143,7 @@ If you already had uBlock Origin installed from its `.zip`, yours stays and it i
 ## Status
 
 - Builds for free on GitHub Actions and on rented servers. Tested on Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15.
-- The DevKit, the store helper, Tamper Dev and the extension fixes pass 184 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
+- The DevKit, the store helper, Tamper Dev and the extension fixes pass 197 end-to-end tests on Chromium 158. They live in [`pruebas/`](pruebas/) (in Spanish) and run on every change, along with the script tests.
 - Already confirmed on a Galaxy S10: the DevKit and Tamper Dev work, the debugging notice no longer shows up, a downloaded `.crx` opens its install prompt, and the dark theme turns on and off from the menu.
 - **On r3 or older? Update.** In those versions, extensions installed from a `.zip`, including the 3 built-in ones, disappear when you reopen the browser. Install the new version on top and the built-in ones come back on their own with their settings.
 - Still to be tested on more phones: the Kiwi features in the table above, the toolbar and windows that adapt to each screen, the secure DNS list and Chrome-style site isolation.

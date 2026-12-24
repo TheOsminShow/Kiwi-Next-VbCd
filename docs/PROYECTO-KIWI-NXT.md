@@ -16,6 +16,7 @@ Un navegador Android personal, hecho sobre ungoogled-chromium-android (Chromium 
 - Repositorio: `TheOsminShow/kiwi-next-vbcd`.
 - Paquete Android: `org.kiwinext.browser`.
 - Base: `ungoogled-chromium-android 158.0.8127.88-1`, y encima una capa "Kiwi NXT" con los cambios propios como parches.
+- Desde el 24 de diciembre de 2026 el código está pasado a Chromium 159.0.8154.112, sin esperar a la base (`docs/PLAN-CHROMIUM-159.md`). Falta compilarlo y probarlo.
 
 **El veredicto que arrancó todo (INFORME, sección 1):**
 

@@ -966,3 +966,35 @@ El usuario pidió las notas de las releases primero en inglés y luego en españ
 - **Vista social:** `social()` en `marca/repositorio.js` usa los textos en inglés. Se sube a mano en Settings > General > Social preview.
 - **README:** en los dos idiomas ya no separa lo de la r6 como versión de prueba. Todo está en la r7.
 - **Verificado:** `pruebas/publicar.sh`, 85 comprobaciones; entre las nuevas, que las notas en 2 idiomas sirvan de release anterior en la siguiente publicación.
+
+### 10.53 Paso a Chromium 159 sin esperar a la base (24 dic 2026)
+
+Google publicó en diciembre cientos de arreglos de seguridad que la 158.0.8127.88 no tiene, y ungoogled-chromium-android todavía no saca su versión 159. El usuario aprobó un plan (`docs/PLAN-CHROMIUM-159.md`) para pasar el código por nuestra cuenta. Este apartado cubre sus etapas 1 a 3. **Aún no hay APK de la 159.**
+
+**Cómo funciona:**
+1. `config.env` separa 2 cosas que antes eran una: la versión de la base (`UCA_TAG`) y la de Chromium (`KN_CHROMIUM` y `KN_UGC`).
+2. `patches/adelanto/158.0.8127.88-1/` guarda los parches de la base adaptados a la 159, con los mismos nombres. `quitar.list` dice cuáles ya no hacen falta.
+3. `scripts/01-preparar.sh` los pone en lugar de los originales y anota en `.build_config` de qué base salieron. El LEEME del APK y las notas de la release dicen las 2 versiones.
+4. Todo eso va atado a esa versión de la base. Cuando publiquen otra y se cambie `UCA_TAG`, se apaga solo.
+
+**Parches:** de los 18 que chocaban, 17 se adaptaron y 1 se quitó, porque ungoogled-chromium 159 ya lo trae. Otros 9 entraban con ajuste automático: se revisaron uno por uno y se volvieron a generar.
+
+**Fallas encontradas antes de compilar**, al generar los archivos de compilación con el código real de la 159:
+
+| Falla | Arreglo |
+|---|---|
+| `build.sh` crea un archivo vacío en una carpeta que la 159 ya no trae, y ahí se detenía | Solo lo crea si existe la carpeta |
+| La 159 quitó el argumento `android_override_version_name` y `build.sh` lo seguía pasando | Solo lo pasa si existe. La versión del APK sale del código de Chromium |
+
+**Proxy de las extensiones** (`kiwi-proxy-de-extensiones`): el parche de `chrome://proxy` de la base hacía que el navegador leyera el proxy del estado local, y `chrome.proxy` lo guarda en el perfil. Lo que pedía una extensión de proxy o VPN no tenía efecto. Ahora manda la extensión y, si no hay, lo que pongas en `chrome://proxy`. La solución está adaptada de Kromite (GPL-2.0-or-later), con el crédito en el parche.
+
+**Kiwi NXT Tienda 0.2.0:** botón **Buscar actualizaciones**. De Helium se descartó que el navegador actualice las extensiones solo: el usuario prefiere que nada consulte a las tiendas sin que lo pida. El botón le pregunta a cada tienda por las extensiones que vinieron de ella, sin decirle la versión instalada, y abre la ficha para actualizar. Opera no contesta por ID en su dirección de actualizaciones (da 404), así que se pasa por su ficha: `/extensions/details/app_id/<id>/` lleva a la que toca.
+
+**Política de seguridad:** `SECURITY.md`, en inglés y español. Falta que el usuario active los reportes privados en Settings > Security.
+
+**Verificado:**
+1. `scripts/06-probar-version.sh`: los parches de la base (94) y de Kiwi NXT (34) entran en la 159.0.8154.112, y 6 CSS pasan el revisor de Chromium.
+2. Con el código real de la 159 y todos los parches puestos: se generan los archivos de compilación (92,259 objetivos) y no falta ninguno de los que pide el APK.
+3. `pruebas/correr.sh` completo: 197 comprobaciones de las extensiones y las de los scripts. **Buscar actualizaciones** también se probó contra las 3 tiendas reales.
+
+**Sin probar:** el navegador compilado. Qué mirar en el próximo APK: la lista de la sección 8 del plan y, en Kiwi NXT Tienda, actualizar una extensión de cada tienda.

@@ -1,6 +1,6 @@
 # Plan de trabajo: Kiwi NXT en Chromium 159
 
-> **Estado:** propuesta, en espera de aprobación. Todavía no se corrige nada en el repositorio.
+> **Estado:** aprobado el 24 de diciembre de 2026. Etapas 1, 2 y 3 hechas (sección 11). La etapa 4 espera tu aprobación.
 > **Fecha:** 24 de diciembre de 2026.
 > **Rama de trabajo:** `claude/aportes`.
 > **Revisa y aprueba:** Osmin. **Ejecuta:** Claude.
@@ -174,7 +174,7 @@ La etapa 4 espera a que termine la compilación 14, porque GitHub hace una a la 
 |---|---|---|---|
 | Fácil | `fix-degoogle-core-werror-batch2-150` | El archivo cambió de carpeta | No hace falta |
 | Fácil | `fix-safebrowsing-android-password-reuse` | Los archivos cambiaron de carpeta | No hace falta |
-| Fácil | `fix-webview-safebrowsing-155` | El archivo cambió de carpeta | No hace falta |
+| Fácil | `fix-webview-safebrowsing-155` | ungoogled-chromium 159 ya trae ese arreglo: se quitó | No hace falta |
 | Fácil | `fix-webview-safebrowsing-154` | Cambió una parte cercana | No hace falta |
 | Fácil | `Change-package-name-chromium` | Cambió un comentario al lado | No hace falta |
 | Fácil | `Add-save-data-flag` | Cambió una parte cercana | Sí |
@@ -211,9 +211,9 @@ La etapa 4 espera a que termine la compilación 14, porque GitHub hace una a la 
 
 **Queda fuera de este plan**, para no mezclar seguridad con funciones nuevas:
 
-1. **Actualizar las extensiones solas**, con Helium como guía. Es lo más útil que tiene para nosotros. Obliga a consultar la tienda de Google, así que lo decides tú.
-2. **Protección contra rastreo** de Helium: ruido en canvas, audio y número de núcleos.
-3. **Bloqueo de rastreadores disfrazados** (CNAME) para uBlock Origin, también de Helium. Es un cambio grande.
+1. **Protección contra rastreo** de Helium: ruido en canvas, audio y número de núcleos. Aprobada, va en la etapa que sigue a la 159.
+2. **Bloqueo de rastreadores disfrazados** (CNAME) para uBlock Origin, también de Helium. Aprobado para esa misma etapa. Es un cambio grande.
+3. **Actualizar las extensiones solas:** descartado, por privacidad. En su lugar, Kiwi NXT Tienda 0.2.0 tiene el botón **Buscar actualizaciones**, que consulta las tiendas solo cuando lo tocas. Ya está hecho.
 4. **Interfaz inspirada en Bare:** panel lateral de pestañas, botones configurables, barra mínima y tema AMOLED.
 5. **Chromium 160.**
 
@@ -221,8 +221,25 @@ La etapa 4 espera a que termine la compilación 14, porque GitHub hace una a la 
 
 El trabajo se da por terminado cuando:
 
-1. Los 235 parches, más el del proxy, entran en la 159.
+1. Los 235 parches, menos el que ya trae ungoogled-chromium y más el del proxy, entran en la 159.
 2. GitHub entrega los 2 APK firmados.
 3. La lista de la sección 8 pasa en tu teléfono.
 4. La versión queda publicada en Releases, con tu aprobación.
 5. `docs/INFORME.md` cuenta qué se hizo, qué falló y qué se aprendió.
+
+## 11. Avance
+
+| Etapa | Estado | Resultado |
+|---|---|---|
+| **1. Parches** | ✅ | Los de la base y Kiwi NXT entran en la 159 sin ajustes automáticos. Los 9 que se acomodaban solos se revisaron: todos caían en su lugar |
+| **2. Versión y documentos** | ✅ | `config.env` separa la versión de Chromium de la de la base. `SECURITY.md` escrito. Falta que actives los reportes privados en GitHub |
+| **3. Proxy** | ✅ en código | Parche `kiwi-proxy-de-extensiones`. Falta probarlo en el teléfono |
+| **4. Compilación** | Espera tu aprobación | |
+| **5. Prueba y publicación** | Pendiente | |
+
+**Lo que no estaba en el diagnóstico** y habría detenido la compilación:
+
+1. El paso de `build.sh` que crea un archivo vacío fallaba porque la 159 ya no trae esa carpeta.
+2. La 159 quitó un argumento de compilación (`android_override_version_name`) y `build.sh` lo seguía pasando.
+
+Los dos están corregidos en `scripts/01-preparar.sh`. Se encontraron al generar los archivos de compilación con el código real de la 159: 92,259 objetivos, sin errores.

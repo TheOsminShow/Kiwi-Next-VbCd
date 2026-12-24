@@ -1,4 +1,5 @@
-// Pregunta a cada tienda si entrega la extensión y de dónde se baja. No guarda ni manda nada más.
+// Pregunta a cada tienda si entrega la extensión y de dónde se baja. No guarda ni manda nada más,
+// y nunca pregunta por su cuenta: solo al abrir una ficha o al tocar "Buscar actualizaciones".
 
 const CHROME = 'https://clients2.google.com/service/update2/crx';
 const EDGE = 'https://edge.microsoft.com/extensionwebstorebase/v1/crx';
@@ -59,9 +60,60 @@ async function buscar({ tienda, id }) {
   }
 }
 
-chrome.runtime.onMessage.addListener((mensaje, _quien, responder) => {
-  if (mensaje?.tipo !== 'buscar') return false;
-  buscar(mensaje).then(responder);
+// Las que vienen con Kiwi NXT (incluidas.json): se actualizan con el navegador.
+const INCLUIDAS = [
+  'daeaildgcdpanmpafgjopdcddbljnclm', // Kiwi NXT DevKit
+  'hcjdabmnhcdmbbbhgpengebklglfamnc', // Kiwi NXT Tienda
+  'daaabidocimgmoahfgmiekilfmenicke', // Tamper Dev
+  'bncimfmgabhhplnbdohifclfceoimpjo', // uBlock Origin
+];
+// De qué tienda vino, según la dirección de actualización que trae cada extensión.
+const ORIGEN = { 'clients2.google.com': 'chrome', 'edge.microsoft.com': 'edge', 'extension-updates.opera.com': 'opera' };
+const FICHA = { chrome: 'https://chromewebstore.google.com/detail/', edge: 'https://microsoftedge.microsoft.com/addons/detail/' };
+const FICHA_OPERA = 'https://addons.opera.com/extensions/details/';
+
+const esMayor = (nueva, actual) => {
+  const [a, b] = [nueva, actual].map((v) => v.split('.').map(Number));
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  return false;
+};
+
+// Opera nombra sus fichas con palabras. Con el ID, su tienda manda a la ficha que toca.
+async function nombreEnOpera(id) {
+  const respuesta = await pedir(`${FICHA_OPERA}app_id/${id}/`, { method: 'HEAD' });
+  if (respuesta.status === 404) return '';
+  if (!respuesta.ok) throw new Error(`La tienda contestó ${respuesta.status}`);
+  const nombre = (/\/extensions\/details\/([\w.-]+)\/?$/.exec(new URL(respuesta.url).pathname) || [])[1] || '';
+  return nombre === id ? '' : nombre;
+}
+
+async function comparar({ id, name, version: tiene, updateUrl }) {
+  const datos = { nombre: name, tiene };
+  if (INCLUIDAS.includes(id)) return { ...datos, estado: 'incluida' };
+  const tienda = ORIGEN[URL.parse(updateUrl || '')?.hostname];
+  if (!tienda) return { ...datos, estado: 'a-mano' };
+  try {
+    const enTienda = tienda === 'opera' ? await nombreEnOpera(id) : id;
+    const hay = enTienda ? await buscar({ tienda, id: enTienda }) : { estado: 'no-esta' };
+    if (hay.estado !== 'lista') return { ...datos, tienda, estado: hay.estado };
+    if (!hay.version) return { ...datos, tienda, estado: 'sin-version' };
+    const ficha = tienda === 'opera' ? `${FICHA_OPERA}${enTienda}/` : `${FICHA[tienda]}${id}`;
+    return { ...datos, tienda, estado: esMayor(hay.version, tiene) ? 'nueva' : 'al-dia', hay: hay.version, ficha };
+  } catch (error) {
+    return { ...datos, tienda, estado: 'error', detalle: String(error) };
+  }
+}
+
+async function buscarActualizaciones() {
+  const instaladas = (await chrome.management.getAll()).filter((e) => ['extension', 'theme'].includes(e.type));
+  return Promise.all(instaladas.map(comparar));
+}
+
+chrome.runtime.onMessage.addListener((mensaje, quien, responder) => {
+  if (mensaje?.tipo === 'buscar') buscar(mensaje).then(responder);
+  // La lista de lo que tienes instalado solo sale para el menú de esta extensión.
+  else if (mensaje?.tipo === 'actualizaciones' && quien.origin === self.origin) buscarActualizaciones().then(responder);
+  else return false;
   return true;
 });
 

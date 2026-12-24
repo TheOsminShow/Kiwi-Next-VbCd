@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Kiwi NXT Tienda",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAybCd61N2DfL4Bq2AlQQbgRBlrFyhK41+q8LCYE/f76FqiMFOinHRxlxHIkYJyYD1cdhQ3xZN/lzYGgT6SBpE9k2PgDN3lrIO2li4EPIhoxQZLdlOsvr8NvbbcD3auQujTCLNttiOa6OgmQyFdQUzF5VTIqVoIpC6rUsV49+xIiyOPrNMxwjy82ECHRVCI4+Bmei4hRlmQb9xw3R1KSvjLllfgEzh59rsOoLDZCP6Fvg6Ggow9w+AexVZRLEe8Suvyljg6nZhfF8y1UdYHAh3eRlmKnTCVbql/xR/yEGQuFMmrRHKLdAfC5pwNUadYAVtiYTg3rAeOS6roOwjz4CufQIDAQAB",
-  "description": "Instala extensiones desde Chrome Web Store, Edge Add-ons y Opera Addons con un botón: Añadir a Kiwi NXT.",
+  "description": "Instala extensiones desde Chrome Web Store, Edge Add-ons y Opera Addons con un botón, y revisa si hay versión nueva cuando tú lo pides.",
   "permissions": [
-    "declarativeNetRequestWithHostAccess"
+    "declarativeNetRequestWithHostAccess",
+    "management"
   ],
   "host_permissions": [
     "https://clients2.google.com/*",

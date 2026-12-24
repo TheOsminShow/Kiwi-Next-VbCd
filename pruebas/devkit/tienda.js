@@ -1,6 +1,6 @@
 // Kiwi NXT Tienda: el botón "Añadir a Kiwi NXT" en las tres tiendas, con tiendas de mentira.
 const { RAIZ, TMP, ok, navegador, terminar, romper } = require('./util.js');
-const fs = require('fs');
+const fs = require('fs'); const crypto = require('crypto');
 const EXT = TMP + '/tienda';
 // El Chromium de escritorio no deja que una extensión escriba en la tienda de Chrome (Kiwi NXT sí):
 // se prueba una copia que la busca en otro sitio. "open" es para que la prueba pueda leer la barra.
@@ -15,16 +15,17 @@ cambiar('tienda.js', ['chromewebstore.google.com', 'tienda-chrome.test'], ["mode
 
 const TELEFONO = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36';
 const A = 'a'.repeat(32); const B = 'b'.repeat(32); const C = 'c'.repeat(32);
+const O = 'c'.repeat(31) + 'a'; const P = 'c'.repeat(31) + 'b';
 const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME = 'https://tienda-chrome.test/detail'; const OPERA = 'https://addons.opera.com/es-419/extensions/details';
 
 (async () => {
   const ctx = await navegador(EXT, { userAgent: TELEFONO, viewport: { width: 412, height: 800 }, isMobile: true, hasTouch: true, acceptDownloads: true }, [`--user-agent=${TELEFONO}`]);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
   const m = JSON.parse(fs.readFileSync(EXT + '/manifest.json', 'utf8'));
-  ok(new URL(sw.url()).host === 'hcjdabmnhcdmbbbhgpengebklglfamnc' && m.version === '0.1.1', `1) ID fijo ${new URL(sw.url()).host}, versión ${m.version}`);
+  ok(new URL(sw.url()).host === 'hcjdabmnhcdmbbbhgpengebklglfamnc' && m.version === '0.2.0', `1) ID fijo ${new URL(sw.url()).host}, versión ${m.version}`);
 
   // Las respuestas tienen la forma de las reales (2026-12-23).
-  await sw.evaluate(({ a, b }) => {
+  await sw.evaluate(({ a, b, o }) => {
     self.pedidos = []; self.sinRed = false; self.sinHttps = false;
     self.fetch = async (url, opciones = {}) => {
       self.pedidos.push(`${opciones.method || 'GET'} ${url}`);
@@ -40,10 +41,17 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
           : xml(`<app appid="${id}" status="error-unknownApplication" />`);
       }
       if (u.host.startsWith('msedgeextensions.sf.')) return new Response(null, { status: self.sinHttps ? 503 : 200 });
+      // Opera: con el ID manda a la ficha con nombre, como la tienda real (2026-12-24).
+      const porId = /\/extensions\/details\/app_id\/([a-p]+)\/$/.exec(u.pathname);
+      if (porId) {
+        if (porId[1] !== o) return new Response(null, { status: 404 });
+        const ficha = new Response(null); Object.defineProperty(ficha, 'url', { value: 'https://addons.opera.com/en/extensions/details/mi-bloqueador/' });
+        return ficha;
+      }
       if (u.pathname.endsWith('/no-existe/')) return new Response('<html>', { status: 404, headers: { 'content-type': 'text/html' } });
       return new Response(null, { headers: { 'content-type': 'application/x-chrome-extension', 'content-disposition': 'inline; filename=mi-bloqueador-1.78.0-1.crx' } });
     };
-  }, { a: A, b: B });
+  }, { a: A, b: B, o: O });
   const pedidos = () => sw.evaluate(() => self.pedidos.splice(0));
 
   // Una tienda con las reglas de la de Edge (CSP con Trusted Types) y más ancha que el teléfono.
@@ -129,5 +137,36 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   const pop = await ctx.newPage(); await pop.goto(new URL('popup.html', sw.url()).href);
   const enlaces = await pop.$$eval('a', (x) => x.map((a) => a.host));
   ok(enlaces.join() === 'chromewebstore.google.com,microsoftedge.microsoft.com,addons.opera.com', '22) el menú del icono lleva a las tres tiendas');
+
+  // Buscar actualizaciones: solo al tocar el botón, y a cada tienda solo por lo suyo.
+  const incluidas = JSON.parse(fs.readFileSync(RAIZ + '/extensiones/incluidas.json', 'utf8')).extensiones.map(({ key }) =>
+    [...crypto.createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex').slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join(''));
+  ok((await sw.evaluate(() => INCLUIDAS)).sort().join() === incluidas.sort().join(), '23) sabe cuáles vienen con Kiwi NXT (las mismas de incluidas.json)');
+  ok((await pedidos()).length === 0, '24) abrir el menú no le pregunta nada a ninguna tienda');
+  ok(await sw.evaluate(() => [['1.10', '1.9'], ['2', '1.99.9'], ['1.0.1', '1']].every(([x, y]) => esMayor(x, y) && !esMayor(y, x)) && !esMayor('1.0', '1') && !esMayor('3.1', '3.1.0.0')), '25) compara versiones por número: 1.10 es mayor que 1.9');
+  await sw.evaluate(({ a, b, c, o, p, u }) => {
+    const DE = { chrome: 'https://clients2.google.com/service/update2/crx', edge: 'https://edge.microsoft.com/extensionwebstorebase/v1/crx', opera: 'https://extension-updates.opera.com/api/omaha/update/' };
+    const una = (id, name, version, tienda, type = 'extension') => ({ id, name, version, type, ...(tienda && { updateUrl: DE[tienda] || tienda }) });
+    chrome.management.getAll = async () => [una(u, 'uBlock Origin', '1.0'), una(a, 'Vieja de Chrome', '2.4', 'chrome'), una(b, 'Al día de Edge', '3.1', 'edge'), una(c, 'Retirada de Edge', '1.0', 'edge'),
+      una(o, 'Vieja de Opera', '1.9.9', 'opera'), una(p, 'Retirada de Opera', '1.0', 'opera'), una('d'.repeat(32), 'Bajada <b>a mano</b>', '5.0'), una('e'.repeat(32), 'De otro sitio', '6.0', 'https://ejemplo.test/update.xml'), una('f'.repeat(32), 'App vieja', '1', 'chrome', 'packaged_app')];
+  }, { a: A, b: B, c: C, o: O, p: P, u: incluidas.find((x) => x.startsWith('bnci')) });
+  await pop.setViewportSize({ width: 360, height: 740 });
+  const revisar = async () => { await pop.locator('#actualizaciones').tap(); await pop.waitForFunction(() => !document.getElementById('actualizaciones').disabled); return pop.evaluate(() => ({ resumen: document.getElementById('resumen').innerText,
+    filas: [...document.querySelectorAll('li')].map((li) => ({ nombre: li.querySelector('b').textContent, que: li.querySelector('small').textContent, ir: li.querySelector('a')?.href || '' })), ancho: document.documentElement.scrollWidth <= innerWidth })); };
+  let x = await revisar(); const fila = (n) => x.filas.find((f) => f.nombre === n) || {}; const hechos = await pedidos();
+  ok(fila('Vieja de Chrome').que === 'Tienes la 2.4. En Chrome Web Store está la 2.5.' && fila('Vieja de Chrome').ir === `https://chromewebstore.google.com/detail/${A}`, '26) Chrome: dice las dos versiones y Actualizar lleva a su ficha');
+  ok(fila('Vieja de Opera').que === 'Tienes la 1.9.9. En Opera Addons está la 1.78.0.' && fila('Vieja de Opera').ir === 'https://addons.opera.com/extensions/details/mi-bloqueador/', '27) Opera: encuentra la ficha con el ID, y 1.78 es más nueva que 1.9.9');
+  ok(fila('Al día de Edge').que === 'Al día: 3.1, de Edge Add-ons.' && !fila('Al día de Edge').ir, '28) Edge: al día, sin botón');
+  ok(/no la entrega/.test(fila('Retirada de Edge').que) && /no la entrega/.test(fila('Retirada de Opera').que), '29) dice cuáles ya no entrega su tienda');
+  ok(/No vino de una tienda/.test(fila('Bajada <b>a mano</b>').que) && /No vino de una tienda/.test(fila('De otro sitio').que) && /Viene con Kiwi NXT/.test(fila('uBlock Origin').que), '30) las puestas a mano y las incluidas se explican aparte, y un nombre con HTML no se interpreta');
+  ok(x.filas.length === 8 && x.filas[0].nombre === 'Vieja de Chrome' && x.filas[1].nombre === 'Vieja de Opera' && x.resumen.startsWith('Hay 2 actualizaciones.') && x.ancho, '31) primero lo que se puede actualizar, y cabe en 360 px');
+  const deLa = (host) => hechos.filter((h) => h.includes(host)).map((h) => decodeURIComponent(decodeURIComponent(h)));
+  ok(deLa('clients2.google.com').length === 1 && deLa('clients2.google.com')[0].includes(A) && !deLa('edge.microsoft.com').some((h) => h.includes(A)) && !hechos.some((h) => /d{32}|e{32}|f{32}|ejemplo|bncimfm/.test(h)), '32) a cada tienda solo se le pregunta por lo que vino de ella');
+  ok(hechos.every((h) => !/v(=|%3D)[1-9]/.test(h)), '33) y no se le dice qué versión tienes');
+  await pop.screenshot({ path: process.env.CAPTURA || TMP + '/actualizaciones.png' });
+  await sw.evaluate(() => { self.sinRed = true; }); x = await revisar();
+  ok(/Faltó revisar/.test(x.resumen) && fila('Vieja de Chrome').que === 'Tienes la 2.4. Chrome Web Store no contestó.', '34) sin conexión lo dice, y no afirma que todo está al día');
+  const espia = await page.evaluate(() => typeof chrome.management);
+  ok(espia === 'undefined' && await sw.evaluate(() => chrome.runtime.getManifest().externally_connectable === undefined), '35) las páginas no pueden ver lo que tienes instalado');
   await ctx.close(); terminar('tienda');
 })().catch(romper);

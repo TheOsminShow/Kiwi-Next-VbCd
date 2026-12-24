@@ -7,7 +7,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Tamper Dev*
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
 | Kiwi NXT DevKit | 0.1.7 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
-| Kiwi NXT Tienda | 0.1.1 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
+| Kiwi NXT Tienda | 0.2.0 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, sin cambios) |
 
@@ -37,12 +37,19 @@ La lista y las llaves fijas están en `incluidas.json`. A Tamper Dev se le agreg
 
 ## Kiwi NXT Tienda (`kiwi-tienda.zip`)
 
-Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El botón propio de cada tienda no sirve aquí: solo instala en su navegador.
+Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El botón propio de cada tienda no sirve aquí: solo instala en su navegador. También revisa, cuando tú lo pides, si tus extensiones tienen versión nueva.
 
 **Usar:**
 1. Toca el icono de Kiwi NXT Tienda y elige una tienda, o entra por tu cuenta a la ficha de una extensión.
 2. Abajo sale una barra con el nombre y la versión. Toca **Añadir a Kiwi NXT**.
 3. Se baja la `.crx` oficial. Al terminar sale el aviso de Kiwi NXT con los permisos: confirma ahí.
+
+**Buscar actualizaciones:**
+1. Toca el icono de Kiwi NXT Tienda y luego **Buscar actualizaciones**.
+2. Sale tu lista con la versión que tienes y la que hay en su tienda. Primero van las que se pueden actualizar.
+3. Toca **Actualizar**: se abre su ficha. Ahí toca **Añadir a Kiwi NXT** y confirma.
+
+El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se le pregunta solo por las extensiones que vinieron de ella, sin decirle qué versión tienes. Cada tienda usa sus propios ID, por eso no se compara una extensión de Chrome con la de Edge. Las que pusiste a mano (un `.zip`, por ejemplo) salen en la lista, pero hay que revisarlas donde las bajaste. Las cuatro incluidas se actualizan con Kiwi NXT.
 
 **Si la tienda no entrega la extensión** a este navegador, la barra lo dice. En Edge y Opera ofrece **Descargar desde crx4chrome**, que abre la búsqueda con el nombre ya escrito. Es un sitio externo que copia la tienda de Chrome y a veces trae versiones viejas: revisa la versión y el autor antes de instalar.
 
@@ -54,12 +61,12 @@ Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El
 
 **Bueno saber:**
 - **MV2 y MV3 entran las dos.** Pero la tienda de Chrome ya no entrega algunas MV2, como uBlock Origin. Kiwi NXT ya lo trae.
-- **Lo que instales así no se actualiza solo.** Vuelve a su ficha y añádela otra vez.
+- **Lo que instales así no se actualiza solo.** Usa **Buscar actualizaciones** de vez en cuando.
 - No todas las extensiones de escritorio funcionan en un teléfono.
 - **La tienda de Edge** manda a los teléfonos a bajar la app de Edge. Para poder verla, la extensión pide esa página como si fuera una computadora. Solo ahí: en los demás sitios no cambia nada.
-- No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta.
+- No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones cuando tocas **Buscar actualizaciones**. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
 
-**Pruebas** (`pruebas/devkit/tienda.js`, 22 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome y la barra en una página más ancha que el teléfono. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome.
+**Pruebas** (`pruebas/devkit/tienda.js`, 35 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
 
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 
