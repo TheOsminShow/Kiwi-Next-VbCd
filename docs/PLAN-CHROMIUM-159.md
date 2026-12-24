@@ -203,7 +203,7 @@ La etapa 4 espera a que termine la compilación 14, porque GitHub hace una a la 
 
 | Riesgo | Qué tan probable | Qué se hace |
 |---|---|---|
-| Errores al compilar, aunque todos los parches entren | Alto: en versiones pasadas la base necesitó arreglos extra | Se corrige y se continúa la compilación donde quedó |
+| Errores al compilar, aunque todos los parches entren | Medio: en versiones pasadas la base necesitó arreglos extra, pero lo que tocamos ya compila (sección 11) | Se corrige y se continúa la compilación donde quedó |
 | Algo compila pero falla en el teléfono | Medio | Sale primero como versión de prueba. La r7 sigue publicada |
 | Google publica la 160 para todos durante el trabajo | Medio | Se termina la 159. La 160 llega después, cuando ungoogled-chromium la tenga |
 | Un cambio tomado de Kromite trae un error | Bajo | Se lee cada cambio y se usa como guía, sin copiar a ciegas |
@@ -243,3 +243,11 @@ El trabajo se da por terminado cuando:
 2. La 159 quitó un argumento de compilación (`android_override_version_name`) y `build.sh` lo seguía pasando.
 
 Los dos están corregidos en `scripts/01-preparar.sh`. Se encontraron al generar los archivos de compilación con el código real de la 159: 92,259 objetivos, sin errores.
+
+**Lo que ya se compiló de verdad**, para llegar a la etapa 4 con menos riesgo:
+
+1. Todo el Java de la app (865 módulos), sin errores.
+2. Los 207 archivos de C++ que tocan los parches, sin errores.
+3. R8, el paso que revisa la app completa: no falta ninguna clase.
+
+Queda por ver en la etapa 4 el resto del C++ y la unión final.

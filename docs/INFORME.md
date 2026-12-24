@@ -995,6 +995,9 @@ Google publicó en diciembre cientos de arreglos de seguridad que la 158.0.8127.
 **Verificado:**
 1. `scripts/06-probar-version.sh`: los parches de la base (94) y de Kiwi NXT (34) entran en la 159.0.8154.112, y 6 CSS pasan el revisor de Chromium.
 2. Con el código real de la 159 y todos los parches puestos: se generan los archivos de compilación (92,259 objetivos) y no falta ninguno de los que pide el APK.
-3. `pruebas/correr.sh` completo: 197 comprobaciones de las extensiones y las de los scripts. **Buscar actualizaciones** también se probó contra las 3 tiendas reales.
+3. **Todo el Java de la app compila** con los parches puestos: los 865 módulos con código fuente que entran al APK, sin errores.
+4. **R8 no encuentra clases faltantes.** Es el paso que revisa la app completa y donde se nota si algo todavía usa los servicios de Google. Se corrió obligándolo a mirar todo el código. Solo echó de menos lo que se genera al final (recursos y conexión con C++), que no se construyó aquí, y una clase interna de Android que Chromium no usa en el navegador.
+5. **Los 207 archivos de C++ que tocan los parches compilan** para arm64, sin errores ni avisos. Entre ellos, los del proxy.
+6. `pruebas/correr.sh` completo: 197 comprobaciones de las extensiones y las de los scripts. **Buscar actualizaciones** también se probó contra las 3 tiendas reales.
 
-**Sin probar:** el navegador compilado. Qué mirar en el próximo APK: la lista de la sección 8 del plan y, en Kiwi NXT Tienda, actualizar una extensión de cada tienda.
+**Sin probar:** el resto del C++ (no lo cambiamos, pero parte de él usa archivos que sí), la unión final de todo y el navegador en un teléfono. Qué mirar en el próximo APK: la lista de la sección 8 del plan y, en Kiwi NXT Tienda, actualizar una extensión de cada tienda.
