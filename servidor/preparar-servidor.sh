@@ -82,7 +82,7 @@ apt-get full-upgrade -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::
 paso "2/5  Programas que usa la compilacion (2 minutos aprox.)"
 # Misma lista que el paso 1/6 de servidor/compilar-todo.sh, mas xz-utils y ca-certificates.
 PAQUETES=(sudo git python3 curl patch ccache zip unzip util-linux lsb-release file tmux
-  openjdk-17-jdk-headless nodejs npm rsync xz-utils ca-certificates)
+  openjdk-17-jdk-headless nodejs npm rsync patchutils xz-utils ca-certificates)
 apt-get install -y -q "${PAQUETES[@]}" || error "No pude instalar los programas basicos."
 
 paso "3/5  Dependencias de Chromium para Android (5 a 10 minutos)"

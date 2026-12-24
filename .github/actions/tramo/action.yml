@@ -60,13 +60,13 @@ runs:
         GH_TOKEN: ${{ github.token }}
       run: bash "$KN_UCA/.github/scripts/hosted-import.sh"
 
-    # Si se corrigio un parche de Kiwi Next, cambia solo ese parche en el arbol
+    # Si se corrigio un parche o una flag, cambia solo eso en el arbol
     # para poder seguir (continuar_run) sin empezar de cero.
     - name: Poner al dia los parches del arbol
       shell: bash
       env:
         UGC_WORK: /mnt/ugc
-      run: bash "$GITHUB_WORKSPACE/.github/scripts/kn-actualizar-arbol.sh"
+      run: bash "$GITHUB_WORKSPACE/scripts/kn-actualizar-arbol.sh"
 
     - name: Compilar (maximo 4.5 h por tramo)
       id: build

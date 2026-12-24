@@ -44,7 +44,8 @@ exit /b 0
 :noapk
 echo.
 echo No encontre los APK en el servidor. Revisa con 2-ver-progreso.bat
-echo si la compilacion ya dijo LISTO.
+echo si la compilacion ya dijo LISTO. Si se detuvo por un error, abre
+echo 4-bajar-errores.bat y mandale a Claude el archivo que baja.
 pause
 exit /b 1
 

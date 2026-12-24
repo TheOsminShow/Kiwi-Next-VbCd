@@ -28,7 +28,7 @@ jobs:
         run: |
           shellcheck -S warning scripts/*.sh servidor/*.sh .github/scripts/*.sh
           shellcheck -S warning -x -P SCRIPTDIR pruebas/*.sh
-          python3 -m py_compile scripts/*.py marca/*.py pruebas/*.py
+          python3 -m py_compile scripts/*.py servidor/*.py marca/*.py pruebas/*.py
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tgz" | sha256sum -c --quiet
           tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-      - run: bash pruebas/correr.sh publicar firma apks servidor tramo ublock extensiones actualizaciones
+      - run: bash pruebas/correr.sh publicar firma apks servidor errores arbol tramo ublock extensiones actualizaciones
 
   devkit:
     name: Pruebas del DevKit en Chromium
