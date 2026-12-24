@@ -136,4 +136,4 @@ docs/SERVIDOR.md                   compilar sin PC: GitHub Actions o servidor re
 
 ## Créditos
 
-Basado en Chromium, ungoogled-chromium, ungoogled-chromium-android y en las ideas de Kiwi Browser (Arnaud Granal y comunidad). Ver el [README principal](../README.md#créditos-y-licencias).
+Basado en Chromium, ungoogled-chromium, ungoogled-chromium-android y en las ideas de Kiwi Browser (Arnaud Granal y comunidad). Ver el [README en español](../README.es.md#créditos-y-licencias).

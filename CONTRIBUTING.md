@@ -1,50 +1,54 @@
-# Cómo aportar a Kiwi NXT
+<p align="right"><b>English</b> · <a href="CONTRIBUTING.es.md">Español</a></p>
 
-Gracias por querer ayudar. Kiwi NXT es un proyecto abierto: se aceptan reportes, ideas, código, traducciones y documentación. También puedes hacer tu propio fork.
+# Contributing to Kiwi NXT
 
-## Reportar un error
+Thanks for wanting to help. Kiwi NXT is an open project: reports, ideas, code, translations and documentation are all welcome, in English or Spanish. You can also make your own fork.
 
-Abre un *issue* con:
+Most of the guides, scripts and code comments are in Spanish. If something isn't clear, ask in an issue.
 
-1. **Teléfono y Android** (por ejemplo: Galaxy Note 9, Android 10).
-2. **Versión de Kiwi NXT** (`chrome://version`).
-3. **Qué hiciste, qué esperabas y qué pasó.** Si es una extensión, su nombre, versión y de dónde la instalaste.
-4. Capturas o un video corto, si ayudan.
+## Reporting a bug
 
-Las extensiones que no funcionan en Kiwi NXT (y sí en Chrome de escritorio) son un buen reporte: el proyecto existe para eso.
+Open an issue with:
 
-## Aportar código
+1. **Phone and Android version** (for example: Galaxy Note 9, Android 10).
+2. **Kiwi NXT version** (`chrome://version`).
+3. **What you did, what you expected and what happened.** If it's an extension, its name, version and where you installed it from.
+4. Screenshots or a short video, if they help.
 
-1. Haz un fork y una rama para tu cambio.
-2. Los cambios al navegador van como **parches** en `patches/KiwiNext/` (formato de `diff -u`, con una línea `description:` que explique qué hace y por qué). Revisa que entren en la versión de la base y que sus CSS pasen el revisor de estilo de Chromium (si no pasan, la compilación se detiene a las horas):
+Extensions that don't work in Kiwi NXT (but do in desktop Chrome) make a good report: that's what the project is for.
+
+## Contributing code
+
+1. Fork the repository and create a branch for your change.
+2. Changes to the browser go in as **patches** in `patches/KiwiNext/` (`diff -u` format, with a `description:` line that explains what it does and why). Check that they apply to the base version and that their CSS passes Chromium's style checker (if it doesn't, the build stops hours in):
    ```bash
    ./scripts/06-probar-version.sh
    ```
-3. Si cambias un script, un flujo de GitHub o el DevKit, corre las pruebas (menos de 1 minuto; ver [`pruebas/README.md`](pruebas/README.md)). En tu *pull request* también corren solas:
+3. If you change a script, a GitHub workflow or the DevKit, run the tests (under 1 minute; see [`pruebas/README.md`](pruebas/README.md), in Spanish). They also run on their own in your pull request:
    ```bash
    ./pruebas/correr.sh
    ```
-4. Si cambias `extensiones/kiwi-devkit/` o el zip de Tamper Dev, regenera su parche:
+4. If you change `extensiones/kiwi-devkit/` or the Tamper Dev zip, regenerate its patch:
    ```bash
    ./scripts/07-extensiones-incluidas.py
    ```
-5. Si cambias el logo, edita `marca/icono.py` (ver [`marca/README.md`](marca/README.md)).
-6. Abre un *pull request* explicando qué cambia, cómo lo probaste y en qué teléfono.
+5. If you change the logo, edit `marca/icono.py` (see [`marca/README.md`](marca/README.md), in Spanish).
+6. Open a pull request that explains what changes, how you tested it and on which phone.
 
-Buenas prácticas del proyecto:
+Good practices in this project:
 
-- Un parche por función, con comentarios en el código que digan "Kiwi NXT:" y por qué.
-- Si cambias un parche que está en `patches/KiwiNext/anteriores/sin-nota.txt`, guarda la versión anterior en esa carpeta (`nombre.vN.patch`), para que las compilaciones a medias se puedan continuar.
-- Prueba en un teléfono real cuando puedas, y di en el PR qué quedó sin probar.
+- One patch per feature, with code comments that say "Kiwi NXT:" and why.
+- If you change a patch listed in `patches/KiwiNext/anteriores/sin-nota.txt`, save the previous version in that folder (`name.vN.patch`), so half-finished builds can be continued.
+- Test on a real phone when you can, and say in the PR what is left untested.
 
-## Hacer tu propio fork
+## Making your own fork
 
-1. Haz fork de este repositorio.
-2. En [`config.env`](config.env) cambia `KN_NOMBRE` (nombre visible), `KN_PACKAGE` (para instalarlo junto a Kiwi NXT) y, si quieres, el logo en `marca/`.
-3. Compílalo gratis en tu cuenta siguiendo [`tutoriales/GUIA-GITHUB-GRATIS.md`](tutoriales/GUIA-GITHUB-GRATIS.md). El acceso "Kiwi NXT" de la pestaña nueva lleva a tu repositorio (`KN_REPO`) solo.
+1. Fork this repository.
+2. In [`config.env`](config.env), change `KN_NOMBRE` (the visible name), `KN_PACKAGE` (so it installs alongside Kiwi NXT) and, if you like, the logo in `marca/`.
+3. Build it for free on your account by following [`tutoriales/GUIA-GITHUB-GRATIS.md`](tutoriales/GUIA-GITHUB-GRATIS.md) (in Spanish). The "Kiwi NXT" shortcut on the new tab page points to your repository (`KN_REPO`) on its own.
 
-Pedimos que un fork no se presente como Kiwi NXT oficial: usa tu propio nombre y logo.
+We ask that a fork doesn't present itself as the official Kiwi NXT: use your own name and logo.
 
-## Licencia
+## License
 
-Al aportar, aceptas que tu aporte se publique bajo la licencia del proyecto, [GPL-3.0](LICENSE).
+By contributing, you agree that your contribution is released under the project's license, [GPL-3.0](LICENSE).

@@ -89,7 +89,7 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT 
 
 ## Fase 7. Publicar en Releases (2 minutos)
 
-Cuando un APK te guste, publícalo para que cualquiera lo baje desde **Releases** (el botón "Descargar el APK" del README apunta ahí).
+Cuando un APK te guste, publícalo para que cualquiera lo baje desde **Releases** (el enlace "Download the APK" del README apunta ahí).
 
 1. Copia el número de esa compilación: el que sale después de `/actions/runs/` en la dirección, o el `#6` de la lista de **Actions**.
 2. **Actions** > **Publicar en Releases** > **Run workflow**.

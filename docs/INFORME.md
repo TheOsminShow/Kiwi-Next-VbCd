@@ -383,7 +383,7 @@ Sin verificar:
 - **Independencia** (`kiwi-nxt-independiente.patch`): los accesos de la pestaña nueva (antes Ungoogled Chromium, freenode, que ya no existe, Chrome Flags y Chrome Version) ahora son Kiwi NXT (el repositorio `KN_REPO`), uBlock Origin, Extensiones y Kiwi NXT Flags. En GitHub Actions `KN_REPO` es el repo donde corre, así cada fork apunta al suyo.
 - **Aviso de versión nueva:** la base trae un parche que revisaba `uc.droidware.info` y mandaba a bajar el APK de ungoogled-chromium-android, pero en la 158 lo tiene **desactivado** en su `series`. Un primer intento de redirigirlo a este repo lo detectó `06-probar-version.sh` ("NO ENTRA": el archivo no existe en la compilación real) y se quitó antes de subirlo. Hoy no hay aviso: las versiones nuevas se bajan de Releases.
 - `06-probar-version.sh` ahora aplica la sustitución de dominios de ungoogled-chromium antes de los parches, como la compilación real: sin eso, un parche sobre `default_popular_sites.json` parecía no entrar.
-- **Repositorio:** README público en tono de lanzamiento, en español y en inglés (`README.en.md`), con galería de capturas reales del DevKit y Tamper Dev a tamaño de teléfono (`docs/capturas.png`); guías en `tutoriales/` (también la guía técnica, antes README), `CONTRIBUTING.md` y licencia **GPL-3.0** (la de ungoogled-chromium-android, cuyo código también se modifica).
+- **Repositorio:** README público en tono de lanzamiento, en español y en inglés (`README.en.md`; desde 10.51 el inglés es `README.md`), con galería de capturas reales del DevKit y Tamper Dev a tamaño de teléfono (`docs/capturas.png`); guías en `tutoriales/` (también la guía técnica, antes README), `CONTRIBUTING.md` y licencia **GPL-3.0** (la de ungoogled-chromium-android, cuyo código también se modifica).
 
 ### 10.18 Botón para publicar en Releases (20 dic 2026)
 
@@ -947,3 +947,12 @@ Con la r6 en un Galaxy S10, el usuario vio que User-Agent Switcher and Manager s
 2. Una extensión ancha que cambie de página dentro de su ventana (Bitwarden al iniciar sesión).
 3. Escribir en un campo de la ventana con el teclado abierto.
 4. En pantalla dividida.
+
+### 10.51 El repositorio, en inglés (24 dic 2026)
+
+El usuario quiere que quien busca un reemplazo de Kiwi Browser encuentre el proyecto, y pidió que el idioma principal del repositorio sea el inglés.
+
+- **README:** `README.md` ahora está en inglés y el español pasó a `README.es.md`, con un enlace entre los dos arriba. `README.en.md` ya no existe.
+- **Primera frase:** los dos empiezan diciendo que Kiwi NXT es la continuación no oficial de Kiwi Browser, con enlace directo a [`kiwibrowser/src.next`](https://github.com/kiwibrowser/src.next). El enlace también quedó en los créditos.
+- **Cómo aportar:** `CONTRIBUTING.md` en inglés y `CONTRIBUTING.es.md` en español.
+- **Siguen en español:** `docs/`, `tutoriales/`, los scripts, las notas de las releases y la vista social.
