@@ -36,6 +36,48 @@ mkdir -p "$KN_WORKDIR"
 echo "== 1/5 Clonando ungoogled-chromium-android $UCA_TAG"
 git clone --depth 1 --branch "$UCA_TAG" "$UCA_REPO" "$UCA_DIR"
 
+# Chromium mas nuevo que el de la base (ver KN_CHROMIUM en config.env).
+if [[ -n "$KN_UGC" ]]; then
+  echo "   Chromium $KN_CHROMIUM en lugar de ${UCA_TAG%-*} (ungoogled-chromium $KN_UGC)"
+  ADELANTO="$ROOT/patches/adelanto/$UCA_TAG"
+  [[ -d "$ADELANTO" ]] || { echo "Falta la carpeta $ADELANTO"; exit 1; }
+  cambiados=0
+  while IFS= read -r p; do
+    # Un nombre mal escrito se copiaria sin usarse: mejor detenerse.
+    grep -qxF "$p" "$UCA_DIR/patches/series" || { echo "patches/adelanto: la base no usa $p"; exit 1; }
+    cp "$ADELANTO/$p" "$UCA_DIR/patches/$p"
+    cambiados=$((cambiados+1))
+  done < <(cd "$ADELANTO" && find . -name '*.patch' -type f | sed 's#^\./##' | sort)
+  quitados=0
+  while IFS= read -r p; do
+    grep -qxF "$p" "$UCA_DIR/patches/series" || { echo "patches/adelanto/quitar.list: la base no usa $p"; exit 1; }
+    grep -vxF "$p" "$UCA_DIR/patches/series" > "$UCA_DIR/patches/series.nuevo"
+    mv "$UCA_DIR/patches/series.nuevo" "$UCA_DIR/patches/series"
+    quitados=$((quitados+1))
+  done < <(grep -vE '^[[:space:]]*(#|$)' "$ADELANTO/quitar.list" 2>/dev/null || true)
+  sed -i -E -e "s/^chromium_version=.*/chromium_version=$KN_CHROMIUM/" \
+    -e "s/^ungoogled_chromium_version=.*/ungoogled_chromium_version=${KN_UGC%-*}/" \
+    -e "s/^ungoogled_chromium_revision=.*/ungoogled_chromium_revision=${KN_UGC##*-}/" "$UCA_DIR/.build_config"
+  # Para que el APK diga de que base sale (.github/scripts/kn-firmar.sh).
+  echo "uca_base=$UCA_TAG" >> "$UCA_DIR/.build_config"
+  for v in "chromium_version=$KN_CHROMIUM" "ungoogled_chromium_version=${KN_UGC%-*}" "ungoogled_chromium_revision=${KN_UGC##*-}"; do
+    grep -qxF "$v" "$UCA_DIR/.build_config" || { echo "No pude poner $v en .build_config (cambio el archivo de la base)"; exit 1; }
+  done
+  # build.sh crea vacio un archivo que ungoogled borra. En Chromium 159 ya no existe ni su
+  # carpeta y ese paso detendria la compilacion: se hace solo si la carpeta esta.
+  sed -i 's#^  \[\[ -f \${psa_dat} \]\] || : > \${psa_dat}$#  [[ ! -d ${psa_dat%/*} || -f ${psa_dat} ]] || : > ${psa_dat}#' "$UCA_DIR/build.sh"
+  if grep -q '^  \[\[ -f \${psa_dat}' "$UCA_DIR/build.sh"; then
+    echo "No pude corregir el paso de psa_dat en build.sh (cambio el script de la base)"; exit 1
+  fi
+  # Chromium 159 quito el argumento android_override_version_name (el APK ya toma la
+  # version de chrome/VERSION) y gn se detiene con un argumento que no existe.
+  sed -i "s#^  printf '.nandroid_override_version_name=#  ! grep -q android_override_version_name build/config/android/config.gni || &#; s#config.gni ||   printf#config.gni || printf#" "$UCA_DIR/build.sh"
+  if grep -q "^  printf '.nandroid_override_version_name" "$UCA_DIR/build.sh"; then
+    echo "No pude corregir android_override_version_name en build.sh (cambio el script de la base)"; exit 1
+  fi
+  echo "   $cambiados parche(s) de la base cambiados y $quitados quitado(s) (patches/adelanto/$UCA_TAG)"
+fi
+
 echo "== 2/5 Agregando parches de Kiwi NXT (nombre: $KN_NOMBRE, repo: $KN_REPO)"
 mkdir -p "$UCA_DIR/patches/KiwiNext"
 shopt -s nullglob
@@ -64,6 +106,10 @@ fi
 
 echo "== 3/5 Agregando flags de Kiwi NXT (paquete: $KN_PACKAGE)"
 sed "s#@KN_PACKAGE@#$KN_PACKAGE#g" "$ROOT/flags/kiwi-next.gn" >> "$UCA_DIR/android_flags.release.gn"
+if [[ "$KN_ARCH" == "arm64" ]]; then
+  cat "$ROOT/flags/kiwi-next-arm64.gn" >> "$UCA_DIR/android_flags.release.gn"
+  echo "   + perfil de velocidad de Google (solo arm64)"
+fi
 
 echo "== 4/5 Sin WebView del sistema (Kiwi Next no la necesita: ahorra horas y RAM al compilar)"
 sed -i -E 's#(ninja_build "\$\{output_folder\}" "\$\{TARGET_EXPANDED\}" chrome_public_apk) system_webview(_64)?_apk$#\1#' "$UCA_DIR/build.sh"

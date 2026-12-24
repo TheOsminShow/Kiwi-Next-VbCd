@@ -92,7 +92,7 @@ if [[ "$PROY" == "$DIR/proyecto" ]]; then
     || error "No pude bajar scripts/00-revisar-equipo.sh de $RAW"
 fi
 # shellcheck disable=SC2016
-CHROMIUM="$(bash -c 'source "$1" && echo "${UCA_TAG%-*}"' _ "$PROY/config.env")"
+CHROMIUM="$(bash -c 'source "$1" && echo "$KN_CHROMIUM"' _ "$PROY/config.env")"
 [[ "$CHROMIUM" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || error "No entiendo la version de Chromium en config.env: '$CHROMIUM'"
 echo "Chromium $CHROMIUM"
 IBD="$DIR/chromium-build"

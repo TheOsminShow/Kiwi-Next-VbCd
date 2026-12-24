@@ -5,7 +5,7 @@ Lee extensiones/incluidas.json. Por cada extension:
   1. Toma su carpeta (extensiones/<carpeta>) o su zip (extensiones/<zip>).
   2. Le pone la "key" fija en el manifest: asi su ID nunca cambia.
   3. Si se pide, quita los scripts "nomodule" (copias es5 que solo cargan
-     navegadores viejos; Chromium 158 no las usa).
+     navegadores viejos; Chromium ya no las usa).
   4. Agrega archivos (licencia, aviso).
   5. La empaca en .zip y la guarda en base64 en
      patches/KiwiNext/kiwi-extensiones-incluidas-datos.patch, que crea

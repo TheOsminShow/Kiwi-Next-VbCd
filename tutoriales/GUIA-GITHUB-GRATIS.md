@@ -114,7 +114,7 @@ No hace falta compilar todo otra vez si la compilación anterior es de hace meno
 
 ## Pasar a un Chromium más nuevo
 
-Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva es `158.0.8127.88-1`):
+Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva es `158.0.8127.88-1`; encima de ella, Kiwi NXT ya usa Chromium 159.0.8154.112 con sus propios parches):
 
 1. **Run workflow** > en **version_base** escribe `ultima` > **Run workflow**. Deja **continuar_run** vacío: con otra versión se compila desde cero (unas 15 horas).
 2. En 2 minutos, **Revisar repo, llave y parches** dice qué versión usó y si cada parche de Kiwi entra (`OK` o `NO ENTRA`).

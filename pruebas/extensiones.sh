@@ -8,7 +8,7 @@
 source "$(dirname "$0")/util.sh"
 # shellcheck source=../config.env
 source "$RAIZ/config.env"
-CHROMIUM="${UCA_TAG%-*}"
+CHROMIUM="$KN_CHROMIUM"
 command -v g++ >/dev/null || { echo "Falta g++ (sudo apt install g++)"; exit 1; }
 PARCHES="$RAIZ/patches/KiwiNext"
 

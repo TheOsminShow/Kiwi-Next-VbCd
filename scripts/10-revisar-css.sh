@@ -49,15 +49,41 @@ curl -fsSL --retry 3 "$RAW/ui/webui/resources/tools/stylelint.config_base.mjs" -
 sed -E "s#'[^']*@stylistic/stylelint-plugin/lib/index\.js'#'$PLUGIN'#" "$CACHE/base.mjs" > "$CACHE/config.mjs"
 grep -qF "'$PLUGIN'" "$CACHE/config.mjs" || { echo "   (la configuracion de Chromium $VER cambio de forma)"; exit 2; }
 
-# La compilacion revisa el CSS ya preprocesado: las lineas <if expr="..."> y </if>
-# quedan vacias (asi coinciden los numeros de linea con los del error real).
+# La compilacion revisa el CSS ya preprocesado para Android: las lineas <if expr="..."> y
+# </if> quedan vacias, y tambien lo que va dentro de un <if> que no es para Android (asi
+# coinciden los numeros de linea con los del error real).
+preprocesar() {
+  python3 -I - "$1" <<'EOF'
+import re, sys
+VALEN = {"is_android": True, "is_posix": True, "True": True, "true": True}
+def vale(expr):
+    piezas = re.findall(r"[A-Za-z_]\w*|[()]|\S", expr)
+    if not all(re.fullmatch(r"[A-Za-z_]\w*|[()]", x) for x in piezas):
+        return True  # una condicion rara: se revisa, por si acaso
+    py = " ".join(x if x in ("and", "or", "not", "(", ")") else str(VALEN.get(x, False)) for x in piezas)
+    try:
+        return bool(eval(py, {"__builtins__": {}}))
+    except SyntaxError:
+        return True
+pila = []
+for linea in open(sys.argv[1], encoding="utf-8").read().split("\n"):
+    if m := re.fullmatch(r'\s*<if expr="([^"]*)">\s*', linea):
+        pila.append(vale(m[1]))
+        linea = ""
+    elif re.fullmatch(r"\s*</if>\s*", linea):
+        if pila:
+            pila.pop()
+        linea = ""
+    print(linea if all(pila) else "")
+EOF
+}
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 COPIAS=()
 for f in "$@"; do
   [[ -f "$SRC/$f" ]] || continue
   mkdir -p "$TMP/$(dirname "$f")"
-  sed -E 's#^[[:space:]]*<if expr="[^"]*">[[:space:]]*$##; s#^[[:space:]]*</if>[[:space:]]*$##' "$SRC/$f" > "$TMP/$f"
+  preprocesar "$SRC/$f" | sed '$d' > "$TMP/$f"
   COPIAS+=("$f")
 done
 (( ${#COPIAS[@]} > 0 )) || { echo "   (ningun CSS que revisar)"; exit 0; }

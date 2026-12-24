@@ -4,16 +4,16 @@ author: Kiwi NXT
 ---
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
-@@ -56,6 +56,8 @@ import org.chromium.chrome.browser.multiwindow.MultiWindowModeStateDispatcher;
+@@ -57,6 +57,8 @@ import org.chromium.chrome.browser.multiwindow.MultiWindowModeStateDispatcher;
  import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
  import org.chromium.chrome.browser.omaha.UpdateMenuItemHelper;
  import org.chromium.chrome.browser.open_in_app.OpenInAppMenuItemProvider;
 +import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
 +import org.chromium.chrome.browser.preferences.KiwiPreferences;
  import org.chromium.chrome.browser.preferences.Pref;
+ import org.chromium.chrome.browser.printing.PrintingDelegate;
  import org.chromium.chrome.browser.profiles.Profile;
- import org.chromium.chrome.browser.readaloud.ReadAloudController;
-@@ -343,6 +345,14 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+@@ -345,6 +347,14 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
              UpdateMenuItemHelper.getInstance(profile).registerObserver(mUpdateStateChangeObserver);
          }
  
@@ -28,7 +28,7 @@ author: Kiwi NXT
          if (isSubmenusEnabled(mContext)) {
              populatePageModeMenuWithSubmenus(
                      modelList, currentTab, url, isNativePage, isFileScheme, isContentScheme);
-@@ -352,6 +362,11 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+@@ -354,6 +364,11 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
          }
      }
  
@@ -40,7 +40,7 @@ author: Kiwi NXT
      private void populatePageModeMenuWithoutSubmenus(
              MVCListAdapter.ModelList modelList,
              @Nullable Tab currentTab,
-@@ -433,7 +448,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+@@ -435,7 +450,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
          }
  
          // Extensions
@@ -49,7 +49,7 @@ author: Kiwi NXT
              modelList.add(buildExtensionsMenuItem(shouldShowIconBeforeItem));
          }
  
-@@ -664,7 +679,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+@@ -669,7 +684,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
          modelList.add(mBookmarksItemBuilder.buildBookmarksParentItem(currentTab));
  
          // Extensions

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Revisa si esta maquina puede compilar Kiwi Next (Chromium 158 para Android).
+# Revisa si esta maquina puede compilar Kiwi Next (Chromium para Android).
 # No cambia nada: solo lee y reporta.
 set -u
 

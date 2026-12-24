@@ -5,21 +5,22 @@
 source "$(dirname "$0")/util.sh"
 # shellcheck source=../config.env
 source "$RAIZ/config.env"
-CHROMIUM="${UCA_TAG%-*}"
+CHROMIUM="$KN_CHROMIUM"
 command -v javac >/dev/null || { echo "Falta javac (sudo apt install default-jdk-headless)"; exit 1; }
 PARCHE="$RAIZ/patches/KiwiNext/kiwi-buscar-actualizaciones.patch"
 OMAHA=chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha
 
-bajar() {  # direccion, archivo
+bajar() {  # direccion, archivo, otra direccion por si la primera no contesta
   [[ -s "$2" ]] && return
   mkdir -p "$(dirname "$2")"
-  curl -fsSL --retry 3 -o "$2.tmp" "$1" || { echo "No pude bajar $1"; exit 1; }
+  curl -fsSL --retry 3 -o "$2.tmp" "$1" || { [[ -n "${3:-}" ]] && curl -fsSL --retry 3 -o "$2.tmp" "$3"; } || { echo "No pude bajar $1"; exit 1; }
   mv "$2.tmp" "$2"
 }
 VN="$CACHE_PRUEBAS/$CHROMIUM/$OMAHA/VersionNumber.java"
 JSON="$CACHE_PRUEBAS/json-20240303.jar"   # el org.json que Android ya trae
 bajar "https://raw.githubusercontent.com/chromium/chromium/$CHROMIUM/$OMAHA/VersionNumber.java" "$VN"
-bajar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar "$JSON"
+bajar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar "$JSON" \
+  https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar
 echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $JSON" | sha256sum -c --quiet || { rm -f "$JSON"; exit 1; }
 
 # La clase tal cual esta en el parche, y las 2 anotaciones de Chromium que usa.

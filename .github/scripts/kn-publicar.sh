@@ -228,13 +228,15 @@ fi
 
 # Version y paquete: del LEEME.txt que deja kn-firmar.sh; si no esta, del propio APK.
 BASE=""
+VERSION=""
 PAQUETE=""
 LEEME="$TRABAJO/apk/LEEME.txt"
 if [[ -f "$LEEME" ]]; then
   BASE="$(sed -n 's/.*(base ungoogled-chromium-android \([0-9][0-9.]*-[0-9][0-9]*\)).*/\1/p;T;q' "$LEEME")"
+  # La version de Chromium va antes: puede ser mas nueva que la de la base (KN_CHROMIUM).
+  VERSION="$(sed -n 's/.* \([0-9][0-9.]*\) (base ungoogled-chromium-android .*/\1/p;T;q' "$LEEME")"
   PAQUETE="$(sed -n 's/^Paquete:[[:space:]]*\([A-Za-z0-9_.]*\).*/\1/p;T;q' "$LEEME")"
 fi
-VERSION="${BASE%-*}"
 if [[ -z "$VERSION" ]]; then
   # Sin LEEME.txt (un APK de servidor nunca lo trae) todo sale del propio APK.
   AAPT="$(herramienta aapt2)"
@@ -250,7 +252,14 @@ if [[ -z "$VERSION" ]]; then
     VERSION="$v"
     PAQUETE="${PAQUETE:-$p}"
   done
-  if [[ "$MODO" == borrador && "${UCA_TAG%-*}" == "$VERSION" ]]; then BASE="$UCA_TAG"; fi
+  if [[ "$MODO" == borrador && "$KN_CHROMIUM" == "$VERSION" ]]; then BASE="$UCA_TAG"; fi
+fi
+BASE="${BASE:-$VERSION}"
+BASE_EN="ungoogled-chromium-android $BASE"
+BASE_ES="$BASE_EN"
+if [[ "${BASE%-*}" != "$VERSION" ]]; then
+  BASE_EN+=", moved to Chromium $VERSION"
+  BASE_ES+=", pasada a Chromium $VERSION"
 fi
 [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] || falla "Version" "No pude leer la version de Chromium del APK."
 PAQUETE="${PAQUETE:-$KN_PACKAGE}"
@@ -396,7 +405,7 @@ notas_en() {
   echo
   echo "| | |"
   echo "|---|---|"
-  echo "| Base | ungoogled-chromium-android ${BASE:-$VERSION} |"
+  echo "| Base | $BASE_EN |"
   echo "| Package | \`$PAQUETE\` |"
   echo "| Certificate SHA-256 | \`$CERT\` |"
   for i in "${!ASSETS[@]}"; do
@@ -441,7 +450,7 @@ notas_es() {
   echo
   echo "| | |"
   echo "|---|---|"
-  echo "| Base | ungoogled-chromium-android ${BASE:-$VERSION} |"
+  echo "| Base | $BASE_ES |"
   echo "| Paquete | \`$PAQUETE\` |"
   echo "| Certificado SHA-256 | \`$CERT\` |"
   if (( ${#ASSETS[@]} == 1 )); then

@@ -61,6 +61,11 @@ antes() {  # archivo, texto, otro texto: los 2 estan y el primero sale antes
 }
 ok "normal: primero en ingles y luego en espanol" antes $C/normal/notas_publicadas.md "### Install" "### Instalar"
 ok "normal: sin texto propio, las 2 partes dicen que es" antes $C/normal/notas_publicadas.md "Kiwi NXT built on Chromium 158.0.8127.88." "Compilación de Kiwi NXT sobre Chromium 158.0.8127.88."
+# 1b. Chromium mas nuevo que el de la base (KN_CHROMIUM en config.env)
+base $C/adelanto; sed -i 's/NXT 158.0.8127.88 /NXT 159.0.8154.112 /' $C/adelanto/zip/LEEME.txt; empaca $C/adelanto
+correr adelanto 0 "Publicado: https://github.com/dueno/repo/releases/tag/v159.0.8154.112-r1" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+ok "adelanto: las notas dicen la base y el Chromium, en los 2 idiomas" antes $C/adelanto/notas_publicadas.md "| Base | ungoogled-chromium-android 158.0.8127.88-1, moved to Chromium 159.0.8154.112 |" "| Base | ungoogled-chromium-android 158.0.8127.88-1, pasada a Chromium 159.0.8154.112 |"
+ok "adelanto: el titulo lleva el Chromium" tiene $C/adelanto/release_args.txt "Kiwi NXT 159.0.8154.112 (r1)"
 # 2. por direccion con /job/
 base $C/direccion; empaca $C/direccion
 correr direccion 0 "Run #6 (id $ID)" RUN="https://github.com/dueno/repo/actions/runs/$ID/job/123" KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123

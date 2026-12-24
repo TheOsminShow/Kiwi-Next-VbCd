@@ -17,10 +17,10 @@ author: Kiwi NXT
  #include "base/memory/raw_ref.h"
  #include "base/memory/weak_ptr.h"
 +#include "base/no_destructor.h"
+ #include "base/time/time.h"
  #include "base/types/expected.h"
  #include "base/types/optional_util.h"
- #include "chrome/browser/devtools/devtools_window.h"
-@@ -22,6 +25,7 @@
+@@ -23,6 +26,7 @@
  #include "chrome/browser/extensions/api/tabs/tabs_util.h"
  #include "chrome/browser/extensions/api/tabs/windows_util.h"
  #include "chrome/browser/extensions/browser_extension_window_controller.h"
@@ -28,7 +28,7 @@ author: Kiwi NXT
  #include "chrome/browser/extensions/extension_tab_util.h"
  #include "chrome/browser/extensions/open_tab_helper.h"
  #include "chrome/browser/extensions/window_controller.h"
-@@ -36,7 +40,9 @@
+@@ -37,7 +41,9 @@
  #include "chrome/browser/ui/navigator/browser_navigator_params.h"
  #include "chrome/browser/web_applications/web_app_helpers.h"
  #include "components/sessions/core/session_id.h"
@@ -38,8 +38,8 @@ author: Kiwi NXT
  #include "extensions/common/extension.h"
  #include "extensions/common/mojom/api_permission_id.mojom-shared.h"
  #include "extensions/common/permissions/permissions_data.h"
-@@ -46,6 +52,8 @@
- #include "ui/base/window_open_disposition.h"
+@@ -47,6 +53,8 @@
+ #include "ui/base/page_transition_types.h"
  #include "ui/display/screen.h"
  #include "ui/gfx/geometry/rect.h"
 +#include "url/gurl.h"
@@ -47,7 +47,7 @@ author: Kiwi NXT
  
  #if !BUILDFLAG(IS_ANDROID)
  #include "base/strings/stringprintf.h"
-@@ -75,6 +83,37 @@ namespace windows = api::windows;
+@@ -77,6 +85,37 @@ namespace windows = api::windows;
  
  namespace {
  
@@ -85,7 +85,7 @@ author: Kiwi NXT
  constexpr char kMissingLockWindowFullscreenPrivatePermission[] =
      "Cannot lock window to fullscreen or close a locked fullscreen window "
      "without lockWindowFullscreenPrivate manifest permission";
-@@ -707,6 +746,40 @@ ExtensionFunction::ResponseAction WindowsCreateFunction::Run() {
+@@ -710,6 +749,41 @@ ExtensionFunction::ResponseAction WindowsCreateFunction::Run() {
    return RespondNow(std::move(response));
  #else
  
@@ -99,7 +99,8 @@ author: Kiwi NXT
 +      KiwiExtensionsWithPopupTabs().insert(extension()->id());
 +      for (const GURL& url : urls_) {
 +        NavigateParams navigate_params(browser, url, ui::PAGE_TRANSITION_LINK);
-+        navigate_params.disposition = WindowOpenDisposition::kNewForegroundTab;
++        navigate_params.disposition =
++            ui::mojom::WindowOpenDisposition::kNewForegroundTab;
 +        navigate_params.web_app_navigation_data.emplace();
 +        navigate_params.web_app_navigation_data->SetNavigationCapturingForceOff(
 +            true);
@@ -126,7 +127,7 @@ author: Kiwi NXT
    CHECK(create_params.type == BrowserWindowInterface::TYPE_NORMAL ||
          create_params.type == BrowserWindowInterface::TYPE_POPUP)
        << "Unexpected window type: " << static_cast<int>(create_params.type);
-@@ -1059,6 +1132,25 @@ ExtensionFunction::ResponseAction WindowsUpdateFunction::Run() {
+@@ -1064,6 +1138,25 @@ ExtensionFunction::ResponseAction WindowsUpdateFunction::Run() {
    }
    ui::BaseWindow* browser_window = browser->GetWindow();
  
@@ -152,7 +153,7 @@ author: Kiwi NXT
    // Before changing any of a window's state, validate the update parameters.
    // This prevents Chrome from performing "half" an update.
  
-@@ -1255,6 +1347,31 @@ ExtensionFunction::ResponseAction WindowsRemoveFunction::Run() {
+@@ -1260,6 +1353,31 @@ ExtensionFunction::ResponseAction WindowsRemoveFunction::Run() {
    if (tab_list && !tab_list->IsThisTabListEditable()) {
      return RespondNow(Error(ExtensionTabUtil::kTabStripNotEditableError));
    }
@@ -192,9 +193,9 @@ author: Kiwi NXT
  
 +#include "base/command_line.h"
  #include "base/functional/bind.h"
+ #include "base/time/time.h"
  #include "chrome/browser/extensions/browser_window_util.h"
- #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
-@@ -76,6 +77,19 @@ void ChromeExtensionHostDelegate::CreateTab(
+@@ -79,6 +80,19 @@ void ChromeExtensionHostDelegate::CreateTab(
        Profile::FromBrowserContext(web_contents->GetBrowserContext());
    CHECK(profile);
  #if BUILDFLAG(IS_ANDROID)
@@ -216,7 +217,10 @@ author: Kiwi NXT
    // observers like `RequestDesktopSiteWebContentsObserverAndroid` are present
 --- a/chrome/browser/ungoogled_flag_entries.h
 +++ b/chrome/browser/ungoogled_flag_entries.h
-@@ -160,1 +160,8 @@
+@@ -169,4 +169,11 @@
+      "Android. Kiwi NXT hides it by default, because dismissing it (swiping it "
+      "away) disconnects the extension that is debugging. Kiwi NXT flag.",
+      kOsAndroid, SINGLE_VALUE_TYPE("kiwi-mostrar-aviso-depuracion")},
 +    {"kiwi-extension-popup-windows",
 +     "Extension popup windows (Kiwi NXT)",
 +     "Opens the popup windows of extensions (chrome.windows.create with type "

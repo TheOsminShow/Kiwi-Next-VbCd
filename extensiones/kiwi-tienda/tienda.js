@@ -128,7 +128,7 @@ function ponerBarra(ficha) {
     ponerNombre();
     if (r.estado === 'lista') {
       descarga = r.url;
-      estado.textContent = r.version ? `Versión ${r.version}` : 'Lista para bajar';
+      estado.textContent = r.nombre ? `Versión ${r.nombre}, enlistada como ${r.version}` : r.version ? `Versión ${r.version}` : 'Lista para bajar';
       principal.textContent = 'Añadir a Kiwi NXT';
       principal.disabled = false;
       return;

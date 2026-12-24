@@ -586,7 +586,7 @@ Con 8 veces más núcleos, el servidor fue 13 veces más rápido. El resto se ex
 
 **Propuestas que necesitan una decisión** (cambian `args.gn`, así que obligan a compilar desde cero una vez):
 - **`symbol_level=0` y `blink_symbol_level=0`** (la base usa 1). Kiwi no usa los símbolos: `kn-firmar.sh` no sube el `symbols.zip` de `release.sh`, y no hay reportes de fallos. Quitarlos deja objetos más chicos, un árbol más liviano entre tramos y un enlace más rápido. No está medido. A cambio, los fallos ya no muestran número de línea.
-- **Sin XR** (`enable_arcore=false`, `enable_openxr=false`). Quita 19 MB del `-smallinstall` y algo de compilación. A cambio, WebXR (realidad aumentada y virtual en páginas web) deja de funcionar. El `-smalldownload` ya sale sin XR.
+- **Sin XR** (`enable_arcore=false`, `enable_openxr=false`). **Hecho para la 159 (10.54).** Quita 19 MB del `-smallinstall` y algo de compilación. A cambio, WebXR (realidad aumentada y virtual en páginas web) deja de funcionar. El `-smalldownload` ya sale sin XR.
 
 **Lo que no conviene:** subir el tiempo de cada tramo no baja de 3 tramos (13.3 h de ninja con el límite de 6 h por trabajo de GitHub). Bajaría a 2 solo si la compilación quedara por debajo de unas 11 h. En el servidor, un plan con más núcleos cuesta lo mismo por hora de núcleo y tarda menos. Hay que revisar el precio en UpCloud, que esta sesión no puede abrir.
 
@@ -966,3 +966,94 @@ El usuario pidió las notas de las releases primero en inglés y luego en españ
 - **Vista social:** `social()` en `marca/repositorio.js` usa los textos en inglés. Se sube a mano en Settings > General > Social preview.
 - **README:** en los dos idiomas ya no separa lo de la r6 como versión de prueba. Todo está en la r7.
 - **Verificado:** `pruebas/publicar.sh`, 85 comprobaciones; entre las nuevas, que las notas en 2 idiomas sirvan de release anterior en la siguiente publicación.
+
+### 10.53 Paso a Chromium 159 sin esperar a la base (24 dic 2026)
+
+Google publicó en diciembre cientos de arreglos de seguridad que la 158.0.8127.88 no tiene, y ungoogled-chromium-android todavía no saca su versión 159. El usuario aprobó un plan (`docs/PLAN-CHROMIUM-159.md`) para pasar el código por nuestra cuenta. Este apartado cubre sus etapas 1 a 3. **Aún no hay APK de la 159.**
+
+**Cómo funciona:**
+1. `config.env` separa 2 cosas que antes eran una: la versión de la base (`UCA_TAG`) y la de Chromium (`KN_CHROMIUM` y `KN_UGC`).
+2. `patches/adelanto/158.0.8127.88-1/` guarda los parches de la base adaptados a la 159, con los mismos nombres. `quitar.list` dice cuáles ya no hacen falta.
+3. `scripts/01-preparar.sh` los pone en lugar de los originales y anota en `.build_config` de qué base salieron. El LEEME del APK y las notas de la release dicen las 2 versiones.
+4. Todo eso va atado a esa versión de la base. Cuando publiquen otra y se cambie `UCA_TAG`, se apaga solo.
+
+**Parches:** de los 18 que chocaban, 17 se adaptaron y 1 se quitó, porque ungoogled-chromium 159 ya lo trae. Otros 9 entraban con ajuste automático: se revisaron uno por uno y se volvieron a generar.
+
+**Fallas encontradas antes de compilar**, al generar los archivos de compilación con el código real de la 159:
+
+| Falla | Arreglo |
+|---|---|
+| `build.sh` crea un archivo vacío en una carpeta que la 159 ya no trae, y ahí se detenía | Solo lo crea si existe la carpeta |
+| La 159 quitó el argumento `android_override_version_name` y `build.sh` lo seguía pasando | Solo lo pasa si existe. La versión del APK sale del código de Chromium |
+
+**Proxy de las extensiones** (`kiwi-proxy-de-extensiones`): el parche de `chrome://proxy` de la base hacía que el navegador leyera el proxy del estado local, y `chrome.proxy` lo guarda en el perfil. Lo que pedía una extensión de proxy o VPN no tenía efecto. Ahora manda la extensión y, si no hay, lo que pongas en `chrome://proxy`. La solución está adaptada de Kromite (GPL-2.0-or-later), con el crédito en el parche.
+
+**Kiwi NXT Tienda 0.2.0:** botón **Buscar actualizaciones**. De Helium se descartó que el navegador actualice las extensiones solo: el usuario prefiere que nada consulte a las tiendas sin que lo pida. El botón le pregunta a cada tienda por las extensiones que vinieron de ella, sin decirle la versión instalada, y abre la ficha para actualizar. Opera no contesta por ID en su dirección de actualizaciones (da 404), así que se pasa por su ficha: `/extensions/details/app_id/<id>/` lleva a la que toca.
+
+**Líneas de versiones:** el usuario notó que uBlock Origin salía como 2026.1220.78.0 en Edge y 1.78.0 en Opera. Es la misma: el paquete de Edge trae la fecha en `version` y "1.78.0" en `version_name`. Ahora la Tienda compara dentro de la misma línea y enseña la versión de siempre. La lee de la ficha de Edge (6 KB), solo cuando el número va por fecha. Si no hay forma de saberla, avisa y manda a la ficha en vez de ofrecer la actualización. Y si es otra copia de una extensión incluida, prevalece la que ya trae Kiwi NXT si es igual o más nueva (hoy, uBlock Origin 1.78.2, de GitHub).
+
+**Política de seguridad:** `SECURITY.md`, en inglés y español. Falta que el usuario active los reportes privados en Settings > Security.
+
+**Verificado:**
+1. `scripts/06-probar-version.sh`: los parches de la base (94) y de Kiwi NXT (34) entran en la 159.0.8154.112, y 6 CSS pasan el revisor de Chromium.
+2. Con el código real de la 159 y todos los parches puestos: se generan los archivos de compilación (92,259 objetivos) y no falta ninguno de los que pide el APK.
+3. **Todo el Java de la app compila** con los parches puestos: los 865 módulos con código fuente que entran al APK, sin errores.
+4. **R8 no encuentra clases faltantes.** Es el paso que revisa la app completa y donde se nota si algo todavía usa los servicios de Google. Se corrió obligándolo a mirar todo el código. Solo echó de menos lo que se genera al final (recursos y conexión con C++), que no se construyó aquí, y una clase interna de Android que Chromium no usa en el navegador.
+5. **Los 207 archivos de C++ que tocan los parches compilan** para arm64, sin errores ni avisos. Entre ellos, los del proxy.
+6. `pruebas/correr.sh` completo: 208 comprobaciones de las extensiones y las de los scripts. **Buscar actualizaciones** también se probó contra las 3 tiendas reales.
+
+**Sin probar:** el resto del C++ (no lo cambiamos, pero parte de él usa archivos que sí), la unión final de todo y el navegador en un teléfono. Qué mirar en el próximo APK: la lista de la sección 8 del plan y, en Kiwi NXT Tienda, actualizar una extensión de cada tienda.
+
+### 10.54 Perfil de velocidad y sin realidad virtual ni aumentada (24 dic 2026)
+
+Dos cambios que el usuario aprobó antes de compilar la 159, porque agregarlos después obligaría a compilar casi todo otra vez.
+
+**Perfil de velocidad de Google (solo arm64).** ungoogled-chromium apaga la optimización guiada por uso real (PGO) y con ella el orden de funciones. `flags/kiwi-next-arm64.gn` las enciende con los archivos que ya vienen en la descarga de Chromium. El perfil es un archivo de datos: se usa al compilar, no va dentro del APK y no agrega conexiones. `06-probar-version.sh` ahora avisa si una versión nueva de Chromium lo cambia de lugar.
+
+**Sin realidad virtual ni aumentada.** El usuario pidió dejar fuera estas librerías por depender de Google. Son 2 partes:
+
+1. `flags/kiwi-next.gn` apaga `enable_vr`, `enable_arcore` y `enable_openxr`.
+2. El parche `kiwi-sin-realidad-aumentada` quita el módulo de Android XR. Chromium lo incluye siempre, sin mirar esas opciones, y con él llegan 5 librerías ya compiladas de ARCore, Impress y OpenXR (20 MB en el `-smallinstall`). Con solo las opciones apagadas, seguían entrando.
+
+Las páginas que pregunten por un visor reciben que no hay ninguno. En un visor Android XR, el navegador se abre como en cualquier pantalla. Para devolver la realidad virtual basta con borrar las 3 líneas de `flags/kiwi-next.gn`.
+
+**Verificado con el código real de la 159:**
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Clases de ARCore y Android XR dentro del APK | 462 | 0 |
+| Librerías ya compiladas de AR y VR | 5 | 0 |
+| Permisos distintos | 52 | 50 (salen `HAND_TRACKING` y `SCENE_UNDERSTANDING_FINE`) |
+| Código Java final | 11.2 MB | 10.9 MB |
+
+1. Todo el Java, los recursos y los manifiestos se construyen sin fallas, y R8 pasa en el APK y en el bundle, sin clases faltantes.
+2. 49 archivos de C++ compilan sin errores ni avisos con los 2 cambios juntos: los que dependen de la realidad virtual y los que tocan los parches de Kiwi NXT.
+3. El orden de funciones llega a las opciones de enlace de `libchrome.so`.
+4. Al usar el perfil, Chromium separa las piezas de WebView en un grupo propio. Se revisó que el APK no use ninguna, así que no se compila nada dos veces: son 177 archivos menos que antes.
+5. `06-probar-version.sh` y `pruebas/correr.sh` pasan.
+
+Queda el código de WebXR que vive dentro del motor (Blink). Es código abierto de Chromium, no usa servicios de Google y sin las librerías no tiene con qué conectarse.
+
+**Sin probar:** la unión final con el orden de funciones, el APK y la velocidad en un teléfono.
+
+### 10.55 Confianza de la compilación 159 (24 dic 2026)
+
+El usuario pidió, antes de abrir el pull request, saber cómo se aplican los parches, qué tenemos y qué no frente a otros navegadores, y qué tan probable es que la 159 compile. La respuesta completa está en `docs/PLAN-CHROMIUM-159.md`, sección 12. Aquí queda cómo se midió.
+
+**Compilar más C++ con la configuración final.** 1,707 de los 39,324 archivos de Kiwi NXT, sin una sola falla. Se eligieron por riesgo:
+
+1. Los 445 que toca cualquier parche, contando los de ungoogled-chromium y los de la base.
+2. Los 207 archivos nuevos de la 159.
+3. Los 69 que usan el código de realidad virtual, ahora apagado.
+4. Los 489 que mencionan funciones definidas en archivos que no entran a la compilación.
+5. Todo lo de empresas y Safe Browsing, y una muestra al azar.
+
+**Buscar funciones que falten en la unión final.** No hay disco para unir `libchrome.so` aquí, así que se cruzó lo que pide cada archivo compilado con lo que está definido. De 34,883 funciones pedidas, 23 parecían definidas solo en archivos que no entran. Se revisaron todas: o el buscador se equivocó, o nadie las llama y se eliminan. Otras 1,429 no se encontraron por su nombre: son sobre todo archivos que se generan al compilar, y ninguna apunta a código que quede fuera. Los registros de la compilación 14 confirman que los mismos archivos estaban en la 158, que sí se unió.
+
+**El perfil de velocidad cambia qué se elimina.** Se hizo una unión de prueba con 4 archivos y las opciones reales, con perfil y sin él. Sin perfil, `ContentAnalysisDelegate` (análisis de archivos para empresas) desaparece, porque la base lo apaga con un `return false`. Con el perfil se queda, porque el enlazador ya no copia esa función a los lugares que se usan poco. No agrega conexiones: sigue apagado. Todo lo que necesita está definido en la compilación.
+
+**La preparación en GitHub.** Se corrieron aquí los pasos que cambian con la versión: `update_npm_deps` con las dependencias de la 159 termina bien, y los perfiles que se descargan aparte existen.
+
+**Un dato corregido.** La base trae 2 parches para la pila de llamadas separada (*shadow call stack*), pero la opción está apagada. Lo que sí recibe el compilador es `-fstack-protector-strong`, `-ftrivial-auto-var-init=zero`, `-fstack-clash-protection` y `-mbranch-protection=standard`.
+
+**Sin probar:** la unión completa, el resto del C++ y el APK en un teléfono.

@@ -4,8 +4,19 @@ html { background: Canvas; }
 body { min-width: 280px; margin: 0; padding: 14px; font: 15px/1.4 system-ui, sans-serif; }
 h1 { margin: 0 0 4px; font-size: 17px; }
 p { margin: 0 0 12px; }
-a { display: flex; align-items: center; min-height: 48px; margin-top: 8px; padding: 8px 14px; border: 1px solid #8886; border-radius: 12px;
-  color: inherit; font-weight: 600; text-decoration: none; }
+a, button { display: flex; align-items: center; min-height: 48px; margin-top: 8px; padding: 8px 14px; border: 1px solid #8886; border-radius: 12px;
+  color: inherit; font: inherit; font-weight: 600; text-decoration: none; }
 a:active { background: #8883; }
-a:focus-visible { outline: 3px solid #38bdb8; outline-offset: 2px; }
-small { display: block; margin-top: 12px; font-size: 12px; opacity: .75; }
+:focus-visible { outline: 3px solid #38bdb8; outline-offset: 2px; }
+h2 { margin: 18px 0 0; font-size: 15px; }
+button, li a { justify-content: center; border-color: transparent; background: #1f6fc4; color: #fff; cursor: pointer; }
+button { width: 100%; }
+button:disabled { opacity: .55; cursor: default; }
+#resumen { margin: 8px 0 0; font-size: 13px; opacity: .8; }
+ul { margin: 8px 0 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 0; border-top: 1px solid #8884; }
+li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+li b { display: block; }
+li small { font-size: 13px; opacity: .8; }
+li a { flex: none; margin: 0; }
+li .otra-linea { border-color: #8886; background: none; color: inherit; }

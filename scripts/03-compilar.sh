@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Descarga Chromium 158, aplica parches (ungoogled + Android + Kiwi Next) y compila el APK.
+# Descarga Chromium (la version de config.env), aplica parches (ungoogled + Android + Kiwi Next) y compila el APK.
 #
 # Uso:
 #   ./scripts/03-compilar.sh --instalar-deps   # primera vez (pide tu contrasena de sudo 2 veces)

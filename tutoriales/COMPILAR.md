@@ -20,18 +20,19 @@ Todas usan los mismos parches y dan el mismo navegador.
 - **Logo:** el kiwi de [`marca/`](../marca/) va en `patches/KiwiNext/kiwi-next-branding.patch`, así que toda compilación lo lleva.
 - **Repositorio:** `KN_REPO` en `config.env` (en GitHub Actions, el repo donde corre; un fork apunta a sí mismo). El acceso "Kiwi NXT" de la pestaña nueva lleva ahí.
 - **Chromium más nuevo:** cuando ungoogled-chromium-android publique una versión, `./scripts/06-probar-version.sh ultima` dice en segundos si los parches de Kiwi entran. En GitHub, **Run workflow** con `version_base` = `ultima` hace esa prueba antes de compilar.
+- **Chromium más nuevo que el de la base:** `config.env` dice qué Chromium usar con cada versión de la base (`KN_CHROMIUM` y `KN_UGC`), y `patches/adelanto/<versión de la base>/` trae los parches de la base que se tuvieron que adaptar. Con otra versión de la base no se usan: se apagan solos.
 - **Parecido con el Kiwi original:** ver [`docs/KIWI-PARIDAD.md`](../docs/KIWI-PARIDAD.md) (qué ya está y en qué orden se porta lo que falta).
 
 Kiwi NXT continúa el legado de Kiwi Browser: extensiones de Chrome en Android, **Manifest V2 activo** y MV3 también.
 
-- Base: [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) `158.0.8127.88-1` (Chromium 158 + parches ungoogled + extensiones en Android).
+- Base: [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) `158.0.8127.88-1` (parches ungoogled + extensiones en Android), pasada a **Chromium 159.0.8154.112** con `patches/adelanto/`.
 - Capa propia: `patches/KiwiNext/` (nombre + 3 comportamientos de extensiones tomados de Kiwi) y `flags/kiwi-next.gn`.
 - Por qué esta base y no otra: ver `docs/INFORME.md`.
 
 ## El teléfono
 
 - Arquitectura: `arm64` (ya es la de `config.env`): teléfonos de 64 bits (ARMv8 / arm64-v8a), casi todos los de 2017 en adelante. Probado en un Galaxy Note 9 (SM-N960U1).
-- **Necesita Android 10 o más nuevo.** Chromium 158 no instala en Android 9 o anterior. Revísalo en Ajustes > Acerca del teléfono > Información de software.
+- **Necesita Android 10 o más nuevo.** Chromium 159 no instala en Android 9 o anterior. Revísalo en Ajustes > Acerca del teléfono > Información de software.
 - Un APK `x64` es para PC o emuladores x86_64: no instala en un teléfono.
 
 ## Requisitos de la PC (estimados)
@@ -76,7 +77,8 @@ Copia `~/kiwi-next-work/uc_keystore/` fuera de la máquina. Sin esa carpeta no p
 
 ```
 config.env                         versiones, paquete, arquitectura
-flags/kiwi-next.gn                 flags GN propios (nombre del paquete)
+flags/kiwi-next.gn                 flags GN propios (nombre del paquete, sin realidad virtual ni aumentada)
+flags/kiwi-next-arm64.gn           perfil de velocidad de Google (PGO y orden de funciones); solo se usa en arm64
 patches/KiwiNext/                  parches propios:
   kiwi-next-branding                 nombre (KN_NOMBRE en config.env, hoy "Kiwi NXT") e icono propio (vector, Android 10+, con tema en 13+)
   kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip, y las .crx quedan encendidas
@@ -107,7 +109,10 @@ patches/KiwiNext/                  parches propios:
   kiwi-borrar-todo                   "Borrar datos" del menú: todo y desde siempre, si no se elige menos
   kiwi-direccion-sin-borrar          opción: al tocar la barra se queda la dirección
   kiwi-cerrar-pestanas-al-salir      corrige la opción de la base: ya no borra las pestañas al cambiar de tema
+  kiwi-sin-realidad-aumentada        deja fuera el módulo de Android XR, que trae las librerías de realidad aumentada de Google ya compiladas
+  kiwi-proxy-de-extensiones          las extensiones de proxy y VPN funcionan; chrome://proxy avisa si una lo controla
   kiwi-pestanas-en-lista             pestañas en lista clásica o en buzón de carpetas (Apariencia; de fábrica, la cuadrícula)
+patches/adelanto/158.0.8127.88-1/  parches de la base adaptados a Chromium 159, mientras la base no lo publique (KN_CHROMIUM en config.env)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
 scripts/05-llave-para-github.sh    crea tu llave para la ruta de GitHub (en Codespaces)
 scripts/06-probar-version.sh       prueba si los parches de Kiwi entran en otra versión de la base y si sus CSS pasan el revisor de Chromium

@@ -1,0 +1,243 @@
+description: Kiwi NXT - las extensiones de proxy y VPN vuelven a funcionar. El parche de chrome://proxy de la base (Cromite) hace que el navegador lea el proxy del estado local, pero chrome.proxy guarda el de una extension en el perfil: lo que pedia la extension no tenia efecto. Ahora se lee el perfil, como en Chromium, y el proxy que pones a mano en chrome://proxy se copia a cada perfil (tambien al de incognito) al abrir y cada vez que cambia. Orden: extension primero, lo tuyo despues. En incognito solo manda una extension si le diste permiso ahi. chrome://proxy ensena tu propio proxy y avisa cuando una extension lo controla. Los pedidos del propio navegador siguen usando el tuyo.
+origin: adaptado a la 159 de "Let extensions control the proxy" de Kromite, de askanen (https://github.com/askanen/kromite), GPL-2.0-or-later.
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/net/proxy_config_monitor.cc
++++ b/chrome/browser/net/proxy_config_monitor.cc
+@@ -7,6 +7,7 @@
+ #include <optional>
+ #include <utility>
+ 
++#include "base/functional/bind.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "build/build_config.h"
+ #include "build/chromeos_buildflags.h"
+@@ -15,7 +16,9 @@
+ #include "chrome/browser/policy/profile_policy_connector.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "components/enterprise/buildflags/buildflags.h"
++#include "components/prefs/pref_service.h"
+ #include "components/proxy_config/pref_proxy_config_tracker_impl.h"
++#include "components/proxy_config/proxy_config_pref_names.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "extensions/buildflags/buildflags.h"
+ #include "mojo/public/cpp/bindings/pending_remote.h"
+@@ -65,6 +68,17 @@ ProxyConfigMonitor::ProxyConfigMonitor(Profile* profile) {
+             profile->GetPrefs(), g_browser_process->local_state(),
+             profile->GetProfilePolicyConnector()->policy_service(),
+             enterprise_proxy_service);
++#if !BUILDFLAG(IS_CHROMEOS)
++    // Kiwi NXT: what the user changes in chrome://proxy reaches this profile
++    // at once. The profile and its preferences outlive this object.
++    PrefService* local_state = g_browser_process->local_state();
++    local_state_change_registrar_.Init(local_state);
++    local_state_change_registrar_.Add(
++        proxy_config::prefs::kProxy,
++        base::BindRepeating(&ProxyServiceFactory::CopyUserProxyToProfile,
++                            base::Unretained(profile->GetPrefs()),
++                            base::Unretained(local_state)));
++#endif  // !BUILDFLAG(IS_CHROMEOS)
+   }
+ 
+   proxy_config_service_ = ProxyServiceFactory::CreateProxyConfigService(
+--- a/chrome/browser/net/proxy_config_monitor.h
++++ b/chrome/browser/net/proxy_config_monitor.h
+@@ -11,6 +11,7 @@
+ 
+ #include "base/memory/raw_ptr.h"
+ #include "build/buildflag.h"
++#include "components/prefs/pref_change_registrar.h"
+ #include "extensions/buildflags/buildflags.h"
+ #include "mojo/public/cpp/bindings/receiver_set.h"
+ #include "mojo/public/cpp/bindings/remote_set.h"
+@@ -93,6 +94,8 @@ class ProxyConfigMonitor : public net::ProxyConfigService::Observer,
+   std::unique_ptr<net::ProxyConfigService> proxy_config_service_;
+   // Monitors global and Profile prefs related to proxy configuration.
+   std::unique_ptr<PrefProxyConfigTracker> pref_proxy_config_tracker_;
++  // Kiwi NXT: watches the proxy of chrome://proxy.
++  PrefChangeRegistrar local_state_change_registrar_;
+ 
+   mojo::ReceiverSet<network::mojom::ProxyConfigPollerClient>
+       poller_receiver_set_;
+--- a/chrome/browser/net/proxy_service_factory.cc
++++ b/chrome/browser/net/proxy_service_factory.cc
+@@ -66,20 +66,25 @@ ProxyServiceFactory::CreatePrefProxyConfigTrackerOfProfile(
+ #else
+   // Migrate from profile_prefs to local_state_prefs
+   if (!local_state_prefs->GetBoolean("proxy_migrated")) {
+-    const base::DictValue& dict =
+-        profile_prefs->GetDict(proxy_config::prefs::kProxy);
++    // Kiwi NXT: only what the user chose, never an extension's proxy.
++    const base::Value* user_proxy =
++        profile_prefs->GetUserPrefValue(proxy_config::prefs::kProxy);
+ 
+     LOG(INFO) << "CreatePrefProxyConfigTrackerOfProfile: Migration from profile to "
+               << "local state";
+ 
+-    const base::Value /*ProxyConfigDictionary*/ proxy_dict(dict.Clone());
+-    local_state_prefs->Set(proxy_config::prefs::kProxy, proxy_dict);
++    if (user_proxy) {
++      local_state_prefs->Set(proxy_config::prefs::kProxy, *user_proxy);
++    }
+ 
+     local_state_prefs->SetBoolean("proxy_migrated", true);
+     local_state_prefs->CommitPendingWrite();
+   }
++  // Kiwi NXT: chrome.proxy stores an extension's proxy in the profile. Read the
++  // profile, as Chromium does, so that it takes effect.
++  CopyUserProxyToProfile(profile_prefs, local_state_prefs);
+   return std::make_unique<PrefProxyConfigTrackerImpl>(
+-      local_state_prefs, /*proxy_config_service_task_runner=*/nullptr,
++      profile_prefs, /*proxy_config_service_task_runner=*/nullptr,
+       policy_service, enterprise_proxy_service);
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ }
+@@ -98,6 +103,19 @@ ProxyServiceFactory::CreatePrefProxyConfigTrackerOfLocalState(
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ }
+ 
++// static
++void ProxyServiceFactory::CopyUserProxyToProfile(
++    PrefService* profile_prefs,
++    PrefService* local_state_prefs) {
++  const base::Value* user_proxy =
++      local_state_prefs->GetUserPrefValue(proxy_config::prefs::kProxy);
++  if (user_proxy) {
++    profile_prefs->Set(proxy_config::prefs::kProxy, *user_proxy);
++  } else {
++    profile_prefs->ClearPref(proxy_config::prefs::kProxy);
++  }
++}
++
+ // static
+ void ProxyServiceFactory::RegisterPrefs(PrefRegistrySimple* registry) {
+   registry->RegisterBooleanPref("proxy_migrated", false);
+--- a/chrome/browser/net/proxy_service_factory.h
++++ b/chrome/browser/net/proxy_service_factory.h
+@@ -47,6 +47,11 @@ class ProxyServiceFactory {
+       policy::PolicyService* policy_service,
+       enterprise_net::EnterpriseProxyService* enterprise_proxy_service);
+ 
++  // Kiwi NXT: copies the proxy of chrome://proxy (local state) to the user
++  // layer of a profile. An extension's proxy has its own layer, above this one.
++  static void CopyUserProxyToProfile(PrefService* profile_prefs,
++                                     PrefService* local_state_prefs);
++
+   static void RegisterPrefs(PrefRegistrySimple* registry);
+ 
+   // Creates a PrefProxyConfigTracker that tracks local state only. This tracker
+--- a/chrome/browser/resources/proxy_config.html
++++ b/chrome/browser/resources/proxy_config.html
+@@ -37,6 +37,7 @@
+     -->
+     <div id="state-main" hidden>
+       <h2>Proxy configuration</h2>
++      <p id="extension-controlled" hidden><strong>An extension controls the proxy.</strong> While it does, the settings below only apply to the browser's own requests.</p>
+       <button id="reset">Reset</button>
+       <div class="section-container">
+         Reset will update the displayed configuration to match the one currently in use.
+--- a/chrome/browser/resources/proxy_config.js
++++ b/chrome/browser/resources/proxy_config.js
+@@ -90,6 +90,11 @@ var ProxyConfigView = (function() {
+   window.ProxyConfigView = ProxyConfigView;
+ 
+   ProxyConfigView.prototype = {
++    // Kiwi NXT: tells when an extension sets the proxy.
++    onExtensionControlChanged: function(controlled) {
++      $('extension-controlled').hidden = !controlled;
++    },
++
+     /**
+      * Updates the UI to reflect the current state. The state transitions are
+      * sent by the browser controller (ProxyConfigMessageHandler):
+--- a/chrome/browser/ui/webui/proxy_config_ui.cc
++++ b/chrome/browser/ui/webui/proxy_config_ui.cc
+@@ -32,11 +32,11 @@
+ #include "base/values.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/net/proxy_service_factory.h"
+-#include "chrome/browser/policy/profile_policy_connector.h"
+ #include "chrome/browser/platform_util.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/common/url_constants.h"
+ #include "chrome/grit/browser_resources.h"
++#include "components/prefs/pref_change_registrar.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/proxy_config/pref_proxy_config_tracker_impl.h"
+ #include "components/proxy_config/proxy_config_pref_names.h"
+@@ -89,6 +89,8 @@ class ProxyConfigMessageHandler
+  private:
+   // Not owned.
+   raw_ptr<PrefService> pref_service_;
++  raw_ptr<PrefService> profile_prefs_;
++  PrefChangeRegistrar profile_pref_change_registrar_;
+   std::unique_ptr<net::ProxyConfigService> proxy_config_service_;
+   // Monitors global and Profile prefs related to proxy configuration.
+   std::unique_ptr<PrefProxyConfigTracker> pref_proxy_config_tracker_;
+@@ -98,6 +100,8 @@ class ProxyConfigMessageHandler
+ 
+   void apply(const net::ProxyConfig& config);
+ 
++  void NotifyExtensionControl();
++
+   base::WeakPtrFactory<ProxyConfigMessageHandler> weak_ptr_factory_{this};
+ };
+ 
+@@ -108,23 +112,12 @@ ProxyConfigMessageHandler::ProxyConfigMessageHandler(Profile *profile) {
+   // observer is explicitly added only later in enableNotifyUIWithState
+   is_observing_ = false;
+ 
+-// If this is the ChromeOS sign-in profile, just create the tracker from global
+-// state.
+-#if defined(OS_CHROMEOS)
+-  if (chromeos::ProfileHelper::IsSigninProfile(profile)) {
+-    pref_proxy_config_tracker_.reset(
+-        ProxyServiceFactory::CreatePrefProxyConfigTrackerOfLocalState(
+-            g_browser_process->local_state()));
+-  }
+-#endif  // defined(OS_CHROMEOS)
+-
+-  if (!pref_proxy_config_tracker_) {
+-    pref_proxy_config_tracker_ =
+-        ProxyServiceFactory::CreatePrefProxyConfigTrackerOfProfile(
+-            profile->GetPrefs(), g_browser_process->local_state(),
+-            profile->GetProfilePolicyConnector()->policy_service(),
+-            /* enterprise_proxy_service */ nullptr);
+-  }
++  // Kiwi NXT: this page shows and edits the user's own proxy (local state). An
++  // extension's proxy lives in the profile and is only announced.
++  profile_prefs_ = profile->GetPrefs();
++  pref_proxy_config_tracker_ =
++      ProxyServiceFactory::CreatePrefProxyConfigTrackerOfLocalState(
++          pref_service_);
+ 
+   proxy_config_service_ = ProxyServiceFactory::CreateProxyConfigService(
+       pref_proxy_config_tracker_.get(), nullptr);
+@@ -241,6 +234,11 @@ void ProxyConfigMessageHandler::OnEnableNotifyUIWithState(
+   if (!is_observing_) {
+     is_observing_ = true;
+     proxy_config_service_->AddObserver(this);
++    profile_pref_change_registrar_.Init(profile_prefs_);
++    profile_pref_change_registrar_.Add(
++        proxy_config::prefs::kProxy,
++        base::BindRepeating(&ProxyConfigMessageHandler::NotifyExtensionControl,
++                            base::Unretained(this)));
+   }
+ 
+   net::ProxyConfigWithAnnotation config;
+@@ -255,6 +253,14 @@ void ProxyConfigMessageHandler::OnEnableNotifyUIWithState(
+   }
+ 
+   OnProxyConfigChanged(config, availability);
++  NotifyExtensionControl();
++}
++
++void ProxyConfigMessageHandler::NotifyExtensionControl() {
++  web_ui()->CallJavascriptFunctionUnsafe(
++      "ProxyConfigView.getInstance().onExtensionControlChanged",
++      base::Value(profile_prefs_->FindPreference(proxy_config::prefs::kProxy)
++                      ->IsExtensionControlled()));
+ }
+ 
+ void ProxyConfigMessageHandler::OnClear(const base::ListValue& list) {
