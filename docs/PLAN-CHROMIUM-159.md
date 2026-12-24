@@ -342,7 +342,7 @@ La .113, la .114 y la .115 solo cambian el número de versión: tienen los mismo
 
 | Falta | Quién lo tiene | Qué conviene |
 |---|---|---|
-| **Apagar WebGPU.** 6 de las 22 fallas críticas del 15 de diciembre estaban en Tint, una de sus piezas | Kromite y Vanadium | Hacerlo **antes de compilar**. Vanadium lo hace con 1 línea y Kromite con 3 archivos. Algunos juegos, demos 3D o IA dentro de una página podrían dejar de funcionar |
+| **Apagar WebGPU.** 6 de las 22 fallas críticas del 15 de diciembre estaban en Tint, una de sus piezas | Kromite y Vanadium | Se queda encendido en esta versión, por decisión de Osmin (24 de diciembre). Queda para después de la 159. Vanadium lo hace con 1 línea y Kromite con 3 archivos. Algunos juegos, demos 3D o IA dentro de una página podrían dejar de funcionar |
 | Aislamiento estricto: cada sitio en su propio proceso | Vanadium y Kromite | Ya se puede encender en `chrome://flags#enable-site-per-process`. De fábrica va como en Chrome, porque gasta mucha memoria en teléfonos de 3 a 4 GB |
 | Integridad del flujo de control (CFI) | Vanadium | Después de la 159, en una prueba aparte |
 | JavaScript rápido (JIT) con permiso por sitio | Vanadium y Kromite | Después de la 159 |
@@ -375,8 +375,7 @@ Si falla, no se empieza de cero: se corrige el archivo y la compilación contin�
 
 ### 12.6 Qué sigue
 
-1. Decidir si WebGPU se apaga antes de compilar.
-2. Abrir el pull request de `claude/aportes` hacia `main`.
-3. Lanzar la compilación desde `claude/aportes`, con `continuar_run` vacío. Tarda unas 15 horas.
-4. Instalar el APK en el teléfono y pasar la lista de la sección 8.
-5. Fusionar el pull request y publicar.
+1. Lanzar la compilación desde `claude/aportes`, con `continuar_run` vacío. Tarda unas 15 horas.
+2. Instalar el APK en el teléfono y pasar la lista de la sección 8.
+3. Fusionar el pull request de `claude/aportes` hacia `main`.
+4. Publicar, primero como versión de prueba.
