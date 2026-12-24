@@ -51,6 +51,14 @@ Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El
 
 El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se le pregunta solo por las extensiones que vinieron de ella, sin decirle qué versión tienes. Cada tienda usa sus propios ID, por eso no se compara una extensión de Chrome con la de Edge. Las que pusiste a mano (un `.zip`, por ejemplo) salen en la lista, pero hay que revisarlas donde las bajaste. Las cuatro incluidas se actualizan con Kiwi NXT.
 
+**Si una tienda numera las versiones de otra forma:** algunas usan la fecha. uBlock Origin 1.78.0 sale en Edge como 2026.1220.78.0, que siempre parece mayor.
+
+| Qué pasa | Qué hace la Tienda |
+|---|---|
+| Edge dice aparte la versión de siempre | Compara con esa: "En Edge Add-ons está la 1.78.0, enlistada como 2026.1220.78.0" |
+| No hay forma de saberla | Avisa que esa tienda parece numerar de otra forma y ofrece **Ver ficha** en vez de **Actualizar** |
+| Es otra copia de una incluida, y la de Kiwi NXT es igual o más nueva | Dice que te basta con la que ya viene |
+
 **Si la tienda no entrega la extensión** a este navegador, la barra lo dice. En Edge y Opera ofrece **Descargar desde crx4chrome**, que abre la búsqueda con el nombre ya escrito. Es un sitio externo que copia la tienda de Chrome y a veces trae versiones viejas: revisa la versión y el autor antes de instalar.
 
 | Tienda | De dónde baja | Formato |
@@ -66,7 +74,7 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 - **La tienda de Edge** manda a los teléfonos a bajar la app de Edge. Para poder verla, la extensión pide esa página como si fuera una computadora. Solo ahí: en los demás sitios no cambia nada.
 - No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones cuando tocas **Buscar actualizaciones**. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
 
-**Pruebas** (`pruebas/devkit/tienda.js`, 35 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
+**Pruebas** (`pruebas/devkit/tienda.js`, 46 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
 
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 

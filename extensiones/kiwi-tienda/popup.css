@@ -19,3 +19,4 @@ li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 li b { display: block; }
 li small { font-size: 13px; opacity: .8; }
 li a { flex: none; margin: 0; }
+li .otra-linea { border-color: #8886; background: none; color: inherit; }

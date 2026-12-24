@@ -37,9 +37,11 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
           : xml(`<app appid="${id}" status="ok"><updatecheck _esbAllowlist="false" status="noupdate"/></app>`);
       }
       if (u.host === 'edge.microsoft.com') {
-        return id === a || id === b ? xml(`<app appid="${id}" status="ok"><updatecheck status="ok" codebase="http://msedgeextensions.f.tlu.dl.delivery.mp.microsoft.com/filestreamingservice/files/${id}?P1=1&amp;P4=x%2fy%3d" version="3.1" hash_sha256="00" /></app>`)
+        return id === a || id === b ? xml(`<app appid="${id}" status="ok"><updatecheck status="ok" codebase="http://msedgeextensions.f.tlu.dl.delivery.mp.microsoft.com/filestreamingservice/files/${id}?P1=1&amp;P4=x%2fy%3d" version="${self.versionDeEdge || '3.1'}" hash_sha256="00" /></app>`)
           : xml(`<app appid="${id}" status="error-unknownApplication" />`);
       }
+      // La ficha de Edge: 6 KB con el manifest de la extensión como texto (2026-12-24).
+      if (u.host === 'microsoftedge.microsoft.com') return self.fichaDeEdge ? Response.json({ version: '1.78.0', manifest: JSON.stringify(self.fichaDeEdge) }) : new Response('Status Code: 404', { status: 404 });
       if (u.host.startsWith('msedgeextensions.sf.')) return new Response(null, { status: self.sinHttps ? 503 : 200 });
       // Opera: con el ID manda a la ficha con nombre, como la tienda real (2026-12-24).
       const porId = /\/extensions\/details\/app_id\/([a-p]+)\/$/.exec(u.pathname);
@@ -168,5 +170,38 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   ok(/Faltó revisar/.test(x.resumen) && fila('Vieja de Chrome').que === 'Tienes la 2.4. Chrome Web Store no contestó.', '34) sin conexión lo dice, y no afirma que todo está al día');
   const espia = await page.evaluate(() => typeof chrome.management);
   ok(espia === 'undefined' && await sw.evaluate(() => chrome.runtime.getManifest().externally_connectable === undefined), '35) las páginas no pueden ver lo que tienes instalado');
+
+  // Dos formas de numerar: 1.78.0 y 2026.1220.78.0 (uBlock Origin en Edge, 2026-12-24).
+  const caso = async (instaladas, edge, manifest) => {
+    await sw.evaluate(([lista, e, f]) => { self.sinRed = false; self.versionDeEdge = e; self.fichaDeEdge = f;
+      chrome.management.getAll = async () => lista.map(([id, version, versionName, propia]) => ({ id, name: propia ? 'uBlock Origin' : 'Bloqueador', version, versionName, enabled: true, type: 'extension', ...(!propia || propia === 'edge' ? { updateUrl: 'https://edge.microsoft.com/extensionwebstorebase/v1/crx' } : {}) })); }, [instaladas, edge, manifest]);
+    await pedidos(); return revisar();
+  };
+  const DE_EDGE = { version: '2026.1220.78.0', version_name: '1.78.0' };
+  x = await caso([[A, '1.70.0']], '2026.1220.78.0', DE_EDGE);
+  ok(x.filas[0].que === 'Tienes la 1.70.0. En Edge Add-ons está la 1.78.0, enlistada como 2026.1220.78.0.' && x.filas[0].ir.endsWith(A), '36) Edge numera por fecha: manda la versión de siempre, 1.78.0');
+  x = await caso([[A, '1.78.0']], '2026.1220.78.0', DE_EDGE);
+  ok(/^Al día: 1\.78\.0/.test(x.filas[0].que) && !x.filas[0].ir, '37) si ya tienes la 1.78.0, la 2026.1220.78.0 no se ofrece como nueva');
+  x = await caso([[A, '2026.1120.77.0', '1.77.0']], '2026.1220.78.0', DE_EDGE);
+  ok(/^Tienes la 1\.77\.0\. En Edge Add-ons está la 1\.78\.0/.test(x.filas[0].que), '38) instalada desde Edge: enseña 1.77.0 y 1.78.0, no las fechas');
+  x = await caso([[A, '1.70.0']], '2026.1220.78.0', { version: '2026.1220.78.0' });
+  ok(/numerar las versiones de otra forma/.test(x.filas[0].que) && x.filas[0].ir.endsWith(A) && x.resumen === '1 numera sus versiones de otra forma: revisa su ficha.', '39) sin la versión de siempre: avisa y manda a la ficha, no dice que hay actualización');
+  await pop.screenshot({ path: TMP + '/linea.png' });
+  x = await caso([[A, '1.70.0']], '2026.1220.78.0', null);
+  ok(/numerar las versiones de otra forma/.test(x.filas[0].que), '40) y también si la ficha de Edge no contesta');
+  x = await caso([[A, '2026.1.1']], '2026.11.2.0', { version: '2026.11.2' });
+  ok(x.filas[0].que === 'Tienes la 2026.1.1. En Edge Add-ons está la 2026.11.2.', '41) si las dos van por fecha se comparan normal, sin el cero que agrega Edge');
+  x = await caso([[A, '2026.1220.78.0', '1.78.0']], '1.79.0', null);
+  ok(/numerar las versiones de otra forma/.test(x.filas[0].que), '42) una que baja de número tampoco se ofrece: el navegador no la dejaría instalar encima');
+  const UBO = incluidas.find((z) => z.startsWith('bnci'));
+  x = await caso([[UBO, '1.78.2', undefined, 'incluida'], [A, '1.70.0', undefined, 'edge']], '2026.1220.78.0', DE_EDGE);
+  ok(x.filas[0].que === 'Tienes la 1.70.0. Kiwi NXT ya trae la 1.78.2 y en Edge Add-ons está la 1.78.0. Te basta con la que ya viene.' && !x.filas[0].ir && /Viene con Kiwi NXT/.test(x.filas[1].que), '43) otra copia de una incluida: prevalece la 1.78.2 que ya viene');
+  x = await caso([[UBO, '1.78.2', undefined, 'incluida'], [A, '1.70.0', undefined, 'edge']], '2027.105.80.0', { version_name: '1.80.0' });
+  ok(/está la 1\.80\.0/.test(x.filas[0].que) && x.filas[0].ir.endsWith(A), '44) salvo que la tienda ya tenga una más nueva');
+  x = await caso([[A, '3.0']], '3.1', DE_EDGE);
+  ok(!(await pedidos()).some((h) => h.includes('getproductdetails')), '45) la ficha solo se consulta cuando la versión va por fecha');
+  await sw.evaluate((f) => { self.versionDeEdge = '2026.1220.78.0'; self.fichaDeEdge = f; }, DE_EDGE);
+  e = await abrir(`${EDGE}/mi-bloqueador/${A}`);
+  ok(e.estado === 'Versión 1.78.0, enlistada como 2026.1220.78.0', '46) la barra de la ficha también dice las dos');
   await ctx.close(); terminar('tienda');
 })().catch(romper);

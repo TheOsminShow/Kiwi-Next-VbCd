@@ -990,6 +990,8 @@ Google publicó en diciembre cientos de arreglos de seguridad que la 158.0.8127.
 
 **Kiwi NXT Tienda 0.2.0:** botón **Buscar actualizaciones**. De Helium se descartó que el navegador actualice las extensiones solo: el usuario prefiere que nada consulte a las tiendas sin que lo pida. El botón le pregunta a cada tienda por las extensiones que vinieron de ella, sin decirle la versión instalada, y abre la ficha para actualizar. Opera no contesta por ID en su dirección de actualizaciones (da 404), así que se pasa por su ficha: `/extensions/details/app_id/<id>/` lleva a la que toca.
 
+**Líneas de versiones:** el usuario notó que uBlock Origin salía como 2026.1220.78.0 en Edge y 1.78.0 en Opera. Es la misma: el paquete de Edge trae la fecha en `version` y "1.78.0" en `version_name`. Ahora la Tienda compara dentro de la misma línea y enseña la versión de siempre. La lee de la ficha de Edge (6 KB), solo cuando el número va por fecha. Si no hay forma de saberla, avisa y manda a la ficha en vez de ofrecer la actualización. Y si es otra copia de una extensión incluida, prevalece la que ya trae Kiwi NXT si es igual o más nueva (hoy, uBlock Origin 1.78.2, de GitHub).
+
 **Política de seguridad:** `SECURITY.md`, en inglés y español. Falta que el usuario active los reportes privados en Settings > Security.
 
 **Verificado:**
@@ -998,6 +1000,6 @@ Google publicó en diciembre cientos de arreglos de seguridad que la 158.0.8127.
 3. **Todo el Java de la app compila** con los parches puestos: los 865 módulos con código fuente que entran al APK, sin errores.
 4. **R8 no encuentra clases faltantes.** Es el paso que revisa la app completa y donde se nota si algo todavía usa los servicios de Google. Se corrió obligándolo a mirar todo el código. Solo echó de menos lo que se genera al final (recursos y conexión con C++), que no se construyó aquí, y una clase interna de Android que Chromium no usa en el navegador.
 5. **Los 207 archivos de C++ que tocan los parches compilan** para arm64, sin errores ni avisos. Entre ellos, los del proxy.
-6. `pruebas/correr.sh` completo: 197 comprobaciones de las extensiones y las de los scripts. **Buscar actualizaciones** también se probó contra las 3 tiendas reales.
+6. `pruebas/correr.sh` completo: 208 comprobaciones de las extensiones y las de los scripts. **Buscar actualizaciones** también se probó contra las 3 tiendas reales.
 
 **Sin probar:** el resto del C++ (no lo cambiamos, pero parte de él usa archivos que sí), la unión final de todo y el navegador en un teléfono. Qué mirar en el próximo APK: la lista de la sección 8 del plan y, en Kiwi NXT Tienda, actualizar una extensión de cada tienda.
