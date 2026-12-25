@@ -62,7 +62,7 @@ const errores = [];
   }
   await dk.setViewportSize({ width: 915, height: 412 }); ok(await dk.$eval('header', h => getComputedStyle(h).position) === 'static', '5) acostado, la cabecera no se queda fija');
   await dk.setViewportSize({ width: 320, height: 640 }); await dk.click('.ajustes > summary');
-  const caja = await dk.$eval('.ajustes-cuerpo', e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }); ok(caja, '5) los ajustes caben en 320 px');
+  const caja = await dk.$eval('.ajustes > .menu', e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }); ok(caja, '5) los ajustes caben en 320 px');
   const alturas = await dk.$$eval('.ajustes > summary, .selector-tema button', b => b.map(x => x.getBoundingClientRect().height)); ok(alturas.length === 4 && alturas.every(a => a >= 44), '5) con el dedo, los botones del tema miden 44 px o más: ' + alturas.join(', '));
 
   ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));

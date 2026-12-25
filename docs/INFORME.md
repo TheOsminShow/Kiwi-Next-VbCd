@@ -1113,3 +1113,34 @@ El diff de la otra sesión no llegó. Se usó el `.zip` 0.2.0 que mandó Osmin, 
 En GitHub (Chromium 153) falló el tamaño de los botones del tema: medían 40 px y se piden 44. La extensión estaba bien. Hasta Chromium 158, la pantalla táctil que simula Playwright se pierde al abrir una página de extensión, y se medía como en una PC. En la 159 ya no pasa, por eso aquí no se vio. `tema.js` ahora vuelve a pedir la pantalla táctil y comprueba que esté puesta: 229 comprobaciones en total. Con una copia del DevKit sin los botones grandes, la prueba falla como debe.
 
 **Sin probar:** la 0.2.0 incluida dentro de un APK. Falta compilarlo.
+
+### 10.58 DevKit 0.2.1: paneles rediseñados (25 dic 2026)
+
+Osmin esperaba de la 0.2.0 una interfaz más limpia. Al compararla con la 0.1.7 se vio que solo habían cambiado los colores y el encabezado, que además ocupaba más lugar. Los paneles eran los mismos. Pidió el rediseño.
+
+**Qué cambió**
+
+- Encabezado y secciones en un solo bloque. En 412 x 915, la primera petición de Red pasó de estar a 516 px de arriba a 239 px.
+- Red: una barra con recargar, limpiar, filtro, velocidad y opciones. Los menús se abren encima de la lista.
+- Aplicación: cookies y almacenamiento en filas que se abren al tocarlas, con un botón nuevo para copiar el valor.
+- Fuentes y Rendimiento: menos renglones de botones y menos cajas.
+- Los permisos no cambian. El detalle está en `docs/PLAN-DEVKIT-0.2.1.md`.
+
+**Qué se encontró de paso**
+
+En el tema claro, los comentarios y los números del código tenían un contraste de 4.44 y 4.25. El mínimo para leer bien es 4.5. Se oscurecieron esos dos y el de atributos y propiedades, que estaba en 4.48. También el texto de la pestaña elegida, en 4.2.
+
+**Cómo se probó**
+
+- `pruebas/devkit/diseno.js`, 27 comprobaciones nuevas: dónde empieza la lista, los menús, los avisos, las filas, el tamaño de los botones con el dedo y el contraste de cada texto visible en los dos temas.
+- Con 4 copias dañadas a propósito (menús que no se cierran, botones chicos, filas que se cierran al guardar y el botón de confirmar cortado), la prueba falla en las 4.
+- Las pruebas de antes se ajustaron solo en los pasos: abrir el menú de opciones o la fila antes de tocar lo que ahora está adentro. Comprueban lo mismo.
+- `pruebas/correr.sh`: 534 comprobaciones, 256 de ellas del DevKit, en Chromium 158.0.8127.88 de escritorio.
+- `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112.
+- Revisión a ojo en 320 x 640, 412 x 915, 915 x 412 y 1280 x 800, claro y oscuro.
+
+**Un ajuste en el PR 55**
+
+En GitHub falló el ancho de la pestaña "JS": 36 px con la letra de ese equipo, que es más angosta que la de aquí. La letra de cada teléfono también cambia, así que las pestañas chicas ahora tienen un ancho mínimo de 44 px. La prueba pide ese ancho en todos los botones, y se corrió con dos letras distintas.
+
+**Sin probar:** la 0.2.1 en un teléfono y dentro de un APK. La corrida 16 de la 159 lleva la 0.1.7, porque empezó antes.

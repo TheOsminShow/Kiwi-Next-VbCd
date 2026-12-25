@@ -1,5 +1,7 @@
 # Kiwi NXT DevKit 0.2.0: tema oscuro, interfaz formal y tamaños por pantalla
 
+> Los paneles se rediseñaron después, en la 0.2.1: `docs/PLAN-DEVKIT-0.2.1.md`. El tema y los tamaños por pantalla siguen como se explican aquí.
+
 Cambia cómo se ve el DevKit, no lo que hace. Los permisos y el código de los paneles (Red, Aplicación, Fuentes y Rendimiento) son los mismos de la 0.1.7.
 
 Este documento se escribió a partir del código del `.zip` de la 0.2.0 que se probó en el teléfono.

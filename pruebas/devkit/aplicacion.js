@@ -34,6 +34,7 @@ const errores = [];
   await dk.setViewportSize({ width: 412, height: 915 });
   await dk.goto(`chrome-extension://${extId}/devkit.html?tabId=${tabId}`); await dk.waitForSelector('.perfil', { state: 'attached' });
   await dk.click('#tab-app');
+  const fila = async (n) => { const d = `.dato[data-nombre="${n}"]`; if (!await dk.$(d + ' > [open]')) await dk.click(d + ' summary'); return d; };
   const esperarLista = async () => { await dk.waitForFunction(() => !document.querySelector('.app-cuerpo[aria-busy]') && document.querySelector('.app-cuerpo .encabezado')); };
   const seccion = async (id) => { await dk.click(`.chip[data-seccion="${id}"]`); await dk.waitForTimeout(150); await esperarLista(); };
   const enPagina = (f) => page.evaluate(f);
@@ -41,15 +42,15 @@ const errores = [];
 
   // 1) Cookies
   await esperarLista();
-  let nombres = await dk.$$eval('.lista .tarjeta', t => t.map(x => x.dataset.nombre));
+  let nombres = await dk.$$eval('.lista .dato', t => t.map(x => x.dataset.nombre));
   ok(['idioma', 'sesion', 'tema'].every(n => nombres.includes(n)), '1) cookies listadas: ' + nombres.join(', '));
-  const marcas = await dk.$$eval('.tarjeta[data-nombre="sesion"] .etiqueta', m => m.map(x => x.textContent));
+  const marcas = await dk.$$eval('.dato[data-nombre="sesion"] .etiqueta', m => m.map(x => x.textContent));
   ok(marcas.includes('HttpOnly'), '1) la cookie HttpOnly "sesion" se ve (la página no puede verla): ' + marcas.join(', '));
   await dk.waitForTimeout(200); await dk.locator('body').screenshot({ path: TMP + '/app-cookies.png' });
-  await dk.click('.tarjeta[data-nombre="tema"] [data-accion="editar"]'); await dk.fill('.tarjeta[data-nombre="tema"] textarea', 'claro');
-  await dk.click('.tarjeta[data-nombre="tema"] [data-accion="guardar"]'); await dk.waitForTimeout(300); await esperarLista();
+  await fila('tema'); await dk.click('.dato[data-nombre="tema"] [data-accion="editar"]'); await dk.fill('.dato[data-nombre="tema"] textarea', 'claro');
+  await dk.click('.dato[data-nombre="tema"] [data-accion="guardar"]'); await dk.waitForTimeout(300); await esperarLista();
   ok((await enPagina(() => document.cookie)).includes('tema=claro'), '1) editar: la página ahora ve tema=claro');
-  await dk.click('.tarjeta[data-nombre="idioma"] [data-accion="borrar"]'); await dk.waitForTimeout(300); await esperarLista();
+  await fila('idioma'); await dk.click('.dato[data-nombre="idioma"] [data-accion="borrar"]'); await dk.waitForTimeout(300); await esperarLista();
   ok(!(await enPagina(() => document.cookie)).includes('idioma='), '1) borrar: "idioma" desapareció');
   await dk.click('[data-accion="agregar"]'); await dk.fill('.formulario input[aria-label="Nombre"]', 'nueva'); await dk.fill('.formulario input[aria-label="Valor"]', 'x1');
   await dk.click('.formulario [data-accion="crear"]'); await dk.waitForTimeout(300); await esperarLista();
@@ -57,20 +58,20 @@ const errores = [];
 
   // 2) Local Storage
   await seccion('local');
-  nombres = await dk.$$eval('.lista .tarjeta', t => t.map(x => x.dataset.nombre));
+  nombres = await dk.$$eval('.lista .dato', t => t.map(x => x.dataset.nombre));
   ok(nombres.includes('usuario') && nombres.includes('perfil'), '2) localStorage: ' + nombres.join(', '));
-  await dk.click('.tarjeta[data-nombre="usuario"] [data-accion="editar"]'); await dk.fill('.tarjeta[data-nombre="usuario"] textarea', 'kiwi');
-  await dk.click('.tarjeta[data-nombre="usuario"] [data-accion="guardar"]'); await dk.waitForTimeout(300); await esperarLista();
+  await fila('usuario'); await dk.click('.dato[data-nombre="usuario"] [data-accion="editar"]'); await dk.fill('.dato[data-nombre="usuario"] textarea', 'kiwi');
+  await dk.click('.dato[data-nombre="usuario"] [data-accion="guardar"]'); await dk.waitForTimeout(300); await esperarLista();
   ok(await enPagina(() => localStorage.getItem('usuario')) === 'kiwi', '2) editar: usuario = kiwi en la página');
-  await dk.click('.tarjeta[data-nombre="perfil"] [data-accion="borrar"]'); await dk.waitForTimeout(300); await esperarLista();
+  await fila('perfil'); await dk.click('.dato[data-nombre="perfil"] [data-accion="borrar"]'); await dk.waitForTimeout(300); await esperarLista();
   await dk.click('[data-accion="agregar"]'); await dk.fill('.formulario input[aria-label="Clave"]', 'nuevo'); await dk.fill('.formulario textarea[aria-label="Valor"]', '1');
   await dk.click('.formulario [data-accion="crear"]'); await dk.waitForTimeout(300); await esperarLista();
   ok(JSON.stringify(await enPagina(() => Object.keys(localStorage).sort())) === '["nuevo","usuario"]', '2) borrar "perfil" y agregar "nuevo": ' + JSON.stringify(await enPagina(() => Object.keys(localStorage).sort())));
 
   // 3) Session Storage
   await seccion('sesion');
-  ok((await dk.$$eval('.lista .tarjeta', t => t.map(x => x.dataset.nombre))).includes('carrito'), '3) sessionStorage: carrito');
-  await dk.click('.tarjeta[data-nombre="carrito"] [data-accion="borrar"]'); await dk.waitForTimeout(300); await esperarLista();
+  ok((await dk.$$eval('.lista .dato', t => t.map(x => x.dataset.nombre))).includes('carrito'), '3) sessionStorage: carrito');
+  await fila('carrito'); await dk.click('.dato[data-nombre="carrito"] [data-accion="borrar"]'); await dk.waitForTimeout(300); await esperarLista();
   ok(await enPagina(() => sessionStorage.length) === 0, '3) borrar: sessionStorage vacío en la página');
 
   // 4) IndexedDB

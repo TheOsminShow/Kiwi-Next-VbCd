@@ -1,5 +1,6 @@
 // Ayudas de interfaz compartidas por los paneles del DevKit.
 import { resaltar, LIMITE_COLORES } from './resaltar.js';
+import { icono } from './iconos.js';
 
 // el('div', { clase: 'x', texto: 'hola', onclick: fn, 'data-x': '1' }, ...hijos)
 export function el(etiqueta, atributos = {}, ...hijos) {
@@ -36,17 +37,25 @@ export function valorLargo(texto) {
   return v;
 }
 
+// Boton que en el telefono es solo un icono. El texto siempre esta: lo leen los lectores
+// de pantalla, sale al dejar el dedo encima y se ve completo donde hay lugar.
+export function botonIcono(nombre, texto, atributos = {}) {
+  return el('button', { title: texto, ...atributos, clase: 'boton con-icono ' + (atributos.clase || '') }, icono(nombre), el('span', { clase: 'rotulo', texto }));
+}
+
 // Boton para acciones que borran mucho: hay que tocarlo dos veces.
-export function botonConfirmar(texto, accion, clase = 'peligro') {
-  const b = el('button', { clase: 'boton ' + clase, texto, 'data-accion': texto.toLowerCase().replace(/\s+/g, '-') });
+export function botonConfirmar(texto, accion, clase = 'peligro', nombreIcono = null) {
+  const atributos = { clase, 'data-accion': texto.toLowerCase().replace(/\s+/g, '-') };
+  const b = nombreIcono ? botonIcono(nombreIcono, texto, atributos) : el('button', { ...atributos, clase: 'boton ' + clase }, el('span', { clase: 'rotulo', texto }));
+  const rotulo = b.querySelector('.rotulo');
   let armado = false;
   let reloj;
   b.addEventListener('click', async () => {
     if (!armado) {
       armado = true;
-      b.textContent = '¿Seguro? Toca otra vez';
+      rotulo.textContent = '¿Seguro? Toca otra vez';
       b.classList.add('armado');
-      reloj = setTimeout(() => { armado = false; b.textContent = texto; b.classList.remove('armado'); }, 4000);
+      reloj = setTimeout(() => { armado = false; rotulo.textContent = texto; b.classList.remove('armado'); }, 4000);
       return;
     }
     clearTimeout(reloj);
@@ -56,11 +65,36 @@ export function botonConfirmar(texto, accion, clase = 'peligro') {
       await accion();
     } finally {
       b.disabled = false;
-      b.textContent = texto;
+      rotulo.textContent = texto;
       b.classList.remove('armado');
     }
   });
   return b;
+}
+
+// Repinta una fila de pestanas sin perder donde iba, y deja a la vista la elegida.
+export function enfocarPestana(chips, lado) {
+  chips.scrollLeft = lado;
+  const elegida = chips.querySelector('[aria-selected="true"]');
+  if (!elegida) return;
+  const a = chips.getBoundingClientRect();
+  const b = elegida.getBoundingClientRect();
+  if (b.left < a.left + 16) chips.scrollLeft -= a.left + 16 - b.left;
+  else if (b.right > a.right - 16) chips.scrollLeft += b.right - a.right + 16;
+}
+export function ponerPestanas(chips, ...pestanas) {
+  const lado = chips.scrollLeft;
+  chips.replaceChildren(...pestanas);
+  enfocarPestana(chips, lado);
+}
+
+// Los menus que se abren encima (velocidad, opciones, ajustes) se cierran al tocar afuera o con Escape.
+export function cerrarMenusAfuera() {
+  const abiertos = () => document.querySelectorAll('details.desplegable[open]');
+  document.addEventListener('pointerdown', (ev) => { for (const d of abiertos()) if (!d.contains(ev.target)) d.open = false; });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') for (const d of abiertos()) { d.open = false; d.querySelector('summary').focus(); }
+  });
 }
 
 // Descarga un Blob con un nombre (funciona en la pestana del DevKit, tambien en Android).

@@ -49,6 +49,7 @@ const errores = [];
   const abrir = async (t) => { await dk.click(`#peticiones li[data-clave="${de(t).clave}"] .fila-pet`); await dk.waitForSelector('#detalle-nombre'); };
   const vista = async (v) => { await dk.click(`[data-vista="${v}"][role="tab"]`); await dk.waitForSelector(`.detalle-cuerpo[data-vista="${v}"]`); return dk.textContent('.detalle-cuerpo'); };
   const cerrar = () => dk.click('#cerrar-detalle');
+  const opciones = async () => { if (!await dk.$('#opciones-red[open]')) await dk.click('#opciones-red > summary'); };
 
   // 1) Lista
   ok(ps.length >= 10 && ps.every(p => p.fin || p.tipo === 'WebSocket'), `1) lista ${ps.length} peticiones y todas terminan`);
@@ -101,14 +102,14 @@ const errores = [];
   await chip('xhr'); let v = await visibles(); ok(v.some(x => x.startsWith('pedido')) && !v.some(x => x.includes('foto')), '7) filtro Fetch/XHR: ' + v.join(', '));
   await chip('mal'); v = await visibles(); ok(v.length >= 1 && v.some(x => x.includes('falta.css')) && !v.some(x => x.startsWith('pedido')), '7) filtro Con error: ' + v.join(', '));
   await chip('todo'); await dk.fill('#filtro', 'prueba -foto'); await dk.waitForTimeout(250); v = await visibles(); ok(v.length > 3 && !v.some(x => x.includes('foto')), '7) "-foto" la quita de la lista'); ok((await dk.textContent('#r-peticiones')).includes(' de '), '7) el resumen cuenta lo visible: ' + await dk.textContent('#r-peticiones'));
-  await dk.fill('#filtro', ''); await dk.selectOption('#orden', 'tiempo'); await dk.waitForTimeout(250); v = await visibles(); ok(v[0] === 'lento', '7) "Más lentas" pone primero /lento'); await dk.selectOption('#orden', 'llegada');
+  await dk.fill('#filtro', ''); await opciones(); await dk.selectOption('#orden', 'tiempo'); await dk.waitForTimeout(250); v = await visibles(); ok(v[0] === 'lento', '7) "Más lentas" pone primero /lento'); await dk.selectOption('#orden', 'llegada');
   await page.evaluate(() => fetch('/foto.png')); await dk.waitForTimeout(300); ps = await datos(); const desdeCache = await dk.evaluate(() => kiwiDevKitPagina.peticiones().filter(r => r.url.endsWith('/foto.png')).pop().cache); ok(!!desdeCache, '7) una imagen repetida sale de la caché: ' + desdeCache);
-  await dk.click('#sin-cache'); await dk.waitForTimeout(150); await page.evaluate(() => fetch('/foto.png')); await dk.waitForTimeout(300); ok(await dk.evaluate(() => !kiwiDevKitPagina.peticiones().filter(r => r.url.endsWith('/foto.png')).pop().cache), '7) "Sin caché" la pide otra vez a la red');
-  const n1 = (await datos()).length; await dk.click('#conservar'); await recargar(2); ok((await datos()).length > n1 + 5, '7) "Conservar la lista" suma en vez de borrar');
+  await opciones(); await dk.click('#sin-cache'); await dk.waitForTimeout(150); await page.evaluate(() => fetch('/foto.png')); await dk.waitForTimeout(300); ok(await dk.evaluate(() => !kiwiDevKitPagina.peticiones().filter(r => r.url.endsWith('/foto.png')).pop().cache), '7) "Sin caché" la pide otra vez a la red');
+  const n1 = (await datos()).length; await opciones(); await dk.click('#conservar'); await recargar(2); ok((await datos()).length > n1 + 5, '7) "Conservar la lista" suma en vez de borrar');
   await dk.click('#limpiar'); await dk.waitForTimeout(250); ok((await datos()).length === 0 && await dk.isVisible('#red-vacio'), '7) Limpiar deja la lista vacía');
 
   // 8) Pantalla ancha: tabla con cascada y detalle al lado
-  await dk.setViewportSize({ width: 1280, height: 800 }); await dk.click('#conservar'); await recargar(); ps = await datos();
+  await dk.setViewportSize({ width: 1280, height: 800 }); await opciones(); await dk.click('#conservar'); await recargar(); ps = await datos();
   ok(await dk.isVisible('.cabeza-pet .iniciador') && await dk.evaluate(() => document.documentElement.scrollWidth <= 1280), '8) en 1280 px es una tabla y no se desborda'); await dk.screenshot({ path: TMP + '/red-ancha.png' });
   await abrir('/api/pedido'); await vista('encabezados'); ok(await dk.isVisible('#red-lista') && await dk.isVisible('.detalle-cuerpo'), '8) el detalle se abre al lado de la lista'); await dk.screenshot({ path: TMP + '/red-ancha-detalle.png' });
   if (process.env.CAPTURAS) require('fs').cpSync(TMP, process.env.CAPTURAS, { recursive: true, filter: (f) => !f.includes('perfil') });

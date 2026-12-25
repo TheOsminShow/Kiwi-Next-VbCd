@@ -2,7 +2,7 @@
 // interacciones lentas con el script culpable, memoria y nodos, y grabar una
 // traza para abrirla en DevTools de una PC.
 import { enviar } from './cdp.js';
-import { el, bytes, descargarBlob } from './ui.js';
+import { el, bytes, ponerPestanas, descargarBlob } from './ui.js';
 import { ejecutarEnPagina, MUNDO } from './pagina.js';
 
 const SECCIONES = [['metricas', 'Métricas'], ['interacciones', 'Interacciones'], ['memoria', 'Memoria'], ['traza', 'Grabar traza']];
@@ -225,7 +225,7 @@ export function crearPanelRendimiento({ tabId, contenedor, avisar }) {
   contenedor.replaceChildren(chips, cuerpo);
 
   function pintarChips() {
-    chips.replaceChildren(...SECCIONES.map(([id, nombre]) => el('button', {
+    ponerPestanas(chips, ...SECCIONES.map(([id, nombre]) => el('button', {
       clase: 'chip', role: 'tab', 'aria-selected': String(id === seccion), 'data-seccion': id, texto: nombre,
       onclick: () => { seccion = id; pintarChips(); pintar(); ciclo(); },
     })));

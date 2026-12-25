@@ -1,7 +1,8 @@
 // Panel Red (como "Network" de DevTools): lista de peticiones con filtros y, al
 // tocar una, sus encabezados, cookies, datos enviados, respuesta y tiempos.
 import { enviar, enviarA } from './cdp.js';
-import { el, bytes, descargarBlob, copiarTexto, bytesDeBase64, visorCodigo } from './ui.js';
+import { el, bytes, botonIcono, ponerPestanas, enfocarPestana, descargarBlob, copiarTexto, bytesDeBase64, visorCodigo } from './ui.js';
+import { icono } from './iconos.js';
 import { lenguajeDe } from './lexico.js';
 import { formatear } from './formatear.js';
 
@@ -157,43 +158,60 @@ export function crearPanelRed({ tabId, contenedor, avisar, alRecargar, pagina })
   let desplazado = 0;
 
   // ---------- Estructura ----------
-  const filtro = el('input', { id: 'filtro', type: 'search', placeholder: 'Filtrar por URL (con - al inicio, excluye)', 'aria-label': 'Filtrar peticiones', oninput: () => pintarTodo() });
-  const conservar = el('input', { type: 'checkbox', id: 'conservar' });
+  const filtro = el('input', { id: 'filtro', clase: 'campo', type: 'search', placeholder: 'Filtrar por URL', title: 'Con - al inicio, excluye', 'aria-label': 'Filtrar peticiones por URL. Con un guion al inicio, excluye.', oninput: () => pintarTodo() });
+  const conservar = el('input', { type: 'checkbox', id: 'conservar', onchange: () => marcarOpciones() });
   const sinCache = el('input', { type: 'checkbox', id: 'sin-cache', onchange: async () => {
+    marcarOpciones();
     try {
       await enviar(tabId, 'Network.setCacheDisabled', { cacheDisabled: sinCache.checked });
       avisar(sinCache.checked ? 'Caché apagada mientras el DevKit esté abierto.' : 'Caché normal.');
     } catch (e) {
       sinCache.checked = !sinCache.checked;
+      marcarOpciones();
       avisar('No se pudo cambiar la caché: ' + e.message, true);
     }
   } });
   const harSecretos = el('input', { type: 'checkbox', id: 'har-secretos' });
   const chips = el('div', { clase: 'chips', role: 'tablist', 'aria-label': 'Tipos de petición' });
-  const selectorOrden = el('select', { clase: 'campo-chico', id: 'orden', 'aria-label': 'Ordenar', onchange: () => { orden = selectorOrden.value; pintarTodo(); } },
-    ...[['llegada', 'Orden: llegada'], ['tamano', 'Más pesadas'], ['tiempo', 'Más lentas']].map(([v, t]) => el('option', { value: v, texto: t })));
-  const resumen = el('dl', { id: 'resumen', clase: 'resumen' }, ...[['peticiones', 'Peticiones'], ['transferido', 'Transferido'], ['recursos', 'Recursos'], ['dcl', 'DOMContentLoaded'], ['carga', 'Carga']]
-    .map(([id, t]) => el('div', {}, el('dt', { texto: t }), el('dd', { id: 'r-' + id, texto: 'n/a' }))));
+  const selectorOrden = el('select', { clase: 'campo', id: 'orden', onchange: () => { orden = selectorOrden.value; marcarOpciones(); pintarTodo(); } },
+    ...[['llegada', 'Como llegaron'], ['tamano', 'Más pesadas'], ['tiempo', 'Más lentas']].map(([v, t]) => el('option', { value: v, texto: t })));
+  const resumen = el('dl', { id: 'resumen', clase: 'cifras' }, ...[['peticiones', 'Peticiones'], ['transferido', 'Transferido'], ['recursos', 'Recursos'], ['dcl', 'DOM', 'DOMContentLoaded'], ['carga', 'Carga']]
+    .map(([id, t, completo]) => el('div', { title: completo }, el('dt', { texto: t }), el('dd', { id: 'r-' + id, texto: 'n/a' }))));
   const lista = el('ol', { id: 'peticiones', clase: 'peticiones', 'aria-label': 'Peticiones' });
-  const vacio = el('p', { clase: 'vacio', id: 'red-vacio' });
+  const textoVacio = el('p', {});
+  const botonVacio = el('button', { clase: 'primario', texto: 'Recargar la página', onclick: () => alRecargar() });
+  const vacio = el('div', { clase: 'vacio centrado', id: 'red-vacio' }, textoVacio, botonVacio);
+  // Velocidad y Opciones se abren encima de la lista, no la empujan.
+  const velocidad = el('details', { id: 'velocidad', clase: 'desplegable', name: 'barra-red' },
+    el('summary', { clase: 'boton con-icono', title: 'Velocidad de red' }, icono('velocidad'), el('span', { id: 'velocidad-corta' }), el('strong', { id: 'velocidad-actual', clase: 'rotulo', texto: 'Sin modificación' })),
+    el('div', { clase: 'menu' }, el('h2', { texto: 'Velocidad de red' }), el('div', { id: 'perfiles', role: 'radiogroup', 'aria-label': 'Velocidad de red' })));
+  const opciones = el('details', { id: 'opciones-red', clase: 'desplegable', name: 'barra-red' },
+    el('summary', { clase: 'boton con-icono', title: 'Opciones' }, icono('opciones'), el('span', { clase: 'rotulo', texto: 'Opciones' })),
+    el('div', { clase: 'menu' },
+      el('h2', { texto: 'Lista' }),
+      el('label', { clase: 'opcion lados' }, 'Ordenar', selectorOrden),
+      el('label', { clase: 'opcion' }, conservar, 'Conservar la lista al recargar'),
+      el('label', { clase: 'opcion' }, sinCache, 'Sin caché'),
+      el('h2', { texto: 'Guardar HAR' }),
+      el('p', { clase: 'meta', texto: 'Se abre en DevTools de una PC: Network > importar HAR.' }),
+      el('label', { clase: 'opcion' }, harSecretos, 'Incluir cookies y claves (no lo compartas)'),
+      el('button', { clase: 'boton', id: 'guardar-har', texto: 'Guardar HAR', onclick: () => guardarHAR() })));
   const zonaLista = el('div', { id: 'red-lista' },
-    el('div', { clase: 'acciones' },
-      el('button', { id: 'recargar', clase: 'primario', texto: 'Recargar la página', onclick: () => alRecargar() }),
-      el('button', { id: 'limpiar', clase: 'secundario', texto: 'Limpiar lista', onclick: () => limpiar() })),
-    el('div', { clase: 'opciones' }, el('label', { clase: 'opcion' }, conservar, ' Conservar la lista'), el('label', { clase: 'opcion' }, sinCache, ' Sin caché')),
-    filtro, chips, resumen,
-    el('div', { clase: 'barra-lista' }, selectorOrden,
-      el('details', { clase: 'menu-har' }, el('summary', { clase: 'boton chico', texto: 'Guardar HAR' }),
-        el('div', { clase: 'menu-cuerpo' }, el('p', { clase: 'meta', texto: 'Se abre en DevTools de una PC: Network > importar HAR.' }),
-          el('label', { clase: 'opcion' }, harSecretos, ' Incluir cookies y claves (no lo compartas)'),
-          el('button', { clase: 'boton primario-chico', id: 'guardar-har', texto: 'Guardar', onclick: () => guardarHAR() })))),
+    el('div', { clase: 'barra-herramientas' },
+      botonIcono('recargar', 'Recargar la página', { id: 'recargar', clase: 'primario-chico', onclick: () => alRecargar() }),
+      botonIcono('limpiar', 'Limpiar lista', { id: 'limpiar', onclick: () => limpiar() }),
+      filtro, velocidad, opciones),
+    chips, resumen,
     el('div', { clase: 'cabeza-pet', 'aria-hidden': 'true' }, ...COLUMNAS.map(([c, t]) => el('span', { clase: c, texto: t }))),
     vacio, lista);
   const zonaDetalle = el('div', { id: 'red-detalle', hidden: true });
   contenedor.replaceChildren(zonaLista, zonaDetalle);
 
+  // Un punto en el boton avisa que alguna opcion cambia lo que se ve.
+  function marcarOpciones() { opciones.classList.toggle('activa', conservar.checked || sinCache.checked || orden !== 'llegada'); }
+
   function pintarChips() {
-    chips.replaceChildren(...FILTROS.map(([id, nombre]) => el('button', { clase: 'chip chica', role: 'tab', 'aria-selected': String(id === grupo), 'data-grupo': id, texto: nombre,
+    ponerPestanas(chips, ...FILTROS.map(([id, nombre]) => el('button', { clase: 'chip', role: 'tab', 'aria-selected': String(id === grupo), 'data-grupo': id, texto: nombre,
       onclick: () => { grupo = id; pintarChips(); pintarTodo(); } })));
   }
 
@@ -243,7 +261,8 @@ export function crearPanelRed({ tabId, contenedor, avisar, alRecargar, pagina })
     poner('dcl', tiempo(dcl));
     poner('carga', tiempo(carga));
     vacio.hidden = vistas.length > 0;
-    vacio.textContent = filas.length ? 'Ninguna petición coincide.' : 'Recarga la página para ver sus peticiones.';
+    textoVacio.textContent = filas.length ? 'Ninguna petición coincide.' : 'Recarga la página para ver sus peticiones.';
+    botonVacio.hidden = filas.length > 0;
     // Posicion de cada barra de la cascada, relativa a todo lo que se ve.
     const desde = Math.min(...vistas.map((r) => r.inicio));
     const total = Math.max(0.001, Math.max(...vistas.map((r) => r.fin || r.inicio)) - desde);
@@ -613,20 +632,22 @@ export function crearPanelRed({ tabId, contenedor, avisar, alRecargar, pagina })
     }
     if (mio !== turno || abierta !== r) return;
     const cerradas = new Set([...zonaDetalle.querySelectorAll('details.seccion:not([open]) > summary > span')].map((x) => x.textContent.replace(/\s*\(.*/, '')));
+    const lado = zonaDetalle.querySelector('.chips')?.scrollLeft || 0;
     zonaDetalle.replaceChildren(
       el('div', { clase: 'detalle-cabeza' },
-        el('button', { clase: 'boton', id: 'cerrar-detalle', texto: '← Peticiones', onclick: () => cerrar() }),
-        el('h3', { id: 'detalle-nombre', texto: nombreCorto(r.url), title: r.url }),
-        el('div', { clase: 'botones' },
-          el('button', { clase: 'boton chico', texto: 'Copiar URL', 'data-accion': 'copiar-url', onclick: () => copiar(r.url, 'URL copiada.') }),
-          el('button', { clase: 'boton chico', texto: 'Copiar cURL', 'data-accion': 'copiar-curl', onclick: async () => {
+        el('div', { clase: 'barra-visor' },
+          botonIcono('volver', 'Volver a las peticiones', { id: 'cerrar-detalle', clase: 'plano', onclick: () => cerrar() }),
+          el('h3', { id: 'detalle-nombre', texto: nombreCorto(r.url), title: r.url }),
+          el('button', { clase: 'boton', title: 'Copiar URL', 'data-accion': 'copiar-url', onclick: () => copiar(r.url, 'URL copiada.') }, icono('copiar'), 'URL'),
+          el('button', { clase: 'boton', title: 'Copiar cURL', 'data-accion': 'copiar-curl', onclick: async () => {
             await traerDatos(r);
             const secreto = encabezados(r, 'peticion').some(([k]) => SENSIBLES.test(k));
             copiar(aCurl(r), 'cURL copiado.' + (secreto ? ' Lleva tus cookies o claves: no lo compartas.' : ''));
-          } })),
-        el('div', { clase: 'chips', role: 'tablist', 'aria-label': 'Detalle de la petición' }, ...pestanas.map(([id, n]) => el('button', { clase: 'chip chica', role: 'tab', 'data-vista': id,
+          } }, icono('copiar'), 'cURL')),
+        el('div', { clase: 'chips', role: 'tablist', 'aria-label': 'Detalle de la petición' }, ...pestanas.map(([id, n]) => el('button', { clase: 'chip', role: 'tab', 'data-vista': id,
           'aria-selected': String(id === pestana), texto: n, onclick: () => { pestana = id; pintarDetalle(); } })))),
       el('div', { clase: 'detalle-cuerpo', 'data-vista': pestana }, ...partes.filter(Boolean)));
+    enfocarPestana(zonaDetalle.querySelector('.chips'), lado);
     for (const d of zonaDetalle.querySelectorAll('details.seccion')) if (cerradas.has(d.querySelector('summary > span').textContent.replace(/\s*\(.*/, ''))) d.open = false;
   }
 

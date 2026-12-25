@@ -99,7 +99,7 @@ async function entrar(t, base, P) { await t.page.goto(`https://api.tienda.test:$
   ok(okJson.length === 1 && okJson[0].sameSite === 'None' && okJson[0].httpOnly, '5) acepta el JSON de otros editores y descarta lo mal formado');
 
   // 6) "Copiar todas" en Cookies da JSON importable
-  await a.dk.click('.chip[data-seccion="cookies"]'); await a.dk.waitForSelector('#todo-el-sitio'); await a.dk.check('#todo-el-sitio'); await a.dk.waitForSelector('.tarjeta[data-nombre="api"]');
+  await a.dk.click('.chip[data-seccion="cookies"]'); await a.dk.waitForSelector('#todo-el-sitio'); await a.dk.check('#todo-el-sitio'); await a.dk.waitForSelector('.dato[data-nombre="api"]');
   await a.dk.click('[data-accion="copiar-todas"]'); await a.dk.waitForFunction(() => document.getElementById('aviso').textContent.includes('JSON'));
   const copiado = JSON.parse(await a.dk.evaluate(() => globalThis.copiado));
   const reales = copiado.filter(c => c.name !== 'vieja');
