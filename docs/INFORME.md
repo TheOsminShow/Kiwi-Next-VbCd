@@ -1180,3 +1180,33 @@ Chromium no traduce solo. Cada texto trae sus 81 traducciones guardadas, ligadas
 **Efecto secundario:** una extensión que pregunte si está fijada (`chrome.action.getUserSettings()`) siempre recibe que no.
 
 **Sin probar:** compilar el código nuevo y verlo en un APK. La corrida 16 empezó antes y no lo lleva. Al publicar un APK con este cambio, rehacer `docs/capturas/nav-extensiones.webp`, que muestra los alfileres, y quitar de los README "aunque no esté fijada en la barra".
+
+### 10.60 La corrida 16 falló en la unión de `libchrome.so` (25 dic 2026)
+
+La primera compilación de la 159 (`51672916583`) se detuvo en el paso 19,609 de 19,619 del tramo 3, después de compilar todo el C++, el Java y los recursos. Osmin pidió el parche.
+
+**El error**
+
+`undefined symbol: HandleOnPerformingDrop`, llamado desde `chrome_web_contents_view_delegate_android.cc`. Fue el único símbolo que faltó.
+
+**Causa**
+
+`HandleOnPerformingDrop` se usa al soltar texto, enlaces o archivos arrastrados sobre una página: los revisa con Safe Browsing para empresas y los entrega. ungoogled-chromium saca de la compilación el archivo que la define (`chrome_web_contents_view_handle_drop.cc`) y corrige las llamadas de Windows, Linux y Mac. En la 158 Android no la usaba. La 159 agregó la llamada en Android, y ungoogled-chromium 159 no la corrige porque no compila para Android.
+
+Los parches entraban y el archivo compilaba sin errores, porque la función sí está declarada. Solo la unión final descubre que no está su código.
+
+**Qué cambió**
+
+- `kiwi-soltar-sin-safe-browsing.patch` (1 archivo, 1 línea de código): Android entrega a la página lo que se suelta, sin revisión. Es lo mismo que hace ungoogled-chromium en Windows, Linux y Mac, lo que hacía la 158 en Android y lo que hace el código original cuando no hay revisión para empresas.
+- No se regresó el archivo a la compilación porque trae dependencias de Gemini en Chrome (`glic`) y de Safe Browsing.
+
+**Cómo se probó**
+
+- `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112.
+- La línea nueva es igual a la de `content/public/browser/web_contents_view_delegate.cc`, que ya compiló en esa misma corrida.
+- `kn-actualizar-arbol.sh` sobre una copia de los 718 archivos que tocan los parches, armada con los de la corrida 16 (`07cefea`): acepta el árbol, cambia 7 archivos y queda idéntico a hacerlo de cero.
+- `pruebas/correr.sh arbol errores servidor tramo`: todas pasan.
+
+**Sin probar:** la unión final. No cabe aquí, así que solo la confirma la compilación.
+
+**Cómo se continúa:** **Run workflow** en `claude/aportes`, con `51672916583` en `continuar_run`. El avance guardado vence el 28 de diciembre a las 5:33 de la mañana, hora de El Salvador. En un servidor rentado, el `main` anterior a este parche da el mismo error.
