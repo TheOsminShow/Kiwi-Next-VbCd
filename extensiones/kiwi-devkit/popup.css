@@ -1,8 +1,8 @@
-body { padding: 14px; min-width: 280px; }
-h1 { font-size: 17px; margin: 0 0 2px; }
-h2 { font-size: 14px; margin: 14px 0 8px; opacity: .8; }
-#sitio { margin: 0 0 12px; opacity: .7; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body { padding: var(--e4); min-width: 280px; }
+h1 { font-size: var(--letra-l); margin: 0 0 2px; display: flex; align-items: baseline; }
+h2 { font-size: var(--letra-s); font-weight: 600; margin: var(--e4) 0 var(--e2); color: var(--texto-2); }
+#sitio { margin: 0 0 var(--e3); color: var(--texto-2); font-size: var(--letra-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #perfiles { display: flex; flex-direction: column; gap: 6px; }
-.recargar { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+.recargar { display: flex; align-items: center; gap: var(--e2); margin-top: var(--e3); font-size: var(--letra-m); }
 .perfil { flex-direction: column; align-items: flex-start; gap: 2px; }
 .perfil small { text-align: left; }

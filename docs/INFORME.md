@@ -1088,3 +1088,28 @@ El usuario pidió compilar la 159 en UpCloud, que tarda unas 2 horas, y mandar l
 **Corregido después de fusionar el pull request 47:** la corrida 15 de GitHub empezó con los scripts anteriores. Al continuarla con los nuevos, el script pedía empezar de cero, porque `build.sh` cambió al agregar `KN_NINJA_K`. Esa opción solo cambia cómo se llama a `ninja`, así que ahora también reconoce esos árboles. Se probó con una copia preparada igual que la corrida 15 y un parche de Kiwi alterado: sigue desde lo compilado.
 
 **Sin probar:** los `.bat` en Windows, un servidor real con la 159 y que `ninja` recompile solo lo necesario después de un arreglo.
+
+### 10.57 DevKit 0.2.0: tema oscuro, interfaz formal y tamaños por pantalla (25 dic 2026)
+
+El modo oscuro y la interfaz formal del DevKit estaban pendientes. La extensión se preparó en otra sesión (Claude Duet). Osmin la probó en su teléfono y pidió el pull request.
+
+**Qué cambió**
+
+- Tema Sistema, Claro u Oscuro, desde el menú y desde la pestaña del DevKit. La elección se conserva y la comparten los dos.
+- Colores y medidas juntos en `tema.css`, cabecera nueva con versión y ajustes, y vistas para pantallas chicas, plegables, teléfono acostado y tablet.
+- Los permisos y el código de los paneles no cambian. El detalle está en `docs/PLAN-DEVKIT-0.2.0.md`.
+
+**Cómo llegó al repositorio**
+
+El diff de la otra sesión no llegó. Se usó el `.zip` 0.2.0 que mandó Osmin, sin cambiarle nada (sha256 `481c571b4a64356eec695ed8c293c2fe5fb6cf141c064770e09780668e5fff3b`). El `.zip` no trae pruebas ni documentos, así que `pruebas/devkit/tema.js`, `docs/PLAN-DEVKIT-0.2.0.md` y esta nota se escribieron después, a partir del código.
+
+**Cómo se probó**
+
+- `pruebas/correr.sh devkit` en Chromium 159.0.8154.112 de escritorio: 228 comprobaciones, 20 de ellas nuevas. Las nuevas revisan que el tema se comparta y se conserve, el contraste de los textos y que ningún panel se salga a lo ancho en 5 tamaños.
+- `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112.
+
+**Un ajuste a la prueba en el PR 54**
+
+En GitHub (Chromium 153) falló el tamaño de los botones del tema: medían 40 px y se piden 44. La extensión estaba bien. Hasta Chromium 158, la pantalla táctil que simula Playwright se pierde al abrir una página de extensión, y se medía como en una PC. En la 159 ya no pasa, por eso aquí no se vio. `tema.js` ahora vuelve a pedir la pantalla táctil y comprueba que esté puesta: 229 comprobaciones en total. Con una copia del DevKit sin los botones grandes, la prueba falla como debe.
+
+**Sin probar:** la 0.2.0 incluida dentro de un APK. Falta compilarlo.

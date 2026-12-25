@@ -22,7 +22,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `ublock` | La propuesta semanal de uBlock Origin nuevo |
 | `extensiones` | Que las extensiones no desaparezcan: compila las funciones reales de los parches y las corre sobre carpetas con el enlace que usa Android, con el Chromium original como control |
 | `actualizaciones` | Que **Buscar actualizaciones** acierte: compila la clase del parche que compara el APK instalado con las releases y la corre con 16 casos (versión nueva, versiones de prueba, APK sin publicar, respuestas raras) |
-| `devkit` | 208 comprobaciones del DevKit, Tamper Dev y Kiwi NXT Tienda en un Chromium de verdad. La Tienda se prueba con tiendas simuladas: no entra a las reales |
+| `devkit` | 229 comprobaciones del DevKit, Tamper Dev y Kiwi NXT Tienda en un Chromium de verdad. La Tienda se prueba con tiendas simuladas: no entra a las reales |
 
 `enlaces.py` revisa que los enlaces de los `.md` lleven a archivos que existen.
 

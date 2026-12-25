@@ -1,0 +1,61 @@
+/* Kiwi NXT DevKit: colores y medidas. Es el unico archivo con colores escritos a mano.
+   Cada color tiene su version clara y oscura con light-dark(). El tema lo elige tema.js
+   poniendo data-tema en <html>: sin el atributo sigue al sistema. */
+:root { color-scheme: light dark;
+  /* Superficies y texto */
+  --fondo: light-dark(#ffffff, #15171a);
+  --superficie: light-dark(#f4f6f8, #1d2024);
+  --superficie-2: light-dark(#e9edf1, #262a2f);
+  --texto: light-dark(#1b1f24, #e7e9ec);
+  --texto-2: light-dark(#4d5661, #aab2bb);
+  --texto-3: light-dark(#6e7781, #8b949e);
+  --borde: light-dark(#d4d9de, #363b42);
+  --suave: light-dark(#eef1f4, #22262b);
+  /* Acento y estados */
+  --acento: light-dark(#1f6fc5, #6aaef0);
+  --acento-suave: color-mix(in srgb, var(--acento) 14%, transparent);
+  --sobre-acento: light-dark(#ffffff, #0d1117);
+  --rojo: light-dark(#c62828, #ff7b72);
+  --verde: light-dark(#2e7d32, #56d364);
+  --ambar: light-dark(#b26a00, #e3b341);
+  --peligro-fondo: light-dark(#c62828, #da3633);
+  --sobre-peligro: #ffffff;
+  /* Web Vitals: bueno, por mejorar y malo */
+  --bien: light-dark(#0a8f4b, #3fd27f);
+  --medio: light-dark(#c77c00, #f0a530);
+  --mal: light-dark(#d93025, #ff6b61);
+  --nada: var(--texto-3);
+  /* Fases de una peticion */
+  --fase-dns: light-dark(#00897b, #4db6ac);
+  --fase-conexion: light-dark(#ef6c00, #ffa74f);
+  --fase-tls: light-dark(#8e24aa, #ce93d8);
+  --fase-envio: light-dark(#607d8b, #90a4ae);
+  --fase-espera: light-dark(#2e7d32, #66bb6a);
+  --fase-otra: light-dark(#9e9e9e, #757575);
+  /* Busqueda en el codigo */
+  --coincidencia: light-dark(#ffd54f99, #f9a82566);
+  --coincidencia-actual: light-dark(#ff9800, #ffb74d);
+  --sobre-coincidencia: #000000;
+  /* Medidas */
+  --r-chico: 6px; --r: 10px; --r-redondo: 999px;
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px;
+  --letra-xs: .75rem; --letra-s: .8125rem; --letra-m: .875rem; --letra-base: .9375rem; --letra-l: 1.125rem;
+  --mono: ui-monospace, "Roboto Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --toque: 44px;
+}
+html[data-tema="claro"] { color-scheme: light; }
+html[data-tema="oscuro"] { color-scheme: dark; }
+
+/* Colores de sintaxis (claro / oscuro) */
+.s-co { color: light-dark(#6a737d, #8b949e); font-style: italic; }
+.s-ca { color: light-dark(#a31515, #ce9178); }
+.s-re { color: light-dark(#811f3f, #d16969); }
+.s-nu { color: light-dark(#098658, #b5cea8); }
+.s-pc { color: light-dark(#0000ff, #569cd6); }
+.s-fn { color: light-dark(#795e26, #dcdcaa); }
+.s-cl { color: light-dark(#0451a5, #9cdcfe); }
+.s-et { color: light-dark(#800000, #569cd6); }
+.s-at { color: light-dark(#e50000, #9cdcfe); }
+.s-va { color: light-dark(#0451a5, #ce9178); }
+.s-se { color: light-dark(#800000, #d7ba7d); }
+.s-pr { color: light-dark(#e50000, #9cdcfe); }
