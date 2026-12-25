@@ -1139,4 +1139,8 @@ En el tema claro, los comentarios y los números del código tenían un contrast
 - `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112.
 - Revisión a ojo en 320 x 640, 412 x 915, 915 x 412 y 1280 x 800, claro y oscuro.
 
+**Un ajuste en el PR 55**
+
+En GitHub falló el ancho de la pestaña "JS": 36 px con la letra de ese equipo, que es más angosta que la de aquí. La letra de cada teléfono también cambia, así que las pestañas chicas ahora tienen un ancho mínimo de 44 px. La prueba pide ese ancho en todos los botones, y se corrió con dos letras distintas.
+
 **Sin probar:** la 0.2.1 en un teléfono y dentro de un APK. La corrida 16 de la 159 lleva la 0.1.7, porque empezó antes.

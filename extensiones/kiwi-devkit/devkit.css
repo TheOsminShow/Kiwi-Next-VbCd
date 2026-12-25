@@ -67,7 +67,7 @@ textarea.campo { font: var(--letra-s)/1.45 var(--mono); }
 .menu > .meta:last-child { margin: var(--e3) 0 0; }
 /* Filtros y subsecciones */
 .chips { display: flex; gap: 2px; overflow-x: auto; margin: 0 calc(-1 * var(--e3)); padding: 0 var(--e3) var(--e2); scrollbar-width: none; }
-.chip { flex: none; min-height: calc(var(--alto) - 6px); padding: 0 var(--e3); border: 0; border-radius: var(--r-redondo); background: transparent; font-size: var(--letra-s); color: var(--texto-2); }
+.chip { flex: none; min-width: 44px; min-height: calc(var(--alto) - 6px); padding: 0 var(--e3); border: 0; border-radius: var(--r-redondo); background: transparent; font-size: var(--letra-s); color: var(--texto-2); }
 .chip:hover { background: var(--suave); }
 .chip[aria-selected="true"] { background: var(--acento-suave); color: var(--acento-fuerte); font-weight: 600; }
 .chip:focus-visible { outline-offset: -2px; }

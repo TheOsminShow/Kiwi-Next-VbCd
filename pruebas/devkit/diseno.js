@@ -89,7 +89,7 @@ const contrastes = () => {
   const chicos = []; const sinNombre = []; const bajos = []; let textos = 0;
   const revisar = async (donde) => {
     const r = await dk.evaluate(() => [...document.querySelectorAll('button, summary, select, input[type="search"]')].filter(b => b.checkVisibility()).map(b => { const c = b.getBoundingClientRect(); return { n: (b.getAttribute('aria-label') || b.textContent || b.title || b.closest('label')?.textContent || '').trim(), alto: c.height, ancho: c.width, chip: b.matches('.chip, .chico') }; }));
-    for (const b of r) { if (!b.n) sinNombre.push(donde); if (b.alto < (b.chip ? 38 : 44) - .5 || b.ancho < 38) chicos.push(`${donde}: ${b.n} ${Math.round(b.ancho)}x${Math.round(b.alto)}`); }
+    for (const b of r) { if (!b.n) sinNombre.push(donde); if (b.alto < (b.chip ? 38 : 44) - .5 || b.ancho < 43.5) chicos.push(`${donde}: ${b.n} ${Math.round(b.ancho)}x${Math.round(b.alto)}`); }
     const c = await dk.evaluate(contrastes); textos += c.n; bajos.push(...c.malos.map(m => `${donde} ${m}`));
   };
   await dk.setViewportSize({ width: 412, height: 915 });
@@ -102,7 +102,7 @@ const contrastes = () => {
     await dk.click('#tab-rend'); await dk.waitForSelector('.metrica'); await revisar(tema + ' Rendimiento');
   }
   ok(!sinNombre.length, '7) todos los botones tienen nombre para el lector de pantalla ' + sinNombre.join(', '));
-  ok(!chicos.length, '7) con el dedo, los botones miden 44 px y las pestañas chicas 38 px o más ' + [...new Set(chicos)].join(' | '));
+  ok(!chicos.length, '7) con el dedo, todo mide 44 px de ancho o más, y de alto 44 (38 las pestañas chicas) ' + [...new Set(chicos)].join(' | '));
   ok(textos > 300 && !bajos.length, `7) ${textos} textos visibles, claro y oscuro, con contraste de 4.5 o más ${bajos.join(' | ')}`);
 
   ok(!errores.length, 'errores de JavaScript: ' + (errores.join(' / ') || 'ninguno'));
