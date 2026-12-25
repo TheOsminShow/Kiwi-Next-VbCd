@@ -33,7 +33,7 @@ También respeta los bordes de la pantalla (muesca) y la opción de reducir movi
 
 - `extensiones/kiwi-devkit/tema.css` y `tema.js`: nuevos.
 - `comun.css`, `devkit.css`, `popup.css`, `devkit.html` y `popup.html`: usan el tema.
-- `pruebas/devkit/tema.js`: 20 comprobaciones del tema, el contraste y los tamaños.
+- `pruebas/devkit/tema.js`: 21 comprobaciones del tema, el contraste y los tamaños.
 
 ## Si se cambia algo
 

@@ -48,6 +48,10 @@ const errores = [];
   }
 
   // 5) Tamanos: chico, normal, plegable, acostado y tablet
+  // Hasta Chromium 158 la pantalla tactil simulada se pierde al abrir una pagina de extension:
+  // se vuelve a pedir, para medir con los tamanos que ve el telefono.
+  await (await ctx.newCDPSession(dk)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  ok(await dk.evaluate(() => matchMedia('(pointer: coarse)').matches), '5) la prueba mide como pantalla táctil');
   for (const [ancho, alto] of [[320, 640], [412, 915], [700, 900], [915, 412], [1200, 800]]) {
     await dk.setViewportSize({ width: ancho, height: alto }); const mal = [];
     for (const tab of await dk.$$eval('nav button', b => b.map(x => x.id))) {

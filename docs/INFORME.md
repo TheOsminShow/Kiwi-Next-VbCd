@@ -1108,4 +1108,8 @@ El diff de la otra sesión no llegó. Se usó el `.zip` 0.2.0 que mandó Osmin, 
 - `pruebas/correr.sh devkit` en Chromium 159.0.8154.112 de escritorio: 228 comprobaciones, 20 de ellas nuevas. Las nuevas revisan que el tema se comparta y se conserve, el contraste de los textos y que ningún panel se salga a lo ancho en 5 tamaños.
 - `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112.
 
+**Un ajuste a la prueba en el PR 54**
+
+En GitHub (Chromium 153) falló el tamaño de los botones del tema: medían 40 px y se piden 44. La extensión estaba bien. Hasta Chromium 158, la pantalla táctil que simula Playwright se pierde al abrir una página de extensión, y se medía como en una PC. En la 159 ya no pasa, por eso aquí no se vio. `tema.js` ahora vuelve a pedir la pantalla táctil y comprueba que esté puesta: 229 comprobaciones en total. Con una copia del DevKit sin los botones grandes, la prueba falla como debe.
+
 **Sin probar:** la 0.2.0 incluida dentro de un APK. Falta compilarlo.
