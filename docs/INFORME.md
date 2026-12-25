@@ -1247,3 +1247,55 @@ Osmin pidió los tres parches de [Helium](https://github.com/imputnet/helium) qu
 **Sin probar:** la compilación completa y el efecto en un teléfono.
 
 **Cómo se compila sin empezar de cero:** **Run workflow** en `claude/aportes`, con `51829720599` en `continuar_run`. El árbol terminado vence el 28 de diciembre a la 1:10 de la tarde, hora de El Salvador.
+
+### 10.62 Interfaz limpia, etapa 1, y menos consumo (25 dic 2026)
+
+Osmin pidió una interfaz más sencilla, al estilo de Arc y Dia, con ideas de [Helium](https://github.com/imputnet/helium), y aprobó un plan de 3 etapas (`docs/PLAN-CHROMIUM-159.md`, sección 9.2). Esta es la primera.
+
+**Helium no trae interfaz para Android.** Sus 122 parches de interfaz cambian la versión de computadora, que usa otro código. De ahí se toman las ideas. Chromium 159 ya trae para Android una barra inferior de botones, apagada, y con eso se armó la interfaz limpia.
+
+| Parche | Qué cambia | De dónde viene |
+|---|---|---|
+| `kiwi-interfaz-limpia` | Interruptor **Interfaz limpia** en Ajustes > Apariencia, **apagado de fábrica**. Arriba queda solo el nombre del sitio, y los botones de inicio, nueva pestaña, pestañas y menú bajan a una barra inferior. Las extensiones se quedan arriba | Barra inferior de Chromium 159 |
+| `kiwi-ahorro-de-memoria` | Con la memoria casi llena, descarga hasta 2 pestañas de fondo, las que llevan más tiempo sin usarse. Siguen en la lista y se recargan al abrirlas | Función de Chromium 159, apagada de fábrica |
+| `kiwi-sin-medidor-interno` | Ya no se mide el rendimiento interno del navegador para Google | Helium |
+| `kiwi-sin-pagos-web` | Los sitios ya no pueden abrir la ventana de pago del navegador ni registrar aplicaciones de pago | Helium |
+| `kiwi-sin-accesos-especiales` | Los sitios ya no pueden pedir el código que llega por SMS, un correo verificado ni una identificación digital | Helium |
+
+**Lo que se pierde, para que no sorprenda**
+
+- El pago integrado del navegador. Los sitios muestran su formulario normal, y el autocompletado de tarjetas sigue.
+- El código del SMS se escribe a mano.
+
+**Qué esperar del ahorro**
+
+- **Memoria:** es el cambio más útil en teléfonos de 3 a 6 GB. Solo actúa cuando a Android ya casi no le queda memoria de intercambio ni caché. No toca la pestaña abierta ni las que tienen sonido, un formulario a medio llenar, un PDF, un video flotante o la cámara. Conserva por lo menos 2 pestañas cargadas.
+- **Medidor:** ahorra poco. Chromium cree que una compilación sin la marca de Google es de prueba y lo enciende siempre en los teléfonos de 64 bits: 30 segundos cada 25 minutos.
+
+**Decisiones**
+
+- Con el interruptor apagado, la barra de arriba, el menú y los ajustes quedan como estaban. Se revisó cada lugar del código que lee la función: todos pasan por el interruptor.
+- Se quitaron los avisos con los que Chromium presenta la barra, y los ajustes de barra de direcciones y página principal no cambian de lugar.
+- La barra solo existe en teléfonos. En tabletas de 600 dp o más el interruptor no aparece.
+
+**Cómo se probó**
+
+- `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112, los 5 nuevos sin ajustes.
+- Los 5 archivos de C++ que cambian, y el de la barra que usa uno de ellos, compilan para arm64 con las opciones de Kiwi NXT, sin errores ni avisos. Como control, un error puesto a propósito sí detiene la compilación.
+- La clase de Java que cambia compila con las revisiones de Google, y dentro del resultado se leyeron los valores nuevos.
+- Los textos se generaron con la herramienta de Chromium: "Interfaz limpia" sale en español y "Clean interface" en inglés.
+- La lista de funciones del motor de páginas se generó de nuevo: solo cambian las 2 de identificación digital, y el archivo que lee el resto del motor queda idéntico. Por eso no hay que recompilar el motor entero.
+- `scripts/kn-actualizar-arbol.sh` sobre un árbol con parches anteriores: lo acepta, y los archivos de estos 5 parches quedan como al aplicarlos de cero.
+- `pruebas/correr.sh`: 534 pruebas, todas pasan. `shellcheck` sin avisos y 150 enlaces sin fallas.
+
+**Sin probar:** la compilación completa y cómo se ve la barra en un teléfono. Se intentó con un Android 10 emulado, pero va tan lento en esta máquina que el propio Android se reinicia antes de terminar de arrancar.
+
+**Cómo ver la barra antes de compilar:** la `v159.0.8154.112-r1` ya trae la barra de Chromium.
+
+1. Abre `chrome://flags/#android-bottom-bar`.
+2. Elige **Enabled - 1A with show domain only**.
+3. Cierra y abre el navegador 2 veces, porque el cambio se lee al segundo arranque.
+4. Fija una extensión y revisa que su icono, el nombre del sitio y los botones de abajo no se encimen.
+5. Para quitarla, regresa la opción a **Default**.
+
+**Cómo se compila sin empezar de cero:** igual que en la sección 10.61, con `51829720599` en `continuar_run` antes del 28 de diciembre a la 1:10 de la tarde, hora de El Salvador.

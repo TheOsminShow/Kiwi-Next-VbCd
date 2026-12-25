@@ -1,0 +1,73 @@
+description: Kiwi NXT - apaga tres accesos que casi ningun sitio usa y que dependen de servicios de Google o de documentos de identidad digitales: leer el codigo que llega por SMS (WebOTP), comprobar el correo con un proveedor (Email Verification Protocol) y pedir una identificacion digital (Digital Credentials). El codigo del SMS se escribe a mano. Las contrasenas y las llaves de acceso (passkeys) no cambian
+origin: Helium (https://github.com/imputnet/helium, patches/helium/core/disable-non-standard-auth-features.patch), GPL-3.0.
+author: Kiwi NXT
+
+---
+--- a/content/child/runtime_features.cc
++++ b/content/child/runtime_features.cc
+@@ -500,6 +500,11 @@
+ // Ensures that the various ways of enabling/disabling features do not produce
+ // an invalid configuration.
+ void ResolveInvalidConfigurations() {
++  // Kiwi NXT: WebOTP is on by default in Blink, so turn it off here too.
++  if (!base::FeatureList::IsEnabled(features::kWebOTP)) {
++    WebRuntimeFeatures::EnableWebOTP(false);
++  }
++
+   // Fenced frames cannot be enabled without the support of the browser
+   // process, which is gated on blink::features::kFencedFrames. The Blink
+   // runtime feature is stable (and also enabled via the Privacy Sandbox Ads
+--- a/content/public/common/content_features.cc
++++ b/content/public/common/content_features.cc
+@@ -444,7 +444,8 @@
+ // flag in RuntimeEnabledFeatures on the blink side. See also the use of
+ // kSetOnlyIfOverridden in content/child/runtime_features.cc. We enable it here
+ // by default to support use in origin trials.
+-BASE_FEATURE(kEmailVerificationProtocol, base::FEATURE_ENABLED_BY_DEFAULT);
++// Kiwi NXT: off, like the other special ways to sign in below.
++BASE_FEATURE(kEmailVerificationProtocol, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Enforce same-origin check for dedicated worker script URLs.
+ // See https://crbug.com/496253755.
+@@ -532,11 +533,13 @@
+              base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ // Enables the Digital Credential API.
+-BASE_FEATURE(kWebIdentityDigitalCredentials, base::FEATURE_ENABLED_BY_DEFAULT);
++// Kiwi NXT: off.
++BASE_FEATURE(kWebIdentityDigitalCredentials, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Enables the Digital Credentials Creation API.
++// Kiwi NXT: off.
+ BASE_FEATURE(kWebIdentityDigitalCredentialsCreation,
+-             base::FEATURE_ENABLED_BY_DEFAULT);
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Puts network quality estimate related Web APIs in the holdback mode. When the
+ // holdback is enabled the related Web APIs return network quality estimate
+@@ -1220,7 +1223,8 @@
+ 
+ // This is intended as a kill switch for the WebOTP Service feature. To enable
+ // this feature, the experimental web platform features flag should be set.
+-BASE_FEATURE(kWebOTP, base::FEATURE_ENABLED_BY_DEFAULT);
++// Kiwi NXT: off, websites do not read text messages.
++BASE_FEATURE(kWebOTP, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Trial to disable synchronous draw for synchronous compositor (ie Android
+ // WebView).
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -7867,13 +7867,11 @@
+     {
+       name: "WebIdentityDigitalCredentials",
+       public: true,
+-      status: "stable",
+       base_feature: "none",
+     },
+     {
+       name: "WebIdentityDigitalCredentialsCreation",
+       public: true,
+-      status: "stable",
+       base_feature: "none",
+     },
+     // Kill switch for making BigInt handling in WebIDL use ToBigInt.

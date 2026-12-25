@@ -64,6 +64,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Función de Kiwi | Estado en NXT | Nota |
 |---|---|---|
 | Barra de direcciones abajo | ✅ | Chromium 158: Ajustes > Barra de direcciones ❓ confirmar en el Note 9 |
+| Interfaz limpia: solo el nombre del sitio y botones abajo | ✅ por probar en teléfonos | Kiwi no la tenía. Ajustes > Apariencia (`kiwi-interfaz-limpia`). Apagada por defecto, solo en teléfonos |
 | Deslizar en los bordes para atrás/adelante | ✅ por probar en el Note 9 | Chromium 158 ya trae el gesto en teléfonos con botones de navegación (con gestos, los bordes son de Android). `kiwi-bordes-atras-adelante` agrega el interruptor en Ajustes > Apariencia, encendido por defecto |
 | Deslizar hacia arriba en la barra para ver pestañas | ⛔ descartada | Descartada para 2027: basta con el botón de pestañas. Kiwi: `up_swipe` |
 | Botón "mano" para alcanzar arriba (barra abajo) | 🔧 Más adelante | Sin año fijo. Kiwi: `overscroll_button` |
