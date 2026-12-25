@@ -1299,3 +1299,41 @@ Osmin pidió una interfaz más sencilla, al estilo de Arc y Dia, con ideas de [H
 5. Para quitarla, regresa la opción a **Default**.
 
 **Cómo se compila sin empezar de cero:** igual que en la sección 10.61, con `51829720599` en `continuar_run` antes del 28 de diciembre a la 1:10 de la tarde, hora de El Salvador.
+
+### 10.63 Interfaz limpia, etapa 2: botones, pastilla y negro puro (25 dic 2026)
+
+Osmin aprobó la etapa 2 del plan (`docs/PLAN-CHROMIUM-159.md`, sección 9.2) y fijó una regla: el navegador arranca con la interfaz clásica de Kiwi, y todo lo nuevo se enciende en Ajustes. Los 3 cambios vienen apagados de fábrica.
+
+| Parche | Dónde se enciende | Qué hace |
+|---|---|---|
+| `kiwi-personalizar-barra` | Apariencia > **Botones de la barra inferior**. Aparece al encender la interfaz limpia | Oculta la página de inicio o la pestaña nueva y agrega un botón extra: marcadores, historial, descargas, compartir, buscar en la página, incógnito o recargar. Las pestañas y el menú siempre se quedan. Cambia al momento, sin reiniciar |
+| `kiwi-pildora-al-leer` | Apariencia > **Nombre del sitio al leer** | Cuando las barras se esconden al bajar, deja abajo una pastilla con el candado y el nombre del sitio. Al tocarla vuelven las barras. Sirve con la interfaz clásica y con la limpia |
+| `kiwi-tema-negro` | Apariencia > Tema > **Negro puro**. Solo con el tema oscuro | Negro en vez de gris en la barra, el selector de pestañas y los ajustes. Los menús quedan en un gris casi negro, para que se distingan |
+
+**De dónde sale el código:** es propio, sobre piezas que Chromium 159 ya trae. De Bare y de Helium no hay código en las etapas 1 y 2 de la interfaz. Chromium anuncia una barra mínima propia (`ClankOmniboxMinimization`), pero solo está el nombre, sin nada detrás.
+
+**Límites**
+
+- El negro puro no cambia las páginas web, las páginas `chrome://` ni las pestañas de incógnito.
+- La pastilla tapa un pedazo de la página, abajo y al centro. Se esconde en videos a pantalla completa, con el teclado abierto y en el selector de pestañas. Con "Mostrar siempre la barra de direcciones" encendido no aparece, porque las barras nunca se esconden.
+- El botón extra ocupa el lugar que Chromium reserva para Gemini, que aquí no existe. Por eso solo cabe uno.
+
+**Cómo se probó**
+
+- El Java de los 6 módulos que cambian compila: 25 pasos, 0 fallas. Pasa también las revisiones estrictas de Google (errorprone y NullAway) sin avisos en lo nuevo.
+- Los recursos de la app completa enlazan, y dentro del resultado se leyeron los colores del tema negro. Los textos salen en español y en inglés.
+- `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112, y el código que dejan es el mismo que se compiló.
+- Ensayo de continuar la corrida 17: sobre su código, `kn-actualizar-arbol.sh` acepta los cambios de 10.61, 10.62 y 10.63 juntos, y el resultado es idéntico a aplicarlos de cero.
+- `pruebas/correr.sh`: 534 pruebas, todas pasan. `shellcheck` sin avisos y los enlaces sin fallas.
+
+**Sin probar:** la compilación completa y cómo se ve en un teléfono.
+
+**Qué revisar en el teléfono**
+
+1. Recién instalado, todo se ve como antes.
+2. Con **Interfaz limpia**, oculta un botón, agrega uno extra y vuelve a la página: el cambio ya está.
+3. Con **Nombre del sitio al leer**, baja por una página larga: aparece la pastilla. Tócala y vuelven las barras.
+4. Pon un video a pantalla completa: la pastilla no debe verse.
+5. Con el tema oscuro, enciende **Negro puro** y revisa la barra, el selector de pestañas y los ajustes.
+
+**Lo que se aprendió:** Bare usa la misma versión de Chromium que nosotros y su licencia permite tomar código con crédito. Su panel lateral de pestañas es la mejor base para la etapa 3.
