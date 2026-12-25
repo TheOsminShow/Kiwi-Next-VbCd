@@ -1,0 +1,32 @@
+description: Kiwi NXT - las extensiones con espacio ilimitado, como uBlock Origin, guardan su primer dato sin que el navegador lea antes todo lo que ya tenian. Esa lectura solo servia para revisar un limite que a ellas no se les aplica, y mientras tanto sus demas lecturas esperaban. Las extensiones con limite se siguen revisando igual. Es el arreglo 611484ffeb7e de Chromium, que viene de fabrica desde la 161. Borrar este parche al pasar a la 161
+origin: Chromium, de jj, del equipo de Helium (https://chromium-review.googlesource.com/c/chromium/src/+/8880196), BSD-3-Clause. Adaptacion a la 159 tomada de Helium (https://github.com/imputnet/helium, patches/upstream-fixes/extension-storage-quota-scan.patch), GPL-3.0.
+author: Kiwi NXT
+
+---
+--- a/extensions/browser/api/storage/settings_storage_quota_enforcer.cc
++++ b/extensions/browser/api/storage/settings_storage_quota_enforcer.cc
+@@ -114,6 +114,12 @@ ValueStore::ReadResult SettingsStorageQu
+ 
+ ValueStore::WriteResult SettingsStorageQuotaEnforcer::Set(
+     WriteOptions options, const std::string& key, const base::Value& value) {
++  // Kiwi NXT: counting the usage reads every stored item. Writes that ignore
++  // the quota do not need it; GetBytesInUse() still counts on demand.
++  if ((options & IGNORE_QUOTA) && !usage_calculated_) {
++    return HandleResult(delegate_->Set(options, key, value));
++  }
++
+   LazyCalculateUsage();
+   size_t new_used_total = used_total_;
+   std::map<std::string, size_t> new_used_per_setting = used_per_setting_;
+@@ -142,6 +148,11 @@ ValueStore::WriteResult SettingsStorageQ
+ ValueStore::WriteResult SettingsStorageQuotaEnforcer::Set(
+     WriteOptions options,
+     const base::DictValue& values) {
++  // Kiwi NXT: same as above.
++  if ((options & IGNORE_QUOTA) && !usage_calculated_) {
++    return HandleResult(delegate_->Set(options, values));
++  }
++
+   LazyCalculateUsage();
+   size_t new_used_total = used_total_;
+   std::map<std::string, size_t> new_used_per_setting = used_per_setting_;

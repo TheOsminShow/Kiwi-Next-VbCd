@@ -1,6 +1,6 @@
 # Plan de trabajo: Kiwi NXT en Chromium 159
 
-> **Estado:** aprobado el 24 de diciembre de 2026. Etapas 1, 2 y 3 hechas (sección 11). La etapa 4 espera tu aprobación. Qué tan probable es que compile: sección 12.
+> **Estado:** aprobado el 24 de diciembre de 2026. Etapas 1, 2 y 3 hechas (sección 11). La 159 compiló el 25 de diciembre (corrida 17). Falta probarla en un teléfono.
 > **Fecha:** 24 de diciembre de 2026.
 > **Rama de trabajo:** `claude/aportes`.
 > **Revisa y aprueba:** Osmin. **Ejecuta:** Claude.
@@ -234,6 +234,14 @@ El perfil de velocidad es un archivo de datos que solo se usa al compilar: no va
 No hay una cifra publicada de cuánto acelera el perfil en Android. Se sabrá al medirlo en el teléfono.
 
 Apagar las opciones de realidad virtual no bastaba. Chromium mete siempre un módulo para visores Android XR, y ese módulo trae las librerías de Google. Lo quita el parche `kiwi-sin-realidad-aumentada`.
+
+**Agregado después de compilar la 159** (aprobado el 25 de diciembre, INFORME 10.61). Son cambios chicos en 4 archivos, así que se pueden compilar sobre el árbol de la corrida 17:
+
+| Cambio | Qué da |
+|---|---|
+| `kiwi-depurar-pagina-cerrada` | El navegador no se cierra si una extensión depura una página que ya no existe |
+| `kiwi-guardar-sin-contar-espacio` | Las extensiones con espacio ilimitado, como uBlock Origin, guardan su primer dato sin que se lea antes todo lo guardado |
+| `kiwi-eventos-sin-tarea-de-estadistica` | Quita una tarea que se programaba por cada evento de extensión y solo servía para estadísticas |
 
 **Para después de la 159:**
 
