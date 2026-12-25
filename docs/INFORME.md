@@ -1144,3 +1144,39 @@ En el tema claro, los comentarios y los números del código tenían un contrast
 En GitHub falló el ancho de la pestaña "JS": 36 px con la letra de ese equipo, que es más angosta que la de aquí. La letra de cada teléfono también cambia, así que las pestañas chicas ahora tienen un ancho mínimo de 44 px. La prueba pide ese ancho en todos los botones, y se corrió con dos letras distintas.
 
 **Sin probar:** la 0.2.1 en un teléfono y dentro de un APK. La corrida 16 de la 159 lleva la 0.1.7, porque empezó antes.
+
+### 10.59 Extensiones sin fijar y dos textos más claros (25 dic 2026)
+
+Osmin instaló Kiwi NXT desde cero y todas las extensiones venían fijadas en la barra. Al apagar "Fijar en la barra de herramientas", en lugar del icono de extensiones salía la primera extensión fijada (el DevKit, luego la Tienda). Había que desfijarlas una por una. Pidió que vengan sin fijar y, si se podía, quitar esa opción en Android. Aprobó el plan antes de escribir el código.
+
+**Causa**
+
+Chromium trae encendida la función `ExtensionsPinnedByDefault`, igual en la 158 y en la 159: cada extensión que se instala queda fijada. El interruptor del menú de extensiones es otra cosa, solo muestra u oculta el icono de ese menú.
+
+**Qué cambió**
+
+- `kiwi-sin-fijar-extensiones.patch` (4 archivos): en Android ninguna extensión queda fijada, ni al instalarla ni a mano, en teléfonos y en tabletas. Quita "Fijar" del menú de cada extensión y su interruptor de `chrome://extensions`. Quien ya tenía extensiones fijadas también las ve sin fijar: la lista guardada se ignora, no se borra.
+- El interruptor del icono del menú de extensiones se queda, encendido de fábrica.
+- Dos textos nuevos, en la lista `TEXTOS` de `scripts/kn-marca-textos.py`:
+
+| Antes | Español | Inglés |
+|---|---|---|
+| Fijar en la barra de herramientas | Mostrar el icono de extensiones en la barra | Show extensions icon in toolbar |
+| No se permiten las extensiones en chrome-native://ne... | No se permiten las extensiones en esta página | Extensions are not allowed on this page |
+
+- `kiwi-textos-del-menu-de-extensiones.patch`: el texto del interruptor puede usar 2 líneas. La frase en español no cabe en una en teléfonos angostos y se cortaba con puntos.
+
+**Qué se aprendió de las traducciones**
+
+Chromium no traduce solo. Cada texto trae sus 81 traducciones guardadas, ligadas a una huella de la frase en inglés. Si un parche cambia la frase en inglés, los demás idiomas pierden la suya y muestran inglés. Por eso el cambio va en el script, que calcula la huella nueva. Los demás idiomas conservan su traducción en el primer texto, y en el segundo usan otra que Chromium ya trae, "en este sitio". El inglés de Android usa muchas veces la variante `en-GB`, así que también se cambió.
+
+**Cómo se probó**
+
+- El error se reprodujo en Chromium 159.0.8154.112 de escritorio: una extensión recién instalada queda fijada sola, y con la función apagada no.
+- El script, con los 2 archivos de textos y los 162 de traducciones reales de la 159: ningún idioma pierde textos, la segunda pasada no cambia nada, y el resultado es idéntico si el árbol ya tenía puesto el nombre Kiwi NXT (el caso de continuar una compilación). `grit`, la herramienta de Chromium que arma los textos, los lee sin errores.
+- `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112.
+- `pruebas/correr.sh`, las 10 pruebas de los scripts: todas pasan. Las del DevKit no se corrieron, porque no se tocó.
+
+**Efecto secundario:** una extensión que pregunte si está fijada (`chrome.action.getUserSettings()`) siempre recibe que no.
+
+**Sin probar:** compilar el código nuevo y verlo en un APK. La corrida 16 empezó antes y no lo lleva. Al publicar un APK con este cambio, rehacer `docs/capturas/nav-extensiones.webp`, que muestra los alfileres, y quitar de los README "aunque no esté fijada en la barra".

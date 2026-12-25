@@ -16,6 +16,9 @@ No cambia (licencias y otros productos):
   Chromium", los nombres de la lista PROTEGIDOS (Chrome Web Store, ChromeOS,
   Chromebook, Chromecast...), y nada dentro de las etiquetas (<ph>, URLs, chrome://).
 
+Tambien cambia los textos de la lista TEXTOS, que Kiwi NXT dice de otra forma: en ingles
+y en espanol llevan la frase nueva, y los demas idiomas conservan su traduccion.
+
 Uso: kn-marca-textos.py CARPETA_SRC "Kiwi NXT" [--probar]
   --probar: no escribe nada, solo muestra lo que cambiaria.
 Es idempotente: correrlo dos veces no cambia nada la segunda vez.
@@ -46,6 +49,29 @@ PROTEGIDOS = ['The Chromium Authors', 'Chromium Authors', 'Chrome Web Store', 'C
               'Chromium OS', 'Chrome OS', 'Chromebook', 'Chromecast', 'Chrome Enterprise',
               'Chrome Browser Cloud Management', 'Chrome Root Store', 'Chrome Root Program',
               'Chrome Extensions and Chrome Web Store skill', 'Chrome Extension developer documentation']
+
+# Textos que Kiwi NXT dice de otra forma. Por cada mensaje de Chromium: la frase nueva en
+# ingles ('en', la de origen) y en los idiomas que se traducen aqui. Los demas idiomas
+# conservan la traduccion que ya tenian, o la de otro mensaje si se pone en 'otros'.
+# Un texto de Chromium cambiado en un parche perderia la traduccion en los demas idiomas.
+TEXTOS = {
+    # Interruptor del menu de extensiones. Solo muestra u oculta el icono de ese menu.
+    'IDS_EXTENSIONS_PIN_TO_TOOLBAR_SETTING': {
+        'en': 'Show extensions icon in toolbar',
+        'en-GB': 'Show extensions icon in toolbar',
+        'es': 'Mostrar el icono de extensiones en la barra',
+        'es-419': 'Mostrar el \u00edcono de extensiones en la barra',
+    },
+    # Encabezado del menu de extensiones donde no pueden funcionar. Ponia la direccion interna,
+    # como chrome-native://newtab. Los demas idiomas dicen "en este sitio".
+    'IDS_EXTENSIONS_MENU_SITE_SETTINGS_NOT_ALLOWED_LABEL': {
+        'en': 'Extensions are not allowed on this page',
+        'en-GB': 'Extensions are not allowed on this page',
+        'es': 'No se permiten las extensiones en esta p\u00e1gina',
+        'es-419': 'No se permiten las extensiones en esta p\u00e1gina',
+        'otros': 'IDS_EXTENSIONS_MENU_SITE_SETTINGS_TOGGLE_OFF_TOOLTIP',
+    },
+}
 
 
 def hacer_reemplazo(nombre):
@@ -92,6 +118,8 @@ def hacer_reemplazo(nombre):
 
 
 MENSAJE = re.compile(r'(<message\b[^>]*>)(.*?)(</message>)', re.S)
+NOMBRE_MSJ = re.compile(r'\bname="([^"]+)"')
+IDIOMA = re.compile(r'<translationbundle\b[^>]*\blang="([^"]+)"')
 TRADUCCION = re.compile(r'<translation id="(\d+)">(.*?)</translation>', re.S)
 
 
@@ -128,6 +156,7 @@ def procesar(src, nombre, probar):
     grit_dir = os.path.join(src, 'tools', 'grit')
     reemplazar = hacer_reemplazo(nombre)
     total_msj = total_trad = 0
+    hallados = set()
     for rel in GRDS:
         grd = os.path.join(src, rel)
         if not os.path.exists(grd):
@@ -135,7 +164,7 @@ def procesar(src, nombre, probar):
             continue
         originales = {}
         try:
-            n_msj, n_trad = procesar_grd(rel, grd, grit_dir, reemplazar, originales)
+            n_msj, n_trad = procesar_grd(rel, grd, grit_dir, reemplazar, originales, hallados)
         except Exception as e:  # nunca romper la compilacion: se deja como estaba
             for archivo, texto in originales.items():
                 open(archivo, 'w', encoding='utf-8').write(texto)
@@ -146,16 +175,28 @@ def procesar(src, nombre, probar):
         if probar:
             for archivo, texto in originales.items():
                 open(archivo, 'w', encoding='utf-8').write(texto)
+    for falta in sorted(set(TEXTOS) - hallados):
+        print('  AVISO: Chromium ya no trae el texto %s: revisa la lista TEXTOS.' % falta)
     print('  Total: %d mensajes y %d traducciones con el nombre %s%s' % (
         total_msj, total_trad, nombre, ' (prueba: no se escribio nada)' if probar else ''))
 
 
-def procesar_grd(rel, grd, grit_dir, reemplazar, originales):
+def procesar_grd(rel, grd, grit_dir, reemplazar, originales, hallados):
     if True:
         antes, xtbs = ids_de(grd, grit_dir)
         for archivo in partes_de(grd):
             texto = open(archivo, encoding='utf-8').read()
-            nuevo = MENSAJE.sub(lambda m: m.group(1) + reemplazar(m.group(2)) + m.group(3), texto)
+
+            def cambiar_mensaje(m):
+                nombre_msj = NOMBRE_MSJ.search(m.group(1))
+                propio = TEXTOS.get(nombre_msj.group(1)) if nombre_msj else None
+                if propio:
+                    if m.group(2).strip() == propio['en']:
+                        return m.group(0)
+                    return m.group(1) + '\n        ' + propio['en'] + '\n      ' + m.group(3)
+                return m.group(1) + reemplazar(m.group(2)) + m.group(3)
+
+            nuevo = MENSAJE.sub(cambiar_mensaje, texto)
             if nuevo != texto:
                 originales[archivo] = texto
                 open(archivo, 'w', encoding='utf-8').write(nuevo)
@@ -166,8 +207,13 @@ def procesar_grd(rel, grd, grit_dir, reemplazar, originales):
         for (n1, a), (n2, d) in zip(antes, despues):
             if n1 != n2:
                 raise SystemExit('ERROR: %s: el orden de mensajes no coincide (%s / %s)' % (rel, n1, n2))
-            if a and d and a != d:
+            if a and d and a != d and n1 not in TEXTOS:
                 mapa[a] = d
+        # Los de TEXTOS van aparte: su traduccion se escribe, no solo se renombra.
+        nuevos = dict(despues)
+        viejos = dict(antes)
+        propios = [(viejos[n], nuevos[n], TEXTOS[n]) for n in TEXTOS if viejos.get(n) and nuevos.get(n)]
+        n_msj = len(mapa) + sum(a != d for a, d, _ in propios)
         trad = 0
         faltan = 0
         for xtb in xtbs:
@@ -193,12 +239,28 @@ def procesar_grd(rel, grd, grit_dir, reemplazar, originales):
                 return '<translation id="%s">%s</translation>' % (nuevo_id, reemplazar(contenido))
 
             nuevo = TRADUCCION.sub(cambiar, texto)
+            traducido = dict(TRADUCCION.findall(texto)) if propios else {}
+            for id_antes, id_nuevo, frases in propios:
+                # La frase de Kiwi NXT, o la traduccion que ya habia en ese idioma. Si no hay
+                # ninguna, sale en ingles.
+                frase = frases.get(IDIOMA.search(texto).group(1))
+                if frase is None:
+                    frase = traducido.get(viejos.get(frases['otros']) if 'otros' in frases else id_antes)
+                linea = '<translation id="%s">%s</translation>' % (id_nuevo, frase)
+                if frase is None or linea in nuevo:
+                    continue
+                # Fuera la traduccion anterior, si ningun otro mensaje la usa.
+                sobran = {id_nuevo} | ({id_antes} - set(nuevos.values()))
+                nuevo = TRADUCCION.sub(lambda m: '' if m.group(1) in sobran else m.group(0), nuevo)
+                nuevo = nuevo.replace('</translationbundle>', linea + '\n</translationbundle>')
+                trad += 1
             if nuevo != texto:
                 originales[xtb] = texto
                 open(xtb, 'w', encoding='utf-8').write(nuevo)
         print('  %-62s %4d mensajes, %5d traducciones en %d idiomas%s' % (
-            rel, len(mapa), trad, len(xtbs) - faltan, (' (faltan %d .xtb)' % faltan) if faltan else ''))
-        return len(mapa), trad
+            rel, n_msj, trad, len(xtbs) - faltan, (' (faltan %d .xtb)' % faltan) if faltan else ''))
+        hallados.update(n for n in TEXTOS if n in viejos)
+        return n_msj, trad
 
 
 if __name__ == '__main__':

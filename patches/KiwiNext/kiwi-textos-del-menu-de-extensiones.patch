@@ -1,0 +1,18 @@
+description: Kiwi NXT - el interruptor del menu de extensiones dice "Mostrar el icono de extensiones en la barra" y puede usar 2 lineas, para que no se corte en telefonos angostos. La frase, y la de "No se permiten las extensiones en esta pagina", estan en la lista TEXTOS de scripts/kn-marca-textos.py, que las cambia en ingles y espanol sin perder los demas idiomas
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/ui/android/extensions/java/res/layout/extensions_menu_footer.xml
++++ b/chrome/browser/ui/android/extensions/java/res/layout/extensions_menu_footer.xml
+@@ -23,8 +23,11 @@
+             android:src="@drawable/ic_keep_24dp"
+             android:importantForAccessibility="no" />
+ 
++        <!-- Kiwi NXT: this text is longer than the one in Chromium, so it can use
++             two lines instead of being cut off on narrow phones. -->
+         <TextView
+             style="@style/ExtensionsMenuControlText"
++            android:maxLines="2"
+             android:text="@string/extensions_pin_to_toolbar_setting" />
+ 
+         <com.google.android.material.materialswitch.MaterialSwitch
