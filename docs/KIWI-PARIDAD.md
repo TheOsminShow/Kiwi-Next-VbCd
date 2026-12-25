@@ -8,7 +8,7 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 
 ## Actualización 2027 (decidida el 22 dic 2026)
 
-De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 quedan para más adelante** y **5 se descartan** (⛔). Una de esas 5, instalar desde las tiendas, se retomó el 23 de diciembre con una extensión propia (INFORME 10.46). Las 10 ya tienen su parche o ya venían en Chromium 158 o en la base (22 dic 2026, INFORME 10.41): falta compilarlas y probarlas en el Note 9.
+De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 quedan para más adelante** y **5 se descartan** (⛔). Una de esas 5, instalar desde las tiendas, se retomó el 23 de diciembre con una extensión propia (INFORME 10.46). Las 10 ya tienen su parche o ya venían en Chromium 158 o en la base (22 dic 2026, INFORME 10.41): se compilaron y se probaron en un Galaxy S10 el 23 de diciembre, y de ahí salieron las correcciones de INFORME 10.46. Falta el Note 9.
 
 - **Añadir (10):** mostrar extensiones primero · iconos propios del menú · modo noche directo en el menú · modo noche en grises/contraste · deslizar en los bordes para atrás/adelante · barra siempre visible · no borrar lo escrito en la barra · borrar datos desde el menú · cerrar todas las pestañas al salir · selector de pestañas clásico en lista (opcional, cuadrícula de Chromium por defecto). En el DevKit, además: modo oscuro propio e interfaz formal con tamaño por dispositivo.
 - **Más adelante (3):** botón "mano" para alcanzar arriba · gestor de descargas externo (ADM) · aceptar avisos de cookies solo.
