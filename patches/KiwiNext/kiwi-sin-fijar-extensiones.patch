@@ -1,0 +1,109 @@
+description: Kiwi NXT - en Android las extensiones no se fijan una por una en la barra: todas se abren desde el menu de extensiones. Chromium fija sola cada extension que se instala; en el telefono no cabian y, al ocultar el icono de extensiones, la primera fijada salia en su lugar. Quita tambien Fijar y Dejar de fijar del menu de cada extension y de chrome://extensions. El icono del menu de extensiones se sigue mostrando u ocultando con su interruptor, encendido de fabrica
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/extensions/api/developer_private/extension_info_generator.cc
++++ b/chrome/browser/extensions/api/developer_private/extension_info_generator.cc
+@@ -18,6 +18,7 @@
+ #include "base/notreached.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/task/single_thread_task_runner.h"
++#include "build/build_config.h"
+ #include "chrome/browser/extensions/api/developer_private/developer_private_api.h"
+ #include "chrome/browser/extensions/api/developer_private/inspectable_views_finder.h"
+ #include "chrome/browser/extensions/commands/command_service.h"
+@@ -884,6 +885,9 @@
+       SitePermissionsHelper(profile).ShowAccessRequestsInToolbar(
+           extension.id());
+ 
++#if !BUILDFLAG(IS_ANDROID)
++  // Kiwi NXT: not reported on Android, so chrome://extensions does not show the
++  // switch to pin an extension, which cannot be pinned there.
+   // Pinned to toolbar.
+   // TODO(crbug.com/40280426): Currently this information is only shown for
+   // enabled extensions as only enabled extensions can have actions. However,
+@@ -895,6 +899,7 @@
+     info.pinned_to_toolbar =
+         toolbar_actions_model->IsActionPinned(extension.id());
+   }
++#endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ 
+   info.can_upload_as_account_extension =
+--- a/chrome/browser/extensions/extension_context_menu_model.cc
++++ b/chrome/browser/extensions/extension_context_menu_model.cc
+@@ -390,6 +390,12 @@
+ 
+ void ExtensionContextMenuModel::Init(const Extension* extension,
+                                      bool can_show_icon_in_toolbar) {
++#if BUILDFLAG(IS_ANDROID)
++  // Kiwi NXT: extensions cannot be pinned one by one on Android, so the menu
++  // does not offer to pin or unpin them.
++  can_show_icon_in_toolbar = false;
++#endif
++
+   if (GetActiveWebContents()) {
+     origin_ =
+         url::Origin::Create(GetActiveWebContents()->GetLastCommittedURL());
+--- a/chrome/browser/ui/toolbar/toolbar_actions_model.cc
++++ b/chrome/browser/ui/toolbar/toolbar_actions_model.cc
+@@ -713,6 +713,10 @@
+ 
+ void ToolbarActionsModel::SetActionVisibility(const ActionId& action_id,
+                                               bool is_now_visible) {
++#if BUILDFLAG(IS_ANDROID)
++  // Kiwi NXT: extensions cannot be pinned one by one on Android, so there is
++  // nothing to change. See GetFilteredPinnedActionIds().
++#else
+   DCHECK_NE(is_now_visible, IsActionPinned(action_id));
+   DCHECK(!IsActionForcePinned(action_id));
+   DCHECK(!profile_->IsOffTheRecord())
+@@ -736,6 +740,7 @@
+ 
+   extension_action_dispatcher_->OnActionPinnedStateChanged(action_id,
+                                                            is_now_visible);
++#endif  // BUILDFLAG(IS_ANDROID)
+ }
+ 
+ const extensions::Extension* ToolbarActionsModel::GetExtensionById(
+@@ -745,6 +750,13 @@
+ 
+ std::vector<ToolbarActionsModel::ActionId>
+ ToolbarActionsModel::GetFilteredPinnedActionIds() const {
++#if BUILDFLAG(IS_ANDROID)
++  // Kiwi NXT: no extension is ever pinned on Android. A phone toolbar has no
++  // room for their icons, and when the extensions menu button was hidden, the
++  // first pinned extension took its place. The saved list is ignored, not
++  // deleted, so a profile that already had pinned extensions also looks clean.
++  return {};
++#else
+   // Force-pinned extensions should always be present in the output vector.
+   extensions::ExtensionIdList pinned = extension_prefs_->GetPinnedExtensions();
+ 
+@@ -767,6 +779,7 @@
+     }
+   }
+   return filtered_action_ids;
++#endif  // BUILDFLAG(IS_ANDROID)
+ }
+ 
+ void ToolbarActionsModel::NotifyToolbarActionUpdated(
+--- a/chrome/browser/ui/ui_features.cc
++++ b/chrome/browser/ui/ui_features.cc
+@@ -229,7 +229,15 @@
+ 
+ // When enabled, newly installed extensions are pinned to the toolbar by
+ // default.
+-BASE_FEATURE(kExtensionsPinnedByDefault, base::FEATURE_ENABLED_BY_DEFAULT);
++// Kiwi NXT: off on Android, where extensions are not pinned one by one: they all
++// open from the extensions menu.
++BASE_FEATURE(kExtensionsPinnedByDefault,
++#if BUILDFLAG(IS_ANDROID)
++             base::FEATURE_DISABLED_BY_DEFAULT
++#else
++             base::FEATURE_ENABLED_BY_DEFAULT
++#endif
++);
+ 
+ #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+ 
