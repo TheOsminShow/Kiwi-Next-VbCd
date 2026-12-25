@@ -1,0 +1,18 @@
+description: Kiwi NXT - soltar texto, enlaces o archivos en una pagina sin el analisis de Safe Browsing. ungoogled-chromium saca de la compilacion chrome_web_contents_view_handle_drop.cc y corrige las llamadas de Windows, Linux y Mac; desde Chromium 159 Android tambien lo llama y sin este cambio libchrome.so no se puede unir (undefined symbol: HandleOnPerformingDrop). Lo que se suelta pasa a la pagina sin cambios, igual que en la 158
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/ui/android/tab_contents/chrome_web_contents_view_delegate_android.cc
++++ b/chrome/browser/ui/android/tab_contents/chrome_web_contents_view_delegate_android.cc
+@@ -130,7 +130,10 @@
+ void ChromeWebContentsViewDelegateAndroid::OnPerformingDrop(
+     const content::DropData& drop_data,
+     DropCompletionCallback callback) {
+-  HandleOnPerformingDrop(web_contents_, drop_data, std::move(callback));
++  // Kiwi NXT: ungoogled-chromium leaves chrome_web_contents_view_handle_drop.cc
++  // out of the build along with Safe Browsing. Without content analysis there is
++  // nothing to scan, so the drop goes to the page unchanged.
++  std::move(callback).Run(drop_data);
+ }
+ 
+ std::unique_ptr<content::WebContentsViewDelegate> CreateWebContentsViewDelegate(

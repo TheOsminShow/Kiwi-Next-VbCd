@@ -45,12 +45,12 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 ## 3. Estado actual (lo que ya está en `main`)
 
-Al 24 de diciembre de 2026:
+Al 25 de diciembre de 2026:
 
 - **Publicado:** la r8, con Chromium 158.0.8127.88.
 - **En el código:** Chromium 159.0.8154.112, con los pull request 46, 47 y 48 ya fusionados.
-- **Compilando:** la corrida 16 de GitHub (`51672916583`), la primera de la 159. El primer tramo terminó sin errores y dejó 57,398 de 91,779 pasos. Los tramos siguen solos.
-- **En `claude/aportes`, sin compilar:** las extensiones ya no se fijan en la barra y dos textos del menú de extensiones son más claros, en español y en inglés (INFORME 10.59).
+- **Sin terminar:** la corrida 16 de GitHub (`51672916583`), la primera de la 159, falló al unir `libchrome.so`, a 10 pasos del final. El arreglo es `kiwi-soltar-sin-safe-browsing.patch`, en `claude/aportes` (INFORME 10.60). El avance guardado vence el 28 de diciembre a las 5:33 de la mañana.
+- **En `main`, sin compilar:** las extensiones ya no se fijan en la barra y dos textos del menú de extensiones son más claros, en español y en inglés (INFORME 10.59).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
 Lo que trae:
@@ -152,11 +152,11 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-1. Esperar la corrida 16. Si sale una X roja, leer el registro del tramo, corregir en `claude/aportes` y continuarla con **Run workflow** en esa rama y `51672916583` en `continuar_run`. El avance guardado dura 3 días.
+1. Continuar la corrida 16 con el arreglo: **Run workflow** en `claude/aportes` y `51672916583` en `continuar_run`, antes del 28 de diciembre a las 5:33 de la mañana. Si sale otra X roja, leer el registro del tramo, corregir y continuar con el número de esa corrida nueva.
 2. Instalar el APK de la 159 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
 3. Publicarla, primero como versión de prueba, y pasar los README a la 159.
-4. DevKit 0.2.1: probar su `.zip` en un teléfono y después verlo incluido en un APK nuevo. La corrida 16 lleva la 0.1.7, porque empezó antes de la 0.2.0.
-5. Extensiones sin fijar (INFORME 10.59): unir el cambio a `main` y continuar la corrida 16 cuando termine, con `51672916583` en `continuar_run`. El mismo APK llevará el DevKit 0.2.1. Al publicarlo, rehacer la captura del menú de extensiones.
+4. DevKit 0.2.1: probar su `.zip` en un teléfono y después verlo incluido en un APK nuevo. Lo lleva el APK que salga al continuar la corrida 16.
+5. Extensiones sin fijar (INFORME 10.59): ya está en `main` y va en el mismo APK. Al publicarlo, rehacer la captura del menú de extensiones.
 6. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
 
 ---
