@@ -1288,6 +1288,14 @@ Osmin pidió una interfaz más sencilla, al estilo de Arc y Dia, con ideas de [H
 - `scripts/kn-actualizar-arbol.sh` sobre un árbol con parches anteriores: lo acepta, y los archivos de estos 5 parches quedan como al aplicarlos de cero.
 - `pruebas/correr.sh`: 534 pruebas, todas pasan. `shellcheck` sin avisos y 150 enlaces sin fallas.
 
-**Sin probar:** la compilación completa y el efecto en un teléfono.
+**Sin probar:** la compilación completa y cómo se ve la barra en un teléfono. Se intentó con un Android 10 emulado, pero va tan lento en esta máquina que el propio Android se reinicia antes de terminar de arrancar.
+
+**Cómo ver la barra antes de compilar:** la `v159.0.8154.112-r1` ya trae la barra de Chromium.
+
+1. Abre `chrome://flags/#android-bottom-bar`.
+2. Elige **Enabled - 1A with show domain only**.
+3. Cierra y abre el navegador 2 veces, porque el cambio se lee al segundo arranque.
+4. Fija una extensión y revisa que su icono, el nombre del sitio y los botones de abajo no se encimen.
+5. Para quitarla, regresa la opción a **Default**.
 
 **Cómo se compila sin empezar de cero:** igual que en la sección 10.61, con `51829720599` en `continuar_run` antes del 28 de diciembre a la 1:10 de la tarde, hora de El Salvador.
