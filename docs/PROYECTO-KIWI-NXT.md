@@ -2,7 +2,7 @@
 
 > Resumen del proyecto en un solo archivo: qué es, qué está hecho, qué se decidió y qué sigue.
 > Es una foto de esa fecha. Si algo no coincide con el código, `docs/INFORME.md` o `docs/KIWI-PARIDAD.md`, valen ellos.
-> Fecha de cierre de esta versión: 23 de diciembre de 2026.
+> Fecha de cierre de esta versión: 24 de diciembre de 2026.
 > Si necesitas el detalle fino de algo, cada tema apunta al documento largo del repo donde está completo.
 
 Este documento junta en un solo lugar lo que está repartido en `docs/INFORME.md` (unas 40 secciones de historial), `docs/PLAN-DEVKIT.md`, `docs/KIWI-PARIDAD.md` y `extensiones/README.md`. Sirve como punto de partida: con leer esto se entiende qué es Kiwi NXT, qué ya está hecho, qué se decidió y qué sigue.
@@ -16,7 +16,7 @@ Un navegador Android personal, hecho sobre ungoogled-chromium-android (Chromium 
 - Repositorio: `TheOsminShow/kiwi-next-vbcd`.
 - Paquete Android: `org.kiwinext.browser`.
 - Base: `ungoogled-chromium-android 158.0.8127.88-1`, y encima una capa "Kiwi NXT" con los cambios propios como parches.
-- Desde el 24 de diciembre de 2026 el código está pasado a Chromium 159.0.8154.112, sin esperar a la base (`docs/PLAN-CHROMIUM-159.md`). Falta compilarlo y probarlo.
+- Desde el 24 de diciembre de 2026 el código está pasado a Chromium 159.0.8154.112, sin esperar a la base (`docs/PLAN-CHROMIUM-159.md`). Se está compilando por primera vez; falta probarlo en un teléfono.
 
 **El veredicto que arrancó todo (INFORME, sección 1):**
 
@@ -37,7 +37,7 @@ Un navegador Android personal, hecho sobre ungoogled-chromium-android (Chromium 
 - `pruebas/`: las pruebas automáticas (se corren con `pruebas/correr.sh`).
 - `docs/` y `tutoriales/`: informe, planes, paridad y guías de compilación.
 
-**Compilación gratis:** corre en GitHub Actions. El límite de tiempo de GitHub obliga a continuar compilaciones (`continuar_run`): solo se recompila lo que cambió. También se probó en un servidor rentado (UpCloud) con la misma llave. Se entregan 2 APK del mismo navegador, con la misma firma: `-smalldownload` (unos 190 MB, se baja más rápido, pero ya instalado ocupa más) y `-smallinstall` (unos 365 MB, tarda más en bajar, pero ya instalado ocupa menos; trae además el código de realidad virtual de Chromium, unos 20 MB). Se publican en Releases.
+**Compilación gratis:** corre en GitHub Actions. El límite de tiempo de GitHub obliga a continuar compilaciones (`continuar_run`): solo se recompila lo que cambió. También se probó en un servidor rentado (UpCloud) con la misma llave. Se entregan 2 APK del mismo navegador, con la misma firma: `-smalldownload` (unos 190 MB, se baja más rápido, pero ya instalado ocupa más) y `-smallinstall` (unos 365 MB, tarda más en bajar, pero ya instalado ocupa menos; en la 158 trae además el código de realidad virtual de Chromium, unos 20 MB; la 159 ya no lo lleva). Se publican en Releases.
 
 Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34 y 10.38.
 
@@ -45,18 +45,27 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 ## 3. Estado actual (lo que ya está en `main`)
 
-Al 23 de diciembre de 2026:
+Al 24 de diciembre de 2026:
+
+- **Publicado:** la r8, con Chromium 158.0.8127.88.
+- **En el código:** Chromium 159.0.8154.112, con los pull request 46, 47 y 48 ya fusionados.
+- **Compilando:** la corrida 16 de GitHub (`51672916583`), la primera de la 159. El primer tramo terminó sin errores y dejó 57,398 de 91,779 pasos. Los tramos siguen solos.
+- **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
+
+Lo que trae:
 
 1. **Kiwi NXT DevKit 0.1.7**: la extensión propia de desarrollo (abajo tiene su sección).
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los 32 parches de Kiwi entran limpios en Chromium 158.0.8127.88. Pruebas automáticas: 184 comprobaciones del DevKit, la Tienda y Tamper Dev, más las de los scripts.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 486 comprobaciones.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 
 **Lo que falta probar en teléfono real:**
-- Las correcciones de INFORME 10.46: no están en ningún APK todavía.
+- Todo lo de la 159, con la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
+- El proxy de las extensiones: con una extensión de VPN o proxy, ver que cambie la IP visible.
+- El botón de la Kiwi NXT Tienda que busca actualizaciones, con una extensión de cada tienda.
 - Pasar la sesión (cookies) entre dos Kiwi.
 - Que las `.crx` ya no lleguen apagadas (ver sección 6: ya funcionó en el emulador).
 
@@ -142,14 +151,29 @@ Además, en el DevKit (pendiente): modo oscuro propio e interfaz formal con tama
 
 ## 8. Qué sigue
 
-1. Unir a `main` las correcciones de INFORME 10.46 y, cuando el usuario lo pida, compilar un APK con ellas. Preguntar siempre antes de compilar.
-2. Probarlo en el Galaxy S10 con la lista de "Qué mirar en el próximo APK" de INFORME 10.46.
-3. Anotar el resultado en `docs/KIWI-PARIDAD.md`.
+1. Esperar la corrida 16. Si sale una X roja, leer el registro del tramo, corregir en `claude/aportes` y continuarla con **Run workflow** en esa rama y `51672916583` en `continuar_run`. El avance guardado dura 3 días.
+2. Instalar el APK de la 159 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
+3. Publicarla, primero como versión de prueba, y pasar los README a la 159.
 4. DevKit: modo oscuro propio e interfaz formal con tamaño por dispositivo.
+5. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
 
 ---
 
-## 9. Dónde está el detalle completo
+## 9. Cómo trabajamos
+
+Reglas que el usuario ya decidió. Valen para cualquiera que siga el proyecto, sea otra sesión u otra app:
+
+- **Rama:** todo se hace en `claude/aportes`. Antes de empezar, se pone al día con `main`. No se vuelve a crear `claude/trusting-hawking-8zw2hp`.
+- **Pull request:** solo cuando el usuario lo pide. El usuario los fusiona.
+- **Compilar y publicar:** preguntar siempre antes. Las compilaciones las lanza el usuario.
+- **Ungoogled:** se prefiere dejar fuera lo que dependa demasiado de Google.
+- **Antes de subir un cambio:** `shellcheck`, `python3 pruebas/enlaces.py`, `scripts/06-probar-version.sh` y la parte de `pruebas/correr.sh` que toque.
+- **Textos:** en español sencillo y sin guiones largos.
+- **Nunca** se suben la llave de firma, contraseñas ni datos personales.
+
+---
+
+## 10. Dónde está el detalle completo
 
 Todo esto vive en el repositorio. Conviene leer el que toque antes de cambiar algo:
 
