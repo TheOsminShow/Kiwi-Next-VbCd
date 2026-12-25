@@ -124,17 +124,24 @@ const errores = [];
   await dk.click('[data-accion="recargar-medir"]');
   await page.waitForFunction(() => document.getElementById('hero')?.complete);
   await dk.waitForTimeout(1500);
-  await enPagina(() => page.click('#rapido'));
-  // Chromium entrega la interacción cuando puede: se espera a que llegue, no un tiempo fijo.
-  for (let i = 0; i < 40; i++) {
-    e = await estado();
-    if (e.actual.interacciones.some((x) => x.obj === 'button#rapido')) break;
-    await dk.waitForTimeout(200);
+  // La duración incluye lo que tarda la máquina en atender y pintar. Si se traba, ese toque sale lento y no
+  // prueba nada: se toca otra vez. Si un toque no llega, el colector no ve los rápidos y la prueba falla.
+  let rapida; let toques = [];
+  for (let n = 1; n <= 5; n++) {
+    await enPagina(() => page.click('#rapido'));
+    // Chromium entrega la interacción cuando puede: se espera a que llegue, no un tiempo fijo.
+    for (let i = 0; i < 40; i++) {
+      e = await estado();
+      toques = e.actual.interacciones.filter((x) => x.obj === 'button#rapido');
+      if (toques.length >= n) break;
+      await dk.waitForTimeout(200);
+    }
+    rapida = toques.find((x) => x.dur < 104);
+    if (rapida || toques.length < n) break;
   }
-  const rapida = e.actual.interacciones.find((i) => i.obj === 'button#rapido');
   ok(e.actual.desde < 300 && e.anteriores.length === 1 && e.anteriores[0].navs.length === 2 && await dk.$('#anteriores .nav-tarjeta[data-tipo="suave"]'),
     `6) "Recargar y medir": empieza a medir a los ${e.actual.desde} ms; la carga anterior (con su navegación suave) queda en "Cargas anteriores"`);
-  ok(rapida && rapida.dur < 104, '6) con el colector desde el inicio, también cuenta un toque rápido (' + (rapida && rapida.dur) + ' ms)');
+  ok(rapida, '6) con el colector desde el inicio, también cuenta un toque rápido (' + (toques.map((x) => x.dur).join(', ') || 'ninguno') + ' ms)');
 
   // 7) Memoria y nodos
   await dk.click('.chip[data-seccion="memoria"]');
