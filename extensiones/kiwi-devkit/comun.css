@@ -1,14 +1,24 @@
-:root { color-scheme: light dark; --acento: #2F7FD6; --acento2: #4FD8C4; --borde: #8884; --suave: #8881; --rojo: #C62828; --verde: #2E7D32; }
+/* Base comun del menu y de la pestana del DevKit. Los colores salen de tema.css. */
 * { box-sizing: border-box; }
-html { background: Canvas; }
-body { font: 15px/1.4 system-ui, sans-serif; margin: 0; }
+html { background: var(--fondo); color: var(--texto); -webkit-text-size-adjust: 100%; }
+body { font: var(--letra-base)/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0;
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 button { font: inherit; color: inherit; cursor: pointer; }
-.perfil { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;
-  padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: transparent; text-align: left; min-height: 48px; }
-.perfil small { opacity: .65; font-size: 12px; text-align: right; }
-.perfil[aria-checked="true"] { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, transparent); font-weight: 600; }
-.primario { width: 100%; padding: 12px; border: 0; border-radius: 10px; color: #fff; font-weight: 600; min-height: 48px;
-  background: linear-gradient(135deg, var(--acento2), var(--acento)); }
-.aviso { min-height: 1.2em; font-size: 13px; margin: 8px 0 0; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.perfil { display: flex; justify-content: space-between; align-items: center; gap: var(--e3); width: 100%;
+  padding: var(--e3); border: 1px solid var(--borde); border-radius: var(--r); background: transparent; text-align: left; min-height: 48px; }
+.perfil small { color: var(--texto-2); font-size: var(--letra-xs); text-align: right; }
+.perfil[aria-checked="true"] { border-color: var(--acento); background: var(--acento-suave); font-weight: 600; }
+.primario { width: 100%; padding: var(--e3); border: 0; border-radius: var(--r); color: var(--sobre-acento); font-weight: 600; min-height: 48px;
+  background: var(--acento); }
+.aviso { min-height: 1.2em; font-size: var(--letra-s); margin: var(--e2) 0 0; }
 .aviso.error { color: var(--rojo); }
 .aviso:empty { display: none; }
+.version { font-size: var(--letra-xs); font-weight: 400; color: var(--texto-3); margin-left: var(--e1); }
+/* Selector de tema: Sistema, Claro, Oscuro */
+.selector-tema { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--borde); border-radius: var(--r); overflow: hidden; }
+.selector-tema button { border: 0; background: transparent; min-height: 40px; padding: 0 var(--e2); font-size: var(--letra-m); }
+.selector-tema button + button { border-left: 1px solid var(--borde); }
+.selector-tema button[aria-checked="true"] { background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+@media (pointer: coarse) { .selector-tema button { min-height: var(--toque); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

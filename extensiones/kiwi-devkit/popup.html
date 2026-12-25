@@ -2,18 +2,26 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kiwi NXT DevKit</title>
+  <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="comun.css">
+  <script src="tema.js"></script>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>Kiwi NXT DevKit</h1>
+  <h1>Kiwi NXT DevKit<span class="version" data-version></span></h1>
   <p id="sitio">Pestaña actual</p>
   <button id="abrir" class="primario">Abrir DevKit</button>
   <h2>Velocidad de red</h2>
   <div id="perfiles" role="radiogroup" aria-label="Velocidad de red"></div>
   <label class="recargar"><input type="checkbox" id="recargar" checked> Recargar la página al cambiar</label>
+  <h2>Tema</h2>
+  <div class="selector-tema" role="radiogroup" aria-label="Tema">
+    <button role="radio" data-tema-opcion="sistema" aria-checked="true">Sistema</button>
+    <button role="radio" data-tema-opcion="claro" aria-checked="false">Claro</button>
+    <button role="radio" data-tema-opcion="oscuro" aria-checked="false">Oscuro</button>
+  </div>
   <p id="aviso" class="aviso" role="status"></p>
   <script type="module" src="popup.js"></script>
 </body>
