@@ -53,33 +53,37 @@ async function capturar() {
   const srv = https.createServer({ key: fs.readFileSync(tmp + '/k.pem'), cert: fs.readFileSync(tmp + '/c.pem') }, responder);
   await new Promise((s) => srv.listen(0, '127.0.0.1', s)); const base = 'https://cafekiwi.test';
   const ext = [DEVKIT, TAMPER].map((id) => `${tmp}/ext/${id}`).join(',');
-  const ctx = await chromium.launchPersistentContext(tmp + '/perfil', { headless: true, executablePath: process.env.CHROMIUM || chromium.executablePath(), ignoreHTTPSErrors: true, deviceScaleFactor: 2, viewport: { width: 400, height: 780 }, locale: 'es-419',
+  const ctx = await chromium.launchPersistentContext(tmp + '/perfil', { headless: true, executablePath: process.env.CHROMIUM || chromium.executablePath(), ignoreHTTPSErrors: true, deviceScaleFactor: 2, viewport: { width: 400, height: 780 }, hasTouch: true, locale: 'es-419',
     args: ['--headless=new', `--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--ignore-certificate-errors', `--host-resolver-rules=MAP cafekiwi.test:443 127.0.0.1:${srv.address().port}`, '--no-proxy-server'] });
   const trabajador = async (id) => ctx.serviceWorkers().find((w) => w.url().includes(id)) || ctx.waitForEvent('serviceworker', { predicate: (w) => w.url().includes(id), timeout: 15000 });
   const sw = await trabajador(DEVKIT); await trabajador(TAMPER);
   const page = await ctx.newPage(); await page.goto(base + '/'); await page.waitForFunction(() => window.listo);
   const tab = await sw.evaluate(async (b) => (await chrome.tabs.query({})).find((t) => t.url.startsWith(b)).id, base);
   const otro = await chromium.launch(); // aparte, para no mover las pestañas que se capturan
-  const foto = async (p, nombre) => { await p.waitForTimeout(250); await aWebp(otro, p, path.join(SALIDA, nombre + '.webp'), 0.95); console.log('listo', nombre); };
+  // Hasta Chromium 158 la pantalla tactil simulada se pierde al abrir una pagina de extension.
+  const tactil = async (p) => { await (await ctx.newCDPSession(p)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); };
+  // Espera a que se vaya el aviso flotante, para que no tape nada.
+  const foto = async (p, nombre) => { await p.waitForTimeout(250); await p.waitForFunction(() => !document.getElementById('aviso')?.checkVisibility({ visibilityProperty: true }), null, { timeout: 9000 }); await aWebp(otro, p, path.join(SALIDA, nombre + '.webp'), 0.95); console.log('listo', nombre); };
 
   // Menú rápido
-  const pop = await ctx.newPage(); await pop.goto(`chrome-extension://${DEVKIT}/popup.html?tabId=${tab}`); await pop.waitForSelector('#perfiles .perfil');
+  const pop = await ctx.newPage(); await pop.goto(`chrome-extension://${DEVKIT}/popup.html?tabId=${tab}`); await pop.waitForSelector('#perfiles .perfil'); await tactil(pop);
   await foto(pop, 'devkit-menu'); await pop.close();
 
   const dk = await ctx.newPage(); await dk.goto(`chrome-extension://${DEVKIT}/devkit.html?tabId=${tab}`);
   await dk.waitForFunction(() => document.getElementById('conexion').classList.contains('si'));
+  await tactil(dk);
   const recargar = async () => { await page.evaluate(() => { window.listo = 0; }); await dk.click('#recargar'); await page.waitForFunction(() => window.listo); await dk.waitForTimeout(900); };
 
   // Red: lista y detalle
   await recargar(); await page.click('button[data-id="1"]'); await dk.waitForTimeout(700);
-  await dk.evaluate(() => scrollTo(0, document.getElementById('peticiones').getBoundingClientRect().top + scrollY - 284)); await foto(dk, 'devkit-red'); await dk.evaluate(() => scrollTo(0, 0));
+  await foto(dk, 'devkit-red');
   const clave = await dk.evaluate(() => kiwiDevKitPagina.peticiones().find((r) => r.url.includes('/api/productos')).clave);
   await dk.click(`#peticiones li[data-clave="${clave}"] .fila-pet`); await dk.waitForSelector('#detalle-nombre'); await foto(dk, 'devkit-encabezados');
   await dk.click('[data-vista="tiempos"][role="tab"]'); await dk.waitForSelector('.detalle-cuerpo[data-vista="tiempos"]'); await foto(dk, 'devkit-tiempos');
   await dk.click('[data-vista="respuesta"][role="tab"]'); await dk.waitForSelector('.detalle-cuerpo[data-vista="respuesta"]'); await foto(dk, 'devkit-respuesta'); await dk.click('#cerrar-detalle');
 
   // Aplicación
-  await dk.click('#tab-app'); await dk.waitForTimeout(400); await foto(dk, 'devkit-cookies');
+  await dk.click('#tab-app'); await dk.click('.dato[data-nombre="sesion"] summary'); await dk.waitForTimeout(300); await foto(dk, 'devkit-cookies');
   for (const [seccion, nombre] of [['indexeddb', 'devkit-indexeddb'], ['uso', 'devkit-almacenamiento']]) { await dk.click(`.chip[data-seccion="${seccion}"]`); await dk.waitForTimeout(700); await foto(dk, nombre); }
   await dk.click('.chip[data-seccion="pasar"]'); await dk.waitForSelector('[data-modo="enviar"]'); await foto(dk, 'devkit-sesion');
   await dk.click('[data-modo="recibir"]'); await foto(dk, 'devkit-sesion-recibir');

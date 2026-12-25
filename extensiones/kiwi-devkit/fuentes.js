@@ -1,7 +1,7 @@
 // Panel Fuentes (como "Sources" de DevTools): archivos de la pagina, scripts en
 // linea y eval, y un visor con colores, numeros de linea, busqueda y Formatear.
 import { enviar } from './cdp.js';
-import { el, bytes, descargarBlob, copiarTexto, bytesDeBase64, base64DeBytes } from './ui.js';
+import { el, bytes, botonIcono, ponerPestanas, descargarBlob, copiarTexto, bytesDeBase64, base64DeBytes } from './ui.js';
 import { lenguajeDe } from './lexico.js';
 import { formatear } from './formatear.js';
 import { resaltar, LIMITE_COLORES } from './resaltar.js';
@@ -73,16 +73,15 @@ export function crearPanelFuentes({ tabId, contenedor, avisar, idDeRed = () => n
   const resumen = el('p', { clase: 'meta', id: 'fuentes-resumen' });
   const lista = el('div', { id: 'archivos', 'aria-live': 'polite' });
   const panelLista = el('div', { id: 'fuentes-lista' },
-    el('div', { clase: 'encabezado' }, el('h3', { texto: 'Archivos de la página' }),
-      el('div', { clase: 'botones' }, el('button', { clase: 'boton', texto: 'Actualizar', 'data-accion': 'actualizar', onclick: () => cargar() }))),
-    chips, buscarArchivo, resumen, lista);
+    el('div', { clase: 'barra-herramientas' }, buscarArchivo, botonIcono('recargar', 'Actualizar', { 'data-accion': 'actualizar', onclick: () => cargar() })),
+    chips, resumen, lista);
 
   const tituloVisor = el('h3', { id: 'visor-nombre' });
   const metaVisor = el('p', { clase: 'meta', id: 'visor-meta' });
   const pista = el('p', { clase: 'pista', id: 'visor-pista' });
-  const botonFormatear = el('button', { clase: 'boton', id: 'formatear', 'aria-pressed': 'false', texto: '{ } Formatear', onclick: () => alternarFormato() });
-  const botonCopiar = el('button', { clase: 'boton', id: 'copiar', texto: 'Copiar', onclick: () => copiar() });
-  const botonDescargar = el('button', { clase: 'boton', id: 'descargar', texto: 'Descargar', onclick: () => descargar() });
+  const botonFormatear = botonIcono('formatear', 'Formatear', { id: 'formatear', 'aria-pressed': 'false', onclick: () => alternarFormato() });
+  const botonCopiar = botonIcono('copiar', 'Copiar', { id: 'copiar', onclick: () => copiar() });
+  const botonDescargar = botonIcono('descargar', 'Descargar', { id: 'descargar', onclick: () => descargar() });
   const vistaPrevia = el('div', { id: 'vista-previa' });
   const numeros = el('pre', { clase: 'numeros', 'aria-hidden': 'true' });
   const codigo = el('code', { id: 'codigo-texto' });
@@ -91,12 +90,11 @@ export function crearPanelFuentes({ tabId, contenedor, avisar, idDeRed = () => n
   const buscarTexto = el('input', { type: 'search', clase: 'campo', id: 'buscar-texto', placeholder: 'Buscar en el archivo', 'aria-label': 'Buscar en el archivo' });
   const contador = el('span', { clase: 'contador', id: 'contador', texto: '' });
   const barraBuscar = el('div', { clase: 'visor-buscar' }, buscarTexto, contador,
-    el('button', { clase: 'boton chico', id: 'anterior', texto: '↑', 'aria-label': 'Coincidencia anterior', onclick: () => mover(-1) }),
-    el('button', { clase: 'boton chico', id: 'siguiente', texto: '↓', 'aria-label': 'Coincidencia siguiente', onclick: () => mover(1) }));
+    botonIcono('arriba', 'Coincidencia anterior', { id: 'anterior', onclick: () => mover(-1) }),
+    botonIcono('abajo', 'Coincidencia siguiente', { id: 'siguiente', onclick: () => mover(1) }));
   const panelVisor = el('div', { id: 'fuentes-visor', hidden: true },
-    el('button', { clase: 'boton', id: 'volver', texto: '← Archivos', onclick: () => cerrarVisor() }),
-    el('div', { clase: 'visor-titulo' }, tituloVisor, metaVisor),
-    el('div', { clase: 'botones' }, botonFormatear, botonCopiar, botonDescargar),
+    el('div', { clase: 'barra-visor' }, botonIcono('volver', 'Volver a los archivos', { id: 'volver', clase: 'plano', onclick: () => cerrarVisor() }),
+      el('div', { clase: 'visor-titulo' }, tituloVisor, metaVisor), botonFormatear, botonCopiar, botonDescargar),
     pista, vistaPrevia, marcoCodigo, barraBuscar);
   contenedor.replaceChildren(panelLista, panelVisor);
 
@@ -164,7 +162,7 @@ export function crearPanelFuentes({ tabId, contenedor, avisar, idDeRed = () => n
     const todos = [...archivos, ...scriptsExtra()];
     const cuenta = { todo: todos.length };
     for (const a of todos) { const g = GRUPO[a.tipo] || 'otro'; cuenta[g] = (cuenta[g] || 0) + 1; }
-    chips.replaceChildren(...FILTROS.map(([id, nombre]) => el('button', {
+    ponerPestanas(chips, ...FILTROS.map(([id, nombre]) => el('button', {
       clase: 'chip', role: 'tab', 'aria-selected': String(id === filtro), 'data-filtro': id,
       texto: `${nombre} ${cuenta[id] || 0}`, onclick: () => { filtro = id; pintarLista(); },
     })));

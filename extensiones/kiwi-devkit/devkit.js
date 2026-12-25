@@ -7,15 +7,22 @@ import { crearPanelRed } from './red.js';
 import { crearPanelAplicacion } from './aplicacion.js';
 import { crearPanelFuentes } from './fuentes.js';
 import { crearPanelRendimiento } from './rendimiento.js';
+import { cerrarMenusAfuera } from './ui.js';
 
 const tabId = Number(new URLSearchParams(location.search).get('tabId'));
 const $ = (id) => document.getElementById(id);
 const aviso = $('aviso');
 
+// Aviso flotante, abajo: no mueve lo que se esta leyendo. Los errores se quedan hasta tocarlos.
+let relojAviso;
 function avisar(texto, error = false) {
+  clearTimeout(relojAviso);
   aviso.className = 'aviso' + (error ? ' error' : '');
   aviso.textContent = texto;
+  if (texto && !error) relojAviso = setTimeout(() => aviso.classList.add('ida'), Math.max(4000, texto.length * 70));
 }
+aviso.addEventListener('click', () => aviso.classList.add('ida'));
+cerrarMenusAfuera();
 
 const panelRed = crearPanelRed({ tabId, contenedor: $('red'), avisar, alRecargar: recargar,
   pagina: () => ({ titulo: $('titulo').textContent, url: $('url').textContent }) });
@@ -104,12 +111,14 @@ chrome.tabs.onRemoved.addListener((id) => {
 function mostrarPerfil(id) {
   pintarPerfiles($('perfiles'), id, elegirPerfil);
   $('velocidad-actual').textContent = PERFILES[id].nombre;
+  $('velocidad-corta').textContent = PERFILES[id].insignia;
   $('velocidad').classList.toggle('activa', !!PERFILES[id].insignia);
 }
 async function elegirPerfil(id) {
   try {
     await pedir({ tipo: 'aplicar', tabId, id, recargar: false });
     mostrarPerfil(id);
+    $('velocidad').open = false;
     avisar(PERFILES[id].insignia ? PERFILES[id].nombre + ' activo. Recarga la página para medir la carga completa.' : 'Velocidad real.');
   } catch (e) {
     avisar('No se pudo aplicar: ' + e.message, true);

@@ -54,11 +54,11 @@ Al 24 de diciembre de 2026:
 
 Lo que trae:
 
-1. **Kiwi NXT DevKit 0.2.0**: la extensión propia de desarrollo, con tema oscuro (abajo tiene su sección).
+1. **Kiwi NXT DevKit 0.2.1**: la extensión propia de desarrollo, con tema oscuro (abajo tiene su sección).
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 507 comprobaciones.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 534 comprobaciones.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 
@@ -71,11 +71,11 @@ Lo que trae:
 
 ---
 
-## 4. El Kiwi NXT DevKit 0.2.0
+## 4. El Kiwi NXT DevKit 0.2.1
 
 Es una extensión MV3 propia que usa `chrome.debugger` para dar herramientas tipo F12 dentro del navegador Android, donde no hay DevTools cómodo. Se puede probar sin compilar el APK: se carga el `.zip` en Chrome de escritorio. ID fijo `daeaildgcdpanmpafgjopdcddbljnclm`.
 
-Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red. La 0.1.7 solo cambia el número: es la que acompaña a las correcciones de INFORME 10.46. La 0.2.0 trae tema oscuro, interfaz formal y tamaños por pantalla (`docs/PLAN-DEVKIT-0.2.0.md`).
+Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red. La 0.1.7 solo cambia el número: es la que acompaña a las correcciones de INFORME 10.46. La 0.2.0 trae tema oscuro, interfaz formal y tamaños por pantalla (`docs/PLAN-DEVKIT-0.2.0.md`). La 0.2.1 reordena los paneles: todo empieza más arriba y con menos cajas (`docs/PLAN-DEVKIT-0.2.1.md`).
 
 **Paneles (todos probados en Chromium 158):**
 
@@ -135,7 +135,7 @@ Al probar APK en un Android 12 emulado (22 dic): las extensiones .zip y las incl
 
 **Estado:** las 10 llegaron a `main` el 23 de diciembre con el [PR 32](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/32), se compilaron y se probaron en un Galaxy S10. De ahí salieron 9 correcciones (INFORME 10.46): un solo "Tema oscuro", tres formas de ver las pestañas, instalar desde las tiendas de Chrome, Edge y Opera, y más. El estado de cada función está en `docs/KIWI-PARIDAD.md`.
 
-Además, en el DevKit (hecho en la 0.2.0): modo oscuro propio e interfaz formal con tamaño por dispositivo.
+Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y paneles rediseñados (0.2.1).
 
 **Más adelante, sin año fijo (3):** botón "mano" para alcanzar arriba; gestor de descargas externo (ADM); aceptar avisos de cookies solo.
 
@@ -154,7 +154,7 @@ Además, en el DevKit (hecho en la 0.2.0): modo oscuro propio e interfaz formal 
 1. Esperar la corrida 16. Si sale una X roja, leer el registro del tramo, corregir en `claude/aportes` y continuarla con **Run workflow** en esa rama y `51672916583` en `continuar_run`. El avance guardado dura 3 días.
 2. Instalar el APK de la 159 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
 3. Publicarla, primero como versión de prueba, y pasar los README a la 159.
-4. DevKit 0.2.0: ya se probó desde su `.zip` en un teléfono. Falta verlo incluido en un APK nuevo.
+4. DevKit 0.2.1: probar su `.zip` en un teléfono y después verlo incluido en un APK nuevo. La corrida 16 lleva la 0.1.7, porque empezó antes de la 0.2.0.
 5. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
 
 ---

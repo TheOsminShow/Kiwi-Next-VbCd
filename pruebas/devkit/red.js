@@ -69,7 +69,7 @@ const errores = [];
   const resumen = await dk.$$eval('#resumen dd', d => d.map(x => x.textContent).join(' | '));
   console.log('   resumen en pantalla:', resumen);
   await dk.screenshot({ path: TMP + '/devkit.png', fullPage: true });
-  await dk.click('#perfiles .perfil[data-id="sin-modificacion"]'); await dk.waitForTimeout(200);
+  await dk.click('#velocidad > summary'); await dk.click('#perfiles .perfil[data-id="sin-modificacion"]'); await dk.waitForTimeout(200);
   const cargaRapida = page.waitForEvent('load'); await dk.click('#recargar'); await cargaRapida; await dk.waitForTimeout(300);
   const rapido = await dk.evaluate(() => globalThis.kiwiDevKitPagina.tiempos());
   ok(rapido.carga < 0.5, `C) sin modificación la carga baja a ${Math.round(rapido.carga * 1000)} ms`);

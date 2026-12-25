@@ -4,11 +4,12 @@
 // atras/adelante, uso del almacenamiento y "Borrar datos del sitio".
 import { enviar } from './cdp.js';
 import { ejecutarEnPagina, origenDe } from './pagina.js';
-import { el, botonConfirmar, bytes, valorLargo, copiarTexto, bytesDeBase64, visorCodigo } from './ui.js';
+import { el, botonConfirmar, botonIcono, ponerPestanas, bytes, valorLargo, copiarTexto, bytesDeBase64, visorCodigo } from './ui.js';
 import { sitioDe, cookiesDePagina, cookiesDeSitio, guardarCookie, borrarCookie } from './cookies.js';
 import { aJSON } from './formato-cookies.js';
 import { crearPasarSesion } from './pasar-sesion.js';
 import { lenguajeDe } from './lexico.js';
+import { icono } from './iconos.js';
 
 const GRUPOS = [
   ['Datos guardados', [['cookies', 'Cookies'], ['pasar', 'Pasar sesión'], ['local', 'Local Storage'], ['sesion', 'Session Storage'],
@@ -172,15 +173,12 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
   contenedor.replaceChildren(chips, cuerpo);
 
   function pintarChips() {
-    chips.replaceChildren(...GRUPOS.flatMap(([grupo, secciones]) => [el('span', { clase: 'grupo-app', 'aria-hidden': 'true', texto: grupo }),
+    ponerPestanas(chips, ...GRUPOS.flatMap(([grupo, secciones]) => [el('span', { clase: 'grupo-app', 'aria-hidden': 'true', texto: grupo }),
       ...secciones.map(([id, nombre]) => el('button', { clase: 'chip', role: 'tab', 'aria-selected': String(id === actual), 'data-seccion': id, texto: nombre, onclick: () => ir(id) }))]));
   }
   function ir(id) {
     actual = id;
-    const lado = chips.scrollLeft;
     pintarChips();
-    chips.scrollLeft = lado;
-    chips.querySelector('[aria-selected="true"]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return cargar();
   }
   async function copiar(texto, exito) {
@@ -210,34 +208,47 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
 
   function encabezado(titulo, ...botones) {
     return el('div', { clase: 'encabezado' }, el('h3', { texto: titulo }),
-      el('div', { clase: 'botones' }, el('button', { clase: 'boton', texto: 'Actualizar', onclick: () => cargar() }), ...botones));
+      el('div', { clase: 'botones' }, botonIcono('recargar', 'Actualizar', { onclick: () => cargar() }), ...botones));
+  }
+
+  // Una fila por dato: se ve el nombre y el principio del valor. Al tocarla se abre con todo lo
+  // demas, y sigue abierta despues de guardar o actualizar.
+  const abiertas = new Set();
+  function filaDato(clave, nombre, valor, marca, ...contenido) {
+    const id = actual + ' ' + clave;
+    const d = el('details', { open: abiertas.has(id), ontoggle: () => { if (d.open) abiertas.add(id); else abiertas.delete(id); } },
+      el('summary', {}, el('strong', { clase: 'nombre', texto: nombre }), el('span', { clase: 'vista', texto: valor.slice(0, 160) || '(vacío)' }), marca),
+      el('div', { clase: 'dato-cuerpo' }, ...contenido));
+    return el('li', { clase: 'dato', 'data-nombre': nombre }, d);
+  }
+  // Copiar, Editar y Borrar, iguales para las cookies y los dos almacenes.
+  function accionesDato(valor, filasEditor, guardar, borrar) {
+    const botones = el('div', { clase: 'botones' },
+      el('button', { clase: 'boton', texto: 'Editar', 'data-accion': 'editar', onclick: () => {
+        const area = el('textarea', { clase: 'campo', rows: filasEditor, 'aria-label': 'Nuevo valor' });
+        area.value = valor;
+        botones.replaceWith(el('div', { clase: 'editor' }, area, el('div', { clase: 'botones' },
+          el('button', { clase: 'boton primario-chico', texto: 'Guardar', 'data-accion': 'guardar', onclick: () => guardar(area.value) }),
+          el('button', { clase: 'boton', texto: 'Cancelar', onclick: () => cargar() }))));
+        area.focus();
+      } }),
+      el('button', { clase: 'boton', texto: 'Copiar valor', 'data-accion': 'copiar-valor', onclick: () => copiar(valor, 'Valor copiado.') }),
+      el('button', { clase: 'boton peligro', texto: 'Borrar', 'data-accion': 'borrar', onclick: () => borrar() }));
+    return botones;
   }
 
   // --- Cookies ---
-  function tarjetaCookie(c) {
-    const valor = valorLargo(c.value);
+  function filaCookie(c) {
     const marcas = [
       c.httpOnly && 'HttpOnly', c.secure && 'Secure', c.sameSite && 'SameSite=' + c.sameSite,
       c.partitionKey && 'Particionada', c.session ? 'Sesión' : 'Expira ' + new Date(c.expires * 1000).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' }),
     ].filter(Boolean);
-    const tarjeta = el('li', { clase: 'tarjeta', 'data-nombre': c.name },
-      el('div', { clase: 'titulo' }, el('strong', { texto: c.name }), ...marcas.map((m) => el('span', { clase: 'etiqueta', texto: m }))),
-      valor,
-      el('div', { clase: 'meta', texto: `${c.domain} · ${c.path} · ${bytes(c.size)}` }));
-    const botones = el('div', { clase: 'botones' },
-      el('button', { clase: 'boton', texto: 'Editar', 'data-accion': 'editar', onclick: () => {
-        const area = el('textarea', { clase: 'campo', rows: '3', 'aria-label': 'Nuevo valor' });
-        area.value = c.value;
-        botones.replaceWith(el('div', { clase: 'editor' }, area, el('div', { clase: 'botones' },
-          el('button', { clase: 'boton primario-chico', texto: 'Guardar', 'data-accion': 'guardar',
-            onclick: () => intentar(() => guardarCookie(tabId, c, area.value), 'Cookie guardada.') }),
-          el('button', { clase: 'boton', texto: 'Cancelar', onclick: () => cargar() }))));
-        area.focus();
-      } }),
-      el('button', { clase: 'boton peligro', texto: 'Borrar', 'data-accion': 'borrar',
-        onclick: () => intentar(() => borrarCookie(tabId, c), 'Cookie borrada.') }));
-    tarjeta.append(botones);
-    return tarjeta;
+    return filaDato([c.name, c.domain, c.path, JSON.stringify(c.partitionKey || '')].join(' '), c.name, c.value,
+      c.httpOnly ? el('span', { clase: 'marca-dato', title: 'HttpOnly: la página no la ve' }, icono('candado')) : null,
+      valorLargo(c.value),
+      el('div', { clase: 'etiquetas' }, ...marcas.map((m) => el('span', { clase: 'etiqueta', texto: m }))),
+      el('div', { clase: 'meta', texto: `${c.domain} · ${c.path} · ${bytes(c.size)}` }),
+      accionesDato(c.value, '3', (v) => intentar(() => guardarCookie(tabId, c, v), 'Cookie guardada.'), () => intentar(() => borrarCookie(tabId, c), 'Cookie borrada.')));
   }
   function formularioCookie(origen) {
     const nombre = el('input', { clase: 'campo', placeholder: 'Nombre', 'aria-label': 'Nombre' });
@@ -269,21 +280,20 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
     const deSitio = await cookiesDeSitio(tabId, sitio);
     const cookies = todoElSitio ? deSitio : dePagina;
     const ocultas = cookies.filter((c) => c.httpOnly).length;
-    const lista = el('ul', { clase: 'lista', 'aria-label': 'Cookies' }, ...cookies.map(tarjetaCookie));
+    const lista = el('ul', { clase: 'lista datos', 'aria-label': 'Cookies' }, ...cookies.map(filaCookie));
     if (!cookies.length) lista.append(el('li', { clase: 'vacio', texto: 'Esta página no tiene cookies.' }));
     const zonaFormulario = el('div');
     const casilla = el('input', { type: 'checkbox', id: 'todo-el-sitio', onchange: () => { todoElSitio = casilla.checked; cargar(); } });
     casilla.checked = todoElSitio;
     return [encabezado(`Cookies (${cookies.length})`,
-      el('button', { clase: 'boton', texto: '+ Agregar', 'data-accion': 'agregar',
-        onclick: () => zonaFormulario.replaceChildren(formularioCookie(origen)) }),
-      cookies.length ? el('button', { clase: 'boton', texto: 'Copiar todas', 'data-accion': 'copiar-todas', onclick: () => copiar(aJSON(cookies),
+      botonIcono('agregar', 'Agregar', { 'data-accion': 'agregar', onclick: () => zonaFormulario.replaceChildren(formularioCookie(origen)) }),
+      cookies.length ? botonIcono('copiar', 'Copiar todas', { 'data-accion': 'copiar-todas', onclick: () => copiar(aJSON(cookies),
         `${cookies.length} cookies copiadas en JSON${ocultas ? `, ${ocultas} HttpOnly` : ''}. Abren tu cuenta: no las compartas.`) }) : null,
       cookies.length ? botonConfirmar('Borrar todas', () => intentar(async () => {
         for (const c of cookies) await borrarCookie(tabId, c);
-      }, 'Cookies borradas.')) : null),
-    deSitio.length ? el('button', { clase: 'boton grande', texto: 'Pasar mi sesión a otro teléfono', 'data-accion': 'pasar', onclick: () => ir('pasar') }) : null,
-    sitio ? el('label', { clase: 'opcion' }, casilla, ` Ver las de todo ${sitio} (${deSitio.length})`) : null,
+      }, 'Cookies borradas.'), 'peligro', 'borrar') : null),
+    sitio ? el('div', { clase: 'fila-opciones' }, el('label', { clase: 'opcion' }, casilla, `Todo ${sitio} (${deSitio.length})`),
+      deSitio.length ? el('button', { clase: 'boton', texto: 'Pasar a otro teléfono', 'data-accion': 'pasar', onclick: () => ir('pasar') }) : null) : null,
     buscador(lista, 'Buscar cookie por nombre, valor o dominio'), zonaFormulario, lista];
   }
 
@@ -291,24 +301,10 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
   async function seccionAlmacen(tipo) {
     const filas = await ejecutarEnPagina(tabId, pLeerAlmacen, tipo);
     const nombre = tipo === 'local' ? 'Local Storage' : 'Session Storage';
-    const lista = el('ul', { clase: 'lista', 'aria-label': nombre }, ...filas.map(([k, v]) => {
-      const t = el('li', { clase: 'tarjeta', 'data-nombre': k }, el('div', { clase: 'titulo' }, el('strong', { texto: k })),
-        valorLargo(v), el('div', { clase: 'meta', texto: bytes((k.length + v.length) * 2) }));
-      const botones = el('div', { clase: 'botones' },
-        el('button', { clase: 'boton', texto: 'Editar', 'data-accion': 'editar', onclick: () => {
-          const area = el('textarea', { clase: 'campo', rows: '4', 'aria-label': 'Nuevo valor' });
-          area.value = v;
-          botones.replaceWith(el('div', { clase: 'editor' }, area, el('div', { clase: 'botones' },
-            el('button', { clase: 'boton primario-chico', texto: 'Guardar', 'data-accion': 'guardar',
-              onclick: () => intentar(() => ejecutarEnPagina(tabId, pEscribirAlmacen, tipo, k, area.value), 'Guardado.') }),
-            el('button', { clase: 'boton', texto: 'Cancelar', onclick: () => cargar() }))));
-          area.focus();
-        } }),
-        el('button', { clase: 'boton peligro', texto: 'Borrar', 'data-accion': 'borrar',
-          onclick: () => intentar(() => ejecutarEnPagina(tabId, pBorrarAlmacen, tipo, k), 'Borrado.') }));
-      t.append(botones);
-      return t;
-    }));
+    const lista = el('ul', { clase: 'lista datos', 'aria-label': nombre }, ...filas.map(([k, v]) => filaDato(k, k, v, null,
+      valorLargo(v), el('div', { clase: 'meta', texto: bytes((k.length + v.length) * 2) }),
+      accionesDato(v, '4', (nuevo) => intentar(() => ejecutarEnPagina(tabId, pEscribirAlmacen, tipo, k, nuevo), 'Guardado.'),
+        () => intentar(() => ejecutarEnPagina(tabId, pBorrarAlmacen, tipo, k), 'Borrado.')))));
     if (!filas.length) lista.append(el('li', { clase: 'vacio', texto: `${nombre} está vacío.` }));
     const zona = el('div');
     const formulario = () => {
@@ -322,9 +318,9 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
       el('button', { clase: 'boton primario-chico', type: 'submit', texto: 'Agregar', 'data-accion': 'crear' }));
     };
     return [encabezado(`${nombre} (${filas.length})`,
-      el('button', { clase: 'boton', texto: '+ Agregar', 'data-accion': 'agregar', onclick: () => zona.replaceChildren(formulario()) }),
-      filas.length ? el('button', { clase: 'boton', texto: 'Copiar todo', 'data-accion': 'copiar-todas', onclick: () => copiar(JSON.stringify(Object.fromEntries(filas), null, 2), `${filas.length} entradas copiadas.`) }) : null,
-      filas.length ? botonConfirmar('Borrar todo', () => intentar(() => ejecutarEnPagina(tabId, pBorrarAlmacen, tipo, null), 'Vaciado.')) : null),
+      botonIcono('agregar', 'Agregar', { 'data-accion': 'agregar', onclick: () => zona.replaceChildren(formulario()) }),
+      filas.length ? botonIcono('copiar', 'Copiar todo', { 'data-accion': 'copiar-todas', onclick: () => copiar(JSON.stringify(Object.fromEntries(filas), null, 2), `${filas.length} entradas copiadas.`) }) : null,
+      filas.length ? botonConfirmar('Borrar todo', () => intentar(() => ejecutarEnPagina(tabId, pBorrarAlmacen, tipo, null), 'Vaciado.'), 'peligro', 'borrar') : null),
     buscador(lista, 'Buscar por clave o valor'), zona, lista];
   }
 
@@ -450,7 +446,7 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
     const color = (c) => (typeof c === 'string' && CSS.supports('color', c) ? el('span', { clase: 'color' }, el('i', { style: 'background:' + c }), c) : null);
     const absoluta = (u) => { try { return new URL(u, m.url).href; } catch (e) { return ''; } };
     const iconos = (Array.isArray(datos.icons) ? datos.icons : []).map((i) => ({ src: absoluta(i.src), detalle: [i.sizes, i.type, i.purpose].filter(Boolean).join(' · ') })).filter((i) => /^(https?|data):/.test(i.src));
-    return [encabezado('Manifiesto', el('button', { clase: 'boton', texto: 'Copiar', onclick: () => copiar(m.data, 'Manifiesto copiado.') })),
+    return [encabezado('Manifiesto', botonIcono('copiar', 'Copiar', { onclick: () => copiar(m.data, 'Manifiesto copiado.') })),
       pares([['Archivo', m.url], ['Nombre', leido.name || datos.name], ['Nombre corto', leido.shortName || datos.short_name], ['Descripción', leido.description || datos.description], ['Abre en', leido.startUrl], ['Alcance', leido.scope],
         ['Se ve como', PANTALLA[leido.display] ?? datos.display], ['Orientación', datos.orientation], ['Identidad', leido.id], ['Color del tema', color(datos.theme_color)], ['Color de fondo', color(datos.background_color)]]),
       el('h3', { texto: '¿Se puede instalar?' }),

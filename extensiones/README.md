@@ -6,7 +6,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Tamper Dev*
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 0.2.0 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 0.2.1 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.0 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, sin cambios) |
@@ -87,13 +87,13 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
 **Usar:**
 1. En la página que quieres revisar, toca el icono del DevKit.
 2. **Menú rápido:** elige una velocidad (recarga la página sola) o toca **Abrir DevKit**.
-3. **Pestaña del DevKit > Red** (como Network de DevTools): velocidad, **Recargar la página**, resumen (peticiones, transferido, recursos, DOMContentLoaded, carga) y lista de peticiones con estado, método, tipo, iniciador, tamaño, tiempo y una barra de cascada.
+3. **Pestaña del DevKit > Red** (como Network de DevTools): arriba, una barra con **Recargar la página**, **Limpiar lista**, el filtro, **Velocidad** y **Opciones**. Debajo, el resumen (peticiones, transferido, recursos, DOMContentLoaded, carga) y la lista de peticiones con estado, método, tipo, iniciador, tamaño, tiempo y una barra de cascada. En el teléfono los botones son iconos: deja el dedo encima y sale su nombre.
    - **Filtros:** por tipo (Fetch/XHR, Doc, CSS, JS, Img, Media, Socket, Wasm, Con error…) y por texto. Con `-` al inicio, excluye.
    - **Tocar una petición** abre su detalle: **Encabezados** (los reales, de petición y respuesta, más quién la pidió), **Cookies** (las que se mandaron y las que no, con el porqué; también las `HttpOnly`), **Carga** (parámetros de la URL, formulario o JSON enviado), **Respuesta** (texto con colores y { } Formatear, imágenes, o descargar) y **Tiempos** (DNS, conexión, TLS, espera, descarga, y los `Server-Timing`).
-   - **Copiar URL** y **Copiar cURL** (se corre tal cual en una PC). **Guardar HAR** para abrir en DevTools de una PC; sin cookies ni claves salvo que se pidan.
-   - **Sin caché** mientras el DevKit está abierto, **Conservar la lista** al recargar, ordenar por más pesadas o más lentas, y los **WebSocket** con sus mensajes.
+   - En el detalle, **URL** y **cURL** copian la petición (el cURL se corre tal cual en una PC). Los **WebSocket** salen con sus mensajes.
+   - En **Opciones** (el icono de los controles): ordenar por más pesadas o más lentas, **Conservar la lista** al recargar, **Sin caché** mientras el DevKit está abierto y **Guardar HAR** para abrirlo en DevTools de una PC; sin cookies ni claves salvo que se pidan.
 4. **Pestaña del DevKit > Aplicación** (como Application de DevTools):
-   - **Cookies**, también las `HttpOnly` que la página no puede ver: editar, borrar, crear (con Secure, HttpOnly, SameSite y días), ver las de **todo el sitio** (subdominios incluidos), **Copiar todas** y buscar.
+   - **Cookies**, también las `HttpOnly` que la página no puede ver (llevan un candado). Cada una es una fila: tócala para ver el valor completo y sus datos. Se puede editar, copiar el valor, borrar, crear (con Secure, HttpOnly, SameSite y días), ver las de **todo el sitio** (subdominios incluidos), **Copiar todas** y buscar.
    - **Pasar sesión:** ver más abajo.
    - **Local Storage** y **Session Storage**: ver, editar, borrar, agregar, vaciar y **Copiar todo**.
    - **IndexedDB**: bases, tiendas (keyPath, índices, cantidad), registros de 50 en 50 con fechas y listas, borrar un registro, vaciar una tienda y borrar la base.

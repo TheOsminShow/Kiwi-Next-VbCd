@@ -1,8 +1,8 @@
 body { padding: var(--e4); min-width: 280px; }
-h1 { font-size: var(--letra-l); margin: 0 0 2px; display: flex; align-items: baseline; }
-h2 { font-size: var(--letra-s); font-weight: 600; margin: var(--e4) 0 var(--e2); color: var(--texto-2); }
-#sitio { margin: 0 0 var(--e3); color: var(--texto-2); font-size: var(--letra-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#perfiles { display: flex; flex-direction: column; gap: 6px; }
-.recargar { display: flex; align-items: center; gap: var(--e2); margin-top: var(--e3); font-size: var(--letra-m); }
-.perfil { flex-direction: column; align-items: flex-start; gap: 2px; }
-.perfil small { text-align: left; }
+.titulo-menu { display: flex; align-items: center; gap: var(--e2); }
+h1 { font-size: var(--letra-base); margin: 0; }
+.titulo-menu .version { margin-left: auto; }
+h2 { font-size: var(--letra-xs); font-weight: 600; margin: var(--e4) 0 var(--e2); color: var(--texto-2); }
+#sitio { margin: var(--e1) 0 var(--e3); color: var(--texto-2); font-size: var(--letra-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recargar { display: flex; align-items: center; gap: var(--e2); min-height: 44px; font-size: var(--letra-m); }
+.recargar + h2 { margin-top: var(--e1); }
