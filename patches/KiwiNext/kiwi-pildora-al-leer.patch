@@ -1,0 +1,489 @@
+description: Kiwi NXT - interruptor "Nombre del sitio al leer" en Ajustes > Apariencia, apagado de fabrica. Al bajar por una pagina y esconderse las barras, deja abajo una pastilla con el candado y el nombre del sitio, para saber siempre donde se esta. Al tocarla vuelven las barras. No aparece en videos a pantalla completa, con el teclado abierto, en el selector de pestanas ni en las paginas propias del navegador. Funciona con la interfaz clasica y con la limpia
+author: Kiwi NXT
+
+---
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -263,6 +263,7 @@
+   "java/src/org/chromium/chrome/browser/bottombar/BottomBarContainerCoordinator.java",
+   "java/src/org/chromium/chrome/browser/bottombar/BottomBarEnabledChangeObserver.java",
+   "java/src/org/chromium/chrome/browser/bottombar/KiwiBarExtraButton.java",
++  "java/src/org/chromium/chrome/browser/bottombar/KiwiReadingPill.java",
+   "java/src/org/chromium/chrome/browser/browserservices/BrowserServicesStore.java",
+   "java/src/org/chromium/chrome/browser/browserservices/ClearDataDialogActivity.java",
+   "java/src/org/chromium/chrome/browser/browserservices/InstalledWebappBroadcastReceiver.java",
+--- a/chrome/android/java/res/xml/appearance_preferences.xml
++++ b/chrome/android/java/res/xml/appearance_preferences.xml
+@@ -86,21 +86,27 @@
+         android:summary="@string/kiwi_bar_always_visible_summary" />
+ 
+     <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
+-        android:key="kiwi_keep_bar_text"
++        android:key="kiwi_reading_pill"
+         android:order="10"
++        android:title="@string/kiwi_reading_pill_title"
++        android:summary="@string/kiwi_reading_pill_summary" />
++
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_keep_bar_text"
++        android:order="11"
+         android:title="@string/kiwi_keep_bar_text_title"
+         android:summary="@string/kiwi_keep_bar_text_summary" />
+ 
+     <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
+         android:key="kiwi_edge_swipe"
+-        android:order="11"
++        android:order="12"
+         android:title="@string/kiwi_edge_swipe_title"
+         android:summary="@string/kiwi_edge_swipe_summary" />
+ 
+     <org.chromium.components.browser_ui.settings.ChromeBasePreference
+         android:fragment="org.chromium.chrome.browser.appearance.settings.KiwiTabViewSettingsFragment"
+         android:key="kiwi_tab_view"
+-        android:order="12"
++        android:order="13"
+         android:title="@string/kiwi_tab_view_title" />
+ 
+ </PreferenceScreen>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
+@@ -69,6 +69,7 @@
+     private static final String PREF_KIWI_MENU_EXTENSIONS_FIRST = "kiwi_menu_extensions_first";
+     private static final String PREF_KIWI_BAR_ALWAYS_VISIBLE = "kiwi_bar_always_visible";
+     private static final String PREF_KIWI_BAR_BUTTONS = "kiwi_bar_buttons";
++    private static final String PREF_KIWI_READING_PILL = "kiwi_reading_pill";
+     private static final String PREF_KIWI_KEEP_BAR_TEXT = "kiwi_keep_bar_text";
+     private static final String PREF_KIWI_EDGE_SWIPE = "kiwi_edge_swipe";
+     private static final String PREF_KIWI_TAB_VIEW = "kiwi_tab_view";
+@@ -108,6 +109,7 @@
+         initKiwiSwitch(
+                 PREF_KIWI_MENU_EXTENSIONS_FIRST, ChromePreferenceKeys.KIWI_MENU_EXTENSIONS_FIRST);
+         initKiwiSwitch(PREF_KIWI_BAR_ALWAYS_VISIBLE, ChromePreferenceKeys.KIWI_BAR_ALWAYS_VISIBLE);
++        initKiwiSwitch(PREF_KIWI_READING_PILL, ChromePreferenceKeys.KIWI_READING_PILL);
+         initKiwiSwitch(PREF_KIWI_KEEP_BAR_TEXT, ChromePreferenceKeys.KIWI_KEEP_BAR_TEXT);
+         initKiwiSwitch(PREF_KIWI_EDGE_SWIPE, ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION);
+     }
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/bottombar/KiwiReadingPill.java
+@@ -0,0 +1,313 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.bottombar;
++
++import android.app.Activity;
++import android.content.SharedPreferences;
++import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
++import android.graphics.drawable.Drawable;
++import android.graphics.drawable.GradientDrawable;
++import android.graphics.drawable.InsetDrawable;
++import android.text.TextUtils;
++import android.view.Gravity;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.TextView;
++
++import androidx.annotation.ColorInt;
++import androidx.annotation.DrawableRes;
++import androidx.appcompat.content.res.AppCompatResources;
++import androidx.coordinatorlayout.widget.CoordinatorLayout;
++import androidx.core.graphics.ColorUtils;
++
++import org.chromium.base.ContextUtils;
++import org.chromium.base.lifetime.Destroyable;
++import org.chromium.base.supplier.MonotonicObservableSupplier;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.ActivityTabProvider;
++import org.chromium.chrome.browser.ActivityTabProvider.ActivityTabTabObserver;
++import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider;
++import org.chromium.chrome.browser.browser_controls.BrowserControlsUtils;
++import org.chromium.chrome.browser.browser_controls.BrowserControlsVisibilityManager;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.ui.edge_to_edge.EdgeToEdgeController;
++import org.chromium.components.browser_ui.styles.IncognitoColors;
++import org.chromium.components.embedder_support.util.UrlUtilities;
++import org.chromium.components.omnibox.SecurityStatusIcon;
++import org.chromium.components.security_state.SecurityStateModel;
++import org.chromium.components.url_formatter.UrlFormatter;
++import org.chromium.content_public.browser.WebContents;
++import org.chromium.ui.KeyboardVisibilityDelegate;
++import org.chromium.ui.KeyboardVisibilityDelegate.KeyboardVisibilityListener;
++import org.chromium.ui.base.ViewUtils;
++
++/**
++ * Kiwi NXT: while the bars are hidden because the user scrolled down, shows a small pill with the
++ * name of the site at the bottom of the page. Tapping it brings the bars back. It is off until the
++ * user turns it on in Settings, and until then it does not add any view.
++ */
++@NullMarked
++public class KiwiReadingPill
++        implements BrowserControlsStateProvider.Observer,
++                KeyboardVisibilityListener,
++                OnSharedPreferenceChangeListener,
++                Destroyable {
++    private static final int FADE_MS = 150;
++    private static final int MARGIN_DP = 4;
++    private static final int TOUCH_HEIGHT_DP = 48;
++    private static final int TOUCH_PADDING_DP = 9;
++    private static final int SIDE_PADDING_DP = 14;
++    private static final int ICON_SIZE_DP = 14;
++    private static final int ICON_SPACE_DP = 6;
++    private static final int MAX_WIDTH_DP = 260;
++    private static final int BORDER_ALPHA = 0x33;
++
++    private final Activity mActivity;
++    private final ViewGroup mParent;
++    private final BrowserControlsVisibilityManager mBrowserControls;
++    private final MonotonicObservableSupplier<EdgeToEdgeController> mEdgeToEdgeSupplier;
++    private final KeyboardVisibilityDelegate mKeyboardDelegate;
++    private final ActivityTabProvider mActivityTabProvider;
++    private final ActivityTabTabObserver mTabObserver;
++
++    private boolean mIsEnabled;
++    private boolean mIsShown;
++    private @Nullable TextView mView;
++
++    /**
++     * @param activity The activity with the page.
++     * @param parent The view that holds the page and the bars.
++     * @param browserControls Tells when the bars are hidden and shows them again.
++     * @param edgeToEdgeSupplier Tells how much of the page is under the navigation bar.
++     * @param keyboardDelegate Tells when the keyboard is on screen.
++     * @param activityTabProvider The tab on screen.
++     */
++    @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck")
++    public KiwiReadingPill(
++            Activity activity,
++            ViewGroup parent,
++            BrowserControlsVisibilityManager browserControls,
++            MonotonicObservableSupplier<EdgeToEdgeController> edgeToEdgeSupplier,
++            KeyboardVisibilityDelegate keyboardDelegate,
++            ActivityTabProvider activityTabProvider) {
++        mActivity = activity;
++        mParent = parent;
++        mBrowserControls = browserControls;
++        mEdgeToEdgeSupplier = edgeToEdgeSupplier;
++        mKeyboardDelegate = keyboardDelegate;
++        mActivityTabProvider = activityTabProvider;
++        mIsEnabled = KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_READING_PILL);
++        mTabObserver =
++                new ActivityTabTabObserver(activityTabProvider) {
++                    @Override
++                    protected void onObservingDifferentTab(@Nullable Tab tab) {
++                        update();
++                    }
++
++                    @Override
++                    public void onUrlUpdated(Tab tab) {
++                        updateIfShown();
++                    }
++
++                    @Override
++                    public void onSSLStateUpdated(Tab tab) {
++                        updateIfShown();
++                    }
++
++                    @Override
++                    public void onContentChanged(Tab tab) {
++                        updateIfShown();
++                    }
++                };
++        mBrowserControls.addObserver(this);
++        mKeyboardDelegate.addKeyboardVisibilityListener(this);
++        ContextUtils.getAppSharedPreferences().registerOnSharedPreferenceChangeListener(this);
++    }
++
++    private boolean canShow(@Nullable Tab tab) {
++        if (!mIsEnabled || tab == null || tab.isNativePage()) return false;
++        if (!UrlUtilities.isHttpOrHttps(tab.getUrl())) return false;
++        // Full screen videos hide the bars too, but there is nothing to read there.
++        if (mBrowserControls.isVisibilityForced()) return false;
++        if (!BrowserControlsUtils.areBrowserControlsOffScreen(mBrowserControls)) return false;
++        return !mKeyboardDelegate.isKeyboardObscuring(mParent);
++    }
++
++    private void updateIfShown() {
++        if (mIsShown) update();
++    }
++
++    private void update() {
++        Tab tab = mActivityTabProvider.get();
++        if (tab == null || !canShow(tab)) {
++            hide();
++            return;
++        }
++        TextView view = getOrCreateView();
++        bind(view, tab);
++        view.setTranslationY(-getBottomSpace());
++        if (mIsShown) return;
++        mIsShown = true;
++        view.animate().cancel();
++        view.setVisibility(View.VISIBLE);
++        view.animate().alpha(1f).setDuration(FADE_MS);
++    }
++
++    private void hide() {
++        if (!mIsShown || mView == null) return;
++        mIsShown = false;
++        TextView view = mView;
++        view.animate().cancel();
++        view.animate()
++                .alpha(0f)
++                .setDuration(FADE_MS)
++                .withEndAction(
++                        () -> {
++                            if (!mIsShown) view.setVisibility(View.GONE);
++                        });
++    }
++
++    /** The part of the bottom of the window that is under the system bar or under other bars. */
++    private int getBottomSpace() {
++        EdgeToEdgeController controller = mEdgeToEdgeSupplier.get();
++        int systemBar = controller == null ? 0 : controller.getBottomInsetPx();
++        int bars =
++                mBrowserControls.getBottomControlsHeight()
++                        - mBrowserControls.getBottomControlOffset();
++        return Math.max(systemBar, bars);
++    }
++
++    private TextView getOrCreateView() {
++        if (mView != null) return mView;
++        TextView view = new TextView(mActivity);
++        view.setTextAppearance(R.style.TextAppearance_TextSmall_Primary);
++        view.setSingleLine();
++        // The end of a long name says whose site it is, so that is the part to keep.
++        view.setEllipsize(TextUtils.TruncateAt.START);
++        view.setTextDirection(View.TEXT_DIRECTION_LTR);
++        view.setGravity(Gravity.CENTER);
++        view.setMinHeight(dp(TOUCH_HEIGHT_DP));
++        view.setMaxWidth(dp(MAX_WIDTH_DP));
++        view.setCompoundDrawablePadding(dp(ICON_SPACE_DP));
++        view.setAlpha(0f);
++        view.setVisibility(View.GONE);
++        view.setOnClickListener(
++                _ -> mBrowserControls.getBrowserVisibilityDelegate().showControlsTransient());
++        CoordinatorLayout.LayoutParams params =
++                new CoordinatorLayout.LayoutParams(
++                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
++        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
++        params.bottomMargin = dp(MARGIN_DP);
++        // Below the messages, the bars, the tab switcher and the dialogs.
++        View bottomContainer = mParent.findViewById(R.id.bottom_container);
++        int index = bottomContainer == null ? -1 : mParent.indexOfChild(bottomContainer);
++        mParent.addView(view, index, params);
++        mView = view;
++        return view;
++    }
++
++    private void bind(TextView view, Tab tab) {
++        String site =
++                UrlFormatter.formatUrlForDisplayOmitSchemePathAndTrivialSubdomains(tab.getUrl());
++        view.setText(site);
++        view.setContentDescription(mActivity.getString(R.string.kiwi_reading_pill_action, site));
++
++        boolean isIncognito = tab.isIncognitoBranded();
++        @ColorInt int textColor = IncognitoColors.getColorOnSurface(mActivity, isIncognito);
++        view.setTextColor(textColor);
++
++        Drawable icon = getSecurityIcon(tab);
++        if (icon != null) {
++            icon.setTint(textColor);
++            icon.setBounds(0, 0, dp(ICON_SIZE_DP), dp(ICON_SIZE_DP));
++        }
++        view.setCompoundDrawablesRelative(icon, null, null, null);
++
++        GradientDrawable shape = new GradientDrawable();
++        shape.setCornerRadius(dp(TOUCH_HEIGHT_DP));
++        shape.setColor(IncognitoColors.getColorSurfaceContainerHigh(mActivity, isIncognito));
++        shape.setStroke(dp(1), ColorUtils.setAlphaComponent(textColor, BORDER_ALPHA));
++        // The pill looks smaller than the area that can be tapped.
++        int inset = dp(TOUCH_PADDING_DP);
++        view.setBackground(new InsetDrawable(shape, 0, inset, 0, inset));
++        view.setPaddingRelative(dp(SIDE_PADDING_DP), 0, dp(SIDE_PADDING_DP), 0);
++    }
++
++    /** The same warnings as the address bar, with a lock for the secure sites. */
++    private @Nullable Drawable getSecurityIcon(Tab tab) {
++        WebContents webContents = tab.getWebContents();
++        @DrawableRes
++        int icon =
++                SecurityStatusIcon.getSecurityIconResource(
++                        SecurityStateModel.getSecurityLevelForWebContents(webContents),
++                        () -> SecurityStateModel.getMaliciousContentStatusForWebContents(webContents),
++                        /* isSmallDevice= */ true,
++                        /* skipIconForNeutralState= */ false,
++                        /* useLockIconForSecureState= */ true,
++                        /* isShowingHttpsFirstWarning= */ false);
++        if (icon == 0) return null;
++        Drawable drawable = AppCompatResources.getDrawable(mActivity, icon);
++        return drawable == null ? null : drawable.mutate();
++    }
++
++    private int dp(int value) {
++        return ViewUtils.dpToPx(mActivity, value);
++    }
++
++    // BrowserControlsStateProvider.Observer:
++
++    @Override
++    public void onControlsOffsetChanged(
++            int topOffset,
++            int topControlsMinHeightOffset,
++            boolean topControlsMinHeightChanged,
++            int bottomOffset,
++            int bottomControlsMinHeightOffset,
++            boolean bottomControlsMinHeightChanged,
++            boolean requestNewFrame,
++            boolean isVisibilityForced) {
++        // This runs in every step of the scroll, so do nothing unless the pill comes or goes.
++        if (!mIsEnabled) return;
++        if (canShow(mActivityTabProvider.get()) != mIsShown) {
++            update();
++        } else if (mIsShown && mView != null) {
++            mView.setTranslationY(-getBottomSpace());
++        }
++    }
++
++    // KeyboardVisibilityListener:
++
++    @Override
++    public void keyboardObscuringChanged(boolean isObscuring) {
++        update();
++    }
++
++    // OnSharedPreferenceChangeListener:
++
++    @Override
++    public void onSharedPreferenceChanged(SharedPreferences prefs, @Nullable String key) {
++        if (!ChromePreferenceKeys.KIWI_READING_PILL.equals(key)) return;
++        mIsEnabled = KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_READING_PILL);
++        update();
++    }
++
++    @Override
++    @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck")
++    public void destroy() {
++        ContextUtils.getAppSharedPreferences().unregisterOnSharedPreferenceChangeListener(this);
++        mKeyboardDelegate.removeKeyboardVisibilityListener(this);
++        mBrowserControls.removeObserver(this);
++        mTabObserver.destroy();
++        if (mView != null) {
++            mView.animate().cancel();
++            mParent.removeView(mView);
++            mView = null;
++        }
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
+@@ -85,6 +85,7 @@
+ import org.chromium.chrome.browser.bookmarks.bar.BookmarkBarVisibilityProvider;
+ import org.chromium.chrome.browser.bookmarks.bar.BookmarkBarVisibilityProvider.BookmarkBarVisibilityObserver;
+ import org.chromium.chrome.browser.bottombar.KiwiBarExtraButton;
++import org.chromium.chrome.browser.bottombar.KiwiReadingPill;
+ import org.chromium.chrome.browser.browser_controls.BottomControlsStacker.LayerType;
+ import org.chromium.chrome.browser.browser_controls.BottomOverscrollHandler;
+ import org.chromium.chrome.browser.collaboration.CollaborationControllerDelegateFactory;
+@@ -352,6 +353,7 @@
+     private final SettableNonNullObservableSupplier<Integer> mVerticalTabsWidthSupplier =
+             ObservableSuppliers.createNonNull(0);
+     private @Nullable KiwiBarExtraButton mKiwiBarExtraButton;
++    private @Nullable KiwiReadingPill mKiwiReadingPill;
+     private @Nullable PrefChangeRegistrar mPrefChangeRegistrar;
+     private @Nullable OnSharedPreferenceChangeListener mVerticalTabsPreferenceListener;
+     private @Nullable Callback<Boolean> mVerticalTabsActiveObserver;
+@@ -908,6 +910,10 @@
+             mKiwiBarExtraButton.destroy();
+             mKiwiBarExtraButton = null;
+         }
++        if (mKiwiReadingPill != null) {
++            mKiwiReadingPill.destroy();
++            mKiwiReadingPill = null;
++        }
+ 
+         if (mVerticalTabsPreferenceListener != null) {
+             ContextUtils.getAppSharedPreferences()
+@@ -1426,6 +1432,16 @@
+         }
+         mRootUiTabObserver.swapToTab(mActivityTabProvider.get());
+ 
++        // Kiwi NXT: the name of the site while the bars are hidden.
++        mKiwiReadingPill =
++                new KiwiReadingPill(
++                        mActivity,
++                        assertNonNull(mCoordinator),
++                        mBrowserControlsManager,
++                        mEdgeToEdgeControllerSupplier,
++                        mWindowAndroid.getKeyboardDelegate(),
++                        mActivityTabProvider);
++
+         // TODO(crbug.com/40946488): Consider register this drag listener to other views besides
+         // CVH.
+         // Instantiating ChromeTabbedOnDragListener on tablets since tab drags is enabled only via
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -540,6 +540,7 @@
+     public static final String KIWI_NIGHT_CONTRAST = "Chrome.Kiwi.NightContrast";
+     public static final String KIWI_NIGHT_GRAYSCALE = "Chrome.Kiwi.NightGrayscale";
+     public static final String KIWI_NIGHT_PHOTO_BRIGHTNESS = "Chrome.Kiwi.NightPhotoBrightness";
++    public static final String KIWI_READING_PILL = "Chrome.Kiwi.ReadingPill";
+     public static final String KIWI_TAB_LIST = "Chrome.Kiwi.TabList";
+     public static final String KIWI_TAB_VIEW = "Chrome.Kiwi.TabView";
+     public static final String KIWI_UPDATE_AUTO = "Chrome.Kiwi.UpdateAuto";
+@@ -1327,6 +1328,7 @@
+                 KIWI_NIGHT_CONTRAST,
+                 KIWI_NIGHT_GRAYSCALE,
+                 KIWI_NIGHT_PHOTO_BRIGHTNESS,
++                KIWI_READING_PILL,
+                 KIWI_TAB_LIST,
+                 KIWI_TAB_VIEW,
+                 KIWI_UPDATE_AUTO,
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1014,6 +1014,15 @@
+       <message name="IDS_KIWI_BAR_ALWAYS_VISIBLE_SUMMARY" desc="Summary of the switch that keeps the address bar on screen while scrolling.">
+         The bar stays on screen when you scroll. It still hides for full screen videos
+       </message>
++      <message name="IDS_KIWI_READING_PILL_TITLE" desc="Title of the switch that shows the site name in a small pill while the address bar is hidden.">
++        Site name while reading
++      </message>
++      <message name="IDS_KIWI_READING_PILL_SUMMARY" desc="Summary of the switch that shows the site name in a small pill while the address bar is hidden.">
++        When the bars hide as you scroll, a small pill shows where you are. Tap it to bring them back
++      </message>
++      <message name="IDS_KIWI_READING_PILL_ACTION" desc="Text read aloud for the small pill with the site name. Tapping it shows the address bar again.">
++        <ph name="SITE">%1$s<ex>example.com</ex></ph>, show the address bar
++      </message>
+       <message name="IDS_KIWI_BAR_BUTTONS_TITLE" desc="Title of the screen to choose the buttons of the bottom bar.">
+         Bottom bar buttons
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -3,7 +3,10 @@
+ <translationbundle lang="es-419">
+ <translation id="4570067501582880404">Extensiones primero en el menú</translation>
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
++<translation id="1019783565821094606"><ph name="SITE" />, mostrar la barra de direcciones</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="1988584673502187574">Cuando las barras se esconden al bajar, una pastilla te dice dónde estás. Tócala para que vuelvan</translation>
++<translation id="5822413790429389100">Nombre del sitio al leer</translation>
+ <translation id="7491978562262904367">Ningún botón extra</translation>
+ <translation id="7309903688836323450">Botón extra</translation>
+ <translation id="8127781940828967262">Sin él, abre pestañas nuevas desde el selector de pestañas o el menú</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -3,7 +3,10 @@
+ <translationbundle lang="es">
+ <translation id="4570067501582880404">Extensiones primero en el menú</translation>
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
++<translation id="1019783565821094606"><ph name="SITE" />, mostrar la barra de direcciones</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="1988584673502187574">Cuando las barras se esconden al bajar, una pastilla te dice dónde estás. Tócala para que vuelvan</translation>
++<translation id="5822413790429389100">Nombre del sitio al leer</translation>
+ <translation id="7491978562262904367">Ningún botón extra</translation>
+ <translation id="7309903688836323450">Botón extra</translation>
+ <translation id="8127781940828967262">Sin él, abre pestañas nuevas desde el selector de pestañas o el menú</translation>

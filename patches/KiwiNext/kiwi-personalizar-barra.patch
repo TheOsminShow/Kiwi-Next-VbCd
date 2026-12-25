@@ -1,0 +1,761 @@
+description: Kiwi NXT - con la "Interfaz limpia" encendida, deja elegir los botones de la barra inferior en Ajustes > Apariencia > Botones de la barra inferior. Se pueden ocultar la pagina de inicio y la pestana nueva, y agregar un boton extra: marcadores, historial, descargas, compartir, buscar en la pagina, pestana de incognito o recargar. Las pestanas y el menu siempre se quedan. De fabrica la barra trae todos sus botones y ningun extra. El boton extra hace lo mismo que su opcion del menu, y se pone gris donde no se puede usar
+author: Kiwi NXT
+
+---
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -707,6 +707,7 @@
+   "java/res/xml/do_not_track_preferences.xml",
+   "java/res/xml/google_services_preferences.xml",
+   "java/res/xml/homepage_preferences.xml",
++  "java/res/xml/kiwi_bar_buttons_preferences.xml",
+   "java/res/xml/kiwi_tab_view_preferences.xml",
+   "java/res/xml/legal_information_preferences.xml",
+   "java/res/xml/main_preferences.xml",
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -151,6 +151,7 @@
+   "java/src/org/chromium/chrome/browser/app/xsurface_provider/ProcessScopeDependencyProviderFactoryImpl.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/BookmarkBarSettingsFragment.java",
++  "java/src/org/chromium/chrome/browser/appearance/settings/KiwiBarButtonsSettingsFragment.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/KiwiTabViewSettingsFragment.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/RadioButtonGroupBookmarkBarPreference.java",
+   "java/src/org/chromium/chrome/browser/appearance/settings/RadioButtonGroupKiwiTabViewPreference.java",
+@@ -261,6 +262,7 @@
+   "java/src/org/chromium/chrome/browser/bottombar/BottomBarAppMenuUpdateBadgeController.java",
+   "java/src/org/chromium/chrome/browser/bottombar/BottomBarContainerCoordinator.java",
+   "java/src/org/chromium/chrome/browser/bottombar/BottomBarEnabledChangeObserver.java",
++  "java/src/org/chromium/chrome/browser/bottombar/KiwiBarExtraButton.java",
+   "java/src/org/chromium/chrome/browser/browserservices/BrowserServicesStore.java",
+   "java/src/org/chromium/chrome/browser/browserservices/ClearDataDialogActivity.java",
+   "java/src/org/chromium/chrome/browser/browserservices/InstalledWebappBroadcastReceiver.java",
+--- a/chrome/android/java/res/xml/appearance_preferences.xml
++++ b/chrome/android/java/res/xml/appearance_preferences.xml
+@@ -31,6 +31,14 @@
+         android:title="@string/bottom_bar_setting_title"
+         android:summary="@string/bottom_bar_setting_summary" />
+ 
++    <!-- Kiwi NXT: only while the bottom bar is on. -->
++    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++        android:fragment="org.chromium.chrome.browser.appearance.settings.KiwiBarButtonsSettingsFragment"
++        android:key="kiwi_bar_buttons"
++        android:order="4"
++        android:title="@string/kiwi_bar_buttons_title"
++        android:summary="@string/kiwi_bar_buttons_summary" />
++
+     <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
+         android:key="glic_bottom_bar_button_switch"
+         android:order="4"
+--- /dev/null
++++ b/chrome/android/java/res/xml/kiwi_bar_buttons_preferences.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++Copyright 2026 The Chromium Authors
++Use of this source code is governed by a BSD-style license that can be
++found in the LICENSE file.
++-->
++<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
++
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_bar_button_home"
++        android:title="@string/kiwi_bar_button_home_title"
++        android:summary="@string/kiwi_bar_button_home_summary"
++        android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_bar_button_new_tab"
++        android:title="@string/kiwi_bar_button_new_tab_title"
++        android:summary="@string/kiwi_bar_button_new_tab_summary"
++        android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
++        android:key="kiwi_bar_button_extra"
++        android:title="@string/kiwi_bar_button_extra_title"
++        android:dialogTitle="@string/kiwi_bar_button_extra_title"
++        android:persistent="false" />
++
++</PreferenceScreen>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
+@@ -68,6 +68,7 @@
+     // Kiwi NXT: own switches.
+     private static final String PREF_KIWI_MENU_EXTENSIONS_FIRST = "kiwi_menu_extensions_first";
+     private static final String PREF_KIWI_BAR_ALWAYS_VISIBLE = "kiwi_bar_always_visible";
++    private static final String PREF_KIWI_BAR_BUTTONS = "kiwi_bar_buttons";
+     private static final String PREF_KIWI_KEEP_BAR_TEXT = "kiwi_keep_bar_text";
+     private static final String PREF_KIWI_EDGE_SWIPE = "kiwi_edge_swipe";
+     private static final String PREF_KIWI_TAB_VIEW = "kiwi_tab_view";
+@@ -149,6 +150,7 @@
+         updateUiThemePref();
+         updateBottomBarPref();
+         updateGlicBottomBarButtonPref();
++        updateKiwiBarButtonsPref();
+         if (shouldShowHomepagePref(getContext())) {
+             HomepageManager.getInstance().addListener(this);
+             updateHomepagePref();
+@@ -417,10 +419,27 @@
+                                     ? USER_ACTION_BOTTOM_BAR_ENABLED
+                                     : USER_ACTION_BOTTOM_BAR_DISABLED);
+                     updateGlicBottomBarButtonPref();
++                    updateKiwiBarButtonsPref();
+                     return true;
+                 });
+     }
+ 
++    /** Kiwi NXT: the buttons of the bottom bar can be chosen only while there is one. */
++    private static boolean shouldShowKiwiBarButtonsPref(Context context) {
++        return BottomBarConfigUtils.shouldShowSettingsToggle(context)
++                && BottomBarConfigUtils.isBottomBarUserEnabled();
++    }
++
++    private void updateKiwiBarButtonsPref() {
++        findPreference(PREF_KIWI_BAR_BUTTONS)
++                .setVisible(shouldShowKiwiBarButtonsPref(getContext()));
++        // Rows cache their card corners by position, so refresh them after a visibility change.
++        notifyPreferencesUpdated();
++        // The search of the settings has to find it, or stop finding it.
++        SettingsIndexData indexData = SettingsIndexData.getInstance();
++        if (indexData != null) indexData.setNeedsIndexing();
++    }
++
+     /** Initializes the Gemini bottom bar button switch, or removes it when it is not offered. */
+     private void initGlicBottomBarButtonPref() {
+         if (!shouldOfferGlicBottomBarButtonPref(getContext(), getProfile())) {
+@@ -652,6 +671,10 @@
+                         indexData.removeEntryForKey(prefFragment, PREF_BOTTOM_BAR_SWITCH);
+                     }
+ 
++                    if (!shouldShowKiwiBarButtonsPref(context)) {
++                        indexData.removeEntryForKey(prefFragment, PREF_KIWI_BAR_BUTTONS);
++                    }
++
+                     if (!shouldOfferGlicBottomBarButtonPref(context, profile)
+                             || !BottomBarConfigUtils.isBottomBarUserEnabled()) {
+                         indexData.removeEntryForKey(
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/KiwiBarButtonsSettingsFragment.java
+@@ -0,0 +1,101 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.appearance.settings;
++
++import android.os.Bundle;
++
++import org.chromium.base.supplier.MonotonicObservableSupplier;
++import org.chromium.base.supplier.ObservableSuppliers;
++import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.bottombar.KiwiBarExtraButton;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences.BarButton;
++import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
++import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
++import org.chromium.components.browser_ui.settings.ChromeBaseListPreference;
++import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
++import org.chromium.components.browser_ui.settings.SettingsUtils;
++
++/** Kiwi NXT: chooses the buttons of the bottom bar. */
++@NullMarked
++public class KiwiBarButtonsSettingsFragment extends ChromeBaseSettingsFragment {
++    private static final String PREF_HOME = "kiwi_bar_button_home";
++    private static final String PREF_NEW_TAB = "kiwi_bar_button_new_tab";
++    private static final String PREF_EXTRA = "kiwi_bar_button_extra";
++
++    private static final int[] EXTRA_BUTTONS = {
++        BarButton.NONE,
++        BarButton.BOOKMARKS,
++        BarButton.HISTORY,
++        BarButton.DOWNLOADS,
++        BarButton.SHARE,
++        BarButton.FIND_IN_PAGE,
++        BarButton.INCOGNITO_TAB,
++        BarButton.RELOAD,
++    };
++
++    private final SettableMonotonicObservableSupplier<String> mPageTitle =
++            ObservableSuppliers.createMonotonic();
++
++    @Override
++    public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
++        mPageTitle.set(getString(R.string.kiwi_bar_buttons_title));
++        SettingsUtils.addPreferencesFromResource(this, R.xml.kiwi_bar_buttons_preferences);
++        initSwitch(PREF_HOME, ChromePreferenceKeys.KIWI_BAR_BUTTON_HOME);
++        initSwitch(PREF_NEW_TAB, ChromePreferenceKeys.KIWI_BAR_BUTTON_NEW_TAB);
++        initExtraButton();
++    }
++
++    private void initSwitch(String preferenceKey, String storageKey) {
++        ChromeSwitchPreference kiwiSwitch = (ChromeSwitchPreference) findPreference(preferenceKey);
++        kiwiSwitch.setChecked(KiwiPreferences.isEnabled(storageKey));
++        kiwiSwitch.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiPreferences.setEnabled(storageKey, (boolean) newValue);
++                    return true;
++                });
++    }
++
++    private void initExtraButton() {
++        String[] titles = new String[EXTRA_BUTTONS.length];
++        String[] values = new String[EXTRA_BUTTONS.length];
++        for (int i = 0; i < EXTRA_BUTTONS.length; i++) {
++            titles[i] = getString(KiwiBarExtraButton.getTitleRes(EXTRA_BUTTONS[i]));
++            values[i] = String.valueOf(EXTRA_BUTTONS[i]);
++        }
++        ChromeBaseListPreference list = (ChromeBaseListPreference) findPreference(PREF_EXTRA);
++        list.setEntries(titles);
++        list.setEntryValues(values);
++        list.setValue(String.valueOf(KiwiPreferences.getBarExtraButton()));
++        // The list puts the chosen title here.
++        list.setSummary("%s");
++        list.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiPreferences.setBarExtraButton(Integer.parseInt((String) newValue));
++                    return true;
++                });
++    }
++
++    @Override
++    public MonotonicObservableSupplier<String> getPageTitle() {
++        return mPageTitle;
++    }
++
++    @Override
++    public @AnimationType int getAnimationType() {
++        return AnimationType.PROPERTY;
++    }
++
++    // Left out of the search: this screen only makes sense with the clean interface on, and its
++    // entry in Appearance is already found by the search in that case.
++    public static final ChromeBaseSearchIndexProvider SEARCH_INDEX_DATA_PROVIDER =
++            new ChromeBaseSearchIndexProvider(
++                    KiwiBarButtonsSettingsFragment.class.getName(),
++                    ChromeBaseSearchIndexProvider.INDEX_OPT_OUT);
++}
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/bottombar/KiwiBarExtraButton.java
+@@ -0,0 +1,178 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.bottombar;
++
++import android.content.SharedPreferences;
++import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
++import android.view.View;
++
++import androidx.annotation.DrawableRes;
++import androidx.annotation.IdRes;
++import androidx.annotation.StringRes;
++
++import org.chromium.base.Callback;
++import org.chromium.base.ContextUtils;
++import org.chromium.base.lifetime.Destroyable;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.ActivityTabProvider;
++import org.chromium.chrome.browser.ActivityTabProvider.ActivityTabTabObserver;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences.BarButton;
++import org.chromium.chrome.browser.share.ShareUtils;
++import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.ui.actions.ActionId;
++import org.chromium.chrome.browser.ui.actions.ActionProperties;
++import org.chromium.chrome.browser.ui.actions.ActionRegistry;
++import org.chromium.chrome.browser.ui.actions.ActionUtils;
++import org.chromium.chrome.browser.ui.native_page.NativePage;
++import org.chromium.components.browser_ui.widget.MenuOrKeyboardActionController;
++import org.chromium.ui.modelutil.PropertyModel;
++
++/**
++ * Kiwi NXT: the button that each person can add to the bottom bar, chosen in Settings > Appearance.
++ * It does the same as the item of the app menu with that name, and it is grayed out where the menu
++ * would not show that item. A change in the settings applies right away.
++ */
++@NullMarked
++public class KiwiBarExtraButton implements OnSharedPreferenceChangeListener, Destroyable {
++    private final ActionRegistry mActionRegistry;
++    private final MenuOrKeyboardActionController mActionController;
++    private final ActivityTabProvider mActivityTabProvider;
++    private final ActivityTabTabObserver mTabObserver;
++    private final Callback<View> mOnPress = _ -> onPress();
++
++    private @BarButton int mButton = BarButton.NONE;
++    private @Nullable PropertyModel mModel;
++
++    /**
++     * @param actionRegistry Where the bottom bar finds its buttons.
++     * @param actionController Runs the actions of the app menu.
++     * @param activityTabProvider The tab on screen.
++     */
++    @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck")
++    public KiwiBarExtraButton(
++            ActionRegistry actionRegistry,
++            MenuOrKeyboardActionController actionController,
++            ActivityTabProvider activityTabProvider) {
++        mActionRegistry = actionRegistry;
++        mActionController = actionController;
++        mActivityTabProvider = activityTabProvider;
++        mTabObserver =
++                new ActivityTabTabObserver(activityTabProvider) {
++                    @Override
++                    protected void onObservingDifferentTab(@Nullable Tab tab) {
++                        updateEnabled();
++                    }
++
++                    @Override
++                    public void onUrlUpdated(Tab tab) {
++                        updateEnabled();
++                    }
++
++                    @Override
++                    public void onContentChanged(Tab tab) {
++                        updateEnabled();
++                    }
++                };
++        ContextUtils.getAppSharedPreferences().registerOnSharedPreferenceChangeListener(this);
++        updateButton();
++    }
++
++    /** Returns the name of a button. */
++    public static @StringRes int getTitleRes(@BarButton int button) {
++        return switch (button) {
++            case BarButton.BOOKMARKS -> R.string.menu_bookmarks;
++            case BarButton.HISTORY -> R.string.menu_history;
++            case BarButton.DOWNLOADS -> R.string.menu_downloads;
++            case BarButton.SHARE -> R.string.menu_share_page;
++            case BarButton.FIND_IN_PAGE -> R.string.menu_find_in_page;
++            case BarButton.INCOGNITO_TAB -> R.string.menu_new_incognito_tab;
++            case BarButton.RELOAD -> R.string.contextmenu_reload;
++            default -> R.string.kiwi_bar_button_extra_none;
++        };
++    }
++
++    private static @DrawableRes int getIconRes(@BarButton int button) {
++        return switch (button) {
++            case BarButton.BOOKMARKS -> R.drawable.kiwi_menu_bookmarks;
++            case BarButton.HISTORY -> R.drawable.kiwi_menu_history;
++            case BarButton.DOWNLOADS -> R.drawable.kiwi_menu_downloads;
++            case BarButton.SHARE -> R.drawable.kiwi_menu_share;
++            case BarButton.FIND_IN_PAGE -> R.drawable.kiwi_menu_find;
++            case BarButton.INCOGNITO_TAB -> R.drawable.kiwi_menu_incognito;
++            default -> R.drawable.ic_refresh_24dp;
++        };
++    }
++
++    private static @IdRes int getMenuId(@BarButton int button) {
++        return switch (button) {
++            case BarButton.BOOKMARKS -> R.id.all_bookmarks_menu_id;
++            case BarButton.HISTORY -> R.id.open_history_menu_id;
++            case BarButton.DOWNLOADS -> R.id.downloads_menu_id;
++            case BarButton.SHARE -> R.id.share_menu_id;
++            case BarButton.FIND_IN_PAGE -> R.id.find_in_page_id;
++            case BarButton.INCOGNITO_TAB -> R.id.new_incognito_tab_menu_id;
++            default -> R.id.reload_menu_id;
++        };
++    }
++
++    private static boolean canUse(@BarButton int button, @Nullable Tab tab) {
++        if (button == BarButton.INCOGNITO_TAB) return true;
++        // There is no tab before the first one loads, nor while the tab switcher is open.
++        if (tab == null) return false;
++        if (button == BarButton.SHARE) {
++            return tab.getWebContents() != null && ShareUtils.shouldEnableShare(tab);
++        }
++        if (button == BarButton.FIND_IN_PAGE) {
++            NativePage nativePage = tab.getNativePage();
++            return nativePage == null ? tab.getWebContents() != null : nativePage.isPdf();
++        }
++        return true;
++    }
++
++    private void updateButton() {
++        mButton = KiwiPreferences.getBarExtraButton();
++        if (mButton == BarButton.NONE) {
++            mModel = null;
++            mActionRegistry.unregister(ActionId.KIWI_EXTRA);
++            return;
++        }
++        mModel =
++                ActionUtils.createActionModel(
++                        ActionProperties.BASE_KEYS,
++                        getIconRes(mButton),
++                        getTitleRes(mButton),
++                        getTitleRes(mButton));
++        updateEnabled();
++        mActionRegistry.register(ActionId.KIWI_EXTRA, mModel);
++    }
++
++    /** A button without a callback is shown grayed out. */
++    private void updateEnabled() {
++        if (mModel == null) return;
++        boolean canUse = canUse(mButton, mActivityTabProvider.get());
++        mModel.set(ActionProperties.ON_PRESS_CALLBACK, canUse ? mOnPress : null);
++    }
++
++    private void onPress() {
++        if (!canUse(mButton, mActivityTabProvider.get())) return;
++        mActionController.onMenuOrKeyboardAction(getMenuId(mButton), /* fromMenu= */ true);
++    }
++
++    @Override
++    public void onSharedPreferenceChanged(SharedPreferences prefs, @Nullable String key) {
++        if (ChromePreferenceKeys.KIWI_BAR_BUTTON_EXTRA.equals(key)) updateButton();
++    }
++
++    @Override
++    @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck")
++    public void destroy() {
++        ContextUtils.getAppSharedPreferences().unregisterOnSharedPreferenceChangeListener(this);
++        mTabObserver.destroy();
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsFragmentRegistry.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsFragmentRegistry.java
+@@ -23,6 +23,7 @@
+ import org.chromium.chrome.browser.about_settings.LegalInformationSettings;
+ import org.chromium.chrome.browser.appearance.settings.AppearanceSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.BookmarkBarSettingsFragment;
++import org.chromium.chrome.browser.appearance.settings.KiwiBarButtonsSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.KiwiTabViewSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.TabPositionSettingsFragment;
+ import org.chromium.chrome.browser.autofill.settings.AndroidPaymentAppsFragment;
+@@ -362,6 +363,7 @@
+         // Appearance
+         registerMapping("/appearance", AppearanceSettingsFragment.class);
+         registerMapping("/bookmarkBar", BookmarkBarSettingsFragment.class);
++        registerMapping("/kiwiBarButtons", KiwiBarButtonsSettingsFragment.class);
+         registerMapping("/kiwiTabView", KiwiTabViewSettingsFragment.class);
+         registerMapping("/theme", ThemeSettingsFragment.class);
+         registerMapping("/kiwiAdvancedDarkMode", KiwiAdvancedDarkModeFragment.class);
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/search/SearchIndexProviderRegistry.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/search/SearchIndexProviderRegistry.java
+@@ -9,6 +9,7 @@
+ import org.chromium.chrome.browser.about_settings.LegalInformationSettings;
+ import org.chromium.chrome.browser.appearance.settings.AppearanceSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.BookmarkBarSettingsFragment;
++import org.chromium.chrome.browser.appearance.settings.KiwiBarButtonsSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.KiwiTabViewSettingsFragment;
+ import org.chromium.chrome.browser.appearance.settings.TabPositionSettingsFragment;
+ import org.chromium.chrome.browser.autofill.settings.AndroidPaymentAppsFragment;
+@@ -120,6 +121,7 @@
+                     AndroidPaymentAppsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     AppearanceSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     BookmarkBarSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
++                    KiwiBarButtonsSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     KiwiTabViewSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     TabPositionSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
+                     AutofillAndPasswordsFragment.SEARCH_INDEX_DATA_PROVIDER,
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
+@@ -84,6 +84,7 @@
+ import org.chromium.chrome.browser.bookmarks.bar.BookmarkBarUtils.BookmarkBarSettingChangeOrigin;
+ import org.chromium.chrome.browser.bookmarks.bar.BookmarkBarVisibilityProvider;
+ import org.chromium.chrome.browser.bookmarks.bar.BookmarkBarVisibilityProvider.BookmarkBarVisibilityObserver;
++import org.chromium.chrome.browser.bottombar.KiwiBarExtraButton;
+ import org.chromium.chrome.browser.browser_controls.BottomControlsStacker.LayerType;
+ import org.chromium.chrome.browser.browser_controls.BottomOverscrollHandler;
+ import org.chromium.chrome.browser.collaboration.CollaborationControllerDelegateFactory;
+@@ -350,6 +351,7 @@
+             ObservableSuppliers.createNonNull(false);
+     private final SettableNonNullObservableSupplier<Integer> mVerticalTabsWidthSupplier =
+             ObservableSuppliers.createNonNull(0);
++    private @Nullable KiwiBarExtraButton mKiwiBarExtraButton;
+     private @Nullable PrefChangeRegistrar mPrefChangeRegistrar;
+     private @Nullable OnSharedPreferenceChangeListener mVerticalTabsPreferenceListener;
+     private @Nullable Callback<Boolean> mVerticalTabsActiveObserver;
+@@ -752,6 +754,9 @@
+             }
+             mActionRegistry = new ActionRegistry();
+             ActionUtils.registerBottomBarActions(mActionRegistry);
++            mKiwiBarExtraButton =
++                    new KiwiBarExtraButton(
++                            mActionRegistry, menuOrKeyboardActionController, mActivityTabProvider);
+         }
+ 
+         mInsetObserver = insetObserver;
+@@ -899,6 +904,11 @@
+     public void onDestroy() {
+         destroyInAppUpdate();
+ 
++        if (mKiwiBarExtraButton != null) {
++            mKiwiBarExtraButton.destroy();
++            mKiwiBarExtraButton = null;
++        }
++
+         if (mVerticalTabsPreferenceListener != null) {
+             ContextUtils.getAppSharedPreferences()
+                     .unregisterOnSharedPreferenceChangeListener(mVerticalTabsPreferenceListener);
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -531,6 +531,9 @@
+ 
+     // Kiwi NXT: own settings. Read them through KiwiPreferences, which holds the default values.
+     public static final String KIWI_BAR_ALWAYS_VISIBLE = "Chrome.Kiwi.BarAlwaysVisible";
++    public static final String KIWI_BAR_BUTTON_EXTRA = "Chrome.Kiwi.BarButtonExtra";
++    public static final String KIWI_BAR_BUTTON_HOME = "Chrome.Kiwi.BarButtonHome";
++    public static final String KIWI_BAR_BUTTON_NEW_TAB = "Chrome.Kiwi.BarButtonNewTab";
+     public static final String KIWI_EDGE_SWIPE_NAVIGATION = "Chrome.Kiwi.EdgeSwipeNavigation";
+     public static final String KIWI_KEEP_BAR_TEXT = "Chrome.Kiwi.KeepBarText";
+     public static final String KIWI_MENU_EXTENSIONS_FIRST = "Chrome.Kiwi.MenuExtensionsFirst";
+@@ -1315,6 +1318,9 @@
+                 IN_APP_UPDATE_RESTART_BACKOFF_TIMESTAMP,
+                 IS_CHROME_DEFAULT_SEARCH_ENGINE_GOOGLE,
+                 KIWI_BAR_ALWAYS_VISIBLE,
++                KIWI_BAR_BUTTON_EXTRA,
++                KIWI_BAR_BUTTON_HOME,
++                KIWI_BAR_BUTTON_NEW_TAB,
+                 KIWI_EDGE_SWIPE_NAVIGATION,
+                 KIWI_KEEP_BAR_TEXT,
+                 KIWI_MENU_EXTENSIONS_FIRST,
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/KiwiPreferences.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/KiwiPreferences.java
+@@ -27,6 +27,32 @@
+         int STACK = 2;
+     }
+ 
++    /**
++     * The button that each person can add to the bottom bar. These values are stored: do not change
++     * them.
++     */
++    @IntDef({
++        BarButton.NONE,
++        BarButton.BOOKMARKS,
++        BarButton.HISTORY,
++        BarButton.DOWNLOADS,
++        BarButton.SHARE,
++        BarButton.FIND_IN_PAGE,
++        BarButton.INCOGNITO_TAB,
++        BarButton.RELOAD
++    })
++    @Retention(RetentionPolicy.SOURCE)
++    public @interface BarButton {
++        int NONE = 0;
++        int BOOKMARKS = 1;
++        int HISTORY = 2;
++        int DOWNLOADS = 3;
++        int SHARE = 4;
++        int FIND_IN_PAGE = 5;
++        int INCOGNITO_TAB = 6;
++        int RELOAD = 7;
++    }
++
+     private static @Nullable Integer sTabViewInUse;
+ 
+     private KiwiPreferences() {}
+@@ -58,6 +84,20 @@
+         ChromeSharedPreferences.getInstance().writeInt(ChromePreferenceKeys.KIWI_TAB_VIEW, view);
+     }
+ 
++    /** The button added to the bottom bar, if any. */
++    public static @BarButton int getBarExtraButton() {
++        int button =
++                ChromeSharedPreferences.getInstance()
++                        .readInt(ChromePreferenceKeys.KIWI_BAR_BUTTON_EXTRA, BarButton.NONE);
++        return button > BarButton.NONE && button <= BarButton.RELOAD ? button : BarButton.NONE;
++    }
++
++    /** Stores the button to add to the bottom bar. */
++    public static void setBarExtraButton(@BarButton int button) {
++        ChromeSharedPreferences.getInstance()
++                .writeInt(ChromePreferenceKeys.KIWI_BAR_BUTTON_EXTRA, button);
++    }
++
+     /**
+      * How the tab switcher shows the tabs. Read once: a tab switcher that already exists cannot
+      * turn into another one, so a change waits until the browser is opened again.
+@@ -74,9 +114,11 @@
+ 
+     private static boolean getDefault(String key) {
+         // Swiping from the edges already works in Chromium: its switch only lets people turn it
+-        // off. Looking for updates matters for security. Everything else changes how the browser
+-        // behaves, so it starts off.
++        // off. Looking for updates matters for security. The bottom bar starts with all its
++        // buttons. Everything else changes how the browser behaves, so it starts off.
+         return ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION.equals(key)
+-                || ChromePreferenceKeys.KIWI_UPDATE_AUTO.equals(key);
++                || ChromePreferenceKeys.KIWI_UPDATE_AUTO.equals(key)
++                || ChromePreferenceKeys.KIWI_BAR_BUTTON_HOME.equals(key)
++                || ChromePreferenceKeys.KIWI_BAR_BUTTON_NEW_TAB.equals(key);
+     }
+ }
+--- a/chrome/browser/ui/android/actions/java/src/org/chromium/chrome/browser/ui/actions/ActionId.java
++++ b/chrome/browser/ui/android/actions/java/src/org/chromium/chrome/browser/ui/actions/ActionId.java
+@@ -22,6 +22,7 @@
+     ActionId.BACK_BUTTON,
+     ActionId.NEW_TAB,
+     ActionId.GLIC,
++    ActionId.KIWI_EXTRA,
+ })
+ @Retention(RetentionPolicy.SOURCE)
+ @Target(ElementType.TYPE_USE)
+@@ -34,4 +35,6 @@
+     int BACK_BUTTON = 3;
+     int NEW_TAB = 4;
+     int GLIC = 5;
++    // Kiwi NXT: the button that each person adds to the bottom bar.
++    int KIWI_EXTRA = 6;
+ }
+--- a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarCoordinator.java
++++ b/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarCoordinator.java
+@@ -162,6 +162,15 @@
+                         GlicActionButtonBinder::bind,
+                         BottomBarProperties.IS_EXTRA_BUTTON_VISIBLE,
+                         /* initiallyVisible= */ false));
++        // Kiwi NXT: shares the place of Gemini, which this browser does not have. It shows up only
++        // if the user chose a button, because until then nothing registers its model.
++        configs.add(
++                new ActionConfig(
++                        ActionId.KIWI_EXTRA,
++                        extraContainer,
++                        ActionButtonBinder::bind,
++                        BottomBarProperties.IS_EXTRA_BUTTON_VISIBLE,
++                        /* initiallyVisible= */ true));
+ 
+         BottomBarButtonContainer newTabContainer = view.getContainerForAction(ActionId.NEW_TAB);
+         assert newTabContainer != null : "New tab container not found";
+--- a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarMediator.java
++++ b/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarMediator.java
+@@ -28,6 +28,7 @@
+ import org.chromium.chrome.browser.layouts.LayoutStateProvider.LayoutStateObserver;
+ import org.chromium.chrome.browser.layouts.LayoutType;
+ import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.theme.ThemeColorProvider;
+@@ -84,6 +85,14 @@
+ 
+     // Observers and Callbacks
+     private final Callback<Boolean> mHomepageEnabledObserver = this::onHomepageEnabledChanged;
++    // Kiwi NXT: kept here because the preferences only hold a weak reference to it.
++    private final SharedPreferences.OnSharedPreferenceChangeListener mKiwiButtonsObserver =
++            (_, key) -> {
++                if (ChromePreferenceKeys.KIWI_BAR_BUTTON_HOME.equals(key)
++                        || ChromePreferenceKeys.KIWI_BAR_BUTTON_NEW_TAB.equals(key)) {
++                    updateKiwiButtons();
++                }
++            };
+     private final Callback<Boolean> mOmniboxFocusObserver = this::onOmniboxFocusChanged;
+     private final Callback<@ControlsPosition Integer> mToolbarPositionObserver =
+             this::onToolbarPositionChanged;
+@@ -175,6 +184,8 @@
+         updateVisibility();
+         mToolbarPositionSupplier.addSyncObserverAndCallIfNonNull(mToolbarPositionObserver);
+         mHomepageEnabledSupplier.addSyncObserverAndCallIfNonNull(mHomepageEnabledObserver);
++        ContextUtils.getAppSharedPreferences()
++                .registerOnSharedPreferenceChangeListener(mKiwiButtonsObserver);
+ 
+         // Safe to set the listener after all observers are initialized to trigger the immediate
+         // callback with the correct state.
+@@ -458,7 +469,18 @@
+     }
+ 
+     private void onHomepageEnabledChanged(boolean isEnabled) {
+-        setButtonVisibility(ActionId.HOME_BUTTON, isEnabled);
++        updateKiwiButtons();
++    }
++
++    /** Kiwi NXT: hides the buttons that the user does not want in the bar. */
++    private void updateKiwiButtons() {
++        setButtonVisibility(
++                ActionId.HOME_BUTTON,
++                mHomepageEnabledSupplier.get()
++                        && KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_BAR_BUTTON_HOME));
++        setButtonVisibility(
++                ActionId.NEW_TAB,
++                KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_BAR_BUTTON_NEW_TAB));
+     }
+ 
+     private void setButtonVisibility(int actionId, boolean visible) {
+@@ -534,6 +556,8 @@
+         mModel.set(BottomBarProperties.ON_LONG_CLICK_LISTENER, null);
+         mThemeColorProvider.removeTintObserver(this);
+         mHomepageEnabledSupplier.removeObserver(mHomepageEnabledObserver);
++        ContextUtils.getAppSharedPreferences()
++                .unregisterOnSharedPreferenceChangeListener(mKiwiButtonsObserver);
+         if (mObservingSharedPrefs) {
+             ContextUtils.getAppSharedPreferences().unregisterOnSharedPreferenceChangeListener(this);
+             mObservingSharedPrefs = false;
+--- a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarView.java
++++ b/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarView.java
+@@ -375,6 +375,7 @@
+             case ActionId.HOME_BUTTON:
+                 return mHomeContainer;
+             case ActionId.GLIC:
++            case ActionId.KIWI_EXTRA:
+                 return mExtraContainer;
+             case ActionId.NEW_TAB:
+                 return mNewTabContainer;
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1014,6 +1014,30 @@
+       <message name="IDS_KIWI_BAR_ALWAYS_VISIBLE_SUMMARY" desc="Summary of the switch that keeps the address bar on screen while scrolling.">
+         The bar stays on screen when you scroll. It still hides for full screen videos
+       </message>
++      <message name="IDS_KIWI_BAR_BUTTONS_TITLE" desc="Title of the screen to choose the buttons of the bottom bar.">
++        Bottom bar buttons
++      </message>
++      <message name="IDS_KIWI_BAR_BUTTONS_SUMMARY" desc="Summary of the button that opens the screen to choose the buttons of the bottom bar.">
++        Hide the ones you don’t use or add one. Tabs and the menu always stay
++      </message>
++      <message name="IDS_KIWI_BAR_BUTTON_HOME_TITLE" desc="Title of the switch that shows the button to open the homepage in the bottom bar.">
++        Homepage
++      </message>
++      <message name="IDS_KIWI_BAR_BUTTON_HOME_SUMMARY" desc="Summary of the switch that shows the button to open the homepage in the bottom bar.">
++        It only appears if you have a homepage
++      </message>
++      <message name="IDS_KIWI_BAR_BUTTON_NEW_TAB_TITLE" desc="Title of the switch that shows the button to open a new tab in the bottom bar.">
++        New tab
++      </message>
++      <message name="IDS_KIWI_BAR_BUTTON_NEW_TAB_SUMMARY" desc="Summary of the switch that shows the button to open a new tab in the bottom bar.">
++        Without it, open new tabs from the tab switcher or the menu
++      </message>
++      <message name="IDS_KIWI_BAR_BUTTON_EXTRA_TITLE" desc="Title of the list to choose a button to add to the bottom bar.">
++        Extra button
++      </message>
++      <message name="IDS_KIWI_BAR_BUTTON_EXTRA_NONE" desc="Option of the list to choose a button to add to the bottom bar: do not add any.">
++        No extra button
++      </message>
+       <message name="IDS_KIWI_KEEP_BAR_TEXT_TITLE" desc="Title of the switch that keeps the page address in the address bar when tapping it.">
+         Keep the address when you tap the bar
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -4,6 +4,13 @@
+ <translation id="4570067501582880404">Extensiones primero en el menú</translation>
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="7491978562262904367">Ningún botón extra</translation>
++<translation id="7309903688836323450">Botón extra</translation>
++<translation id="8127781940828967262">Sin él, abre pestañas nuevas desde el selector de pestañas o el menú</translation>
++<translation id="1803270046152681647">Solo aparece si tienes una página de inicio</translation>
++<translation id="3719826155360621982">Página de inicio</translation>
++<translation id="4990386855905031406">Oculta los que no uses o agrega uno. Las pestañas y el menú siempre se quedan</translation>
++<translation id="8176703416167904948">Botones de la barra inferior</translation>
+ <translation id="5357650510555674007">La barra de direcciones muestra solo el nombre del sitio y los botones bajan a una barra inferior</translation>
+ <translation id="3760200155538391154">Interfaz limpia</translation>
+ <translation id="7884183451032070967">La barra se queda en pantalla al bajar por la página. Solo se oculta con videos en pantalla completa</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -4,6 +4,13 @@
+ <translation id="4570067501582880404">Extensiones primero en el menú</translation>
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="7491978562262904367">Ningún botón extra</translation>
++<translation id="7309903688836323450">Botón extra</translation>
++<translation id="8127781940828967262">Sin él, abre pestañas nuevas desde el selector de pestañas o el menú</translation>
++<translation id="1803270046152681647">Solo aparece si tienes una página de inicio</translation>
++<translation id="3719826155360621982">Página de inicio</translation>
++<translation id="4990386855905031406">Oculta los que no uses o agrega uno. Las pestañas y el menú siempre se quedan</translation>
++<translation id="8176703416167904948">Botones de la barra inferior</translation>
+ <translation id="5357650510555674007">La barra de direcciones muestra solo el nombre del sitio y los botones bajan a una barra inferior</translation>
+ <translation id="3760200155538391154">Interfaz limpia</translation>
+ <translation id="7884183451032070967">La barra se queda en pantalla al bajar por la página. Solo se oculta con videos en pantalla completa</translation>

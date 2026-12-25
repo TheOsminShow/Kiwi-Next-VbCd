@@ -1,0 +1,316 @@
+description: Kiwi NXT - interruptor "Negro puro" en Ajustes > Apariencia > Tema, apagado de fabrica. Con el tema oscuro, usa negro en vez de gris en la barra de direcciones, la barra inferior, el selector de pestanas y los ajustes. Los menus y las tarjetas quedan en un gris casi negro para que se distingan. En pantallas OLED el negro casi no gasta bateria. Las paginas web, las paginas chrome:// y las pestanas de incognito conservan sus colores
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/values/styles.xml
++++ b/chrome/android/java/res/values/styles.xml
+@@ -108,6 +108,25 @@
+         <item name="android:colorAccent">@macro/preference_category_text_color_contained</item>
+     </style>
+ 
++    <!-- Kiwi NXT: "Pure black", in Settings > Appearance > Theme. It goes over the dark theme: the
++         backgrounds turn black, and what sits on them keeps a very dark gray to stand out. -->
++    <style name="ThemeOverlay.KiwiNxt.PureBlack" parent="">
++        <item name="android:colorBackground">@android:color/black</item>
++        <item name="colorSurface">@android:color/black</item>
++        <item name="colorSurfaceDim">@android:color/black</item>
++        <item name="colorSurfaceContainerLowest">@android:color/black</item>
++        <item name="colorSurfaceContainerLow">#0A0A0B</item>
++        <item name="colorSurfaceContainer">#111213</item>
++        <item name="colorSurfaceContainerHigh">#18191B</item>
++        <item name="colorSurfaceContainerHighest">#202124</item>
++        <item name="colorSurfaceBright">#1B1C1E</item>
++    </style>
++    <!-- Kiwi NXT: the system bars of the settings, which use the background of the settings. -->
++    <style name="ThemeOverlay.KiwiNxt.PureBlack.Settings" parent="">
++        <item name="android:navigationBarColor">@android:color/black</item>
++        <item name="android:statusBarColor">@android:color/black</item>
++    </style>
++
+     <style name="ThemeOverlay.Chromium.Settings.InputFields" parent="">
+         <item name="textInputStyle">@style/Widget.Chromium.Settings.TextInputLayout.OutlinedBox</item>
+         <item name="autoCompleteTextViewStyle">@style/Widget.Chromium.Settings.AutoCompleteTextView.OutlinedBox</item>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
+@@ -12,6 +12,7 @@
+ import android.app.ActivityManager.TaskDescription;
+ import android.content.Context;
+ import android.content.SharedPreferences;
++import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
+ import android.content.res.Configuration;
+ import android.os.Build;
+ import android.os.Build.VERSION;
+@@ -60,6 +61,8 @@
+ import org.chromium.chrome.browser.night_mode.NightModeUtils;
+ import org.chromium.chrome.browser.ntp_customization.NtpCustomizationUtils;
+ import org.chromium.chrome.browser.ntp_customization.theme.NtpThemeStateProvider;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.ui.edge_to_edge.EdgeToEdgeController;
+ import org.chromium.chrome.browser.ui.edge_to_edge.EdgeToEdgeControllerCreator;
+ import org.chromium.chrome.browser.ui.edge_to_edge.EdgeToEdgeFieldTrialImpl;
+@@ -149,6 +152,11 @@
+     private NtpThemeStateProvider.@Nullable Observer mNtpThemeStateObserver;
+     private boolean mInMultiWindowMode;
+ 
++    // Kiwi NXT: whether this screen was created with the pure black theme. The listener is kept
++    // here because the preferences only hold a weak reference to it.
++    private boolean mIsPureBlack;
++    private @Nullable OnSharedPreferenceChangeListener mPureBlackListener;
++
+     private static boolean sIsTabletDeterminationMismatchRecord;
+ 
+     @Override
+@@ -228,6 +236,7 @@
+         // onCreate may initialize some views, need to apply themes before that can happen.
+         applyThemeOverlays();
+         super.onCreate(savedInstanceState);
++        observePureBlack();
+ 
+         // Activity level locale overrides must be done in onCreate.
+         GlobalAppLocaleController.getInstance().maybeOverrideContextConfig(this);
+@@ -356,6 +365,7 @@
+     @Override
+     protected void onDestroy() {
+         mNightModeStateProvider.removeObserver(this);
++        stopObservingPureBlack();
+         mActivityResultTracker.onDestroy();
+         if (mModalDialogManagerSupplier.get() != null) {
+             mModalDialogManagerSupplier.get().destroy();
+@@ -601,6 +611,10 @@
+             }
+         }
+ 
++        // Kiwi NXT: goes after the dynamic colors, which also set the backgrounds.
++        mIsPureBlack = shouldUsePureBlack();
++        if (mIsPureBlack) applySingleThemeOverlay(R.style.ThemeOverlay_KiwiNxt_PureBlack);
++
+         // TODO(https://crbug.com/392634251): Explore setting elegantTextHeight to 'true' on older
+         // OS versions.
+         if (ChromeFeatureList.sAndroidElegantTextHeight.isEnabled()
+@@ -624,6 +638,35 @@
+         }
+     }
+ 
++    /** Kiwi NXT: whether the dark theme of this screen uses black instead of dark gray. */
++    protected boolean isPureBlack() {
++        return mIsPureBlack;
++    }
++
++    private boolean shouldUsePureBlack() {
++        return mNightModeStateProvider.isInNightMode()
++                && KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_NIGHT_PURE_BLACK);
++    }
++
++    @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck")
++    private void observePureBlack() {
++        mPureBlackListener =
++                (prefs, key) -> {
++                    if (!ChromePreferenceKeys.KIWI_NIGHT_PURE_BLACK.equals(key)) return;
++                    if (shouldUsePureBlack() != mIsPureBlack && !isFinishing()) recreate();
++                };
++        ContextUtils.getAppSharedPreferences()
++                .registerOnSharedPreferenceChangeListener(mPureBlackListener);
++    }
++
++    @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck")
++    private void stopObservingPureBlack() {
++        if (mPureBlackListener == null) return;
++        ContextUtils.getAppSharedPreferences()
++                .unregisterOnSharedPreferenceChangeListener(mPureBlackListener);
++        mPureBlackListener = null;
++    }
++
+     protected void applySingleThemeOverlay(int themeOverlay) {
+         getTheme().applyStyle(themeOverlay, /* force= */ true);
+     }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
+@@ -502,6 +502,8 @@
+     public void applyThemeOverlays() {
+         applySingleThemeOverlay(R.style.ThemeOverlay_Chromium_Settings_Containment);
+         super.applyThemeOverlays();
++        // Kiwi NXT: the background of the settings is black too, not only the one of the browser.
++        if (isPureBlack()) applySingleThemeOverlay(R.style.ThemeOverlay_KiwiNxt_PureBlack_Settings);
+     }
+ 
+     @Override
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -541,6 +541,7 @@
+     public static final String KIWI_NIGHT_GRAYSCALE = "Chrome.Kiwi.NightGrayscale";
+     public static final String KIWI_NIGHT_PHOTO_BRIGHTNESS = "Chrome.Kiwi.NightPhotoBrightness";
+     public static final String KIWI_READING_PILL = "Chrome.Kiwi.ReadingPill";
++    public static final String KIWI_NIGHT_PURE_BLACK = "Chrome.Kiwi.NightPureBlack";
+     public static final String KIWI_TAB_LIST = "Chrome.Kiwi.TabList";
+     public static final String KIWI_TAB_VIEW = "Chrome.Kiwi.TabView";
+     public static final String KIWI_UPDATE_AUTO = "Chrome.Kiwi.UpdateAuto";
+@@ -1329,6 +1330,7 @@
+                 KIWI_NIGHT_GRAYSCALE,
+                 KIWI_NIGHT_PHOTO_BRIGHTNESS,
+                 KIWI_READING_PILL,
++                KIWI_NIGHT_PURE_BLACK,
+                 KIWI_TAB_LIST,
+                 KIWI_TAB_VIEW,
+                 KIWI_UPDATE_AUTO,
+--- a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarUtils.java
++++ b/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarUtils.java
+@@ -8,6 +8,7 @@
+ 
+ import android.content.Context;
+ import android.content.res.ColorStateList;
++import android.graphics.Color;
+ import android.graphics.drawable.Drawable;
+ import android.graphics.drawable.RippleDrawable;
+ 
+@@ -19,6 +20,7 @@
+ import org.chromium.chrome.browser.ui.android.bars_common.CaptureSafeRippleDrawable;
+ import org.chromium.chrome.browser.ui.theme.BrandedColorScheme;
+ import org.chromium.components.browser_ui.styles.IncognitoColors;
++import org.chromium.components.browser_ui.styles.SemanticColorUtils;
+ import org.chromium.components.browser_ui.widget.highlight.ViewHighlighter.HighlightParams;
+ import org.chromium.components.browser_ui.widget.highlight.ViewHighlighter.HighlightShape;
+ import org.chromium.ui.base.ViewUtils;
+@@ -52,6 +54,8 @@
+      * @return The background color int.
+      */
+     public static @ColorInt int getBottomBarBackgroundColor(Context context, boolean isIncognito) {
++        // Kiwi NXT: with the pure black theme, the bar blends with the rest of the browser.
++        if (!isIncognito && SemanticColorUtils.isPureBlack(context)) return Color.BLACK;
+         return IncognitoColors.getColorSurfaceContainerHigh(context, isIncognito);
+     }
+ 
+--- a/chrome/browser/ui/android/night_mode/java/res/xml/theme_preferences.xml
++++ b/chrome/browser/ui/android/night_mode/java/res/xml/theme_preferences.xml
+@@ -11,6 +11,11 @@
+ 
+     <!-- Kiwi NXT: only for the dark theme. -->
+     <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_pure_black"
++        android:title="@string/kiwi_night_pure_black_title"
++        android:summary="@string/kiwi_night_pure_black_summary"
++        android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
+         android:key="kiwi_force_dark"
+         android:title="@string/kiwi_force_dark_title"
+         android:summary="@string/kiwi_force_dark_summary"
+--- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/settings/ThemeSettingsFragment.java
++++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/settings/ThemeSettingsFragment.java
+@@ -19,6 +19,8 @@
+ import org.chromium.chrome.browser.night_mode.ThemeType;
+ import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
+ import org.chromium.chrome.browser.night_mode.WebContentsDarkModeMessageController;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
+ import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
+ import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
+@@ -35,6 +37,7 @@
+     private static final String PREF_UI_THEME_PREF_DARK = "ui_theme_pref_dark";
+ 
+     // Kiwi NXT: only for the dark theme.
++    private static final String PREF_KIWI_PURE_BLACK = "kiwi_pure_black";
+     private static final String PREF_KIWI_FORCE_DARK = "kiwi_force_dark";
+     private static final String PREF_KIWI_ADVANCED_DARK_MODE = "kiwi_advanced_dark_mode";
+ 
+@@ -63,6 +66,17 @@
+             WebContentsDarkModeMessageController.notifyEventSettingsOpened(getProfile());
+         }
+ 
++        ChromeSwitchPreference pureBlack =
++                (ChromeSwitchPreference) findPreference(PREF_KIWI_PURE_BLACK);
++        pureBlack.setChecked(KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_NIGHT_PURE_BLACK));
++        pureBlack.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    // Every open screen, this one included, listens to it and changes its colors.
++                    KiwiPreferences.setEnabled(
++                            ChromePreferenceKeys.KIWI_NIGHT_PURE_BLACK, (boolean) newValue);
++                    return true;
++                });
++
+         ChromeSwitchPreference forceDark =
+                 (ChromeSwitchPreference) findPreference(PREF_KIWI_FORCE_DARK);
+         forceDark.setChecked(
+@@ -79,6 +93,7 @@
+     /** Kiwi NXT: shows the options of the dark theme only if the browser is dark. */
+     private void updateKiwiDarkPreferences() {
+         boolean isDark = GlobalNightModeStateProviderHolder.getInstance().isInNightMode();
++        findPreference(PREF_KIWI_PURE_BLACK).setVisible(isDark);
+         findPreference(PREF_KIWI_FORCE_DARK).setVisible(isDark);
+         findPreference(PREF_KIWI_ADVANCED_DARK_MODE).setVisible(isDark);
+         // The search of the settings has to find them, or stop finding them.
+@@ -147,6 +162,11 @@
+                     if (!GlobalNightModeStateProviderHolder.getInstance().isInNightMode()) return;
+                     indexData.addEntryForKey(
+                             prefFragment,
++                            PREF_KIWI_PURE_BLACK,
++                            R.string.kiwi_night_pure_black_title,
++                            R.string.kiwi_night_pure_black_summary);
++                    indexData.addEntryForKey(
++                            prefFragment,
+                             PREF_KIWI_FORCE_DARK,
+                             R.string.kiwi_force_dark_title,
+                             R.string.kiwi_force_dark_summary);
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1089,6 +1089,12 @@
+       <message name="IDS_KIWI_FORCE_DARK_SUMMARY" desc="Summary of the switch that darkens the websites without a dark theme.">
+         Darkens sites that don’t have their own dark theme. If a site is already dark but doesn’t say so, its colors may change
+       </message>
++      <message name="IDS_KIWI_NIGHT_PURE_BLACK_TITLE" desc="Title of the switch that turns the dark gray of the dark theme into black.">
++        Pure black
++      </message>
++      <message name="IDS_KIWI_NIGHT_PURE_BLACK_SUMMARY" desc="Summary of the switch that turns the dark gray of the dark theme into black.">
++        Uses black instead of dark gray in the browser’s screens. It can save battery on OLED screens. Websites and Incognito tabs don’t change
++      </message>
+       <message name="IDS_KIWI_NIGHT_ADVANCED_TITLE" desc="Title of the screen with the options for darkened websites.">
+         Advanced dark mode
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -5,6 +5,8 @@
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
+ <translation id="1019783565821094606"><ph name="SITE" />, mostrar la barra de direcciones</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="5981964406596597309">Usa negro en vez de gris oscuro en las pantallas del navegador. Puede ahorrar batería en pantallas OLED. Los sitios web y las pestañas de incógnito no cambian</translation>
++<translation id="2051739177185404832">Negro puro</translation>
+ <translation id="1988584673502187574">Cuando las barras se esconden al bajar, una pastilla te dice dónde estás. Tócala para que vuelvan</translation>
+ <translation id="5822413790429389100">Nombre del sitio al leer</translation>
+ <translation id="7491978562262904367">Ningún botón extra</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -5,6 +5,8 @@
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
+ <translation id="1019783565821094606"><ph name="SITE" />, mostrar la barra de direcciones</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="5981964406596597309">Usa negro en vez de gris oscuro en las pantallas del navegador. Puede ahorrar batería en pantallas OLED. Los sitios web y las pestañas de incógnito no cambian</translation>
++<translation id="2051739177185404832">Negro puro</translation>
+ <translation id="1988584673502187574">Cuando las barras se esconden al bajar, una pastilla te dice dónde estás. Tócala para que vuelvan</translation>
+ <translation id="5822413790429389100">Nombre del sitio al leer</translation>
+ <translation id="7491978562262904367">Ningún botón extra</translation>
+--- a/components/browser_ui/styles/android/java/src/org/chromium/components/browser_ui/styles/SemanticColorUtils.java
++++ b/components/browser_ui/styles/android/java/src/org/chromium/components/browser_ui/styles/SemanticColorUtils.java
+@@ -6,6 +6,7 @@
+ 
+ import android.content.Context;
+ import android.content.res.ColorStateList;
++import android.graphics.Color;
+ 
+ import androidx.annotation.AttrRes;
+ import androidx.annotation.ColorInt;
+@@ -145,8 +146,15 @@
+         return resolve(R.attr.colorSecondaryContainer, context);
+     }
+ 
++    /** Kiwi NXT: whether {@code context} uses the pure black theme, the only one with black. */
++    public static boolean isPureBlack(Context context) {
++        return getDefaultBgColor(context) == Color.BLACK;
++    }
++
+     /** Returns the semantic color value that corresponds to settings_bg_color. */
+     public static @ColorInt int getSettingsBackgroundColor(Context context) {
++        // Kiwi NXT: with the pure black theme the background is black here too.
++        if (isPureBlack(context)) return Color.BLACK;
+         return resolve(R.attr.colorSurfaceContainerHigh, context);
+     }
+ 
