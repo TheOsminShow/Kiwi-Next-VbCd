@@ -16,4 +16,7 @@ Todas usan los mismos parches y dan el mismo navegador. En los servidores rentad
 
 Para comparar versiones en tu teléfono: [**Medir cuánta memoria usa Kiwi NXT**](MEDIR-MEMORIA.md) (15 minutos, sin PC).
 
+Para subir tú mismo un cambio que te dio Claude en el chat: [**Subir cambios a mano**](SUBIR-CAMBIOS-A-MANO.md) (5 minutos, sin instalar nada).
+
 Más documentación técnica en [`../docs/`](../docs/).
+
