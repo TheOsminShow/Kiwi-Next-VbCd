@@ -1214,3 +1214,36 @@ Los parches entraban y el archivo compilaba sin errores, porque la función sí 
 **Un ajuste a una prueba en el PR 57**
 
 En GitHub falló una comprobación de `pruebas/devkit/diseno.js`, que este cambio no toca: en 320 x 640 la primera petición estaba a 272 px y se piden 250 o menos. La prueba dependía de la velocidad de la máquina. Si la página de prueba tarda 100 ms o más, los tiempos "DOM" y "Carga" tienen 3 cifras y, con la letra ancha de ese equipo (DejaVu Sans), el resumen pasa a 2 renglones. Se reprodujo aquí con esa letra y una página 200 ms más lenta: daba los mismos 272 px. Ahora la prueba fija esos 2 tiempos antes de medir, y pasa también en ese caso. El DevKit no cambió. En un teléfono de 320 px con una letra así de ancha, el resumen puede ocupar 2 renglones.
+
+### 10.61 Tres cambios tomados de Helium y el zip de la Tienda (25 dic 2026)
+
+**La 159 ya compiló.** La corrida 17 (`51829720599`) continuó la 16 con el parche de la sección 10.60 y terminó bien en 40 minutos. Entregó `KiwiNXT-arm64`, que falta probar en un teléfono. No lleva los cambios de esta sección.
+
+Osmin pidió los tres parches de [Helium](https://github.com/imputnet/helium) que más convienen en Android, revisados antes de subirlos.
+
+| Parche | Qué cambia | De dónde viene |
+|---|---|---|
+| `kiwi-depurar-pagina-cerrada` | `Page.enable` revisa si la página todavía existe. Antes el navegador se cerraba | Chromium, cambio 8901102 |
+| `kiwi-guardar-sin-contar-espacio` | Una extensión con espacio ilimitado guarda sin que se lea antes todo lo que tenía. Las que tienen límite se revisan igual | Chromium, cambio 8880196, escrito por el equipo de Helium |
+| `kiwi-eventos-sin-tarea-de-estadistica` | Ya no se programa una tarea a 5 minutos por cada evento. Solo anotaba estadísticas que aquí no se envían | Helium |
+
+**Qué esperar**
+
+- El primero es un caso raro. El DevKit usa ese comando, pero solo en pestañas y marcos abiertos. Es la parte de `Page.enable`: el arreglo original de Chromium protege también otros comandos.
+- El segundo es el más útil. Helium midió unos 200 ms menos en un bloqueador con unos 30 MB guardados, en computadora. No se ha medido en un teléfono.
+- El tercero ahorra poco. Los avisos de bloqueo de uBlock Origin van por otro camino y nunca programaron esa tarea.
+
+**Cuándo se quitan:** los dos primeros entraron a Chromium después de que se separó la 160, así que vienen incluidos desde la 161. Al pasar a esa versión hay que borrar sus parches.
+
+**El zip de la Tienda:** `extensiones/kiwi-tienda.zip` seguía en la 0.1.1, aunque la carpeta y el navegador ya tenían la 0.2.0. Solo afectaba a quien bajara el zip a mano. Se rehízo desde la carpeta y el comando quedó en `extensiones/README.md`.
+
+**Cómo se probó**
+
+- `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112, los tres nuevos sin ajustes.
+- Los 4 archivos de C++ que cambian compilan para arm64 con las opciones de Kiwi NXT, sin errores ni avisos. Los originales también se compilaron, como control.
+- `pruebas/correr.sh`, las 10 pruebas de los scripts: todas pasan. Las del DevKit no se corrieron, porque no se tocó.
+- El zip de la Tienda es igual a su carpeta y abre en Chromium como 0.2.0, sin errores.
+
+**Sin probar:** la compilación completa y el efecto en un teléfono.
+
+**Cómo se compila sin empezar de cero:** **Run workflow** en `claude/aportes`, con `51829720599` en `continuar_run`. El árbol terminado vence el 28 de diciembre a la 1:10 de la tarde, hora de El Salvador.

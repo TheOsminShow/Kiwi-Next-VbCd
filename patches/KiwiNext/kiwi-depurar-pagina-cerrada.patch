@@ -1,0 +1,17 @@
+description: Kiwi NXT - el navegador ya no se cierra cuando una extension con permiso de depurar (como Kiwi NXT DevKit) manda Page.enable a una pagina que ya no existe. Chromium usaba la pagina sin revisar si seguia ahi. Es la parte de Page.enable del arreglo 910fce8fc891 de Chromium, que viene de fabrica desde la 161. Borrar este parche al pasar a la 161
+origin: Chromium, de Benedikt Meurer (https://chromium-review.googlesource.com/c/chromium/src/+/8901102), BSD-3-Clause. Recorte para la 159 tomado de Helium (https://github.com/imputnet/helium, patches/upstream-fixes/devtools-page-enable-without-host.patch), GPL-3.0.
+author: Kiwi NXT
+
+---
+--- a/content/browser/devtools/protocol/page_handler.cc
++++ b/content/browser/devtools/protocol/page_handler.cc
+@@ -702,7 +702,8 @@ void PageHandler::DidCloseJavaScriptDial
+ 
+ Response PageHandler::Enable(
+     std::optional<bool> enable_file_chooser_opened_event) {
+-  if (!enabled_ && !host_->GetParentOrOuterDocument() &&
++  // Kiwi NXT: `host_` is null when the target no longer has a page.
++  if (!enabled_ && host_ && !host_->GetParentOrOuterDocument() &&
+       host_->frame_tree_node() &&
+       host_->frame_tree_node()->navigation_request()) {
+     // If the Page domain was not enabled, the page is the top level frame, and

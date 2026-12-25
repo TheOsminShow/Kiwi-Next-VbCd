@@ -220,3 +220,8 @@ Después de cambiar el código del DevKit: sube la versión en `kiwi-devkit/mani
 ```bash
 cd extensiones/kiwi-devkit && rm -f ../kiwi-devkit.zip && zip -q -r -X ../kiwi-devkit.zip manifest.json *.js *.html *.css iconos
 ```
+
+Con la Tienda se hace lo mismo. El navegador usa la carpeta, así que un `.zip` viejo no da error y es fácil olvidarlo:
+```bash
+cd extensiones/kiwi-tienda && rm -f ../kiwi-tienda.zip && zip -q -r -X ../kiwi-tienda.zip manifest.json *.js *.html *.css iconos
+```
