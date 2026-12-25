@@ -1,0 +1,119 @@
+description: Kiwi NXT - interruptor "Interfaz limpia" en Ajustes > Apariencia, apagado de fabrica. Al encenderlo, la barra de direcciones muestra solo el nombre del sitio, y los botones de inicio, nueva pestana, pestanas y menu bajan a una barra inferior, al alcance del pulgar. Las extensiones se quedan arriba. Usa la barra inferior que Chromium ya trae apagada, solo para telefonos, sin sus avisos de presentacion y sin mover los demas ajustes de lugar
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/flags/android/chrome_feature_list.cc
++++ b/chrome/browser/flags/android/chrome_feature_list.cc
+@@ -725,7 +725,8 @@
+ BASE_FEATURE(kAndroidBeforeUnloadSupport, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidBookmarkBarDragDrop, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidBookmarkBarUiController, base::FEATURE_DISABLED_BY_DEFAULT);
+-BASE_FEATURE(kAndroidBottomBar, base::FEATURE_DISABLED_BY_DEFAULT);
++// Kiwi NXT: available; "Clean interface" in Settings > Appearance turns it on.
++BASE_FEATURE(kAndroidBottomBar, base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidBricksNativePage, base::FEATURE_DISABLED_BY_DEFAULT);
+ // When enabled, the "Close all tabs" action in the tab switcher (GTS/Hub) leaves
+ // pinned tabs open, and the confirmation dialog offers an opt-in checkbox to close
+--- a/chrome/browser/flags/android/chrome_feature_list.h
++++ b/chrome/browser/flags/android/chrome_feature_list.h
+@@ -402,10 +402,11 @@
+ // go/keep-sorted end
+ 
+ // For FeatureParam, Alphabetical:
++// Kiwi NXT: the clean interface shows only the site name.
+ inline constexpr base::FeatureParam<bool> kAndroidBottomBarShowDomainOnlyParam(
+     &kAndroidBottomBar,
+     "show_domain_only",
+-    false);
++    true);
+ 
+ inline constexpr base::FeatureParam<int> kAppIntegrationMaxDonationCountParam(
+     &kAndroidAppIntegrationMultiDataSource,
+--- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
++++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
+@@ -1028,8 +1028,8 @@
+             newCachedFlag(ANDROID_AUTO_MINTED_TWA, false);
+     public static final CachedFlag sAndroidAutoProjected =
+             newCachedFlag(ANDROID_AUTO_PROJECTED, false);
+-    public static final CachedFlag sAndroidBottomBar =
+-            newCachedFlag(ANDROID_BOTTOM_BAR, false, /* defaultValueInTests= */ true);
++    // Kiwi NXT: available, but each person turns it on in Settings > Appearance > Clean interface.
++    public static final CachedFlag sAndroidBottomBar = newCachedFlag(ANDROID_BOTTOM_BAR, true);
+     public static final CachedFlag sAndroidDesktopWebUiHistory =
+             newCachedFlag(
+                     ANDROID_DESKTOP_WEB_UI_HISTORY,
+@@ -2138,13 +2138,14 @@
+     // touched it. Once the user flips the toggle, their explicit choice wins over this param.
+     // Cached because the resulting enablement is read pre-native while the toolbar layout is
+     // inflated.
++    // Kiwi NXT: off until the user asks for it, and without the dialogs that promote it.
+     public static final BooleanCachedFeatureParam sAndroidBottomBarDefaultUserEnabled =
+-            newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "default_user_enabled", true);
++            newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "default_user_enabled", false);
+     public static final BooleanCachedFeatureParam sAndroidBottomBarEducationAddressBarIphEnabled =
+             newBooleanCachedFeatureParam(
+                     ANDROID_BOTTOM_BAR, "education_address_bar_iph_enabled", false);
+     public static final BooleanCachedFeatureParam sAndroidBottomBarEducationEnabled =
+-            newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "education_enabled", true);
++            newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "education_enabled", false);
+     public static final BooleanCachedFeatureParam sAndroidBottomBarEducationGeminiFocused =
+             newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "education_gemini_focused", false);
+     public static final BooleanCachedFeatureParam sAndroidBottomBarKeepAppMenuInToolbar =
+@@ -2154,9 +2155,10 @@
+             newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "long_press_menu_enabled", true);
+     // Whether the Address bar and Homepage settings rows are moved from MainSettings into
+     // Appearance settings on phones and foldables.
++    // Kiwi NXT: they stay where they were.
+     public static final BooleanCachedFeatureParam sAndroidBottomBarMoveToolbarSettingsToAppearance =
+             newBooleanCachedFeatureParam(
+-                    ANDROID_BOTTOM_BAR, "move_toolbar_settings_to_appearance", true);
++                    ANDROID_BOTTOM_BAR, "move_toolbar_settings_to_appearance", false);
+     public static final BooleanCachedFeatureParam sAndroidBottomBarNtpScrollOffEnabled =
+             newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "ntp_scroll_off_enabled", true);
+     // Saves each experiment user's initial default_user_enabled value so a later launch with the
+@@ -2167,7 +2169,7 @@
+     // released.
+     // TODO(crbug.com/582747594): Remove once AndroidBottomBar is enabled by default.
+     public static final BooleanCachedFeatureParam sAndroidBottomBarPinDefaultUserEnabled =
+-            newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "pin_default_user_enabled", true);
++            newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "pin_default_user_enabled", false);
+     public static final BooleanCachedFeatureParam
+             sAndroidBottomBarRemoveTopPaddingForBottomOmnibox =
+                     newBooleanCachedFeatureParam(
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1229,10 +1229,10 @@
+       </message>
+       <!-- Bottom bar settings. -->
+       <message name="IDS_BOTTOM_BAR_SETTING_TITLE" desc="Title of the switch in the Appearance settings page that shows or hides the bottom toolbar (a bar at the bottom of the screen with buttons such as new tab, tab switcher and menu). [CHAR_LIMIT=32]">
+-        Toolbar
++        Clean interface
+       </message>
+       <message name="IDS_BOTTOM_BAR_SETTING_SUMMARY" desc="Summary shown under the 'Toolbar' switch in the Appearance settings page. The bottom toolbar is a row of navigation and tool buttons (for example new tab, tab switcher and menu) anchored to the bottom of the screen so they are easier to reach with one hand. It is separate from the 'Address bar' setting, which only moves the address bar between the top and bottom of the screen.">
+-        Display navigation and tools in a bottom toolbar for easy access
++        The address bar shows only the site name and the buttons move to a bar at the bottom
+       </message>
+       <!-- Bottom bar long-press menu. -->
+       <message name="IDS_BOTTOM_BAR_LONG_PRESS_CUSTOMIZE_APPEARANCE" desc="Menu item shown when the user presses and holds empty space on the bottom toolbar, opening the Appearance settings page.">
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -4,6 +4,8 @@
+ <translation id="4570067501582880404">Extensiones primero en el menú</translation>
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="5357650510555674007">La barra de direcciones muestra solo el nombre del sitio y los botones bajan a una barra inferior</translation>
++<translation id="3760200155538391154">Interfaz limpia</translation>
+ <translation id="7884183451032070967">La barra se queda en pantalla al bajar por la página. Solo se oculta con videos en pantalla completa</translation>
+ <translation id="6544295428424916372">No borrar la dirección al tocar la barra</translation>
+ <translation id="7780829215816710691">La dirección de la página se queda en la barra, seleccionada, para editarla o escribir encima</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -4,6 +4,8 @@
+ <translation id="4570067501582880404">Extensiones primero en el menú</translation>
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="5357650510555674007">La barra de direcciones muestra solo el nombre del sitio y los botones bajan a una barra inferior</translation>
++<translation id="3760200155538391154">Interfaz limpia</translation>
+ <translation id="7884183451032070967">La barra se queda en pantalla al bajar por la página. Solo se oculta con videos en pantalla completa</translation>
+ <translation id="6544295428424916372">No borrar la dirección al tocar la barra</translation>
+ <translation id="7780829215816710691">La dirección de la página se queda en la barra, seleccionada, para editarla o escribir encima</translation>

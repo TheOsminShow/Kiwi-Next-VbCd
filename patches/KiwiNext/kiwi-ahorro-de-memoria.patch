@@ -1,0 +1,16 @@
+description: Kiwi NXT - enciende el ahorro de memoria que Chromium ya trae para Android y deja apagado. Cuando la memoria del telefono esta por acabarse, descarga hasta 2 de las pestanas de fondo que llevan mas tiempo sin usarse, en vez de que Android cierre el navegador entero. Esas pestanas siguen en la lista y se recargan al volver a ellas. No toca la pestana abierta, ni las que tienen sonido, un formulario a medio llenar, un video flotante, un PDF, la camara o el microfono, ni las que una extension protege. Si el telefono no usa memoria de intercambio, no hace nada
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/flags/android/chrome_feature_list.cc
++++ b/chrome/browser/flags/android/chrome_feature_list.cc
+@@ -760,7 +760,8 @@
+ BASE_FEATURE(kAndroidSetGoogleAccountInHelp, base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidSettingsUrl, base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidStartupImprovements, base::FEATURE_DISABLED_BY_DEFAULT);
+-BASE_FEATURE(kAndroidSwapPressureTabDiscard, base::FEATURE_DISABLED_BY_DEFAULT);
++// Kiwi NXT: on, to unload old tabs before Android closes the whole browser.
++BASE_FEATURE(kAndroidSwapPressureTabDiscard, base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidTabDeclutterArchiveOnDesktop, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidTabDeclutterDedupeTabIdsKillSwitch, base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidTabPersistentStoreActiveTabPrefs, base::FEATURE_DISABLED_BY_DEFAULT);

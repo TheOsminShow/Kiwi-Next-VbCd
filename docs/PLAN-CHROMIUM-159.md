@@ -215,7 +215,7 @@ La compilación 14 ya terminó, así que GitHub está libre para la etapa 4.
 1. **Protección contra rastreo** de Helium: ruido en canvas, audio y número de núcleos. Aprobada, va en la etapa que sigue a la 159.
 2. **Bloqueo de rastreadores disfrazados** (CNAME) para uBlock Origin, también de Helium. Aprobado para esa misma etapa. Es un cambio grande.
 3. **Actualizar las extensiones solas:** descartado, por privacidad. En su lugar, Kiwi NXT Tienda 0.2.0 tiene el botón **Buscar actualizaciones**, que consulta las tiendas solo cuando lo tocas. Ya está hecho.
-4. **Interfaz inspirada en Bare:** panel lateral de pestañas, botones configurables, barra mínima y tema AMOLED.
+4. **Interfaz limpia**, inspirada en Arc, Dia y Bare: va por etapas, en la sección 9.2.
 5. **Chromium 160.**
 
 ### 9.1 Qué sirve de los otros navegadores
@@ -259,6 +259,16 @@ Apagar las opciones de realidad virtual no bastaba. Chromium mete siempre un mó
 3. **Palladium como base:** va en la 150, de mayo de 2026, y sus protecciones vienen de Vanadium.
 4. **chromium_patches:** son 23 parches de agosto de 2018 para Chromium 67 y 68, con una licencia que prohíbe el uso comercial. Lo útil ya lo tenemos.
 5. **[helium-android](https://github.com/Juanoto2012/helium-android)** de Juanoto2012: es una app sobre el WebView de Android, sin código de Chromium ni parches. Además no publica licencia, así que su código no se puede copiar.
+
+### 9.2 Interfaz limpia, por etapas
+
+Pedida por Osmin el 25 de diciembre: una interfaz sencilla y ligera, que sirva en teléfonos pequeños y medianos. Los parches de interfaz de Helium son para computadora, así que de ahí se toman las ideas y no el código.
+
+| Etapa | Qué trae | Estado |
+|---|---|---|
+| **1. Interruptor "Interfaz limpia"** | Solo el nombre del sitio arriba y una barra inferior con inicio, nueva pestaña, pestañas y menú. Junto con el ahorro de memoria y 3 apagados tomados de Helium | Escrita (INFORME 10.62). Falta compilarla y probarla |
+| **2. Lectura** | Barra mínima al bajar por la página, elegir qué botones se ven y tema negro puro para pantallas AMOLED | Falta aprobarla |
+| **3. Panel lateral de pestañas** | Lista de pestañas que se desliza desde un lado, sobre la página. Es la más pesada: Chromium solo lo trae para tabletas | Falta aprobarla |
 
 ## 10. Cierre
 

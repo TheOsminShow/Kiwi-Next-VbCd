@@ -1,0 +1,20 @@
+description: Kiwi NXT - apaga el medidor interno de rendimiento de Chromium. Sin la marca de Google, Chromium cree que es una compilacion de prueba y lo enciende siempre en los telefonos de 64 bits: al abrir el navegador y 30 segundos cada 25 minutos. Esas mediciones son para Google y aqui nadie las recibe. El ahorro es pequeno
+origin: Helium (https://github.com/imputnet/helium, patches/helium/core/disable-stack-profiler.patch), GPL-3.0.
+author: Kiwi NXT
+
+---
+--- a/chrome/common/profiler/thread_profiler_configuration.cc
++++ b/chrome/common/profiler/thread_profiler_configuration.cc
+@@ -217,6 +217,12 @@
+ ThreadProfilerConfiguration::BrowserProcessConfiguration
+ ThreadProfilerConfiguration::GenerateBrowserProcessConfiguration(
+     const ThreadProfilerPlatformConfiguration& platform_configuration) {
++  // Kiwi NXT: never sample. Without Google's branding Chromium takes this for
++  // a local test build and samples all of the time, but nobody reads the data.
++  if ((true)) {
++    return {std::nullopt, std::nullopt};
++  }
++
+   const base::CommandLine* command_line =
+       base::CommandLine::ForCurrentProcess();
+   if (command_line->HasSwitch(switches::kDisableStackProfiler))
