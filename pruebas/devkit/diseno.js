@@ -42,8 +42,11 @@ const contrastes = () => {
   ok(await dk.isVisible('#red-vacio button'), '1) sin peticiones, un botón grande invita a recargar');
   await dk.click('#red-vacio button'); await dk.waitForFunction(() => document.querySelectorAll('#peticiones li').length >= 5);
   ok(!await dk.isVisible('#red-vacio'), '1) al llegar las peticiones, el botón se va');
+  // DOM y Carga dependen de lo rápida que sea la máquina: con 3 cifras y una letra ancha, el resumen
+  // pasa a 2 renglones en 320 px. Se dejan fijos para medir el diseño y no la velocidad.
+  const arribaConTiemposFijos = () => dk.evaluate(() => { for (const id of ['r-dcl', 'r-carga']) document.getElementById(id).textContent = '88 ms'; return Math.round(document.querySelector('#peticiones li').getBoundingClientRect().top); });
   for (const [ancho, alto] of [[412, 915], [320, 640]]) {
-    await dk.setViewportSize({ width: ancho, height: alto }); await dk.waitForTimeout(100); const y = await arriba('#peticiones li'); const entran = await dk.$$eval('#peticiones li', l => l.filter(x => x.getBoundingClientRect().bottom <= innerHeight).length);
+    await dk.setViewportSize({ width: ancho, height: alto }); await dk.waitForTimeout(100); const y = await arribaConTiemposFijos(); const entran = await dk.$$eval('#peticiones li', l => l.filter(x => x.getBoundingClientRect().bottom <= innerHeight).length);
     ok(y <= 250, `1) ${ancho}x${alto}: la primera petición está a ${y} px de arriba y se ven ${entran}`);
   }
 

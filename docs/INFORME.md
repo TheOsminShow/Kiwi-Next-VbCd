@@ -1210,3 +1210,7 @@ Los parches entraban y el archivo compilaba sin errores, porque la función sí 
 **Sin probar:** la unión final. No cabe aquí, así que solo la confirma la compilación.
 
 **Cómo se continúa:** **Run workflow** en `claude/aportes`, con `51672916583` en `continuar_run`. El avance guardado vence el 28 de diciembre a las 5:33 de la mañana, hora de El Salvador. En un servidor rentado, el `main` anterior a este parche da el mismo error.
+
+**Un ajuste a una prueba en el PR 57**
+
+En GitHub falló una comprobación de `pruebas/devkit/diseno.js`, que este cambio no toca: en 320 x 640 la primera petición estaba a 272 px y se piden 250 o menos. La prueba dependía de la velocidad de la máquina. Si la página de prueba tarda 100 ms o más, los tiempos "DOM" y "Carga" tienen 3 cifras y, con la letra ancha de ese equipo (DejaVu Sans), el resumen pasa a 2 renglones. Se reprodujo aquí con esa letra y una página 200 ms más lenta: daba los mismos 272 px. Ahora la prueba fija esos 2 tiempos antes de medir, y pasa también en ese caso. El DevKit no cambió. En un teléfono de 320 px con una letra así de ancha, el resumen puede ocupar 2 renglones.
