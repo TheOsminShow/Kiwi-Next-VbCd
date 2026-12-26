@@ -1372,6 +1372,7 @@ Osmin aprobó la etapa 3 del plan (`docs/PLAN-CHROMIUM-159.md`, sección 9.2) y 
 - `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112, y el código que dejan es el mismo que se compiló.
 - Ensayo de continuar la corrida 17: sobre su código, `kn-actualizar-arbol.sh` acepta juntos los cambios de 10.61 a 10.64, y el resultado es el mismo que aplicarlos de cero.
 - `pruebas/correr.sh`: 534 pruebas, todas pasan. `shellcheck` sin avisos y los enlaces sin fallas.
+- En GitHub falló la prueba `actualizaciones` sin que el parche tuviera que ver: Maven Central rechazó la descarga de `org.json` (error 429), y la dirección de respaldo era del mismo servicio. Ahora hay una tercera, de otra copia, con la misma huella comprobada. Con Maven bloqueado a propósito pasan las 18.
 
 **Sin probar:** la compilación completa, y el panel dentro del navegador real. En la prueba simulada las pestañas eran de mentira, y la conexión con el botón de pestañas solo está compilada.
 
