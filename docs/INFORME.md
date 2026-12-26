@@ -1337,3 +1337,51 @@ Osmin aprobó la etapa 2 del plan (`docs/PLAN-CHROMIUM-159.md`, sección 9.2) y 
 5. Con el tema oscuro, enciende **Negro puro** y revisa la barra, el selector de pestañas y los ajustes.
 
 **Lo que se aprendió:** Bare usa la misma versión de Chromium que nosotros y su licencia permite tomar código con crédito. Su panel lateral de pestañas es la mejor base para la etapa 3.
+
+### 10.64 Interfaz limpia, etapa 3: panel lateral de pestañas (26 dic 2026)
+
+Osmin aprobó la etapa 3 del plan (`docs/PLAN-CHROMIUM-159.md`, sección 9.2) y recordó la regla: es opcional y no viene encendida. Es un parche, `kiwi-tira-lateral-de-pestanas`.
+
+**Dónde se enciende:** Ajustes > Apariencia > **Panel lateral de pestañas**. Se elige **Desactivado** (de fábrica), **A la izquierda** o **A la derecha**. No hay que reiniciar, y sirve con la interfaz clásica y con la limpia.
+
+**Qué hace**
+
+- El botón de pestañas abre un panel que se desliza sobre la página, en vez del selector completo.
+- Tocar una pestaña la abre. La X, o deslizarla hacia adentro, la cierra con el botón **Deshacer** de siempre.
+- El panel se esconde al tocar fuera, con el gesto de atrás o al arrastrarlo hacia su borde.
+- Si la barra de direcciones está abajo, o con la interfaz limpia, la lista empieza abajo, cerca del dedo.
+- El menú de tres puntos muestra las páginas en miniatura, abre el selector completo (grupos, búsqueda e incógnito) o cierra todas las pestañas.
+
+**De dónde sale el código:** se adaptó `BareVerticalTabsDrawer.java`, de Bare Browser 2.3.0, con licencia BSD de 3 cláusulas. El aviso de derechos y la licencia van dentro del archivo, y el crédito está en el parche y en los README. Se revisó que ese archivo no viniera de Titanium ni de Palladium, que son GPL-2.0.
+
+**Qué cambia respecto a Bare**
+
+- **Colores:** usa los del tema del teléfono, incluidos incógnito y el negro puro. Bare trae colores fijos.
+- **Memoria:** el panel se crea al abrirlo y se borra al cerrarlo. Apagado no crea nada.
+- **Se quitó** su ventana de vidrio borroso, que gasta gráficos y dejaría capturar las pestañas de incógnito, además de su logo y sus vibraciones.
+- **Incógnito con huella:** si las pestañas están bloqueadas se abre el selector completo, que es el que pide la huella.
+- **Iconos:** las pestañas que no se han cargado también muestran el de su sitio, o su primera letra.
+
+**El nombre del sitio centrado ya estaba.** Chromium 159 centra el candado y el nombre cuando la interfaz limpia está encendida y no se está escribiendo. No hizo falta tomar los parches de Bare para eso, que eran la parte más delicada del plan.
+
+**Cómo se probó**
+
+- El Java de los 2 módulos que cambian compila sin fallas. Pasa las revisiones estrictas de Google (errorprone y NullAway) sin avisos en lo nuevo, y los recursos de la app completa enlazan.
+- El panel se usó en un Android 15 simulado (Robolectric), con el código compilado y los recursos reales de la app: 33 pruebas, todas pasan. Se tocó, deslizó y arrastró con toques simulados en los dos lados, en lista y en miniaturas, con tema claro y oscuro, en incógnito, en un teléfono chico y acostado. También se revisó que al cerrarse no deje nada en la pantalla.
+- En esas imágenes se vieron y corrigieron 2 detalles: el sitio salía repetido en páginas sin título, y el título se cortaba mucho en las miniaturas.
+- `scripts/06-probar-version.sh`: todos los parches entran en Chromium 159.0.8154.112, y el código que dejan es el mismo que se compiló.
+- Ensayo de continuar la corrida 17: sobre su código, `kn-actualizar-arbol.sh` acepta juntos los cambios de 10.61 a 10.64, y el resultado es el mismo que aplicarlos de cero.
+- `pruebas/correr.sh`: 534 pruebas, todas pasan. `shellcheck` sin avisos y los enlaces sin fallas.
+- En GitHub falló la prueba `actualizaciones` sin que el parche tuviera que ver: Maven Central rechazó la descarga de `org.json` (error 429), y la dirección de respaldo era del mismo servicio. Ahora hay una tercera, de otra copia, con la misma huella comprobada. Con Maven bloqueado a propósito pasan las 18.
+
+**Sin probar:** la compilación completa, y el panel dentro del navegador real. En la prueba simulada las pestañas eran de mentira, y la conexión con el botón de pestañas solo está compilada.
+
+**Qué revisar en el teléfono**
+
+1. Recién instalado, el botón de pestañas abre el selector de siempre.
+2. Enciende el panel **A la izquierda**, vuelve a una página y toca el botón de pestañas.
+3. Cierra una pestaña deslizándola y toca **Deshacer**.
+4. Cierra la última pestaña: debe quedar una pestaña nueva, no salirse del navegador.
+5. Abre el panel en incógnito y con **Negro puro**.
+
+**Lo que se aprendió:** Robolectric corre sobre lo ya compilado con las bibliotecas de Maven y la imagen de Android que publica Chromium. Sirve para probar una pantalla nueva en 20 segundos, antes de gastar horas en compilar.

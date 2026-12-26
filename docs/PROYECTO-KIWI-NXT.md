@@ -45,12 +45,12 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 ## 3. Estado actual (lo que ya está en `main`)
 
-Al 25 de diciembre de 2026:
+Al 26 de diciembre de 2026:
 
 - **Publicado:** la r8, con Chromium 158.0.8127.88, y desde el 25 de diciembre la `v159.0.8154.112-r1` como versión de prueba.
 - **En el código:** Chromium 159.0.8154.112, con los pull request 46, 47 y 48 ya fusionados.
 - **Compilada, sin probar en un teléfono:** la 159, que es esa r1. La corrida 17 de GitHub (`51829720599`) continuó la 16 con el arreglo de la unión (INFORME 10.60) y terminó bien el 25 de diciembre. Su `KiwiNXT-arm64` se puede bajar hasta el 24 de enero de 2027. Trae el DevKit 0.2.1 y las extensiones sin fijar en la barra (INFORME 10.59).
-- **Sin compilar:** 3 cambios chicos tomados de Helium, para extensiones y depuración (INFORME 10.61), la etapa 1 de la interfaz limpia: el interruptor, el ahorro de memoria y 3 apagados más de Helium (INFORME 10.62), y la etapa 2: elegir los botones, el nombre del sitio al leer y el tema negro puro (INFORME 10.63). Todo lo que se ve viene apagado de fábrica: el navegador arranca con la interfaz clásica de Kiwi. El árbol terminado de la corrida 17 está guardado hasta el 28 de diciembre a la 1:10 de la tarde, hora de El Salvador.
+- **Sin compilar:** 3 cambios chicos tomados de Helium, para extensiones y depuración (INFORME 10.61), la etapa 1 de la interfaz limpia: el interruptor, el ahorro de memoria y 3 apagados más de Helium (INFORME 10.62), la etapa 2: elegir los botones, el nombre del sitio al leer y el tema negro puro (INFORME 10.63), y la etapa 3: el panel lateral de pestañas (INFORME 10.64). Todo lo que se ve viene apagado de fábrica: el navegador arranca con la interfaz clásica de Kiwi. El árbol terminado de la corrida 17 está guardado hasta el 28 de diciembre a la 1:10 de la tarde, hora de El Salvador.
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
 Lo que trae:
@@ -153,11 +153,11 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 ## 8. Qué sigue
 
 1. Instalar en el teléfono el `KiwiNXT-arm64` de la corrida 17 (`51829720599`) y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
-2. Compilar los cambios de INFORME 10.61, 10.62 y 10.63, todos juntos: **Run workflow** en `claude/aportes` y `51829720599` en `continuar_run`, antes del 28 de diciembre a la 1:10 de la tarde. Después de esa fecha se compila de cero.
+2. Compilar los cambios de INFORME 10.61 a 10.64, todos juntos: **Run workflow** en `claude/aportes` y `51829720599` en `continuar_run`, antes del 28 de diciembre a la 1:10 de la tarde. Después de esa fecha se compila de cero.
 3. Publicar esa compilación y pasar los README a la 159 cuando sea la versión estable.
 4. DevKit 0.2.1: probarlo en ese mismo APK, que ya lo trae.
 5. Extensiones sin fijar (INFORME 10.59): van en el mismo APK. Al publicarlo, rehacer la captura del menú de extensiones.
-6. Interfaz limpia: probar las etapas 1 y 2 en el teléfono (Ajustes > **Apariencia**, lista en INFORME 10.63) y decidir la etapa 3, que se adaptaría de Bare (`docs/PLAN-CHROMIUM-159.md`, sección 9.2).
+6. Interfaz limpia: probar las 3 etapas en el teléfono (Ajustes > **Apariencia**, listas en INFORME 10.63 y 10.64). Con la 3 queda completo el plan de `docs/PLAN-CHROMIUM-159.md`, sección 9.2.
 7. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
 
 ---

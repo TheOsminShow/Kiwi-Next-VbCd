@@ -68,6 +68,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Elegir los botones de la barra inferior | ✅ por probar en teléfonos | Kiwi no lo tenía. Ajustes > Apariencia > **Botones de la barra inferior** (`kiwi-personalizar-barra`). Aparece al encender la interfaz limpia |
 | Nombre del sitio al leer | ✅ por probar en teléfonos | Kiwi no lo tenía. Una pastilla abajo cuando las barras se esconden (`kiwi-pildora-al-leer`). Apagado por defecto |
 | Tema negro puro | ✅ por probar en teléfonos | Ajustes > Apariencia > Tema (`kiwi-tema-negro`). Apagado por defecto, solo con el tema oscuro |
+| Panel lateral de pestañas | ✅ por probar en teléfonos | Kiwi no lo tenía. Ajustes > Apariencia (`kiwi-tira-lateral-de-pestanas`), a la izquierda o a la derecha. Desactivado por defecto |
 | Deslizar en los bordes para atrás/adelante | ✅ por probar en el Note 9 | Chromium 158 ya trae el gesto en teléfonos con botones de navegación (con gestos, los bordes son de Android). `kiwi-bordes-atras-adelante` agrega el interruptor en Ajustes > Apariencia, encendido por defecto |
 | Deslizar hacia arriba en la barra para ver pestañas | ⛔ descartada | Descartada para 2027: basta con el botón de pestañas. Kiwi: `up_swipe` |
 | Botón "mano" para alcanzar arriba (barra abajo) | 🔧 Más adelante | Sin año fijo. Kiwi: `overscroll_button` |

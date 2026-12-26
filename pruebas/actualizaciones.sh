@@ -10,17 +10,23 @@ command -v javac >/dev/null || { echo "Falta javac (sudo apt install default-jdk
 PARCHE="$RAIZ/patches/KiwiNext/kiwi-buscar-actualizaciones.patch"
 OMAHA=chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha
 
-bajar() {  # direccion, archivo, otra direccion por si la primera no contesta
-  [[ -s "$2" ]] && return
-  mkdir -p "$(dirname "$2")"
-  curl -fsSL --retry 3 -o "$2.tmp" "$1" || { [[ -n "${3:-}" ]] && curl -fsSL --retry 3 -o "$2.tmp" "$3"; } || { echo "No pude bajar $1"; exit 1; }
-  mv "$2.tmp" "$2"
+bajar() {  # archivo, direccion, otras direcciones por si la primera no contesta
+  local archivo="$1" u; shift
+  [[ -s "$archivo" ]] && return
+  mkdir -p "$(dirname "$archivo")"
+  for u in "$@"; do
+    curl -fsSL --retry 3 -o "$archivo.tmp" "$u" && { mv "$archivo.tmp" "$archivo"; return; }
+  done
+  echo "No pude bajar $1"; exit 1
 }
 VN="$CACHE_PRUEBAS/$CHROMIUM/$OMAHA/VersionNumber.java"
 JSON="$CACHE_PRUEBAS/json-20240303.jar"   # el org.json que Android ya trae
-bajar "https://raw.githubusercontent.com/chromium/chromium/$CHROMIUM/$OMAHA/VersionNumber.java" "$VN"
-bajar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar "$JSON" \
-  https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar
+bajar "$VN" "https://raw.githubusercontent.com/chromium/chromium/$CHROMIUM/$OMAHA/VersionNumber.java"
+# Las 2 primeras son Maven Central, que a veces rechaza a los runners de GitHub (error 429).
+# La tercera es otra copia del mismo archivo. La huella de abajo vale para las 3.
+R=org/json/json/20240303/json-20240303.jar
+bajar "$JSON" "https://repo1.maven.org/maven2/$R" "https://repo.maven.apache.org/maven2/$R" \
+  "https://maven-central.storage-download.googleapis.com/maven2/$R"
 echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $JSON" | sha256sum -c --quiet || { rm -f "$JSON"; exit 1; }
 
 # La clase tal cual esta en el parche, y las 2 anotaciones de Chromium que usa.

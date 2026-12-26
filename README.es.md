@@ -184,6 +184,7 @@ Kiwi NXT es de quien lo usa. Puedes reportar un error, avisar de una extensión 
 - [Kiwi Browser](https://github.com/kiwibrowser), de Arnaud Granal y su comunidad, y su proyecto [src.next](https://github.com/kiwibrowser/src.next): la idea y el camino que Kiwi NXT continúa.
 - [Chromium](https://www.chromium.org/) (BSD-3-Clause), [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) (BSD-3-Clause) y [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) (GPL-3.0).
 - [uBlock Origin](https://github.com/gorhill/uBlock), de Raymond Hill y colaboradores (GPL-3.0), incluido sin cambios salvo su `key`.
+- [Bare Browser](https://github.com/BareBrowser/bare-browser), Copyright (c) 2026, Bare contributors (BSD-3-Clause): el panel lateral de pestañas, que es opcional, está adaptado de su código.
 - Tamper Dev, basado en Tamper Chrome de Google LLC (Apache 2.0, ver [`extensiones/licencias/`](extensiones/licencias/)).
 - Las imágenes usan la fuente Poppins (SIL Open Font License) y los iconos propios de Kiwi NXT; los de los 3 pilares son de Material Icons (Apache 2.0).
 
