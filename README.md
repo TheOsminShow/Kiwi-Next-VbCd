@@ -186,6 +186,7 @@ These documents are in Spanish for now. If you need one of them in English, open
 - [Kiwi Browser](https://github.com/kiwibrowser), by Arnaud Granal and its community, and its [src.next](https://github.com/kiwibrowser/src.next) project: the idea and the path Kiwi NXT continues.
 - [Chromium](https://www.chromium.org/) (BSD-3-Clause), [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) (BSD-3-Clause) and [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) (GPL-3.0).
 - [uBlock Origin](https://github.com/gorhill/uBlock), by Raymond Hill and contributors (GPL-3.0), included unchanged except for its `key`.
+- [Bare Browser](https://github.com/BareBrowser/bare-browser), Copyright (c) 2026, Bare contributors (BSD-3-Clause): the optional side tab panel is adapted from its code.
 - Tamper Dev, based on Tamper Chrome by Google LLC (Apache 2.0, see [`extensiones/licencias/`](extensiones/licencias/)).
 - The images use the Poppins font (SIL Open Font License) and Kiwi NXT's own icons; the ones on the 3 pillars are Material Icons (Apache 2.0).
 

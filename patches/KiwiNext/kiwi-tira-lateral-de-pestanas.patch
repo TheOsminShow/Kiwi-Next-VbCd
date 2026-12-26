@@ -1,0 +1,1634 @@
+description: Kiwi NXT - lista "Panel lateral de pestanas" en Ajustes > Apariencia, desactivada de fabrica. Se puede poner a la izquierda o a la derecha. Con ella, el boton de pestanas abre un panel que se desliza sobre la pagina con las pestanas abiertas, en vez del selector completo, que sigue a un toque en el menu del panel. Tocar una pestana la abre, la X o deslizarla hacia adentro la cierra con opcion de deshacer, y arrastrar el panel hacia su borde lo esconde. El menu deja ver las paginas en miniatura. Usa los colores del tema, tambien en incognito, y solo ocupa memoria mientras esta abierto. Adaptado de BareVerticalTabsDrawer.java de Bare Browser 2.3.0 (https://github.com/BareBrowser/bare-browser), licencia BSD de 3 clausulas, Copyright (c) 2026, Bare contributors; el texto de la licencia va dentro del archivo
+author: Kiwi NXT
+
+---
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -1252,6 +1252,7 @@
+   "java/src/org/chromium/chrome/browser/tabbed_mode/HistoryItemBuilder.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/IncognitoMenuItemViewBinder.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/KeyboardFocusRowManager.java",
++  "java/src/org/chromium/chrome/browser/tabbed_mode/KiwiTabPanel.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/MoreToolsItemBuilder.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/SaveAndShareItemBuilder.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/TabGroupItemBuilder.java",
+--- a/chrome/android/java/res/xml/appearance_preferences.xml
++++ b/chrome/android/java/res/xml/appearance_preferences.xml
+@@ -109,4 +109,11 @@
+         android:order="13"
+         android:title="@string/kiwi_tab_view_title" />
+ 
++    <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
++        android:key="kiwi_tab_panel"
++        android:order="14"
++        android:title="@string/kiwi_tab_panel_title"
++        android:dialogTitle="@string/kiwi_tab_panel_title"
++        android:persistent="false" />
++
+ </PreferenceScreen>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -184,6 +184,7 @@
+ import org.chromium.chrome.browser.incognito.IncognitoTabbedSnapshotController;
+ import org.chromium.chrome.browser.incognito.IncognitoUtils;
+ import org.chromium.chrome.browser.incognito.IncognitoWindowNightModeStateProvider;
++import org.chromium.chrome.browser.incognito.reauth.IncognitoReauthController;
+ import org.chromium.chrome.browser.incognito_window.PreAttachIntentObserver;
+ import org.chromium.chrome.browser.init.ActivityProfileProvider;
+ import org.chromium.chrome.browser.latency_injection.StartupLatencyInjector;
+@@ -237,6 +238,7 @@
+ import org.chromium.chrome.browser.password_manager.PasswordManagerLauncher;
+ import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
+ import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.preferences.Pref;
+ import org.chromium.chrome.browser.price_change.PriceChangeModuleBuilder;
+ import org.chromium.chrome.browser.price_tracking.PriceDropNotificationManagerFactory;
+@@ -298,6 +300,7 @@
+ import org.chromium.chrome.browser.tab_group_sync.TabGroupSyncServiceFactory;
+ import org.chromium.chrome.browser.tab_group_sync.TabGroupSyncUtils;
+ import org.chromium.chrome.browser.tab_ui.ActionConfirmationManager;
++import org.chromium.chrome.browser.tab_ui.TabContentManager;
+ import org.chromium.chrome.browser.tab_ui.TabGridIphDialogCoordinator;
+ import org.chromium.chrome.browser.tab_ui.TabSwitcher;
+ import org.chromium.chrome.browser.tab_ui.TabSwitcherUtils;
+@@ -305,6 +308,7 @@
+ import org.chromium.chrome.browser.tab_ui.close_all_tabs.CloseAllTabsHelper;
+ import org.chromium.chrome.browser.tab_ui.undo_tab_close_snackbar.TabUndoBarController;
+ import org.chromium.chrome.browser.tab_ui.undo_tab_close_snackbar.UndoBarController;
++import org.chromium.chrome.browser.tabbed_mode.KiwiTabPanel;
+ import org.chromium.chrome.browser.tabbed_mode.TabbedAppMenuPropertiesDelegate;
+ import org.chromium.chrome.browser.tabbed_mode.TabbedRootUiCoordinator;
+ import org.chromium.chrome.browser.tabmodel.AsyncTabParamsManager;
+@@ -321,6 +325,7 @@
+ import org.chromium.chrome.browser.tabmodel.TabClosingSource;
+ import org.chromium.chrome.browser.tabmodel.TabClosureParams;
+ import org.chromium.chrome.browser.tabmodel.TabClosureParamsUtils;
++import org.chromium.chrome.browser.tabmodel.TabCreatorManager;
+ import org.chromium.chrome.browser.tabmodel.TabCreatorUtil;
+ import org.chromium.chrome.browser.tabmodel.TabGroupMetadata;
+ import org.chromium.chrome.browser.tabmodel.TabGroupUtils;
+@@ -673,6 +678,8 @@
+ 
+     private MultiInstanceManager mMultiInstanceManager;
+     private @Nullable TabUndoBarController mUndoBarPopupController;
++    // Kiwi NXT: exists only while it is on screen.
++    private @Nullable KiwiTabPanel mKiwiTabPanel;
+     private @MonotonicNonNull LayoutManagerChrome mLayoutManager;
+     private @MonotonicNonNull ViewGroup mContentContainer;
+     private @Nullable ToolbarControlContainer mControlContainer;
+@@ -1528,11 +1535,76 @@
+ 
+         if (isExit) {
+             hideOverview(/* animate= */ true);
+-        } else {
++        } else if (!maybeShowKiwiTabPanel()) {
+             showOverview();
+         }
+     }
+ 
++    /**
++     * Kiwi NXT: opens the panel with the tabs, if the user turned it on in Settings.
++     *
++     * @return Whether the panel is open. If not, the tab switcher has to be opened instead.
++     */
++    private boolean maybeShowKiwiTabPanel() {
++        if (mKiwiTabPanel != null) return true;
++        if (KiwiPreferences.getTabPanel() == KiwiPreferences.TabPanel.OFF
++                || isInOverviewMode()
++                || !mTabModelSelector.isTabStateInitialized()
++                || mTabModelSelector.getCurrentTab() == null) {
++            return false;
++        }
++
++        // The tab switcher is the one that asks for the fingerprint to show the Incognito tabs.
++        IncognitoReauthController reauthController =
++                mRootUiCoordinator.getIncognitoReauthControllerSupplier().get();
++        if (reauthController != null
++                && mTabModelSelector.isIncognitoBrandedModelSelected()
++                && (reauthController.isReauthPageShowing()
++                        || reauthController.isIncognitoReauthPending())) {
++            return false;
++        }
++
++        TabCreatorManager tabCreators = getTabCreatorManagerSupplier().get();
++        TabContentManager tabContentManager = getTabContentManagerSupplier().get();
++        TabObscuringHandler obscuringHandler = getTabObscuringHandler();
++        CompositorViewHolder compositorViewHolder = getCompositorViewHolderSupplier().get();
++        if (tabCreators == null
++                || tabContentManager == null
++                || obscuringHandler == null
++                || compositorViewHolder == null) {
++            return false;
++        }
++
++        compositorViewHolder.hideKeyboard(CallbackUtils.emptyRunnable());
++        mKiwiTabPanel =
++                new KiwiTabPanel(
++                        this,
++                        findViewById(android.R.id.content),
++                        mTabModelSelector,
++                        tabCreators,
++                        tabContentManager,
++                        getSnackbarManager(),
++                        obscuringHandler,
++                        getOnBackPressedDispatcher(),
++                        new KiwiTabPanel.Delegate() {
++                            @Override
++                            public void openTabSwitcher() {
++                                showOverview();
++                            }
++
++                            @Override
++                            public void runMenuAction(int menuId) {
++                                onMenuOrKeyboardAction(menuId, /* fromMenu= */ false);
++                            }
++
++                            @Override
++                            public void onPanelClosed() {
++                                mKiwiTabPanel = null;
++                            }
++                        });
++        return true;
++    }
++
+     private void initializeToolbarManager() {
+         try (TraceEvent e = TraceEvent.scoped("ChromeTabbedActivity.initializeToolbarManager")) {
+             assert mUndoBarPopupController != null;
+@@ -5694,6 +5766,7 @@
+     @Override
+     @SuppressWarnings("NullAway")
+     public void onDestroyInternal() {
++        if (mKiwiTabPanel != null) mKiwiTabPanel.destroy();
+ 
+         if (mPrefChangeRegistrar != null) {
+             mPrefChangeRegistrar.destroy();
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
+@@ -30,6 +30,7 @@
+ import org.chromium.chrome.browser.night_mode.NightModeUtils;
+ import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
+ import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences.TabPanel;
+ import org.chromium.chrome.browser.preferences.Pref;
+ import org.chromium.chrome.browser.preferences.PrefServiceUtil;
+ import org.chromium.chrome.browser.profiles.Profile;
+@@ -42,6 +43,7 @@
+ import org.chromium.chrome.browser.ui.bottombar.BottomBarConfigUtils;
+ import org.chromium.chrome.browser.ui.vertical_tabs.VerticalTabUtils;
+ import org.chromium.components.bookmarks.BookmarkBarVisibilityState;
++import org.chromium.components.browser_ui.settings.ChromeBaseListPreference;
+ import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
+ import org.chromium.components.browser_ui.settings.CustomDividerFragment;
+ import org.chromium.components.browser_ui.settings.SettingsUtils;
+@@ -73,6 +75,7 @@
+     private static final String PREF_KIWI_KEEP_BAR_TEXT = "kiwi_keep_bar_text";
+     private static final String PREF_KIWI_EDGE_SWIPE = "kiwi_edge_swipe";
+     private static final String PREF_KIWI_TAB_VIEW = "kiwi_tab_view";
++    private static final String PREF_KIWI_TAB_PANEL = "kiwi_tab_panel";
+ 
+     private static final String USER_ACTION_BOTTOM_BAR_ENABLED = "Settings.BottomBar.Enabled";
+     private static final String USER_ACTION_BOTTOM_BAR_DISABLED = "Settings.BottomBar.Disabled";
+@@ -112,6 +115,7 @@
+         initKiwiSwitch(PREF_KIWI_READING_PILL, ChromePreferenceKeys.KIWI_READING_PILL);
+         initKiwiSwitch(PREF_KIWI_KEEP_BAR_TEXT, ChromePreferenceKeys.KIWI_KEEP_BAR_TEXT);
+         initKiwiSwitch(PREF_KIWI_EDGE_SWIPE, ChromePreferenceKeys.KIWI_EDGE_SWIPE_NAVIGATION);
++        initKiwiTabPanelPref();
+     }
+ 
+     @Override
+@@ -205,6 +209,32 @@
+                     return true;
+                 });
+     }
++
++    /** Kiwi NXT: the panel with the tabs is off until the user chooses its side. */
++    private void initKiwiTabPanelPref() {
++        ChromeBaseListPreference list =
++                (ChromeBaseListPreference) findPreference(PREF_KIWI_TAB_PANEL);
++        list.setEntries(
++                new String[] {
++                    getString(R.string.kiwi_tab_panel_off),
++                    getString(R.string.kiwi_tab_panel_left),
++                    getString(R.string.kiwi_tab_panel_right)
++                });
++        list.setEntryValues(
++                new String[] {
++                    String.valueOf(TabPanel.OFF),
++                    String.valueOf(TabPanel.LEFT),
++                    String.valueOf(TabPanel.RIGHT)
++                });
++        list.setValue(String.valueOf(KiwiPreferences.getTabPanel()));
++        // The list puts the chosen option here.
++        list.setSummary("%s");
++        list.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiPreferences.setTabPanel(Integer.parseInt((String) newValue));
++                    return true;
++                });
++    }
+ 
+     private void initBookmarkBarPref() {
+         if (!shouldShowBookmarkPref(getContext())) {
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/KiwiTabPanel.java
+@@ -0,0 +1,1283 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++//
++// Adapted from BareVerticalTabsDrawer.java, of Bare Browser
++// (https://github.com/BareBrowser/bare-browser):
++//
++// BSD 3-Clause License
++//
++// Copyright (c) 2026, Bare contributors
++//
++// Redistribution and use in source and binary forms, with or without
++// modification, are permitted provided that the following conditions are met:
++//
++// 1. Redistributions of source code must retain the above copyright notice, this
++//    list of conditions and the following disclaimer.
++//
++// 2. Redistributions in binary form must reproduce the above copyright notice,
++//    this list of conditions and the following disclaimer in the documentation
++//    and/or other materials provided with the distribution.
++//
++// 3. Neither the name of the copyright holder nor the names of its
++//    contributors may be used to endorse or promote products derived from
++//    this software without specific prior written permission.
++//
++// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
++// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++// DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
++// FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
++// DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
++// SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
++// CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
++// OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++package org.chromium.chrome.browser.tabbed_mode;
++
++import android.animation.Animator;
++import android.animation.AnimatorListenerAdapter;
++import android.animation.ValueAnimator;
++import android.app.Activity;
++import android.content.Context;
++import android.content.res.ColorStateList;
++import android.graphics.Bitmap;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Matrix;
++import android.graphics.Outline;
++import android.graphics.drawable.Drawable;
++import android.graphics.drawable.GradientDrawable;
++import android.graphics.drawable.RippleDrawable;
++import android.text.TextUtils;
++import android.util.Size;
++import android.view.Gravity;
++import android.view.HapticFeedbackConstants;
++import android.view.Menu;
++import android.view.MotionEvent;
++import android.view.VelocityTracker;
++import android.view.View;
++import android.view.ViewConfiguration;
++import android.view.ViewGroup;
++import android.view.ViewOutlineProvider;
++import android.view.animation.PathInterpolator;
++import android.widget.FrameLayout;
++import android.widget.ImageButton;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.PopupMenu;
++import android.widget.TextView;
++
++import androidx.activity.OnBackPressedCallback;
++import androidx.activity.OnBackPressedDispatcher;
++import androidx.annotation.ColorInt;
++import androidx.annotation.DrawableRes;
++import androidx.annotation.IdRes;
++import androidx.annotation.Px;
++import androidx.annotation.StyleRes;
++import androidx.core.graphics.ColorUtils;
++import androidx.core.graphics.Insets;
++import androidx.core.view.OneShotPreDrawListener;
++import androidx.core.view.ViewCompat;
++import androidx.core.view.WindowInsetsCompat;
++import androidx.recyclerview.widget.DefaultItemAnimator;
++import androidx.recyclerview.widget.DiffUtil;
++import androidx.recyclerview.widget.GridLayoutManager;
++import androidx.recyclerview.widget.ItemTouchHelper;
++import androidx.recyclerview.widget.LinearLayoutManager;
++import androidx.recyclerview.widget.RecyclerView;
++
++import org.chromium.base.Callback;
++import org.chromium.base.lifetime.Destroyable;
++import org.chromium.base.supplier.ObservableSuppliers;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences.TabPanel;
++import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.tab.TabFavicon;
++import org.chromium.chrome.browser.tab.TabLaunchType;
++import org.chromium.chrome.browser.tab.TabObscuringHandler;
++import org.chromium.chrome.browser.tab.TabSelectionType;
++import org.chromium.chrome.browser.tab_ui.TabContentManager;
++import org.chromium.chrome.browser.tabmodel.TabClosureParams;
++import org.chromium.chrome.browser.tabmodel.TabCreatorManager;
++import org.chromium.chrome.browser.tabmodel.TabList;
++import org.chromium.chrome.browser.tabmodel.TabModel;
++import org.chromium.chrome.browser.tabmodel.TabModelObserver;
++import org.chromium.chrome.browser.tabmodel.TabModelSelector;
++import org.chromium.chrome.browser.toolbar.settings.AddressBarPreference;
++import org.chromium.chrome.browser.ui.bottombar.BottomBarConfigUtils;
++import org.chromium.chrome.browser.ui.favicon.FaviconHelper;
++import org.chromium.chrome.browser.ui.messages.snackbar.SnackbarManager;
++import org.chromium.chrome.browser.ui.messages.snackbar.SnackbarManager.ParentOverrideSlot;
++import org.chromium.components.browser_ui.styles.IncognitoColors;
++import org.chromium.components.embedder_support.util.UrlUtilities;
++import org.chromium.components.url_formatter.UrlFormatter;
++import org.chromium.ui.base.ViewUtils;
++import org.chromium.url.GURL;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++
++/**
++ * Kiwi NXT: the open tabs in a panel that slides in from one side, over the page. It is off until
++ * the user turns it on in Settings. Then the tab switcher button opens it, and the tab switcher
++ * stays one tap away, in the menu of the panel.
++ *
++ * <p>It is a view over the browser's own tabs: it keeps none, and selecting, closing and opening
++ * them goes through the same code as everywhere else. A panel exists only while it is on screen.
++ */
++@NullMarked
++public class KiwiTabPanel implements Destroyable {
++    /** What the panel asks of the window it is in. */
++    public interface Delegate {
++        /** Opens the tab switcher, with the groups, the search and the Incognito tabs. */
++        void openTabSwitcher();
++
++        /** Does what an item of the app menu does. */
++        void runMenuAction(@IdRes int menuId);
++
++        /** The panel is gone. */
++        void onPanelClosed();
++    }
++
++    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
++    private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
++
++    private static final int SLIDE_MS = 260;
++    private static final float WIDTH_FRACTION = 0.85f;
++    private static final int MAX_WIDTH_DP = 360;
++    private static final int ELEVATION_DP = 16;
++
++    private static final int ICON_SIZE_DP = 24;
++    private static final int BUTTON_SIZE_DP = 48;
++    private static final int CARD_BUTTON_WIDTH_DP = 40;
++    private static final int ROW_HEIGHT_DP = 56;
++    private static final int PICTURE_HEIGHT_DP = 96;
++    private static final int CORNER_DP = 14;
++    private static final int SPACE_DP = 4;
++    private static final int RIPPLE_ALPHA = 0x1F;
++
++    // Dragging the panel this far, or this fast, toward its edge closes it.
++    private static final float DRAG_CLOSE_FRACTION = 0.3f;
++    private static final int DRAG_FLING_DP_PER_S = 600;
++
++    // Swiping a tab this far, or this fast, away from the edge of the panel closes the tab.
++    private static final float SWIPE_CLOSE_FRACTION = 0.4f;
++    private static final int SWIPE_CLOSE_MIN_DP = 56;
++    private static final int SWIPE_FLING_DP_PER_S = 500;
++    private static final int SWIPE_MAX_DP_PER_S = 4000;
++    private static final float SWIPE_START_RATIO = 1.5f;
++    private static final int ITEM_MOVE_MS = 200;
++    private static final int ITEM_FADE_MS = 140;
++
++    private static final int MENU_PICTURES = 1;
++    private static final int MENU_TAB_SWITCHER = 2;
++    private static final int MENU_CLOSE_ALL = 3;
++
++    /** Draws a tab again with no animation of its own. */
++    private static final Object REBIND = new Object();
++
++    private final Activity mActivity;
++    private final TabModelSelector mSelector;
++    private final TabModel mModel;
++    private final TabCreatorManager mTabCreators;
++    private final TabContentManager mTabContentManager;
++    private final SnackbarManager mSnackbarManager;
++    private final TabObscuringHandler mObscuringHandler;
++    private final TabObscuringHandler.Token mObscuringToken;
++    private final Delegate mDelegate;
++    private final boolean mIsIncognito;
++
++    /** 1 when the panel comes from the left edge and -1 when it comes from the right one. */
++    private final int mSide;
++
++    /** Whether the tabs start at the bottom, next to the thumb and to the button that opened it. */
++    private final boolean mStartsAtBottom;
++
++    private final FaviconHelper mFaviconHelper = new FaviconHelper();
++    private final TabAdapter mAdapter = new TabAdapter();
++    private final DefaultItemAnimator mItemAnimator = new DefaultItemAnimator();
++    private final FrameLayout mRoot;
++    private final View mScrim;
++    private final Panel mPanel;
++    private final TextView mCount;
++    private final RecyclerView mList;
++
++    private final Callback<TabModel> mModelChanged = this::onModelChanged;
++    private final TabModelObserver mModelObserver =
++            new TabModelObserver() {
++                @Override
++                public void didAddTab(
++                        Tab tab, int type, int creationState, boolean markedForSelection) {
++                    refreshSoon();
++                }
++
++                @Override
++                public void didSelectTab(Tab tab, int type, int lastId) {
++                    // A new tab, maybe a link opened from another app: that is the page to see.
++                    if (type == TabSelectionType.FROM_NEW) {
++                        close();
++                    } else {
++                        refreshSoon();
++                    }
++                }
++
++                @Override
++                public void didMoveTab(Tab tab, int newIndex, int curIndex) {
++                    refreshSoon();
++                }
++
++                @Override
++                public void tabRemoved(Tab tab) {
++                    refreshSoon();
++                }
++
++                @Override
++                public void didRemoveTabForClosure(Tab tab) {
++                    refreshSoon();
++                }
++
++                @Override
++                public void tabClosureUndone(Tab tab) {
++                    refreshSoon();
++                }
++            };
++    private final OnBackPressedCallback mBackCallback =
++            new OnBackPressedCallback(/* enabled= */ true) {
++                @Override
++                public void handleOnBackPressed() {
++                    close();
++                }
++            };
++
++    private LinearLayoutManager mLayoutManager;
++    private @Nullable ValueAnimator mAnimator;
++    private @Nullable PopupMenu mMenu;
++    private boolean mShowsPictures;
++    private boolean mIsOpen = true;
++    private boolean mIsDestroyed;
++    private boolean mIsRefreshPosted;
++    private float mProgress;
++
++    /**
++     * Builds the panel and slides it in.
++     *
++     * @param activity The window with the tabs.
++     * @param content The view that holds everything in the window.
++     * @param selector The tabs of the window. The panel shows the normal ones or the Incognito
++     *     ones, whichever are in use.
++     * @param tabCreators Opens a new tab when the last one is closed.
++     * @param tabContentManager Has the pictures of the pages.
++     * @param snackbarManager Shows the button to undo the closing of a tab.
++     * @param obscuringHandler Hides the page from the screen readers while it is covered.
++     * @param backPressedDispatcher Lets the back gesture close the panel.
++     * @param delegate What the panel asks of the window.
++     */
++    public KiwiTabPanel(
++            Activity activity,
++            ViewGroup content,
++            TabModelSelector selector,
++            TabCreatorManager tabCreators,
++            TabContentManager tabContentManager,
++            SnackbarManager snackbarManager,
++            TabObscuringHandler obscuringHandler,
++            OnBackPressedDispatcher backPressedDispatcher,
++            Delegate delegate) {
++        mActivity = activity;
++        mSelector = selector;
++        mModel = selector.getCurrentModel();
++        mTabCreators = tabCreators;
++        mTabContentManager = tabContentManager;
++        mSnackbarManager = snackbarManager;
++        mObscuringHandler = obscuringHandler;
++        mDelegate = delegate;
++        mIsIncognito = mModel.isIncognitoBranded();
++        mSide = KiwiPreferences.getTabPanel() == TabPanel.RIGHT ? -1 : 1;
++        mStartsAtBottom =
++                !AddressBarPreference.isToolbarConfiguredToShowOnTop()
++                        || BottomBarConfigUtils.isBottomBarEnabled(activity);
++        mShowsPictures = KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_TAB_PANEL_PICTURES);
++
++        mScrim = new View(activity);
++        mScrim.setBackgroundColor(activity.getColor(R.color.default_scrim_color));
++        mScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        mScrim.setOnClickListener(_ -> close());
++
++        mCount = new TextView(activity);
++        mList = new RecyclerView(activity);
++        mLayoutManager = createLayoutManager();
++        FrameLayout listHolder = createListHolder();
++
++        mPanel = new Panel(activity, mSide, this::dragTo, this::finishDrag);
++        mPanel.setBackgroundColor(IncognitoColors.getColorSurface(activity, mIsIncognito));
++        mPanel.setElevation(dp(ELEVATION_DP));
++        mPanel.addView(createHeader(), new LinearLayout.LayoutParams(MATCH, WRAP));
++        mPanel.addView(listHolder, new LinearLayout.LayoutParams(MATCH, 0, /* weight= */ 1f));
++        mPanel.addView(createFooter(), new LinearLayout.LayoutParams(MATCH, WRAP));
++        ViewCompat.setAccessibilityPaneTitle(
++                mPanel, activity.getString(R.string.kiwi_tab_panel_title));
++
++        mRoot = new FrameLayout(activity);
++        mRoot.addView(mScrim, new FrameLayout.LayoutParams(MATCH, MATCH));
++        // The user chose the left or the right, whatever the direction of the language.
++        mRoot.addView(
++                mPanel,
++                new FrameLayout.LayoutParams(
++                        MATCH, MATCH, mSide == 1 ? Gravity.LEFT : Gravity.RIGHT));
++        mRoot.addOnLayoutChangeListener((_, _, _, _, _, _, _, _, _) -> updateInsetsSoon());
++        mPanel.addOnLayoutChangeListener((_, _, _, _, _, _, _, _, _) -> applyProgress(mProgress));
++        content.addView(mRoot, new ViewGroup.LayoutParams(MATCH, MATCH));
++        // Takes the focus from the page, with its keyboard and its text selection. Also, if the tab
++        // with the focus is closed from here, Android would hand the focus to the address bar.
++        mPanel.setFocusableInTouchMode(true);
++        mPanel.requestFocus();
++
++        mObscuringToken = obscuringHandler.obscure(TabObscuringHandler.Target.ALL_TABS_AND_TOOLBAR);
++        snackbarManager.pushParentViewOverride(
++                ParentOverrideSlot.ONE_OFF, listHolder, ObservableSuppliers.alwaysZero());
++        backPressedDispatcher.addCallback(mBackCallback);
++        selector.addObserverToAllModels(mModelObserver);
++        selector.getCurrentTabModelSupplier().addSyncObserver(mModelChanged);
++
++        refresh(/* animate= */ false);
++        // Once everything has a size, and before it is drawn for the first time.
++        OneShotPreDrawListener.add(mRoot, this::slideIn);
++    }
++
++    private void slideIn() {
++        if (!mIsOpen) return;
++        updateInsets();
++        // Starts with the tab on screen about halfway down, however many there are.
++        int position = mAdapter.getSelectedPosition();
++        if (position != RecyclerView.NO_POSITION) {
++            int offset = Math.max(0, (mList.getHeight() - dp(2 * ROW_HEIGHT_DP)) / 2);
++            mLayoutManager.scrollToPositionWithOffset(position, offset);
++        }
++        animateTo(1f, null);
++    }
++
++    /** Slides the panel out. It cannot be used again. */
++    public void close() {
++        if (!mIsOpen) return;
++        stopListening();
++        animateTo(0f, this::destroy);
++    }
++
++    /** Takes the panel away at once. */
++    @Override
++    public void destroy() {
++        if (mIsDestroyed) return;
++        mIsDestroyed = true;
++        if (mIsOpen) stopListening();
++        if (mAnimator != null) mAnimator.cancel();
++        mFaviconHelper.destroy();
++        mObscuringHandler.unobscure(mObscuringToken);
++        giveFocusBack();
++        if (mRoot.getParent() instanceof ViewGroup parent) parent.removeView(mRoot);
++        mDelegate.onPanelClosed();
++    }
++
++    private void stopListening() {
++        mIsOpen = false;
++        if (mMenu != null) mMenu.dismiss();
++        mBackCallback.remove();
++        mSelector.getCurrentTabModelSupplier().removeObserver(mModelChanged);
++        mSelector.removeObserverFromAllModels(mModelObserver);
++        // The button to undo stays on screen, now over the page.
++        mSnackbarManager.popParentViewOverride(ParentOverrideSlot.ONE_OFF);
++    }
++
++    /** Android gives the focus to the address bar if the view that had it is taken away. */
++    private void giveFocusBack() {
++        if (!mRoot.hasFocus()) return;
++        Tab tab = mSelector.getCurrentTab();
++        View page = tab == null || tab.isNativePage() ? null : tab.getView();
++        if (page == null || !page.requestFocus()) mRoot.clearFocus();
++    }
++
++    // Views.
++
++    private int dp(int value) {
++        return ViewUtils.dpToPx(mActivity, value);
++    }
++
++    private View createHeader() {
++        LinearLayout header = new LinearLayout(mActivity);
++        header.setGravity(Gravity.CENTER_VERTICAL);
++        header.setPaddingRelative(dp(4 * SPACE_DP), dp(SPACE_DP), dp(SPACE_DP), 0);
++        mCount.setTextAppearance(IncognitoColors.getTextMediumThickPrimary(mIsIncognito));
++        ViewCompat.setAccessibilityHeading(mCount, true);
++        header.addView(mCount, new LinearLayout.LayoutParams(0, WRAP, /* weight= */ 1f));
++        ImageButton menuButton = createIconButton(R.drawable.ic_more_vert_24dp);
++        menuButton.setContentDescription(
++                mActivity.getString(R.string.accessibility_tab_switcher_toolbar_btn_menu));
++        menuButton.setOnClickListener(this::showMenu);
++        header.addView(menuButton);
++        return header;
++    }
++
++    private View createFooter() {
++        TextView newTab = new TextView(mActivity);
++        newTab.setText(mIsIncognito ? R.string.button_new_incognito_tab : R.string.button_new_tab);
++        newTab.setTextAppearance(IncognitoColors.getTextMediumThickPrimary(mIsIncognito));
++        newTab.setGravity(Gravity.CENTER);
++        newTab.setMinHeight(dp(BUTTON_SIZE_DP));
++        newTab.setFocusable(true);
++        newTab.setBackground(
++                createBackground(
++                        IncognitoColors.getColorSurfaceContainerHigh(mActivity, mIsIncognito)));
++        newTab.setOnClickListener(
++                _ -> {
++                    close();
++                    mDelegate.runMenuAction(
++                            mIsIncognito
++                                    ? R.id.new_incognito_tab_menu_id
++                                    : R.id.new_tab_menu_id);
++                });
++        FrameLayout footer = new FrameLayout(mActivity);
++        int margin = dp(3 * SPACE_DP);
++        footer.setPadding(margin, dp(SPACE_DP), margin, margin);
++        footer.addView(newTab, new FrameLayout.LayoutParams(MATCH, WRAP));
++        return footer;
++    }
++
++    private FrameLayout createListHolder() {
++        mList.setLayoutManager(mLayoutManager);
++        mList.setClipToPadding(false);
++        mList.setPadding(dp(2 * SPACE_DP), 0, dp(2 * SPACE_DP), 0);
++        mList.setOverScrollMode(View.OVER_SCROLL_NEVER);
++        mItemAnimator.setSupportsChangeAnimations(false);
++        mItemAnimator.setAddDuration(ITEM_FADE_MS);
++        mItemAnimator.setMoveDuration(ITEM_MOVE_MS);
++        mList.setItemAnimator(mItemAnimator);
++        SwipeGate gate = new SwipeGate();
++        // Before the helper, so the gate has seen the touch when the helper asks it.
++        mList.addOnItemTouchListener(gate);
++        new ItemTouchHelper(new SwipeToClose(gate)).attachToRecyclerView(mList);
++        mList.setAdapter(mAdapter);
++        FrameLayout holder = new FrameLayout(mActivity);
++        holder.addView(mList, createListParams());
++        return holder;
++    }
++
++    private LinearLayoutManager createLayoutManager() {
++        if (mShowsPictures) return new GridLayoutManager(mActivity, /* spanCount= */ 2);
++        LinearLayoutManager layoutManager = new LinearLayoutManager(mActivity);
++        layoutManager.setStackFromEnd(mStartsAtBottom);
++        return layoutManager;
++    }
++
++    /**
++     * A grid cannot be stacked from the end. To start at the bottom it is made as tall as its tabs
++     * and held to the bottom, which looks the same until it fills the space and scrolls.
++     */
++    private FrameLayout.LayoutParams createListParams() {
++        return mShowsPictures && mStartsAtBottom
++                ? new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM)
++                : new FrameLayout.LayoutParams(MATCH, MATCH);
++    }
++
++    private ImageButton createIconButton(@DrawableRes int icon) {
++        ImageButton button = new ImageButton(mActivity);
++        button.setImageResource(icon);
++        button.setImageTintList(
++                ColorStateList.valueOf(
++                        IncognitoColors.getDefaultIconColorSecondary(mActivity, mIsIncognito)));
++        button.setBackground(new RippleDrawable(getRippleColor(), null, null));
++        button.setLayoutParams(
++                new LinearLayout.LayoutParams(dp(BUTTON_SIZE_DP), dp(BUTTON_SIZE_DP)));
++        return button;
++    }
++
++    private ColorStateList getRippleColor() {
++        return ColorStateList.valueOf(
++                ColorUtils.setAlphaComponent(
++                        IncognitoColors.getColorOnSurface(mActivity, mIsIncognito), RIPPLE_ALPHA));
++    }
++
++    private GradientDrawable createRoundShape(@ColorInt int color) {
++        GradientDrawable shape = new GradientDrawable();
++        shape.setCornerRadius(dp(CORNER_DP));
++        shape.setColor(color);
++        return shape;
++    }
++
++    /** A color with round corners that answers to the touch. */
++    private Drawable createBackground(@ColorInt int color) {
++        return new RippleDrawable(
++                getRippleColor(), createRoundShape(color), createRoundShape(Color.WHITE));
++    }
++
++    private void updateInsetsSoon() {
++        mRoot.post(this::updateInsets);
++    }
++
++    /**
++     * Keeps the buttons away from the bars of the system and from the hole of the camera. The
++     * window may or may not go under them, so only the part that does is left free.
++     */
++    private void updateInsets() {
++        WindowInsetsCompat windowInsets = ViewCompat.getRootWindowInsets(mRoot);
++        if (windowInsets == null) return;
++        Insets bars =
++                windowInsets.getInsets(
++                        WindowInsetsCompat.Type.systemBars()
++                                | WindowInsetsCompat.Type.displayCutout());
++        int[] position = new int[2];
++        mRoot.getLocationInWindow(position);
++        View window = mRoot.getRootView();
++        int spaceRight = window.getWidth() - position[0] - mRoot.getWidth();
++        int spaceBottom = window.getHeight() - position[1] - mRoot.getHeight();
++        mPanel.setPadding(
++                mSide == 1 ? Math.max(0, bars.left - position[0]) : 0,
++                Math.max(0, bars.top - position[1]),
++                mSide == 1 ? 0 : Math.max(0, bars.right - spaceRight),
++                Math.max(0, bars.bottom - spaceBottom));
++    }
++
++    private void showMenu(View anchor) {
++        PopupMenu popup = new PopupMenu(mActivity, anchor);
++        Menu menu = popup.getMenu();
++        menu.add(Menu.NONE, MENU_PICTURES, Menu.NONE, R.string.kiwi_tab_panel_pictures)
++                .setCheckable(true)
++                .setChecked(mShowsPictures);
++        menu.add(Menu.NONE, MENU_TAB_SWITCHER, Menu.NONE, R.string.kiwi_tab_panel_open_switcher);
++        menu.add(
++                Menu.NONE,
++                MENU_CLOSE_ALL,
++                Menu.NONE,
++                mIsIncognito
++                        ? R.string.menu_close_all_incognito_tabs
++                        : R.string.menu_close_all_tabs);
++        popup.setOnMenuItemClickListener(item -> onMenuItemClick(item.getItemId()));
++        mMenu = popup;
++        popup.show();
++    }
++
++    private boolean onMenuItemClick(int id) {
++        if (!mIsOpen) return false;
++        if (id == MENU_PICTURES) {
++            togglePictures();
++        } else if (id == MENU_TAB_SWITCHER) {
++            close();
++            // The page is not on screen any more, so it must not get the focus back.
++            mRoot.clearFocus();
++            mDelegate.openTabSwitcher();
++        } else if (id == MENU_CLOSE_ALL) {
++            close();
++            mDelegate.runMenuAction(
++                    mIsIncognito
++                            ? R.id.close_all_incognito_tabs_menu_id
++                            : R.id.close_all_tabs_menu_id);
++        }
++        return true;
++    }
++
++    private void togglePictures() {
++        mShowsPictures = !mShowsPictures;
++        KiwiPreferences.setEnabled(ChromePreferenceKeys.KIWI_TAB_PANEL_PICTURES, mShowsPictures);
++        mLayoutManager = createLayoutManager();
++        mList.setLayoutParams(createListParams());
++        mList.setLayoutManager(mLayoutManager);
++        // The rows and the cards are different views, so all of them are made again.
++        mList.setAdapter(mAdapter);
++        refresh(/* animate= */ false);
++        int position = mAdapter.getSelectedPosition();
++        if (position != RecyclerView.NO_POSITION) mLayoutManager.scrollToPosition(position);
++    }
++
++    // Motion.
++
++    private void animateTo(float target, @Nullable Runnable onEnd) {
++        if (mAnimator != null) mAnimator.cancel();
++        ValueAnimator animator = ValueAnimator.ofFloat(mProgress, target);
++        animator.setDuration(Math.round(SLIDE_MS * Math.abs(target - mProgress)));
++        animator.setInterpolator(new PathInterpolator(0.2f, 0.8f, 0.2f, 1f));
++        animator.addUpdateListener(a -> applyProgress((float) a.getAnimatedValue()));
++        animator.addListener(
++                new AnimatorListenerAdapter() {
++                    private boolean mIsCancelled;
++
++                    @Override
++                    public void onAnimationCancel(Animator animation) {
++                        mIsCancelled = true;
++                    }
++
++                    @Override
++                    public void onAnimationEnd(Animator animation) {
++                        if (mIsCancelled) return;
++                        mAnimator = null;
++                        if (onEnd != null) onEnd.run();
++                    }
++                });
++        mAnimator = animator;
++        animator.start();
++    }
++
++    /** 0 is closed and 1 is open. */
++    private void applyProgress(float progress) {
++        mProgress = progress;
++        mScrim.setAlpha(progress);
++        mPanel.setTranslationX(-mSide * (1f - progress) * mPanel.getWidth());
++    }
++
++    private void dragTo(float dx) {
++        if (!mIsOpen) return;
++        if (mAnimator != null) mAnimator.cancel();
++        applyProgress(Math.max(0f, 1f + Math.min(0f, dx * mSide) / Math.max(1, mPanel.getWidth())));
++    }
++
++    private void finishDrag(float dx, float velocityX) {
++        if (!mIsOpen) return;
++        if (velocityX * mSide < -dp(DRAG_FLING_DP_PER_S)
++                || dx * mSide < -DRAG_CLOSE_FRACTION * mPanel.getWidth()) {
++            close();
++        } else {
++            animateTo(1f, null);
++        }
++    }
++
++    // Tabs.
++
++    private void onModelChanged(TabModel model) {
++        // From the normal tabs to the Incognito ones or back: the tab on screen is another one.
++        if (model != mModel) close();
++    }
++
++    private void refreshSoon() {
++        if (mIsRefreshPosted) return;
++        mIsRefreshPosted = true;
++        mRoot.post(
++                () -> {
++                    mIsRefreshPosted = false;
++                    if (mIsOpen) refresh(/* animate= */ true);
++                });
++    }
++
++    private void refresh(boolean animate) {
++        List<Tab> tabs = new ArrayList<>(mModel.getCount());
++        for (int i = 0; i < mModel.getCount(); i++) {
++            Tab tab = mModel.getTabAt(i);
++            if (tab != null && !tab.isClosing()) tabs.add(tab);
++        }
++        if (tabs.isEmpty()) {
++            close();
++            return;
++        }
++        mAdapter.setTabs(tabs, mModel.getTabAt(mModel.index()), animate);
++        int count = tabs.size();
++        mCount.setText(
++                mActivity
++                        .getResources()
++                        .getQuantityString(
++                                mIsIncognito
++                                        ? R.plurals.instance_switcher_desc_incognito
++                                        : R.plurals.instance_switcher_tab_count_nonzero,
++                                count,
++                                count));
++    }
++
++    private void selectTab(Tab tab) {
++        if (!mIsOpen) return;
++        int index = mModel.indexOf(tab);
++        if (index != TabList.INVALID_TAB_INDEX && index != mModel.index()) {
++            mModel.setIndex(index, TabSelectionType.FROM_USER);
++        }
++        close();
++    }
++
++    /** Takes the tab out of the list now and closes it, with the usual button to undo. */
++    private void closeTab(Tab tab, boolean isSwipe) {
++        if (!mIsOpen || tab.isClosing() || tab.isDestroyed()) return;
++        // A tab that was swiped is already out of sight.
++        mItemAnimator.setRemoveDuration(isSwipe ? 0 : ITEM_FADE_MS);
++        mAdapter.removeTab(tab);
++        openNewTabIfLast();
++        mModel.getTabRemover()
++                .closeTabs(
++                        TabClosureParams.closeTab(tab).allowUndo(true).build(),
++                        /* allowDialog= */ true);
++        // Closing the last tab of a group asks first: the tab comes back if it was not closed.
++        refreshSoon();
++    }
++
++    /**
++     * Without any tab the browser closes itself or shows an empty tab switcher, so the last one
++     * leaves a new tab in its place.
++     */
++    private void openNewTabIfLast() {
++        boolean isLastNormalTab = !mIsIncognito && mModel.getCount() <= 1;
++        if (isLastNormalTab || mSelector.getTotalTabCount() <= 1) {
++            mTabCreators
++                    .getTabCreator(/* incognito= */ false)
++                    .launchNtp(TabLaunchType.FROM_CHROME_UI);
++        }
++    }
++
++    /** Remembers where a touch started, to tell a swipe from a scroll that is a little tilted. */
++    private static class SwipeGate extends RecyclerView.SimpleOnItemTouchListener {
++        private float mDownX;
++        private float mDownY;
++        private float mX;
++        private float mY;
++
++        @Override
++        public boolean onInterceptTouchEvent(RecyclerView view, MotionEvent event) {
++            mX = event.getRawX();
++            mY = event.getRawY();
++            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
++                mDownX = mX;
++                mDownY = mY;
++            }
++            return false;
++        }
++
++        boolean isSideways() {
++            return Math.abs(mX - mDownX) > SWIPE_START_RATIO * Math.abs(mY - mDownY);
++        }
++    }
++
++    /**
++     * Swiping a tab away from the edge of the panel closes the tab. The other way is for the panel,
++     * which goes back to its edge.
++     */
++    private class SwipeToClose extends ItemTouchHelper.Callback {
++        private final SwipeGate mGate;
++        private boolean mIsSwiping;
++        private boolean mIsPastClosePoint;
++
++        SwipeToClose(SwipeGate gate) {
++            mGate = gate;
++        }
++
++        private float getClosePoint(View view) {
++            return Math.max(dp(SWIPE_CLOSE_MIN_DP), SWIPE_CLOSE_FRACTION * view.getWidth());
++        }
++
++        @Override
++        public int getMovementFlags(RecyclerView view, RecyclerView.ViewHolder holder) {
++            // Once a tab is moving it keeps its direction until it is let go.
++            if (!mIsSwiping && !mGate.isSideways()) return 0;
++            return makeMovementFlags(
++                    /* dragFlags= */ 0, mSide == 1 ? ItemTouchHelper.RIGHT : ItemTouchHelper.LEFT);
++        }
++
++        @Override
++        public boolean isLongPressDragEnabled() {
++            return false;
++        }
++
++        @Override
++        public boolean onMove(
++                RecyclerView view,
++                RecyclerView.ViewHolder holder,
++                RecyclerView.ViewHolder target) {
++            return false;
++        }
++
++        @Override
++        public float getSwipeThreshold(RecyclerView.ViewHolder holder) {
++            // It is a share of the list, and a tab may be half as wide.
++            return getClosePoint(holder.itemView) / Math.max(1, mList.getWidth());
++        }
++
++        @Override
++        public float getSwipeEscapeVelocity(float defaultValue) {
++            return dp(SWIPE_FLING_DP_PER_S);
++        }
++
++        @Override
++        public float getSwipeVelocityThreshold(float defaultValue) {
++            return dp(SWIPE_MAX_DP_PER_S);
++        }
++
++        @Override
++        public void onSelectedChanged(RecyclerView.@Nullable ViewHolder holder, int actionState) {
++            super.onSelectedChanged(holder, actionState);
++            mIsPastClosePoint = false;
++            mIsSwiping = actionState == ItemTouchHelper.ACTION_STATE_SWIPE;
++            // The panel must not take the gesture if the finger turns back.
++            if (mIsSwiping) mList.getParent().requestDisallowInterceptTouchEvent(true);
++        }
++
++        @Override
++        public void onChildDraw(
++                Canvas canvas,
++                RecyclerView view,
++                RecyclerView.ViewHolder holder,
++                float dX,
++                float dY,
++                int actionState,
++                boolean isCurrentlyActive) {
++            super.onChildDraw(canvas, view, holder, dX, dY, actionState, isCurrentlyActive);
++            if (actionState != ItemTouchHelper.ACTION_STATE_SWIPE) return;
++            View item = holder.itemView;
++            item.setAlpha(Math.max(0f, 1f - Math.abs(dX) / Math.max(1, item.getWidth())));
++            boolean isPast = Math.abs(dX) >= getClosePoint(item);
++            if (!isCurrentlyActive || isPast == mIsPastClosePoint) return;
++            mIsPastClosePoint = isPast;
++            if (isPast) item.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
++        }
++
++        @Override
++        public void clearView(RecyclerView view, RecyclerView.ViewHolder holder) {
++            super.clearView(view, holder);
++            holder.itemView.setAlpha(1f);
++        }
++
++        @Override
++        public void onSwiped(RecyclerView.ViewHolder holder, int direction) {
++            Tab tab = ((TabHolder) holder).getTab();
++            if (tab != null) closeTab(tab, /* isSwipe= */ true);
++        }
++    }
++
++    /** Tells the list which tabs stayed, came and went. */
++    private static class TabDiff extends DiffUtil.Callback {
++        private final List<Tab> mOldTabs;
++        private final List<Tab> mNewTabs;
++
++        TabDiff(List<Tab> oldTabs, List<Tab> newTabs) {
++            mOldTabs = oldTabs;
++            mNewTabs = newTabs;
++        }
++
++        @Override
++        public int getOldListSize() {
++            return mOldTabs.size();
++        }
++
++        @Override
++        public int getNewListSize() {
++            return mNewTabs.size();
++        }
++
++        @Override
++        public boolean areItemsTheSame(int oldPosition, int newPosition) {
++            return mOldTabs.get(oldPosition).getId() == mNewTabs.get(newPosition).getId();
++        }
++
++        @Override
++        public boolean areContentsTheSame(int oldPosition, int newPosition) {
++            // What changes is which one is selected, and the adapter takes care of that.
++            return true;
++        }
++    }
++
++    private class TabAdapter extends RecyclerView.Adapter<TabHolder> {
++        private List<Tab> mTabs = new ArrayList<>();
++        private int mSelectedId = Tab.INVALID_TAB_ID;
++
++        TabAdapter() {
++            setHasStableIds(true);
++        }
++
++        void setTabs(List<Tab> tabs, @Nullable Tab selectedTab, boolean animate) {
++            List<Tab> oldTabs = mTabs;
++            int oldSelectedId = mSelectedId;
++            mTabs = tabs;
++            mSelectedId = selectedTab == null ? Tab.INVALID_TAB_ID : selectedTab.getId();
++            if (!animate) {
++                notifyDataSetChanged();
++                return;
++            }
++            DiffUtil.calculateDiff(new TabDiff(oldTabs, tabs), /* detectMoves= */ false)
++                    .dispatchUpdatesTo(this);
++            if (oldSelectedId == mSelectedId) return;
++            // Only these two: drawing a tab again asks for its picture again, and it would blink.
++            for (int i = 0; i < tabs.size(); i++) {
++                int id = tabs.get(i).getId();
++                if (id == oldSelectedId || id == mSelectedId) notifyItemChanged(i, REBIND);
++            }
++        }
++
++        void removeTab(Tab tab) {
++            int position = mTabs.indexOf(tab);
++            if (position < 0) return;
++            mTabs.remove(position);
++            notifyItemRemoved(position);
++        }
++
++        int getSelectedPosition() {
++            for (int i = 0; i < mTabs.size(); i++) {
++                if (mTabs.get(i).getId() == mSelectedId) return i;
++            }
++            return RecyclerView.NO_POSITION;
++        }
++
++        @Override
++        public long getItemId(int position) {
++            return mTabs.get(position).getId();
++        }
++
++        @Override
++        public int getItemCount() {
++            return mTabs.size();
++        }
++
++        @Override
++        public int getItemViewType(int position) {
++            return mShowsPictures ? 1 : 0;
++        }
++
++        @Override
++        public TabHolder onCreateViewHolder(ViewGroup parent, int viewType) {
++            return new TabHolder(new LinearLayout(mActivity), /* hasPicture= */ viewType == 1);
++        }
++
++        @Override
++        public void onBindViewHolder(TabHolder holder, int position) {
++            Tab tab = mTabs.get(position);
++            holder.bind(tab, tab.getId() == mSelectedId);
++        }
++
++        @Override
++        public void onViewRecycled(TabHolder holder) {
++            holder.recycle();
++        }
++    }
++
++    /** A tab of the list: a row with its name and its site, or a card with a picture. */
++    private class TabHolder extends RecyclerView.ViewHolder {
++        private final LinearLayout mItem;
++        private final ImageView mIcon;
++        private final TextView mLetter;
++        private final TextView mTitle;
++        private final TextView mSite;
++        private final ImageButton mCloseButton;
++        private final @Nullable PictureView mPicture;
++        private @Nullable Tab mTab;
++        private int mCloseActionId = View.NO_ID;
++
++        TabHolder(LinearLayout item, boolean hasPicture) {
++            super(item);
++            mItem = item;
++            mIcon = new ImageView(mActivity);
++            mLetter = createText(IncognitoColors.getTextMediumThickPrimary(mIsIncognito));
++            mLetter.setGravity(Gravity.CENTER);
++            FrameLayout icon = new FrameLayout(mActivity);
++            icon.addView(mIcon, new FrameLayout.LayoutParams(MATCH, MATCH));
++            icon.addView(mLetter, new FrameLayout.LayoutParams(MATCH, MATCH));
++
++            mTitle = createText(IncognitoColors.getTextMediumPrimary(mIsIncognito));
++            mSite = createText(IncognitoColors.getTextSmallSecondary(mIsIncognito));
++            LinearLayout texts = new LinearLayout(mActivity);
++            texts.setOrientation(LinearLayout.VERTICAL);
++            texts.addView(mTitle);
++            texts.addView(mSite);
++
++            mCloseButton = createIconButton(R.drawable.btn_close);
++
++            LinearLayout row = new LinearLayout(mActivity);
++            row.setGravity(Gravity.CENTER_VERTICAL);
++            row.setPaddingRelative(dp(2 * SPACE_DP), 0, 0, 0);
++            int iconSize = dp(ICON_SIZE_DP);
++            row.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
++            LinearLayout.LayoutParams textsParams =
++                    new LinearLayout.LayoutParams(0, WRAP, /* weight= */ 1f);
++            textsParams.setMarginStart(dp((hasPicture ? 2 : 3) * SPACE_DP));
++            row.addView(texts, textsParams);
++            // The name of the tab needs the space in a card.
++            int closeWidth = dp(hasPicture ? CARD_BUTTON_WIDTH_DP : BUTTON_SIZE_DP);
++            row.addView(
++                    mCloseButton, new LinearLayout.LayoutParams(closeWidth, dp(BUTTON_SIZE_DP)));
++
++            mItem.setOrientation(LinearLayout.VERTICAL);
++            mItem.setFocusable(true);
++            RecyclerView.LayoutParams itemParams = new RecyclerView.LayoutParams(MATCH, WRAP);
++            int space = dp(SPACE_DP);
++            if (hasPicture) {
++                itemParams.setMargins(space, space, space, space);
++                mItem.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
++                mPicture = new PictureView(mActivity, dp(CORNER_DP - SPACE_DP));
++                mPicture.setBackgroundColor(
++                        IncognitoColors.getColorSurface(mActivity, mIsIncognito));
++                LinearLayout.LayoutParams pictureParams =
++                        new LinearLayout.LayoutParams(MATCH, dp(PICTURE_HEIGHT_DP));
++                pictureParams.setMargins(space, 0, space, space);
++                mItem.addView(mPicture, pictureParams);
++            } else {
++                itemParams.bottomMargin = space;
++                mItem.addView(row, new LinearLayout.LayoutParams(MATCH, dp(ROW_HEIGHT_DP)));
++                mPicture = null;
++            }
++            mItem.setLayoutParams(itemParams);
++        }
++
++        private TextView createText(@StyleRes int style) {
++            TextView text = new TextView(mActivity);
++            text.setTextAppearance(style);
++            text.setSingleLine();
++            text.setEllipsize(TextUtils.TruncateAt.END);
++            text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++            return text;
++        }
++
++        @Nullable Tab getTab() {
++            return mTab;
++        }
++
++        void bind(Tab tab, boolean isSelected) {
++            mTab = tab;
++            GURL url = tab.getUrl();
++            String site =
++                    UrlUtilities.isHttpOrHttps(url)
++                            ? UrlFormatter.formatUrlForDisplayOmitSchemePathAndTrivialSubdomains(
++                                    url)
++                            : "";
++            String title = tab.getTitle();
++            if (TextUtils.isEmpty(title)) title = site.isEmpty() ? url.getSpec() : site;
++            boolean showsSite = !site.isEmpty() && !site.equals(title);
++            mTitle.setText(title);
++            mSite.setText(site);
++            mSite.setVisibility(showsSite && mPicture == null ? View.VISIBLE : View.GONE);
++
++            Bitmap favicon = TabFavicon.getBitmap(tab);
++            showIcon(favicon, site);
++            // The tabs that have not been loaded since the browser started have none at hand.
++            if (favicon == null && !site.isEmpty()) loadIcon(tab, url, site);
++
++            @ColorInt
++            int color =
++                    isSelected
++                            ? IncognitoColors.getColorSurfaceContainerHighest(
++                                    mActivity, mIsIncognito)
++                            : mPicture == null
++                                    ? Color.TRANSPARENT
++                                    : IncognitoColors.getColorSurfaceContainerHigh(
++                                            mActivity, mIsIncognito);
++            mItem.setBackground(createBackground(color));
++            if (mPicture != null) {
++                GradientDrawable frame = createRoundShape(Color.TRANSPARENT);
++                if (isSelected) {
++                    frame.setStroke(
++                            dp(2), IncognitoColors.getColorPrimary(mActivity, mIsIncognito));
++                }
++                mItem.setForeground(frame);
++                loadPicture(tab, mPicture);
++            }
++
++            mItem.setSelected(isSelected);
++            mItem.setContentDescription(showsSite ? title + ", " + site : title);
++            mItem.setOnClickListener(_ -> selectTab(tab));
++            String closeLabel =
++                    mActivity.getString(R.string.accessibility_tabstrip_btn_close_tab, title);
++            mCloseButton.setContentDescription(closeLabel);
++            mCloseButton.setOnClickListener(_ -> closeTab(tab, /* isSwipe= */ false));
++            if (mCloseActionId != View.NO_ID) {
++                ViewCompat.removeAccessibilityAction(mItem, mCloseActionId);
++            }
++            mCloseActionId =
++                    ViewCompat.addAccessibilityAction(
++                            mItem,
++                            closeLabel,
++                            (_, _) -> {
++                                closeTab(tab, /* isSwipe= */ false);
++                                return true;
++                            });
++        }
++
++        void recycle() {
++            mTab = null;
++            if (mPicture != null) mPicture.setPicture(null);
++            // A tab that was swiped away left its view faded.
++            mItem.setAlpha(1f);
++        }
++
++        /** The icon of the site, or else its first letter, or else a globe. */
++        private void showIcon(@Nullable Bitmap favicon, String site) {
++            boolean showsLetter = favicon == null && !site.isEmpty();
++            mLetter.setVisibility(showsLetter ? View.VISIBLE : View.GONE);
++            mIcon.setVisibility(showsLetter ? View.GONE : View.VISIBLE);
++            if (showsLetter) {
++                int end = site.offsetByCodePoints(0, 1);
++                mLetter.setText(site.substring(0, end).toUpperCase(Locale.getDefault()));
++            } else if (favicon != null) {
++                mIcon.setImageTintList(null);
++                mIcon.setImageBitmap(favicon);
++            } else {
++                mIcon.setImageTintList(
++                        ColorStateList.valueOf(
++                                IncognitoColors.getDefaultIconColorSecondary(
++                                        mActivity, mIsIncognito)));
++                mIcon.setImageResource(R.drawable.ic_globe_24dp);
++            }
++        }
++
++        private void loadIcon(Tab tab, GURL url, String site) {
++            if (mIsDestroyed) return;
++            mFaviconHelper.getLocalFaviconImageForURL(
++                    tab.getProfile(),
++                    url,
++                    dp(ICON_SIZE_DP),
++                    /* fallbackToHost= */ true,
++                    (favicon, _) -> {
++                        if (favicon != null && mTab == tab) showIcon(favicon, site);
++                    });
++        }
++
++        private void loadPicture(Tab tab, PictureView view) {
++            view.setPicture(null);
++            // The picture of a tab is saved when the user leaves it, so the tab on screen may have
++            // an old one. It is written to storage, so not for an Incognito tab.
++            if (tab == mSelector.getCurrentTab() && !tab.isOffTheRecord()) {
++                mTabContentManager.cacheTabThumbnail(tab);
++            }
++            Size size = new Size(dp(MAX_WIDTH_DP / 2), dp(PICTURE_HEIGHT_DP));
++            mTabContentManager.getTabThumbnailWithCallback(
++                    tab.getId(),
++                    size,
++                    picture -> {
++                        if (mTab == tab) view.setPicture(picture);
++                    });
++        }
++    }
++
++    /** A picture that fills the width and shows the top of the page. */
++    private static class PictureView extends ImageView {
++        private @Nullable Bitmap mPicture;
++
++        PictureView(Context context, @Px int cornerRadius) {
++            super(context);
++            setScaleType(ScaleType.MATRIX);
++            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++            setClipToOutline(true);
++            setOutlineProvider(
++                    new ViewOutlineProvider() {
++                        @Override
++                        public void getOutline(View view, Outline outline) {
++                            outline.setRoundRect(
++                                    0, 0, view.getWidth(), view.getHeight(), cornerRadius);
++                        }
++                    });
++        }
++
++        void setPicture(@Nullable Bitmap picture) {
++            mPicture = picture;
++            setImageBitmap(picture);
++            fitPicture();
++        }
++
++        @Override
++        protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
++            super.onSizeChanged(width, height, oldWidth, oldHeight);
++            fitPicture();
++        }
++
++        private void fitPicture() {
++            if (mPicture == null || getWidth() == 0 || getHeight() == 0) return;
++            float scale =
++                    Math.max(
++                            getWidth() / (float) mPicture.getWidth(),
++                            getHeight() / (float) mPicture.getHeight());
++            Matrix matrix = new Matrix();
++            matrix.setScale(scale, scale);
++            matrix.postTranslate((getWidth() - mPicture.getWidth() * scale) / 2f, 0f);
++            setImageMatrix(matrix);
++        }
++    }
++
++    /** The panel itself, which follows the finger when it is dragged toward its edge. */
++    private static class Panel extends LinearLayout {
++        interface DragListener {
++            void onDrag(float dx);
++        }
++
++        interface ReleaseListener {
++            void onRelease(float dx, float velocityX);
++        }
++
++        private final int mSide;
++        private final int mTouchSlop;
++        private final DragListener mDragListener;
++        private final ReleaseListener mReleaseListener;
++        private final VelocityTracker mVelocityTracker = VelocityTracker.obtain();
++        private float mDownX;
++        private float mDownY;
++        private boolean mIsDragging;
++
++        Panel(
++                Context context,
++                int side,
++                DragListener dragListener,
++                ReleaseListener releaseListener) {
++            super(context);
++            setOrientation(VERTICAL);
++            mSide = side;
++            mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
++            mDragListener = dragListener;
++            mReleaseListener = releaseListener;
++        }
++
++        @Override
++        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
++            int width =
++                    Math.min(
++                            Math.round(MeasureSpec.getSize(widthMeasureSpec) * WIDTH_FRACTION),
++                            ViewUtils.dpToPx(getContext(), MAX_WIDTH_DP));
++            super.onMeasure(
++                    MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightMeasureSpec);
++        }
++
++        /**
++         * The panel moves under the finger, so the position is the one on the screen. The one in
++         * the panel would feed the motion back into itself.
++         */
++        private void track(MotionEvent event) {
++            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
++                mVelocityTracker.clear();
++                mDownX = event.getRawX();
++                mDownY = event.getRawY();
++                mIsDragging = false;
++            }
++            MotionEvent onScreen = MotionEvent.obtain(event);
++            onScreen.setLocation(event.getRawX(), event.getRawY());
++            mVelocityTracker.addMovement(onScreen);
++            onScreen.recycle();
++        }
++
++        /** Only a move clearly toward the edge counts: the others are for the list. */
++        private void maybeStartDrag(MotionEvent event) {
++            float dx = event.getRawX() - mDownX;
++            float dy = event.getRawY() - mDownY;
++            if (dx * mSide < -2 * mTouchSlop && Math.abs(dx) > SWIPE_START_RATIO * Math.abs(dy)) {
++                mIsDragging = true;
++                // From here on, so that the panel does not jump.
++                mDownX = event.getRawX();
++            }
++        }
++
++        @Override
++        public boolean onInterceptTouchEvent(MotionEvent event) {
++            track(event);
++            if (event.getActionMasked() == MotionEvent.ACTION_MOVE) maybeStartDrag(event);
++            return mIsDragging;
++        }
++
++        @Override
++        public boolean onTouchEvent(MotionEvent event) {
++            track(event);
++            switch (event.getActionMasked()) {
++                case MotionEvent.ACTION_MOVE:
++                    if (!mIsDragging) maybeStartDrag(event);
++                    if (mIsDragging) mDragListener.onDrag(event.getRawX() - mDownX);
++                    break;
++                case MotionEvent.ACTION_UP:
++                case MotionEvent.ACTION_CANCEL:
++                    if (!mIsDragging) break;
++                    mIsDragging = false;
++                    mVelocityTracker.computeCurrentVelocity(/* units= */ 1000);
++                    mReleaseListener.onRelease(
++                            event.getRawX() - mDownX, mVelocityTracker.getXVelocity());
++                    break;
++            }
++            return true;
++        }
++    }
++}
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -543,6 +543,8 @@
+     public static final String KIWI_READING_PILL = "Chrome.Kiwi.ReadingPill";
+     public static final String KIWI_NIGHT_PURE_BLACK = "Chrome.Kiwi.NightPureBlack";
+     public static final String KIWI_TAB_LIST = "Chrome.Kiwi.TabList";
++    public static final String KIWI_TAB_PANEL = "Chrome.Kiwi.TabPanel";
++    public static final String KIWI_TAB_PANEL_PICTURES = "Chrome.Kiwi.TabPanelPictures";
+     public static final String KIWI_TAB_VIEW = "Chrome.Kiwi.TabView";
+     public static final String KIWI_UPDATE_AUTO = "Chrome.Kiwi.UpdateAuto";
+     public static final String KIWI_UPDATE_AVAILABLE = "Chrome.Kiwi.UpdateAvailable";
+@@ -1332,6 +1334,8 @@
+                 KIWI_READING_PILL,
+                 KIWI_NIGHT_PURE_BLACK,
+                 KIWI_TAB_LIST,
++                KIWI_TAB_PANEL,
++                KIWI_TAB_PANEL_PICTURES,
+                 KIWI_TAB_VIEW,
+                 KIWI_UPDATE_AUTO,
+                 KIWI_UPDATE_AVAILABLE,
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/KiwiPreferences.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/KiwiPreferences.java
+@@ -53,6 +53,18 @@
+         int RELOAD = 7;
+     }
+ 
++    /**
++     * Whether the tab switcher button opens the tabs in a panel, and from which side. These values
++     * are stored: do not change them.
++     */
++    @IntDef({TabPanel.OFF, TabPanel.LEFT, TabPanel.RIGHT})
++    @Retention(RetentionPolicy.SOURCE)
++    public @interface TabPanel {
++        int OFF = 0;
++        int LEFT = 1;
++        int RIGHT = 2;
++    }
++
+     private static @Nullable Integer sTabViewInUse;
+ 
+     private KiwiPreferences() {}
+@@ -98,6 +110,19 @@
+                 .writeInt(ChromePreferenceKeys.KIWI_BAR_BUTTON_EXTRA, button);
+     }
+ 
++    /** The side of the panel with the tabs, or that it is off. */
++    public static @TabPanel int getTabPanel() {
++        int side =
++                ChromeSharedPreferences.getInstance()
++                        .readInt(ChromePreferenceKeys.KIWI_TAB_PANEL, TabPanel.OFF);
++        return side == TabPanel.LEFT || side == TabPanel.RIGHT ? side : TabPanel.OFF;
++    }
++
++    /** Stores the side of the panel with the tabs, or that it is off. */
++    public static void setTabPanel(@TabPanel int side) {
++        ChromeSharedPreferences.getInstance().writeInt(ChromePreferenceKeys.KIWI_TAB_PANEL, side);
++    }
++
+     /**
+      * How the tab switcher shows the tabs. Read once: a tab switcher that already exists cannot
+      * turn into another one, so a change waits until the browser is opened again.
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1080,6 +1080,24 @@
+       <message name="IDS_KIWI_TAB_VIEW_STACK_SUMMARY" desc="Description of the option to show the open tabs as overlapping cards.">
+         Overlapping cards, with the title and part of each page
+       </message>
++      <message name="IDS_KIWI_TAB_PANEL_TITLE" desc="Title of the setting that shows the open tabs in a panel on one side of the screen. It is also the name of that panel for the screen readers.">
++        Side tab panel
++      </message>
++      <message name="IDS_KIWI_TAB_PANEL_OFF" desc="Option of the setting of the side tab panel: do not use it.">
++        Off
++      </message>
++      <message name="IDS_KIWI_TAB_PANEL_LEFT" desc="Option of the setting of the side tab panel: it slides in from the left edge of the screen.">
++        On the left
++      </message>
++      <message name="IDS_KIWI_TAB_PANEL_RIGHT" desc="Option of the setting of the side tab panel: it slides in from the right edge of the screen.">
++        On the right
++      </message>
++      <message name="IDS_KIWI_TAB_PANEL_PICTURES" desc="Item of the menu of the side tab panel that turns on and off a picture of the page in each tab.">
++        Show page previews
++      </message>
++      <message name="IDS_KIWI_TAB_PANEL_OPEN_SWITCHER" desc="Item of the menu of the side tab panel that opens the full tab switcher, which has the search, the tab groups and the Incognito tabs.">
++        Open tab switcher
++      </message>
+       <message name="IDS_KIWI_DELETE_ALL_NOTE" desc="Text of the dialog to delete browsing data, shown when everything is going to be deleted.">
+         Also deletes saved forms, addresses, payment methods and site permissions. Keeps your bookmarks, passwords and downloaded files
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -5,6 +5,11 @@
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
+ <translation id="1019783565821094606"><ph name="SITE" />, mostrar la barra de direcciones</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="1987760888424855404">Abrir el selector de pestañas</translation>
++<translation id="2220064301871084092">Mostrar vista previa de las páginas</translation>
++<translation id="991638436728790734">A la derecha</translation>
++<translation id="2721051403946727667">A la izquierda</translation>
++<translation id="900498626752204606">Panel lateral de pestañas</translation>
+ <translation id="5981964406596597309">Usa negro en vez de gris oscuro en las pantallas del navegador. Puede ahorrar batería en pantallas OLED. Los sitios web y las pestañas de incógnito no cambian</translation>
+ <translation id="2051739177185404832">Negro puro</translation>
+ <translation id="1988584673502187574">Cuando las barras se esconden al bajar, una pastilla te dice dónde estás. Tócala para que vuelvan</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -5,6 +5,11 @@
+ <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
+ <translation id="1019783565821094606"><ph name="SITE" />, mostrar la barra de direcciones</translation>
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
++<translation id="1987760888424855404">Abrir el selector de pestañas</translation>
++<translation id="2220064301871084092">Mostrar vista previa de las páginas</translation>
++<translation id="991638436728790734">A la derecha</translation>
++<translation id="2721051403946727667">A la izquierda</translation>
++<translation id="900498626752204606">Panel lateral de pestañas</translation>
+ <translation id="5981964406596597309">Usa negro en vez de gris oscuro en las pantallas del navegador. Puede ahorrar batería en pantallas OLED. Los sitios web y las pestañas de incógnito no cambian</translation>
+ <translation id="2051739177185404832">Negro puro</translation>
+ <translation id="1988584673502187574">Cuando las barras se esconden al bajar, una pastilla te dice dónde estás. Tócala para que vuelvan</translation>

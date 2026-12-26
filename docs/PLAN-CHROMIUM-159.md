@@ -95,7 +95,7 @@ flowchart BT
 | **ungoogled-chromium-android 158** | Sigue siendo nuestra base en Android. Se adaptan 16 parches | Cambiar de base |
 | **[Kromite](https://github.com/askanen/kromite)** | Guía: ya resolvió en la 159 choques en 27 de los 38 archivos que nos fallan | Usar su APK o copiarlo completo |
 | **[Helium](https://github.com/imputnet/helium)** | Ideas para después de la 159 (sección 9) | Usar su binario: es de Linux de escritorio |
-| **[Bare](https://github.com/BareBrowser/bare-browser)** | Panel lateral de pestañas y barra centrada para la etapa 3 de la interfaz (sección 9.2). Usa la misma versión de Chromium que nosotros, y su licencia BSD de 3 cláusulas permite tomar código con su crédito | Usar su nombre o su logo |
+| **[Bare](https://github.com/BareBrowser/bare-browser)** | Panel lateral de pestañas de la etapa 3 de la interfaz (sección 9.2). Usa la misma versión de Chromium que nosotros, y su licencia BSD de 3 cláusulas permite tomar código con su crédito | Usar su nombre o su logo |
 | **[Vanadium](https://github.com/GrapheneOS/Vanadium)**, [Palladium](https://github.com/WeiguangTWK/Palladium) y [Titanium](https://github.com/jqssun/android-titanium-browser) | Lista de protecciones para comparar | Copiar su código: su licencia es GPL-2.0 y la nuestra GPL-3.0 |
 
 Cómo se usa Kromite, archivo por archivo:
@@ -270,14 +270,14 @@ Pedida por Osmin el 25 de diciembre: una interfaz sencilla y ligera, que sirva e
 |---|---|---|
 | **1. Interruptor "Interfaz limpia"** | Solo el nombre del sitio arriba y una barra inferior con inicio, nueva pestaña, pestañas y menú. Junto con el ahorro de memoria y 3 apagados tomados de Helium | Escrita (INFORME 10.62). Falta compilarla y probarla |
 | **2. Lectura** | Nombre del sitio en una pastilla al bajar por la página, elegir qué botones se ven y tema negro puro para pantallas OLED | Escrita (INFORME 10.63). Falta compilarla y probarla |
-| **3. Panel lateral de pestañas** | Lista de pestañas que se desliza desde un lado, sobre la página, y el nombre del sitio centrado en la barra. Se adapta de Bare | Falta aprobarla |
+| **3. Panel lateral de pestañas** | Lista de pestañas que se desliza desde un lado, sobre la página. Adaptada de Bare | Escrita (INFORME 10.64). Falta compilarla y probarla |
 
-**Qué se puede tomar de Bare para la etapa 3** (revisado el 25 de diciembre en su versión 2.3.0):
+**Qué se tomó de Bare para la etapa 3** (su versión 2.3.0):
 
 - Está hecho sobre Chromium 159.0.8154.112, la misma versión que la nuestra. Son 524 parches sin descripción, y cada función está repartida en varios.
-- **Panel lateral de pestañas:** un solo archivo, `BareVerticalTabsDrawer.java`, de 1850 líneas, repartido en 10 parches. Trae lista o cuadrícula, se abre del lado izquierdo o del derecho y cierra pestañas al deslizarlas. Hay que quitarle su logo y conectarlo a nuestros ajustes.
-- **Barra centrada:** el parche 240 y los que lo corrigen después. Tocan la barra de direcciones, que nosotros también cambiamos, así que es lo más delicado.
-- **Licencia:** BSD de 3 cláusulas, compatible con GPL-3.0. Hay que conservar su aviso de derechos y anotar el crédito en el parche. Antes de tomar un archivo se revisa que no venga de Titanium, que es GPL-2.0.
+- **Panel lateral de pestañas:** un solo archivo, `BareVerticalTabsDrawer.java`, de 1850 líneas, repartido en 10 parches. Trae lista o cuadrícula, se abre del lado izquierdo o del derecho y cierra pestañas al deslizarlas. Se adaptó sin su logo ni su ventana de vidrio, y se conectó a nuestros ajustes.
+- **Barra centrada:** no hizo falta. Chromium 159 ya centra el nombre del sitio con la interfaz limpia encendida.
+- **Licencia:** BSD de 3 cláusulas, compatible con GPL-3.0. Su aviso de derechos va dentro del archivo y el crédito está en el parche. Se revisó que no viniera de Titanium ni de Palladium, que son GPL-2.0.
 
 ## 10. Cierre
 
