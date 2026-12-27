@@ -1,4 +1,4 @@
-description: Kiwi NXT - apaga las estadisticas de uso que el navegador guardaba en el telefono aunque nadie las recibe: los archivos BrowserMetrics, que Chromium 159 enciende siempre en Android, y la plataforma de segmentacion, que mira como se usa el navegador para adivinar que tipo de usuario eres y elegir que promociones de Google mostrar. Tambien borra lo que guardaron versiones anteriores. Ahorra escrituras y la memoria compartida que se apartaba para cada pagina. No cambia el panel Rendimiento de Kiwi NXT DevKit, que mide con el protocolo de depuracion
+description: Kiwi NXT - apaga las estadisticas de uso que el navegador guardaba en el telefono aunque nadie las recibe: los archivos BrowserMetrics, que Chromium 159 enciende siempre en Android, y la plataforma de segmentacion, que mira como se usa el navegador para adivinar que tipo de usuario eres y elegir que promociones de Google mostrar. Tambien borra lo que guardaron versiones anteriores. Ahorra escrituras y la memoria compartida que se apartaba para cada pagina. Como ya no hay plataforma de segmentacion, la pagina de inicio pone sus tarjetas en el orden fijo de Chromium: antes le preguntaba a un servicio que no existe y la app se cerraba al abrir. No cambia el panel Rendimiento de Kiwi NXT DevKit, que mide con el protocolo de depuracion
 author: Kiwi NXT
 
 ---
@@ -17,6 +17,60 @@ author: Kiwi NXT
            /*storage=*/kPersistentHistogramStorageMappedFile);
      } else {
        DUMP_WILL_BE_NOTREACHED();
+--- a/chrome/browser/segmentation_platform/android/home_modules_ranking_helper.cc
++++ b/chrome/browser/segmentation_platform/android/home_modules_ranking_helper.cc
+@@ -18,6 +18,8 @@
+ #include "components/segmentation_platform/public/android/input_context_android.h"
+ #include "components/segmentation_platform/public/android/prediction_options_android.h"
+ #include "components/segmentation_platform/public/android/segmentation_platform_conversion_bridge.h"
++#include "components/segmentation_platform/public/constants.h"
++#include "components/segmentation_platform/public/result.h"
+ #include "components/segmentation_platform/public/segmentation_platform_service.h"
+ 
+ // Must come after headers that provide symbols used by @JniType.
+@@ -50,6 +52,18 @@
+   segmentation_platform::home_modules::HomeModulesCardRegistry* registry =
+       segmentation_platform::SegmentationPlatformServiceFactory::
+           GetHomeModulesCardRegistry(profile);
++  // Kiwi NXT: the segmentation platform is off, so there is no registry. The
++  // cards go in the fixed order that Chromium uses when it can't rank them.
++  if (!registry) {
++    segmentation_platform::ClassificationResult fixed_rank(
++        segmentation_platform::PredictionStatus::kSucceeded);
++    fixed_rank.ordered_labels = {
++        segmentation_platform::kPriceChange, segmentation_platform::kSingleTab,
++        segmentation_platform::kSafetyHub,
++        segmentation_platform::kAuxiliarySearch};
++    RunGetClassificationResultCallback(callback, fixed_rank);
++    return;
++  }
+   scoped_refptr<segmentation_platform::InputContext> native_input_context =
+       segmentation_platform::InputContextAndroid::ToNativeInputContext(
+           env, input_context);
+@@ -70,7 +84,10 @@
+   segmentation_platform::home_modules::HomeModulesCardRegistry* registry =
+       segmentation_platform::SegmentationPlatformServiceFactory::
+           GetHomeModulesCardRegistry(profile);
+-  registry->NotifyCardShown(card_label.c_str());
++  // Kiwi NXT: without the registry nobody keeps track of the cards.
++  if (registry) {
++    registry->NotifyCardShown(card_label.c_str());
++  }
+ }
+ 
+ static void JNI_HomeModulesRankingHelper_NotifyCardInteracted(
+@@ -80,7 +97,10 @@
+   segmentation_platform::home_modules::HomeModulesCardRegistry* registry =
+       segmentation_platform::SegmentationPlatformServiceFactory::
+           GetHomeModulesCardRegistry(profile);
+-  registry->NotifyCardInteracted(card_label.c_str());
++  // Kiwi NXT: without the registry nobody keeps track of the cards.
++  if (registry) {
++    registry->NotifyCardInteracted(card_label.c_str());
++  }
+ }
+ 
+ DEFINE_JNI(HomeModulesRankingHelper)
 --- a/chrome/browser/segmentation_platform/chrome_browser_main_extra_parts_segmentation_platform.cc
 +++ b/chrome/browser/segmentation_platform/chrome_browser_main_extra_parts_segmentation_platform.cc
 @@ -4,13 +4,33 @@

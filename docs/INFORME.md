@@ -1692,3 +1692,41 @@ En las páginas sin cifrar se deja `http://` a la vista a propósito, para disti
 - Ensayo de continuar una compilación hecha con el código de la r2: los 2 archivos quedan idénticos a los de empezar de cero.
 
 **Sin probar:** la compilación completa y verlo en un teléfono. Las capturas de la interfaz limpia del README son de la r2 y todavía muestran los 2 detalles: hay que repetirlas con el próximo APK (`marca/README.md`).
+
+### 10.72 La r2 se cerraba al mostrar la página de inicio (27 dic 2026)
+
+Osmin probó la r2 en Android 10, 11 y 12 y la app dejaba de abrir: después de elegir el negro puro, el estilo Limpio u otros ajustes nuevos, y siempre al actualizar desde la 158. Solo se recuperaba desinstalando, con pérdida de datos.
+
+**Causa:** `kiwi-sin-estadisticas-locales.patch` (etapa 4, 10.65) apaga la plataforma de segmentación. La página de inicio de Chromium 159 le pide a esa plataforma el orden de sus tarjetas, en `home_modules_ranking_helper.cc`, y nunca comprueba si existe. Sin ella usa un puntero nulo y Android cierra la app (`SIGSEGV`).
+
+**Por qué parecía culpa de los ajustes o de la actualización:**
+
+- En una instalación limpia, la primera página de inicio no pide las tarjetas. Por eso abre bien la primera vez.
+- Cualquier otra página de inicio sí las pide: la que se restaura al reabrir, la que llega guardada desde la 158 y la del botón `+`.
+- La pestaña queda guardada, así que la app se vuelve a cerrar en cada arranque. Cambiar un ajuste solo llevaba a reabrirla.
+
+**Arreglo:** en ese mismo parche, las 3 funciones de `home_modules_ranking_helper.cc` comprueban si la plataforma existe. Si no existe, las tarjetas salen en el orden fijo que Chromium usa cuando no puede calcularlo. Las estadísticas siguen apagadas.
+
+**Cómo se comprobó la causa** (Android 10 emulado, APK de la r2)
+
+| Situación | r2 | r2 con esa petición apagada por comando |
+|---|---|---|
+| Reabrir una instalación limpia con la página de inicio | Se cierra | |
+| Tocar `+` | Se cierra | |
+| Actualizar desde la 158 r8 con la página de inicio abierta | Se cierra | Abre |
+| Tema oscuro con negro puro, cerrar y reabrir | | Abre |
+| Estilo Limpio con negro puro, cerrar y reabrir | | Abre |
+| Reabrir con una página web y varios ajustes nuevos encendidos | Abre | |
+
+**Cómo se comprobó el arreglo**
+
+- La función original y la corregida, compiladas aparte con sustitutos de lo demás de Chromium. Sin la plataforma, la original se cae y la corregida entrega las 4 tarjetas. Con la plataforma, las 2 hacen lo mismo.
+- Ensayo de continuar una compilación hecha con el código de la r2: el archivo queda idéntico al de empezar de cero.
+
+**Rescate sin desinstalar:** instalar encima la `v159.0.8154.112-r1`, que no trae ese parche. En la prueba abrió con las mismas pestañas que la r2 no podía abrir.
+
+**Sin probar:** el arreglo dentro de un APK compilado, un teléfono real, y Android 11 y 12.
+
+**Lo que se aprendió:** antes de publicar hay que cerrar la app y volver a abrirla con la página de inicio a la vista, también después de actualizar y de cambiar cada ajuste. Quedó en `docs/PLAN-CHROMIUM-159.md`, sección 8.
+
+**Se dejó fuera a propósito:** al venir de la 158, **Estilo de la interfaz** no aparece en Apariencia hasta la segunda vez que se abre la app. La 158 guardó que la barra de abajo no estaba disponible, pero también que, si lo estuviera, vendría encendida. Forzarla en la primera apertura le pondría la barra de abajo a quien nunca la pidió. En la segunda apertura se corrige solo.
