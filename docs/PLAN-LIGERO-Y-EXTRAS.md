@@ -90,7 +90,7 @@ Osmin las pidió todas el 26 de diciembre. Vienen apagadas.
 | Menú que sube desde abajo | Bare | Escrita: Apariencia > Menú desde abajo |
 | Limpiar rastreadores de los enlaces | Listas de uBlock Origin | Escrita: Protección contra el rastreo |
 | Bloquear Incógnito con huella | Chromium 159 | Ya venía: Privacidad y seguridad. Pide Android 11 y bloqueo de pantalla |
-| Barra adaptable al estilo Arc | Bare, unas 6000 líneas | No se copió, por lo que cuesta mantenerla. En su lugar, **Estilo de la interfaz > Limpio** enciende de un toque todo lo que se le parece |
+| Barra adaptable | Bare, unas 6000 líneas | No se copió, por lo que cuesta mantenerla. En su lugar, **Estilo de la interfaz > Limpio** enciende de un toque todo lo que se le parece |
 
 **Se descarta:** gestor de contraseñas y copias de seguridad de Bare (unas 16000 líneas y mucho riesgo si algo falla), y todo lo que use inteligencia artificial.
 

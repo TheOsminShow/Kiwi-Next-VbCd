@@ -215,7 +215,7 @@ La compilación 14 ya terminó, así que GitHub está libre para la etapa 4.
 1. **Protección contra rastreo** de Helium: ruido en canvas, audio y número de núcleos. Aprobada, va en la etapa que sigue a la 159.
 2. **Bloqueo de rastreadores disfrazados** (CNAME) para uBlock Origin, también de Helium. Aprobado para esa misma etapa. Es un cambio grande.
 3. **Actualizar las extensiones solas:** descartado, por privacidad. En su lugar, Kiwi NXT Tienda 0.2.0 tiene el botón **Buscar actualizaciones**, que consulta las tiendas solo cuando lo tocas. Ya está hecho.
-4. **Interfaz limpia**, inspirada en Arc, Dia y Bare: va por etapas, en la sección 9.2.
+4. **Interfaz limpia**, con ideas de Bare: va por etapas, en la sección 9.2.
 5. **Chromium 160.**
 
 ### 9.1 Qué sirve de los otros navegadores
@@ -266,7 +266,7 @@ Apagar las opciones de realidad virtual no bastaba. Chromium mete siempre un mó
 
 Pedida por Osmin el 25 de diciembre: una interfaz sencilla y ligera, que sirva en teléfonos pequeños y medianos. Los parches de interfaz de Helium son para computadora, así que de ahí se toman las ideas y no el código.
 
-**Regla (Osmin, 25 de diciembre):** el navegador arranca con la interfaz clásica de Kiwi. La interfaz limpia, al estilo de Arc y de [Bare](https://github.com/BareBrowser/bare-browser), es una opción que cada quien enciende y ajusta en Ajustes. Nada de esto viene encendido de fábrica.
+**Regla (Osmin, 25 de diciembre):** el navegador arranca con la interfaz clásica de Kiwi. La interfaz limpia, al estilo de [Bare](https://github.com/BareBrowser/bare-browser), es una opción que cada quien enciende y ajusta en Ajustes. Nada de esto viene encendido de fábrica.
 
 | Etapa | Qué trae | Estado |
 |---|---|---|

@@ -33,7 +33,7 @@ Si GitHub no deja que Actions abra pull requests, el flujo deja la rama lista y 
 
 La lista y las llaves fijas están en `incluidas.json`. A Tamper Dev se le agregan su licencia (Apache 2.0, de Tamper Chrome de Google) y un aviso con el crédito (`licencias/`), y se le quitan los 3 archivos `es5` que solo cargan navegadores viejos: su zip baja de 542 KB a 304 KB.
 
-**uBlock Origin** parte del zip que publica su autor (GPL-3.0, ya trae su `LICENSE.txt`). El zip se guarda sin tocar, y al armar el parche se le ponen la `key`, el permiso `dns` y los 2 cambios de la carpeta `cambios/`, tomados de Helium:
+**uBlock Origin** parte del zip que publica su autor (GPL-3.0, ya trae su `LICENSE.txt`). El zip se guarda sin tocar, y al armar el parche se le ponen la `key`, el permiso `dns` y los 2 cambios de la carpeta `cambios/`, adaptados de otro proyecto GPL-3.0 (el crédito está en [`CREDITS.md`](../CREDITS.md#créditos-y-licencias)):
 
 | Cambio | Qué da |
 |---|---|
@@ -146,7 +146,7 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
 
 Para cambiar un perfil: `kiwi-devkit/perfiles.js`.
 
-**Probado** en Chromium 158.0.8127.88 (la misma versión de Kiwi NXT), 16 de 16 comprobaciones:
+**Probado** en Chromium 158.0.8127.88, 16 de 16 comprobaciones:
 
 | Descarga de 100 KB | Sin modificación | 5G | 4G+ | 4G | 3G+ | 3G | 2G | Sin conexión |
 |---|---|---|---|---|---|---|---|---|

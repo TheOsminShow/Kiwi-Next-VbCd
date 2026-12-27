@@ -1,6 +1,6 @@
 # Kiwi NXT frente al Kiwi Browser original
 
-Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) y en qué estado está en Kiwi NXT (Chromium 158). Fuente: diferencia entre la rama `kiwi` y su base de Chromium 105 (commit `7011172b`), en los archivos de interfaz, menú y ajustes.
+Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) y en qué estado está en Kiwi NXT (Chromium 159). Fuente: diferencia entre la rama `kiwi` y su base de Chromium 105 (commit `7011172b`), en los archivos de interfaz, menú y ajustes.
 
 **Estado:** ✅ ya está · 🔧 por portar · ⛔ no se porta · ❓ por verificar en el teléfono
 
