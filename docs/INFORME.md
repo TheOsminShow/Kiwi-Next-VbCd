@@ -1768,3 +1768,30 @@ Las tarjetas de Chromium ya no salen (seguir con una pestaña, promociones, revi
 3. Que no haya ningún botón de cuenta, y que Configuración ya no tenga **Tú y Google**.
 4. En **Privacidad y seguridad**: las sugerencias de búsqueda y **Tocar para buscar** se encienden y se apagan.
 5. Girar el teléfono con la página de inicio a la vista.
+
+### 10.74 La r3 es la versión estable: README, imágenes y documentos al día (27 dic 2026)
+
+Osmin publicó la `v159.0.8154.112-r3` como versión estable (código `146f3f7`) y pidió actualizar el README y la vista del repositorio, que todavía hablaban de la r2.
+
+**Qué cambió**
+
+- **README en inglés y en español.** La versión estable es la r3. La descarga y la insignia apuntan a `releases/latest`, así no se quedan viejas con cada versión. La sección Estado dice qué trae, qué pasa al venir de una versión anterior y qué sigue: mantenimiento y después Chromium 160.
+- **Página de inicio y cuenta de Google.** El README ya cuenta las 2 novedades de la r3 (10.73).
+- **Capturas nuevas con el APK publicado de la r3**, en los 2 idiomas, de lo que cambió a la vista: página de inicio, interfaz limpia, menú desde abajo, panel lateral, lectura y negro puro. La interfaz limpia ya sale con el nombre del sitio solo y el icono centrado (10.71). Las demás capturas siguen siendo de la r2, porque esas pantallas no cambiaron, y el README lo aclara. El banner y la vista para compartir estrenan la página de inicio.
+- **Documentos.** `PROYECTO-KIWI-NXT.md` (secciones 1, 3 y 8), el plan de la 159, el del modo ligero y la tabla de paridad ya no dicen que falta compilar o publicar.
+
+**Qué se comprobó con el APK de la r3** (Android 10 emulado, arm64; el SHA-256 es el publicado)
+
+- **Ya no se cierra.** Con la página de inicio a la vista se abrió, se cerró a la fuerza y se volvió a abrir 2 veces: el navegador siguió vivo y sin errores fatales en el registro. Es el caso exacto en que la r2 se cerraba.
+- **Tocar `+`** abre la página de inicio con sus accesos directos. En la r2 también cerraba la app.
+- **Extensiones:** las 4 incluidas están instaladas y uBlock Origin 1.78.2 bloqueó 6 peticiones en la página de prueba.
+- **uBlock Origin se repone solo.** En la prueba se cerró la app antes de que terminara de descomprimirse, y en las 2 aperturas siguientes Android cortó ese proceso por tardar más de 10 segundos en arrancar (el emulador es lento). A la siguiente, ya con menos carga en el emulador, se instaló sola. Es lo que promete `kiwi-extensiones-incluidas`, y aquí se vio funcionar en el APK. En un teléfono puede pasar algo parecido si alguien cierra la app en los primeros segundos: basta con volver a abrirla.
+
+**Lo que se aprendió del teléfono emulado**
+
+- Con el servicio de sensores pausado, Android terminó por reiniciar su sistema a los pocos minutos, y desde ahí quedó tan lento que las páginas ya no se pintaban. Es mejor bajarle la prioridad y, si el sistema se reinicia, apagar el emulador y arrancarlo de nuevo.
+- `screencap -p` arma el PNG dentro del teléfono y tardaba hasta 60 segundos. Pedir la imagen sin comprimir, con prioridad alta, y armar el PNG en la computadora la baja a unos 8.
+
+**Pruebas del repositorio:** las del DevKit, la Tienda y Tamper Dev (256), las de scripts y publicación (243), las del árbol y uBlock Origin (41) y la de uBlock Origin en un navegador (13) pasan, y los 192 enlaces locales funcionan. No se corrió `06-probar-version.sh` porque no cambió ningún parche.
+
+**Límites de la prueba:** los mismos de 10.69. El teléfono emulado no tiene aceleración y no sirve para medir velocidad, batería ni memoria. Falta pasar la lista completa en teléfonos reales.

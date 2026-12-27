@@ -1,6 +1,6 @@
 # Plan de trabajo: Kiwi NXT en Chromium 159
 
-> **Estado:** aprobado el 24 de diciembre de 2026. Etapas 1, 2 y 3 hechas (sección 11). La 159 compiló el 25 de diciembre (corrida 17). Falta probarla en un teléfono.
+> **Estado:** terminado. Se aprobó el 24 de diciembre de 2026, la 159 compiló el 25 (corrida 17) y salió como versión estable el 27, en la `v159.0.8154.112-r3`.
 > **Fecha:** 24 de diciembre de 2026.
 > **Rama de trabajo:** `claude/aportes`.
 > **Revisa y aprueba:** Osmin. **Ejecuta:** Claude.

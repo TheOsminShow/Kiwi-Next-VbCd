@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img alt="Newest version" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?include_prereleases&label=version&color=2F7FD6&labelColor=10263F"></a>
+  <a href="../../releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?label=version&color=2F7FD6&labelColor=10263F"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-76DB93?logo=android&logoColor=white&labelColor=10263F">
   <img alt="arm64-v8a" src="https://img.shields.io/badge/arch-arm64--v8a-38BDB8?labelColor=10263F">
   <img alt="Chromium 159" src="https://img.shields.io/badge/based%20on-ungoogled--chromium%20159-2F7FD6?labelColor=10263F">
@@ -45,12 +45,14 @@ Kiwi NXT is an Android browser built around one idea: Chrome extensions should w
 
 Kiwi NXT opens with the interface Kiwi users already know. If you'd rather have a cleaner one, go to **Settings > Appearance > Interface style** and choose **Clean**: the buttons, the menu and the tabs move within reach of your thumb. Each piece also has its own switch, so you can make your own mix.
 
+Every new tab opens the browser's own home page: the search box, your shortcuts, and one row with your bookmarks, history, downloads and extensions. No news and no suggested cards.
+
 <table>
   <tr>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-inicio-en.webp" alt="Home page with the Kiwi logo, the search box, shortcuts and a row with Bookmarks, History, Downloads and Extensions" width="100%"><br><b>Home page</b><br><sub>Your shortcuts and<br>four quick buttons</sub></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-estilo-en.webp" alt="Interface style setting with the Classic and Clean options" width="100%"><br><b>One tap</b><br><sub>Classic or Clean,<br>or your own mix</sub></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-menu-abajo-en.webp" alt="Main menu coming up from the bottom of the screen" width="100%"><br><b>Bottom menu</b><br><sub>Same options,<br>closer to your thumb</sub></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-lectura-en.webp" alt="Article with the bars hidden and a small pill with the site name" width="100%"><br><b>While reading</b><br><sub>The bars hide,<br>the site name stays</sub></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-buzon-en.webp" alt="Tabs as overlapping cards, with the title and a strip of each page" width="100%"><br><b>Folder stack</b><br><sub>Tabs as a grid, a list<br>or a stack</sub></td>
   </tr>
 </table>
 
@@ -67,7 +69,7 @@ You can also choose the buttons on the bottom bar, slide it to change tabs, open
 
 The full uBlock Origin comes installed, with its lists against ads, trackers and malware already on. The browser adds its own part: it slightly changes what each site can read about your phone, helps uBlock Origin uncover trackers that pose as part of the site, and keeps your phone's local address out of calls. You can turn the noise off for a single site if something breaks.
 
-There's no Google account, no sync and no usage statistics. There's no Safe Browsing either, so Google won't warn you about dangerous sites: uBlock Origin and the secure DNS you choose cover part of that. [`SECURITY.md`](SECURITY.md) explains what to keep in mind before using it for sensitive accounts.
+There's no Google account, no sync and no usage statistics: the sign-in button and its reminders are gone too. There's no Safe Browsing either, so Google won't warn you about dangerous sites: uBlock Origin and the secure DNS you choose cover part of that. [`SECURITY.md`](SECURITY.md) explains what to keep in mind before using it for sensitive accounts.
 
 ## Full extension support
 
@@ -116,17 +118,17 @@ Anything that costs memory or battery is optional and comes turned off. These ar
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-extensiones-en.webp" alt="Extensions menu with Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev and uBlock Origin" width="100%"><br><b>Built-in extensions</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-menu-en.webp" alt="Main menu with its own icon for every option" width="100%"><br><b>Classic menu</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-pestanas-en.webp" alt="Tab grid with six open tabs" width="100%"><br><b>Tab grid</b></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-rastreo-en.webp" alt="Anti-tracking protection screen" width="100%"><br><b>Anti-tracking</b></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-buzon-en.webp" alt="Tabs as overlapping cards, with the title and a strip of each page" width="100%"><br><b>Folder stack</b></td>
   </tr>
   <tr>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-rastreo-en.webp" alt="Anti-tracking protection screen" width="100%"><br><b>Anti-tracking</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-consumo-en.webp" alt="Performance and battery screen with the Light and Full modes" width="100%"><br><b>Light or Full</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-borrar-en.webp" alt="Delete data on exit screen, with one switch per kind of data" width="100%"><br><b>Delete on exit</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-dns-en.webp" alt="List of secure DNS services" width="100%"><br><b>Secure DNS</b></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-rendimiento.webp" alt="DevKit Performance panel with the page metrics" width="100%"><br><b>DevKit metrics</b></td>
   </tr>
   <tr>
     <td colspan="2" align="center" valign="top"><img src="docs/capturas/nav-video.webp" alt="Full screen video with the gesture player controls" width="100%"><br><b>Player with gestures</b></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-audio-en.webp" alt="Video and audio screen with its two optional features" width="100%"><br><b>Video and audio</b></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-rendimiento.webp" alt="DevKit Performance panel with the page metrics" width="100%"><br><b>DevKit metrics</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-sesion.webp" alt="DevKit panel to move a session to another phone" width="100%"><br><b>Move a session</b></td>
   </tr>
 </table>
@@ -135,13 +137,13 @@ The feature-by-feature comparison with the original Kiwi is in [`docs/KIWI-PARID
 
 </details>
 
-<sub>Real screenshots of version 159.0.8154.112-r2 on an emulated Android 10. The DevKit and Tamper Dev ones are from desktop Chromium at phone size. The browser follows your phone's language; the DevKit and Tienda are in Spanish. "Café Kiwi" and the other sites are test pages.</sub>
+<sub>Real screenshots of the browser on an emulated Android 10: the home page and the clean interface are from 159.0.8154.112-r3, the rest from r2. The DevKit and Tamper Dev ones are from desktop Chromium at phone size. The browser follows your phone's language; the DevKit and Tienda are in Spanish. "Café Kiwi" and the other sites are test pages.</sub>
 
 ## Install
 
 1. Check that your phone runs **Android 10 or newer** and is **64-bit** (arm64-v8a), like almost every phone released since 2017.
-2. Download an APK of [version 159.0.8154.112-r2](../../releases/tag/v159.0.8154.112-r2), under *Assets*. Both are the same browser, with the same signature:
-   - `KiwiNXT-arm64-smalldownload.apk` (183 MB): downloads faster, takes more space once installed.
+2. Download an APK of the [latest version](../../releases/latest), under *Assets*. Both are the same browser, with the same signature:
+   - `KiwiNXT-arm64-smalldownload.apk` (182 MB): downloads faster, takes more space once installed.
    - `KiwiNXT-arm64-smallinstall.apk` (306 MB): downloads slower, takes less space once installed.
 3. Open it. If Android asks, allow installing apps from that source.
 4. Open Kiwi NXT. The built-in extensions show up after a few seconds.
@@ -150,9 +152,10 @@ New versions install on top and keep your data. Kiwi NXT never updates itself: S
 
 ## Status
 
-- **Newest version:** [159.0.8154.112-r2](../../releases/tag/v159.0.8154.112-r2), with everything on this page. It's marked as a pre-release while it gets tried on more phones.
-- **Stable version:** [158.0.8127.88-r8](../../releases/latest). It runs extensions and includes uBlock Origin, but not the clean interface or the newest options.
-- **Tested phones:** Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15 with earlier versions. The newest features have been checked on an emulated Android 10 and are still being tried on phones, so [reports](../../issues) are very welcome.
+- **Stable version:** [159.0.8154.112-r3](../../releases/tag/v159.0.8154.112-r3), from December 27, 2026, with everything on this page. It brings Chromium's 754 security fixes from December, 50 of them critical (some only affect computers).
+- **Coming from an earlier version?** Install it on top: your tabs, extensions and data stay. If the r2 closes by itself when you open it, this is the version that fixes it.
+- **Next:** the coming weeks are for maintenance, with fixes for serious flaws in Chromium 159 and Android. After that comes Chromium 160.
+- **Tested phones:** Galaxy Note 9, Galaxy S10, Redmi Note 13 and Galaxy A15, between them and across versions. The newest features have been checked on an emulated Android 10, so [reports](../../issues) from more phones are very welcome.
 - **Automatic tests:** the DevKit, Tienda and Tamper Dev go through 256 checks in a real Chromium on every change, on top of the ones for patches and scripts. They're in [`pruebas/`](pruebas/).
 - **Not every desktop extension works on a phone.** If one doesn't, [open an issue](../../issues): that's what the project is for.
 

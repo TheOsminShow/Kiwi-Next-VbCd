@@ -96,7 +96,7 @@ const ICONOS = {
 // Capturas (marca/pantallas/) de las galerias, y las que van juntas en las guias.
 // Las nav-* estan en los 2 idiomas: nav-menu (español) y nav-menu-en (ingles). La del video no lleva texto.
 // Las que faltan aqui (nav-clasica, nav-limpia, nav-panel y nav-negro) solo salen en el banner y en la imagen `interfaz`.
-const NAVEGADOR = ['nav-estilo', 'nav-menu-abajo', 'nav-lectura', 'nav-buzon', 'nav-ublock', 'nav-tienda', 'nav-extensiones', 'nav-menu', 'nav-pestanas', 'nav-rastreo', 'nav-consumo', 'nav-borrar', 'nav-dns', 'nav-audio'];
+const NAVEGADOR = ['nav-inicio', 'nav-estilo', 'nav-menu-abajo', 'nav-lectura', 'nav-buzon', 'nav-ublock', 'nav-tienda', 'nav-extensiones', 'nav-menu', 'nav-pestanas', 'nav-rastreo', 'nav-consumo', 'nav-borrar', 'nav-dns'];
 const ACOSTADAS = ['nav-video'];
 const HERRAMIENTAS = ['devkit-red', 'devkit-rendimiento', 'devkit-sesion', 'tamper-dev'];
 const HOJAS = {
@@ -128,7 +128,7 @@ const cssTelefono = (marco) => `.tel{position:absolute;padding:9px;border-radius
 
 function banner(idioma, tema) {
   const t = TEMAS[tema]; const x = TEXTOS[idioma];
-  return pagina(`<div class="b"><i class="aro"></i>${telefono('nav-clasica', idioma, 'left:752px;top:86px;width:214px;transform:rotate(-5deg)')}${telefono('nav-limpia', idioma, 'left:978px;top:38px;width:236px;transform:rotate(4deg)')}
+  return pagina(`<div class="b"><i class="aro"></i>${telefono('nav-inicio', idioma, 'left:752px;top:86px;width:214px;transform:rotate(-5deg)')}${telefono('nav-limpia', idioma, 'left:978px;top:38px;width:236px;transform:rotate(4deg)')}
     <div class="t">${imagen(`03-imagotipo/svg/kiwi-nxt-horizontal-browser-${t.logo}.svg`, 'height:96px;display:block')}<p>${x.lema}</p>${etiquetas(x.etiquetas)}</div></div>`,
   `${cssTelefono(t.marco)}.b{position:relative;width:1280px;height:440px;overflow:hidden;border-radius:28px;background:${t.fondo}}.t{position:absolute;left:64px;top:0;bottom:0;width:640px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
    .aro{position:absolute;left:740px;top:-60px;width:560px;height:560px;border-radius:50%;background:${DEGRADADO};opacity:${tema === 'oscuro' ? '.42' : '.30'}}
@@ -138,7 +138,7 @@ function banner(idioma, tema) {
 // La vista al compartir el enlace es una sola, asi que va en el idioma principal del repositorio.
 function social() {
   const x = TEXTOS.en;
-  return pagina(`<div class="b">${telefono('nav-clasica', 'en', 'left:690px;top:132px;width:256px;transform:rotate(-5deg)')}${telefono('nav-limpia', 'en', 'left:958px;top:66px;width:280px;transform:rotate(4deg)')}
+  return pagina(`<div class="b">${telefono('nav-inicio', 'en', 'left:690px;top:132px;width:256px;transform:rotate(-5deg)')}${telefono('nav-limpia', 'en', 'left:958px;top:66px;width:280px;transform:rotate(4deg)')}
     <div class="t">${imagen('03-imagotipo/svg/kiwi-nxt-horizontal-tinta.svg', 'height:92px;display:block')}<p>${x.lema.replace('<br>', ' ')}</p>${etiquetas(['MV2 & MV3', 'uBlock Origin', 'Your own look'])}</div></div>`,
   `${cssTelefono(COLOR.tinta)}.b{position:relative;width:1280px;height:640px;overflow:hidden;background:${DEGRADADO}}.t{position:absolute;left:68px;top:0;bottom:0;width:590px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
    p{margin:34px 0 34px;text-wrap:balance;font-size:43px;line-height:1.18;letter-spacing:-1px;font-weight:600;color:${COLOR.tinta}}.etiquetas{display:flex;gap:10px}.etiquetas span{font-size:20px;font-weight:500;padding:7px 18px;border-radius:99px;color:${COLOR.tinta};background:rgba(255,255,255,.34);white-space:nowrap}`);
