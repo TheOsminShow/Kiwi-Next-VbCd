@@ -41,20 +41,20 @@ Fecha: 26 de diciembre de 2026. Pedido por Osmin.
 
 ```
 Kiwi NXT ligero, con extras opcionales
-├── Etapa 4. Privacidad y descargas            ← escrita, falta compilarla
+├── Etapa 4. Privacidad y descargas            ← publicada en la r3
 │   ├── 4.1 Apagar la telemetría local
 │   ├── 4.2 Descargar con otra app (opcional)
 │   └── 4.3 Audio con la pantalla apagada (opcional)
-├── Etapa 5. Reproductor de video (opcional)   ← escrita, falta compilarla
+├── Etapa 5. Reproductor de video (opcional)   ← publicada en la r3
 │   ├── 5.1 Reproductor con gestos, adaptado de Bare
 │   ├── 5.2 Ventana flotante y giro de pantalla
 │   └── 5.3 Sin descargar videos ni saltar protecciones
-├── Etapa 6. Modo ligero                       ← escrita, falta compilarla
+├── Etapa 6. Modo ligero                       ← publicada en la r3
 │   ├── 6.1 Guía para medir memoria y arranque: LISTA. Medir le toca a Osmin
 │   ├── 6.2 Quitar páginas internas que no se usan (Helium)
 │   ├── 6.3 Límite de cuadros por segundo para ahorrar batería (Helium)
 │   └── 6.4 Ajustes > Rendimiento y batería: Ligero (de fábrica) o Completo
-└── Etapa 7. Protección extra                  ← escrita, falta compilarla
+└── Etapa 7. Protección extra                  ← publicada en la r3
     ├── 7.1 Ruido contra el rastreo por huella (Helium, 5 parches)
     ├── 7.2 Rastreadores disfrazados en uBlock, y uBlock más ligero (Helium)
     ├── 7.3 Dirección local oculta en llamadas (Helium)

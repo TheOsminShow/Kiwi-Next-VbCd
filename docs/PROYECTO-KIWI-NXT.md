@@ -11,12 +11,12 @@ Este documento junta en un solo lugar lo que está repartido en `docs/INFORME.md
 
 ## 1. Qué es Kiwi NXT
 
-Un navegador Android personal, hecho sobre ungoogled-chromium-android (Chromium 158.0.8127.88). La idea es tener un Kiwi al día: que corra extensiones MV2 y MV3, que sea ligero en RAM y que se compile gratis en GitHub Actions. Teléfono de prueba: Galaxy Note 9 (SM-N960U1, Snapdragon 845, 6 GB).
+Un navegador Android personal, hecho sobre ungoogled-chromium-android y llevado a Chromium 159.0.8154.112. La idea es tener un Kiwi al día: que corra extensiones MV2 y MV3, que sea ligero en RAM y que se compile gratis en GitHub Actions. Teléfono de prueba: Galaxy Note 9 (SM-N960U1, Snapdragon 845, 6 GB).
 
 - Repositorio: `TheOsminShow/kiwi-next-vbcd`.
 - Paquete Android: `org.kiwinext.browser`.
 - Base: `ungoogled-chromium-android 158.0.8127.88-1`, y encima una capa "Kiwi NXT" con los cambios propios como parches.
-- Desde el 24 de diciembre de 2026 el código está pasado a Chromium 159.0.8154.112, sin esperar a la base (`docs/PLAN-CHROMIUM-159.md`). Se está compilando por primera vez; falta probarlo en un teléfono.
+- Desde el 24 de diciembre de 2026 el código está pasado a Chromium 159.0.8154.112, sin esperar a la base (`docs/PLAN-CHROMIUM-159.md`). La `v159.0.8154.112-r3`, del 27 de diciembre, es la primera versión estable con la 159.
 
 **El veredicto que arrancó todo (INFORME, sección 1):**
 
@@ -47,12 +47,15 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 Al 27 de diciembre de 2026:
 
-- **Publicado como estable:** la r8, con Chromium 158.0.8127.88. Es la que GitHub marca como última versión.
-- **Publicado como versión de prueba:** la `v159.0.8154.112-r2`, del 26 de diciembre, hecha con el código `dc15297`. Trae las 7 etapas de `docs/PLAN-LIGERO-Y-EXTRAS.md`: interfaz limpia opcional, menú desde abajo, panel lateral, negro puro, protección contra el rastreo, reproductor con gestos, sonido con la pantalla apagada, descargas con otra app, modo Ligero o Completo, borrar datos al salir y enlaces limpios (INFORME 10.61 a 10.68). Lo que se ve viene apagado: arranca con la interfaz clásica de Kiwi.
-- **La r2 se cierra al reabrirla con la página de inicio a la vista,** y también al actualizar desde la 158. La causa está corregida en el código (INFORME 10.72) y falta compilarla. Mientras tanto, instalar encima la `v159.0.8154.112-r1` recupera la app sin perder datos.
-- **También en el código y sin compilar:** la app sin nada de la cuenta de Google y con página de inicio propia (INFORME 10.73).
-- **Probado en un Android 10 emulado (arm64) con el APK de la r2:** abre, las 4 extensiones incluidas funcionan, uBlock Origin bloquea, y se recorrieron la interfaz limpia, el panel, el menú, el reproductor y las pantallas de ajustes. De ahí salieron las capturas del README. También salieron 2 detalles, ya corregidos en el código (INFORME 10.71) y pendientes de compilar.
-- **El README y sus imágenes** ya son de la 159, en español y en inglés (INFORME 10.69).
+- **Publicado como estable:** la `v159.0.8154.112-r3`, del 27 de diciembre, hecha con el código `146f3f7`. Es la que GitHub marca como última versión.
+- **Qué trae la r3:**
+  - Las 7 etapas de `docs/PLAN-LIGERO-Y-EXTRAS.md`: interfaz limpia opcional, menú desde abajo, panel lateral, negro puro, protección contra el rastreo, reproductor con gestos, sonido con la pantalla apagada, descargas con otra app, modo Ligero o Completo, borrar datos al salir y enlaces limpios (INFORME 10.61 a 10.68). Lo que se ve viene apagado: arranca con la interfaz clásica de Kiwi.
+  - Los 2 arreglos de la interfaz limpia (INFORME 10.71).
+  - El arreglo de los cierres de la r2 (INFORME 10.72).
+  - La app sin nada de la cuenta de Google y con página de inicio propia (INFORME 10.73).
+- **Prueba de la r3:** en Android 10 emulado, con el APK publicado, ya no se cierra al abrir y reabrir con la página de inicio a la vista, que era la falla de la r2 (INFORME 10.74). Falta la lista completa en teléfonos reales.
+- **Lo que anunció Osmin en la r3:** las próximas semanas son de mantenimiento, con parches para fallas graves o críticas de Chromium 159 y de Android. La siguiente actualización sería el paso a Chromium 160.
+- **El README y sus imágenes** ya hablan de la r3 como versión estable, en español y en inglés (INFORME 10.69 y 10.74).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
 Lo que trae:
@@ -154,12 +157,12 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-1. Compilar la r3 desde cero en `main`, instalarla en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lleva el arreglo de los cierres (10.72), la página de inicio y la app sin cuenta de Google (10.73).
-2. Si todo va bien, marcarla en GitHub como versión estable (en Releases: editar la r3 y quitar **Set as a pre-release**). Después, cambiar la sección Estado de los 2 README.
-3. Compilar de nuevo para que salgan los 2 arreglos de la interfaz limpia (INFORME 10.71): solo el nombre del sitio en la barra y el icono de extensiones centrado. Con ese APK, repetir las capturas de la interfaz limpia del README.
+1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
+2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.
+3. Cuando salga otra versión: el README ya enlaza a la última (`releases/latest`), así que solo cambia la sección Estado de los 2 README.
 4. DevKit 0.2.1 y extensiones sin fijar (INFORME 10.59): probarlos en ese mismo APK, que ya los trae.
 5. Interfaz limpia: probarla en un teléfono de verdad, con las listas de INFORME 10.63 y 10.64.
-6. Subir a mano la imagen para compartir (`marca/kiwi-nxt-social.png`) en **Settings > General > Social preview**.
+6. Subir a mano la imagen para compartir (`marca/kiwi-nxt-social.png`) en **Settings > General > Social preview**. La que está puesta es una anterior.
 7. Probar en el teléfono las listas de INFORME 10.65 (etapa 4), 10.66 (protección), 10.67 (el reproductor con gestos) y 10.68 (modo ligero, borrar al salir e interfaz de un toque). Medir la memoria en Ligero y en Completo con `tutoriales/MEDIR-MEMORIA.md`.
 8. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
 

@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img alt="Versión más nueva" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?include_prereleases&label=versi%C3%B3n&color=2F7FD6&labelColor=10263F"></a>
+  <a href="../../releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/TheOsminShow/Kiwi-Next-VbCd?label=versi%C3%B3n&color=2F7FD6&labelColor=10263F"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-76DB93?logo=android&logoColor=white&labelColor=10263F">
   <img alt="arm64-v8a" src="https://img.shields.io/badge/arquitectura-arm64--v8a-38BDB8?labelColor=10263F">
   <img alt="Chromium 159" src="https://img.shields.io/badge/base-ungoogled--chromium%20159-2F7FD6?labelColor=10263F">
@@ -45,12 +45,14 @@ Kiwi NXT es un navegador para Android que parte de una idea: las extensiones de 
 
 Kiwi NXT abre con la interfaz que ya conoce quien usó Kiwi. Si prefieres una más despejada, entra a **Configuración > Diseño > Estilo de la interfaz** y elige **Limpio**: los botones, el menú y las pestañas bajan al alcance del pulgar. Cada parte tiene además su propio interruptor, así que puedes armar tu mezcla.
 
+Cada pestaña nueva abre la página de inicio del propio navegador: el buscador, tus accesos directos y una fila con tus favoritos, historial, descargas y extensiones. Sin noticias ni tarjetas sugeridas.
+
 <table>
   <tr>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-inicio.webp" alt="Página de inicio con el logo de Kiwi, el buscador, los accesos directos y una fila con Favoritos, Historial, Descargas y Extensiones" width="100%"><br><b>Página de inicio</b><br><sub>Tus accesos y<br>4 botones a la mano</sub></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-estilo.webp" alt="Ajuste Estilo de la interfaz con las opciones Clásico y Limpio" width="100%"><br><b>Un solo toque</b><br><sub>Clásico, Limpio<br>o tu propia mezcla</sub></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-menu-abajo.webp" alt="Menú principal subiendo desde la parte de abajo de la pantalla" width="100%"><br><b>Menú desde abajo</b><br><sub>Las mismas opciones,<br>cerca del pulgar</sub></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-lectura.webp" alt="Artículo con las barras escondidas y una pastilla con el nombre del sitio" width="100%"><br><b>Al leer</b><br><sub>Las barras se esconden,<br>el nombre del sitio queda</sub></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-buzon.webp" alt="Pestañas como tarjetas encimadas, con el título y una franja de cada página" width="100%"><br><b>Pila de carpetas</b><br><sub>Pestañas en cuadrícula,<br>en lista o apiladas</sub></td>
   </tr>
 </table>
 
@@ -67,7 +69,7 @@ También puedes elegir los botones de la barra de abajo, deslizarla para cambiar
 
 El uBlock Origin completo viene instalado, con sus listas contra anuncios, rastreadores y malware ya encendidas. El navegador pone su parte: cambia un poco lo que cada sitio puede leer de tu teléfono, ayuda a uBlock Origin a descubrir rastreadores que se hacen pasar por parte del sitio y no muestra en las llamadas la dirección de tu teléfono en la red local. Si algo falla en un sitio, puedes quitar el ruido solo ahí.
 
-No hay cuenta de Google, ni sincronización, ni estadísticas de uso. Tampoco hay Safe Browsing, así que Google no te avisa de sitios peligrosos: uBlock Origin y el DNS seguro que elijas cubren una parte. En [`SECURITY.md`](SECURITY.md) está lo que conviene saber antes de usarlo con cuentas delicadas.
+No hay cuenta de Google, ni sincronización, ni estadísticas de uso, y ya no aparecen el botón ni los avisos para iniciar sesión. Tampoco hay Safe Browsing, así que Google no te avisa de sitios peligrosos: uBlock Origin y el DNS seguro que elijas cubren una parte. En [`SECURITY.md`](SECURITY.md) está lo que conviene saber antes de usarlo con cuentas delicadas.
 
 ## Extensiones sin recortes
 
@@ -116,17 +118,17 @@ Lo que gasta memoria o batería es opcional y viene apagado. Esto te espera para
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-extensiones.webp" alt="Menú de extensiones con Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev y uBlock Origin" width="100%"><br><b>Extensiones</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-menu.webp" alt="Menú principal con un icono propio para cada opción" width="100%"><br><b>Menú clásico</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-pestanas.webp" alt="Cuadrícula con 6 pestañas abiertas" width="100%"><br><b>Cuadrícula</b></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-rastreo.webp" alt="Pantalla Protección contra el rastreo" width="100%"><br><b>Contra el rastreo</b></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-buzon.webp" alt="Pestañas como tarjetas encimadas, con el título y una franja de cada página" width="100%"><br><b>Pila de carpetas</b></td>
   </tr>
   <tr>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-rastreo.webp" alt="Pantalla Protección contra el rastreo" width="100%"><br><b>Contra el rastreo</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-consumo.webp" alt="Pantalla Rendimiento y batería con los modos Ligero y Completo" width="100%"><br><b>Ligero o Completo</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-borrar.webp" alt="Pantalla Borrar datos al salir, con un interruptor para cada tipo de dato" width="100%"><br><b>Borrar al salir</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-dns.webp" alt="Lista de servicios de DNS seguro" width="100%"><br><b>DNS seguro</b></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-rendimiento.webp" alt="Panel Rendimiento del DevKit con las métricas de la página" width="100%"><br><b>Métricas del DevKit</b></td>
   </tr>
   <tr>
     <td colspan="2" align="center" valign="top"><img src="docs/capturas/nav-video.webp" alt="Video a pantalla completa con los controles del reproductor con gestos" width="100%"><br><b>Reproductor con gestos</b></td>
-    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/nav-audio.webp" alt="Pantalla Video y audio con sus dos funciones opcionales" width="100%"><br><b>Video y audio</b></td>
+    <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-rendimiento.webp" alt="Panel Rendimiento del DevKit con las métricas de la página" width="100%"><br><b>Métricas del DevKit</b></td>
     <td nowrap width="25%" align="center" valign="top"><img src="docs/capturas/devkit-sesion.webp" alt="Panel del DevKit para pasar una sesión a otro teléfono" width="100%"><br><b>Pasar la sesión</b></td>
   </tr>
 </table>
@@ -135,13 +137,13 @@ La comparación con el Kiwi original, función por función, está en [`docs/KIW
 
 </details>
 
-<sub>Capturas reales de la versión 159.0.8154.112-r2 en un Android 10 emulado. Las del DevKit y Tamper Dev son de Chromium de escritorio a tamaño de teléfono. El navegador sigue el idioma de tu teléfono; Tamper Dev está en inglés. "Café Kiwi" y los demás sitios son páginas de prueba.</sub>
+<sub>Capturas reales del navegador en un Android 10 emulado: la página de inicio y la interfaz limpia son de la 159.0.8154.112-r3; las demás, de la r2. Las del DevKit y Tamper Dev son de Chromium de escritorio a tamaño de teléfono. El navegador sigue el idioma de tu teléfono; Tamper Dev está en inglés. "Café Kiwi" y los demás sitios son páginas de prueba.</sub>
 
 ## Instalar
 
 1. Revisa que tu teléfono tenga **Android 10 o más nuevo** y sea de **64 bits** (arm64-v8a), como casi todos los que salieron desde 2017.
-2. Baja un APK de la [versión 159.0.8154.112-r2](../../releases/tag/v159.0.8154.112-r2), en *Assets*. Los dos son el mismo navegador, con la misma firma:
-   - `KiwiNXT-arm64-smalldownload.apk` (183 MB): baja más rápido y ocupa más espacio ya instalado.
+2. Baja un APK de la [última versión](../../releases/latest), en *Assets*. Los dos son el mismo navegador, con la misma firma:
+   - `KiwiNXT-arm64-smalldownload.apk` (182 MB): baja más rápido y ocupa más espacio ya instalado.
    - `KiwiNXT-arm64-smallinstall.apk` (306 MB): tarda más en bajar y ocupa menos ya instalado.
 3. Ábrelo. Si Android lo pide, permite instalar apps de esa fuente.
 4. Abre Kiwi NXT. Las extensiones incluidas aparecen después de unos segundos.
@@ -150,9 +152,10 @@ Las versiones nuevas se instalan encima y conservan tus datos. Kiwi NXT nunca se
 
 ## Estado
 
-- **Versión más nueva:** [159.0.8154.112-r2](../../releases/tag/v159.0.8154.112-r2), con todo lo de esta página. Está marcada como versión de prueba mientras se usa en más teléfonos.
-- **Versión estable:** [158.0.8127.88-r8](../../releases/latest). Usa extensiones e incluye uBlock Origin, pero no trae la interfaz limpia ni las opciones más nuevas.
-- **Teléfonos probados:** Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15, con versiones anteriores. Las funciones más nuevas se comprobaron en un Android 10 emulado y todavía se están probando en teléfonos, así que [tus reportes](../../issues) ayudan mucho.
+- **Versión estable:** [159.0.8154.112-r3](../../releases/tag/v159.0.8154.112-r3), del 27 de diciembre de 2026, con todo lo de esta página. Trae los 754 arreglos de seguridad de Chromium de diciembre, 50 de ellos críticos (algunos solo afectan a computadoras).
+- **¿Vienes de una versión anterior?** Instálala encima: conservas tus pestañas, extensiones y datos. Si la r2 se te cierra sola al abrirla, esta es la versión que lo corrige.
+- **Lo que sigue:** las próximas semanas son de mantenimiento, con arreglos para fallas graves de Chromium 159 y de Android. Después viene Chromium 160.
+- **Teléfonos probados:** Galaxy Note 9, Galaxy S10, Redmi Note 13 y Galaxy A15, entre todas las versiones. Las funciones más nuevas se comprobaron en un Android 10 emulado, así que [tus reportes](../../issues) desde más teléfonos ayudan mucho.
 - **Pruebas automáticas:** el DevKit, la Tienda y Tamper Dev pasan 256 comprobaciones en un Chromium de verdad en cada cambio, además de las de parches y scripts. Están en [`pruebas/`](pruebas/).
 - **No todas las extensiones de escritorio funcionan en un teléfono.** Si una falla, [abre un issue](../../issues): para eso es el proyecto.
 
