@@ -1656,3 +1656,13 @@ Osmin pidió renovar la cara del repositorio: README, imágenes, funciones nueva
 **Límites de la prueba:** el Android 10 corre emulado, sin aceleración y con un solo núcleo. Sirve para ver que todo abre y cómo se ve, no para medir velocidad, batería ni memoria.
 
 **Lo que se aprendió:** "la última versión" de GitHub no incluye las versiones de prueba. Mientras la r2 esté marcada así, el enlace `releases/latest` lleva a la r8 de Chromium 158, que no tiene nada de lo nuevo. Por eso el README enlaza la r2 directamente.
+
+### 10.70 Una compilación continuada se detenía después del tramo 1 (27 dic 2026)
+
+La corrida `52003202512` se lanzó con `continuar_run`. Compiló 4.5 horas, guardó su avance y ahí terminó: GitHub omitió los tramos 2 al 10 y el Resumen quedó en rojo con `estado: detenido`. No hubo ningún error de código.
+
+- **Causa:** al continuar, el trabajo **Preparar** se omite. GitHub omite también todo lo que depende de un trabajo omitido, aunque sea de forma indirecta, salvo que la condición diga lo contrario. El tramo 1 ya lo decía (`!cancelled()`) y los tramos 2 al 10 no.
+- **Por qué no se había visto:** las 2 continuaciones anteriores (`51436140794` y `51829720599`) terminaron dentro del tramo 1.
+- **Arreglo:** los tramos 2 al 10 llevan `!cancelled()` y piden que el tramo anterior haya terminado bien. `pruebas/tramo.sh` lo revisa.
+- **Qué falta comprobar:** `actionlint` lo acepta, pero solo una corrida continuada real confirma que el tramo 2 arranca.
+- El avance de esa corrida está guardado hasta el 30 dic 2026. Su código es el mismo de la r2 publicada, así que no hace falta continuarla.

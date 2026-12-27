@@ -17,4 +17,14 @@ printf '#!/bin/bash\nexit 1\n' > "$T/empacar.sh"
 falla_al_empacar() { : > "$T/salida"; ! KN_INICIO=$(date +%s) KN_EMPACAR="$T/empacar.sh" GITHUB_OUTPUT="$T/salida" bash "$S" && [[ ! -s "$T/salida" ]]; }
 ok "si falla al empacar, no dice que guardo" falla_al_empacar
 ok "el tramo llama a este script" tiene "$RAIZ/.github/actions/tramo/action.yml" 'kn-guardar-final.sh'
+# Al continuar una compilacion, "Preparar" se omite. Sin !cancelled(), GitHub omite tambien los tramos 2 al 10.
+condiciones() {  # archivo
+  local n a b
+  for n in 02 03 04 05 06 07 08 09 10; do
+    a="$(printf 'tramo-%02d' $((10#$n - 1)))"
+    b="$(sed -n "/^  tramo-$n:/,/^    steps:/p" "$1")"
+    grep -qF "if: \${{ !cancelled() && needs.$a.result == 'success' && needs.$a.outputs.status == 'running' }}" <<<"$b" || return 1
+  done
+}
+ok "los tramos 2 al 10 siguen aunque Preparar se omita" condiciones "$RAIZ/.github/workflows/compilar.yml"
 fin
