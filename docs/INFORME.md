@@ -1733,7 +1733,7 @@ Osmin probó la r2 en Android 10, 11 y 12 y la app dejaba de abrir: después de 
 
 ### 10.73 Sin cuenta de Google y con página de inicio propia (27 dic 2026)
 
-Osmin pidió 2 cosas para la r4: quitar todo lo que muestra la cuenta de Google, y que la pestaña nueva no se vea vacía. La r3 sale antes y solo con el arreglo de los cierres (10.72).
+Osmin pidió 2 cosas más: quitar todo lo que muestra la cuenta de Google, y que la pestaña nueva no se vea vacía. Iban a salir en una r4, después de una r3 solo con el arreglo de los cierres (10.72). Al final decidió compilar todo junto, así que las 2 van en la r3.
 
 **1. `kiwi-sin-cuenta-de-google.patch`**
 
