@@ -45,13 +45,12 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 ## 3. Estado actual (lo que ya está en `main`)
 
-Al 26 de diciembre de 2026:
+Al 27 de diciembre de 2026:
 
-- **Publicado:** la r8, con Chromium 158.0.8127.88, y desde el 25 de diciembre la `v159.0.8154.112-r1` como versión de prueba.
-- **En el código:** Chromium 159.0.8154.112, con las 3 etapas de la interfaz limpia ya fusionadas (pull request 59, 60 y 61).
-- **Compilada, sin probar en un teléfono:** la 159, que es esa r1. La corrida 17 de GitHub (`51829720599`) continuó la 16 con el arreglo de la unión (INFORME 10.60) y terminó bien el 25 de diciembre. Su `KiwiNXT-arm64` se puede bajar hasta el 24 de enero de 2027. Trae el DevKit 0.2.1 y las extensiones sin fijar en la barra (INFORME 10.59).
-- **Compilada, sin probar en un teléfono:** la corrida `51912095574`, que Osmin lanzó el 26 de diciembre desde `main` y terminó bien ese mismo día, en 3 tramos. Su `KiwiNXT-arm64` se puede bajar hasta el 25 de enero de 2027. Trae 3 cambios chicos tomados de Helium, para extensiones y depuración (INFORME 10.61), la etapa 1 de la interfaz limpia: el interruptor, el ahorro de memoria y 3 apagados más de Helium (INFORME 10.62), la etapa 2: elegir los botones, el nombre del sitio al leer y el tema negro puro (INFORME 10.63), y la etapa 3: el panel lateral de pestañas (INFORME 10.64). Todo lo que se ve viene apagado de fábrica: el navegador arranca con la interfaz clásica de Kiwi.
-- **Sin compilar:** la etapa 4, con menos telemetría, descargas con otra app y sonido con la pantalla apagada (INFORME 10.65). Lo opcional viene apagado. Tampoco está compilada la protección tomada de Helium: ruido contra el rastreo, rastreadores disfrazados en uBlock Origin, dirección local oculta en llamadas y límite de cuadros por segundo (INFORME 10.66), ni el reproductor de video con gestos (INFORME 10.67), ni lo que faltaba de las etapas 6 y 7 (INFORME 10.68): modo Ligero de fábrica o Completo, borrar datos al salir, limpiar los enlaces que compartes, menú desde abajo, deslizar la barra de abajo y un ajuste que cambia toda la interfaz de clásica a limpia. Todo ya está en `main` (PR 62, 63 y 64) y con eso queda escrito `docs/PLAN-LIGERO-Y-EXTRAS.md` completo.
+- **Publicado como estable:** la r8, con Chromium 158.0.8127.88. Es la que GitHub marca como última versión.
+- **Publicado como versión de prueba:** la `v159.0.8154.112-r2`, del 26 de diciembre, hecha con el código `dc15297`. Trae las 7 etapas de `docs/PLAN-LIGERO-Y-EXTRAS.md`: interfaz limpia opcional, menú desde abajo, panel lateral, negro puro, protección contra el rastreo, reproductor con gestos, sonido con la pantalla apagada, descargas con otra app, modo Ligero o Completo, borrar datos al salir y enlaces limpios (INFORME 10.61 a 10.68). Lo que se ve viene apagado: arranca con la interfaz clásica de Kiwi.
+- **Probado en un Android 10 emulado (arm64) con el APK de la r2:** abre, las 4 extensiones incluidas funcionan, uBlock Origin bloquea, y se recorrieron la interfaz limpia, el panel, el menú, el reproductor y las pantallas de ajustes. De ahí salieron las capturas del README. También salieron 2 detalles por corregir (INFORME 10.69).
+- **El README y sus imágenes** ya son de la 159, en español y en inglés (INFORME 10.69).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
 Lo que trae:
@@ -153,12 +152,12 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-1. Instalar en el teléfono el `KiwiNXT-arm64` de la corrida 17 (`51829720599`) y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
-2. Probar el APK de la corrida `51912095574`, que trae INFORME 10.61 a 10.64. Y compilar las etapas 4 a 7 sobre ese avance (INFORME 10.65 a 10.68): **Run workflow** en `main` y `51912095574` en `continuar_run`. El avance guardado vence el 29 de diciembre a las 20:00 UTC; después se compila de cero.
-3. Publicar esa compilación y pasar los README a la 159 cuando sea la versión estable.
-4. DevKit 0.2.1: probarlo en ese mismo APK, que ya lo trae.
-5. Extensiones sin fijar (INFORME 10.59): van en el mismo APK. Al publicarlo, rehacer la captura del menú de extensiones.
-6. Interfaz limpia: probar las 3 etapas en el teléfono (Ajustes > **Apariencia**, listas en INFORME 10.63 y 10.64). Con la 3 queda completo el plan de `docs/PLAN-CHROMIUM-159.md`, sección 9.2.
+1. Instalar la r2 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
+2. Si todo va bien, marcarla en GitHub como versión estable (en Releases: editar la r2 y quitar **Set as a pre-release**). Después, cambiar la sección Estado de los 2 README.
+3. Corregir los 2 detalles de la interfaz limpia que salieron con el APK real (INFORME 10.69). Necesitan otra compilación.
+4. DevKit 0.2.1 y extensiones sin fijar (INFORME 10.59): probarlos en ese mismo APK, que ya los trae.
+5. Interfaz limpia: probarla en un teléfono de verdad, con las listas de INFORME 10.63 y 10.64.
+6. Subir a mano la imagen para compartir (`marca/kiwi-nxt-social.png`) en **Settings > General > Social preview**.
 7. Probar en el teléfono las listas de INFORME 10.65 (etapa 4), 10.66 (protección), 10.67 (el reproductor con gestos) y 10.68 (modo ligero, borrar al salir e interfaz de un toque). Medir la memoria en Ligero y en Completo con `tutoriales/MEDIR-MEMORIA.md`.
 8. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
 

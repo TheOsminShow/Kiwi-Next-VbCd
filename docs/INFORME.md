@@ -1250,7 +1250,7 @@ Osmin pidió los tres parches de [Helium](https://github.com/imputnet/helium) qu
 
 ### 10.62 Interfaz limpia, etapa 1, y menos consumo (25 dic 2026)
 
-Osmin pidió una interfaz más sencilla, al estilo de Arc y Dia, con ideas de [Helium](https://github.com/imputnet/helium), y aprobó un plan de 3 etapas (`docs/PLAN-CHROMIUM-159.md`, sección 9.2). Esta es la primera.
+Osmin pidió una interfaz más sencilla, con ideas de [Helium](https://github.com/imputnet/helium), y aprobó un plan de 3 etapas (`docs/PLAN-CHROMIUM-159.md`, sección 9.2). Esta es la primera.
 
 **Helium no trae interfaz para Android.** Sus 122 parches de interfaz cambian la versión de computadora, que usa otro código. De ahí se toman las ideas. Chromium 159 ya trae para Android una barra inferior de botones, apagada, y con eso se armó la interfaz limpia.
 
@@ -1594,7 +1594,7 @@ Osmin pidió terminar todas las etapas y agregar lo que quedaba en la lista. Son
 
 **Menú desde abajo.** Es el mismo menú, con las mismas opciones. Abre al 60 % de la pantalla, crece al deslizarlo hacia arriba y se cierra hacia abajo o tocando la página. En teléfonos de poca memoria sale sin animación. Adaptado de Bare Browser (BSD de 3 cláusulas, con su aviso dentro del archivo).
 
-**Estilo de la interfaz.** Las opciones de la interfaz limpia habían quedado en 3 lugares. Con **Limpio** se encienden juntas: la interfaz limpia, el menú desde abajo, el nombre del sitio al leer, deslizar la barra y el panel lateral de pestañas. **Clásico** las apaga. Cada una conserva su interruptor, y si las mezclas dice "A tu gusto". Hace las veces de la barra de Arc, que quedó fuera: son unas 6000 líneas y habría que rehacerlas con cada Chromium.
+**Estilo de la interfaz.** Las opciones de la interfaz limpia habían quedado en 3 lugares. Con **Limpio** se encienden juntas: la interfaz limpia, el menú desde abajo, el nombre del sitio al leer, deslizar la barra y el panel lateral de pestañas. **Clásico** las apaga. Cada una conserva su interruptor, y si las mezclas dice "A tu gusto". Hace las veces de la barra adaptable de Bare, que quedó fuera: son unas 6000 líneas y habría que rehacerlas con cada Chromium.
 
 **Páginas internas que ya no van.** Chromium 159 carga en Android, cada vez que abre, una extensión interna llamada "Gemini in Chrome", aunque nadie la use. Ya no se carga, ni otras 3 de inteligencia artificial de Google. También salen del APK 10 páginas que en un teléfono no se abren, como la página de inicio de computadora. Medido en el APK publicado, eso ocupa unos 2.1 MB de 324 MB (menos del 1 %): **la ventaja está al abrir, no en el tamaño.** Se quedan `chrome://extensions`, `chrome://flags` y las herramientas para desarrolladores, que ocupan 4.6 MB y las usa el DevKit.
 
@@ -1625,3 +1625,44 @@ Osmin pidió terminar todas las etapas y agregar lo que quedaba en la lista. Son
 5. Cambia **Uso del teléfono** a Completo, reinicia, y compara con la guía de memoria.
 
 **Lo que se aprendió:** antes de prometer un APK más chico hay que medir qué ocupa cada parte. Lo que parecía ahorro de espacio resultó ser ahorro de trabajo al abrir.
+
+### 10.69 El README, las imágenes y la documentación, con el APK real de la r2 (27 dic 2026)
+
+Osmin pidió renovar la cara del repositorio: README, imágenes, funciones nuevas y opciones de interfaz, con capturas de un Android 10 de 64 bits hechas con el APK `KiwiNXT-arm64-smallinstall` de la `v159.0.8154.112-r2`. Pidió también que Arc y Helium se mencionen solo dentro de las imágenes.
+
+**Qué cambió**
+
+- **README en inglés y en español**, escritos de nuevo: interfaz a tu gusto, protección, extensiones, funciones opcionales con el lugar exacto de cada ajuste, instalación y estado. Los dos dicen lo mismo.
+- **2 imágenes nuevas**, cada una en 2 idiomas y en claro y oscuro: `interfaz` (clásica, limpia, panel lateral y negro puro) y `proteccion` (las 6 protecciones, con cuáles vienen encendidas). El banner, los pilares y la vista para compartir se rehicieron con la interfaz de la 159.
+- **Capturas nuevas del navegador**, en español y en inglés, tomadas del APK publicado. Se usaron páginas de prueba propias (`marca/capturar.js sitio`), así no sale ningún sitio real.
+- **`CREDITS.md`**, nuevo: junta los créditos y licencias de los proyectos de los que se toma código. Es el único texto público que nombra a Helium y a Bare, porque la GPL-3.0 y la BSD de 3 cláusulas piden conservar el crédito. Este informe y los planes también los nombran, como registro de dónde sale cada parche.
+- **`docs/README.md`**, nuevo: índice de la documentación.
+
+**Qué se comprobó en el APK real**
+
+- Abre en Android 10, y uBlock Origin, el DevKit, la Tienda y Tamper Dev aparecen en el menú de extensiones. uBlock Origin bloqueó 6 peticiones de la página de prueba.
+- **Estilo de la interfaz > Limpio** enciende todo con un toque.
+- El reproductor con gestos toma el control del video a pantalla completa.
+- El menú sube desde abajo, la lista de pestañas abre como panel, y el nombre del sitio queda en su pastilla al leer. En un Android sin barra de navegación, como los de botones físicos, el menú abre como ventana normal: `ui-menu-desde-abajo.patch` lo deja así a propósito.
+- Las pantallas Rendimiento y batería, Protección contra el rastreo, Borrar datos al salir, Video y audio y DNS seguro abren bien.
+
+**2 detalles por corregir en la interfaz limpia** (necesitan otra compilación)
+
+1. **La barra muestra la dirección completa, no solo el nombre del sitio.** Un parche de ungoogled-chromium (`disable-formatting-in-omnibox`) enciende la opción de no recortar direcciones y anula el recorte que pide la interfaz limpia. Arreglo propuesto: en `LocationBarModelImpl::GetFormattedURL`, conservar el recorte cuando la interfaz limpia lo pide.
+2. **El icono de extensiones queda unos 8 dp más arriba de lo debido.** Sin los botones de pestañas y menú, su contenedor pierde altura. Arreglo propuesto: darle el alto de la barra y centrarlo.
+
+**Nombre de un ajuste:** con el teléfono en español de Latinoamérica, la pantalla que aquí llamamos Apariencia aparece como **Diseño** (así la traduce Chromium). El README en español usa ese nombre.
+
+**Límites de la prueba:** el Android 10 corre emulado, sin aceleración y con un solo núcleo. Sirve para ver que todo abre y cómo se ve, no para medir velocidad, batería ni memoria.
+
+**Lo que se aprendió:** "la última versión" de GitHub no incluye las versiones de prueba. Mientras la r2 esté marcada así, el enlace `releases/latest` lleva a la r8 de Chromium 158, que no tiene nada de lo nuevo. Por eso el README enlaza la r2 directamente.
+
+### 10.70 Una compilación continuada se detenía después del tramo 1 (27 dic 2026)
+
+La corrida `52003202512` se lanzó con `continuar_run`. Compiló 4.5 horas, guardó su avance y ahí terminó: GitHub omitió los tramos 2 al 10 y el Resumen quedó en rojo con `estado: detenido`. No hubo ningún error de código.
+
+- **Causa:** al continuar, el trabajo **Preparar** se omite. GitHub omite también todo lo que depende de un trabajo omitido, aunque sea de forma indirecta, salvo que la condición diga lo contrario. El tramo 1 ya lo decía (`!cancelled()`) y los tramos 2 al 10 no.
+- **Por qué no se había visto:** las 2 continuaciones anteriores (`51436140794` y `51829720599`) terminaron dentro del tramo 1.
+- **Arreglo:** los tramos 2 al 10 llevan `!cancelled()` y piden que el tramo anterior haya terminado bien. `pruebas/tramo.sh` lo revisa.
+- **Qué falta comprobar:** `actionlint` lo acepta, pero solo una corrida continuada real confirma que el tramo 2 arranca.
+- El avance de esa corrida está guardado hasta el 30 dic 2026. Su código es el mismo de la r2 publicada, así que no hace falta continuarla.

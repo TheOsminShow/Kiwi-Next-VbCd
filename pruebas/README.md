@@ -18,7 +18,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `servidor` | Que el servidor rentado espere al script de inicio, lo repita si falló y no arranque antes de reiniciarse. También el recorrido completo con programas de mentira: falla, recibe un arreglo, sigue y no confunde los APK de antes con los nuevos |
 | `errores` | El informe que se manda cuando la compilación se detiene: en qué parte, qué falló, qué parche lo toca y que no lleve la contraseña de la llave |
 | `arbol` | `kn-actualizar-arbol.sh`: cambia parches de la base, de Kiwi y flags sobre un árbol de mentira ya compilado, y lo compara con el mismo árbol hecho de cero |
-| `tramo` | Que el árbol terminado se guarde si alcanza el tiempo |
+| `tramo` | Que el árbol terminado se guarde si alcanza el tiempo, y que una compilación continuada pase del tramo 1 |
 | `ublock` | La propuesta semanal de uBlock Origin nuevo |
 | `ublock-navegador` | uBlock Origin con los cambios de Kiwi NXT en un Chrome 138 de verdad: que bloquee y esconda como siempre, y que descubra a los rastreadores disfrazados |
 | `extensiones` | Que las extensiones no desaparezcan: compila las funciones reales de los parches y las corre sobre carpetas con el enlace que usa Android, con el Chromium original como control |

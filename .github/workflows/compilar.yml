@@ -168,7 +168,7 @@ jobs:
   tramo-02:
     name: Tramo 2 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-01]
-    if: needs.tramo-01.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-01.result == 'success' && needs.tramo-01.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -187,7 +187,7 @@ jobs:
   tramo-03:
     name: Tramo 3 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-02]
-    if: needs.tramo-02.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-02.result == 'success' && needs.tramo-02.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -206,7 +206,7 @@ jobs:
   tramo-04:
     name: Tramo 4 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-03]
-    if: needs.tramo-03.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-03.result == 'success' && needs.tramo-03.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -225,7 +225,7 @@ jobs:
   tramo-05:
     name: Tramo 5 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-04]
-    if: needs.tramo-04.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-04.result == 'success' && needs.tramo-04.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -244,7 +244,7 @@ jobs:
   tramo-06:
     name: Tramo 6 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-05]
-    if: needs.tramo-05.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-05.result == 'success' && needs.tramo-05.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -263,7 +263,7 @@ jobs:
   tramo-07:
     name: Tramo 7 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-06]
-    if: needs.tramo-06.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-06.result == 'success' && needs.tramo-06.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -282,7 +282,7 @@ jobs:
   tramo-08:
     name: Tramo 8 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-07]
-    if: needs.tramo-07.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-07.result == 'success' && needs.tramo-07.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -301,7 +301,7 @@ jobs:
   tramo-09:
     name: Tramo 9 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-08]
-    if: needs.tramo-08.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-08.result == 'success' && needs.tramo-08.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -320,7 +320,7 @@ jobs:
   tramo-10:
     name: Tramo 10 de 10 (hasta 4.5 h)
     needs: [revisar, tramo-09]
-    if: needs.tramo-09.outputs.status == 'running'
+    if: ${{ !cancelled() && needs.tramo-09.result == 'success' && needs.tramo-09.outputs.status == 'running' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
