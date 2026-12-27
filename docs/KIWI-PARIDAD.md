@@ -64,6 +64,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Función de Kiwi | Estado en NXT | Nota |
 |---|---|---|
 | Barra de direcciones abajo | ✅ | Chromium 158: Ajustes > Barra de direcciones ❓ confirmar en el Note 9 |
+| Página de inicio propia | ✅ por probar en teléfonos | En cada pestaña nueva: logo, buscador, accesos directos y una fila con Marcadores, Historial, Descargas y Extensiones (`kiwi-pagina-de-inicio`) |
 | Interfaz limpia: solo el nombre del sitio y botones abajo | ✅ por probar en teléfonos | Kiwi no la tenía. Ajustes > Apariencia (`kiwi-interfaz-limpia`). Apagada por defecto, solo en teléfonos |
 | Elegir los botones de la barra inferior | ✅ por probar en teléfonos | Kiwi no lo tenía. Ajustes > Apariencia > **Botones de la barra inferior** (`kiwi-personalizar-barra`). Aparece al encender la interfaz limpia |
 | Nombre del sitio al leer | ✅ por probar en teléfonos | Kiwi no lo tenía. Una pastilla abajo cuando las barras se esconden (`kiwi-pildora-al-leer`). Apagado por defecto |
@@ -96,6 +97,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Borrar datos al salir | ✅ por probar en teléfonos | Ajustes > Privacidad y seguridad (`salir-borra-los-datos`): se elige qué borrar. También borra al volver a abrir, por si Android cerró el navegador sin avisar. Todo apagado por defecto. La base solo tenía una bandera de `chrome://flags` |
 | Limpiar los enlaces que copias o compartes | ✅ por probar en teléfonos | Kiwi no lo tenía. Protección contra el rastreo (`sin-rastreo-al-compartir`). Apagado por defecto |
 | Pedir a los sitios que no rastreen (Do Not Track) | ✅ por probar en teléfonos | Encendido de fábrica (`kiwi-privacidad-de-fabrica`); se apaga en Ajustes > Privacidad y seguridad |
+| Sin cuenta de Google | ✅ por probar en teléfonos | Sin botón de cuenta, sin **Tú y Google** y sin invitaciones a iniciar sesión (`kiwi-sin-cuenta-de-google`). Las sugerencias de búsqueda y **Tocar para buscar** están en Ajustes > Privacidad y seguridad |
 | Sin gestor de contraseñas de Google | ✅ por probar en teléfonos | Se quitó de Ajustes, de su buscador y del menú (`kiwi-privacidad-de-fabrica`): en esta base no guardaba nada. Otro gestor se elige en Configuración de Autocompletar |
 | Quitar AMP | ✅ parcial | Base (Cromite) ❓ confirmar si redirige a la página original |
 | Proteger pestañas de incógnito (sin capturas) | ✅ | Chromium 158. Para pedir huella al volver a ellas: Ajustes > Privacidad y seguridad, desde Android 11 |
