@@ -1730,3 +1730,41 @@ Osmin probó la r2 en Android 10, 11 y 12 y la app dejaba de abrir: después de 
 **Lo que se aprendió:** antes de publicar hay que cerrar la app y volver a abrirla con la página de inicio a la vista, también después de actualizar y de cambiar cada ajuste. Quedó en `docs/PLAN-CHROMIUM-159.md`, sección 8.
 
 **Se dejó fuera a propósito:** al venir de la 158, **Estilo de la interfaz** no aparece en Apariencia hasta la segunda vez que se abre la app. La 158 guardó que la barra de abajo no estaba disponible, pero también que, si lo estuviera, vendría encendida. Forzarla en la primera apertura le pondría la barra de abajo a quien nunca la pidió. En la segunda apertura se corrige solo.
+
+### 10.73 Sin cuenta de Google y con página de inicio propia (27 dic 2026)
+
+Osmin pidió 2 cosas para la r4: quitar todo lo que muestra la cuenta de Google, y que la pestaña nueva no se vea vacía. La r3 sale antes y solo con el arreglo de los cierres (10.72).
+
+**1. `kiwi-sin-cuenta-de-google.patch`**
+
+- La 159 tiene 2 botones de cuenta, uno nuevo (`SigninButtonCoordinator`) y otro viejo (`IdentityDiscController`). Los 2 dejan de salir.
+- `SigninManagerImpl.isSigninSupported()` responde que no, igual que en un teléfono sin servicios de Google Play. Con eso desaparecen la fila para iniciar sesión en Configuración y las invitaciones en marcadores, pestañas recientes y el primer arranque.
+- Se quita la sección **Tú y Google** con **Servicios de Google**. Ahí vivían 2 ajustes que sí sirven, así que pasan a **Privacidad y seguridad**: las sugerencias de búsqueda y **Tocar para buscar**.
+
+**2. `kiwi-pagina-de-inicio.patch`**
+
+Osmin eligió entre 3 dibujos el que lleva una fila de botones. La página queda así, de arriba a abajo:
+
+1. El logo de Kiwi, con cualquier buscador. El logo del buscador ya no se pide a internet.
+2. El buscador. Con el buscador de fábrica ya no dice "Search No Search or type URL": dice solo que busques o escribas una dirección.
+3. Tus accesos directos, con el botón para agregar.
+4. Una fila con **Marcadores**, **Historial**, **Descargas** y **Extensiones**. Las 3 primeras abren lo mismo que el menú; la última abre `chrome://extensions` en esa pestaña.
+
+Las tarjetas de Chromium ya no salen (seguir con una pestaña, promociones, revisión de seguridad). Por eso cambian 2 cosas más:
+
+- **Personalizar** la pestaña nueva ya no ofrece el interruptor de las tarjetas.
+- Después de 4 horas sin usarla, la 159 abría una pestaña nueva con una tarjeta para volver a la última página. Sin tarjeta no habría cómo volver, así que ahora la app abre siempre en la última página.
+
+**Cómo se comprobó**
+
+- Los 72 parches entran en Chromium 159.0.8154.112, salvo `proteccion-5-saludo-partido.patch`, que este entorno no puede bajar. Ese lo revisa GitHub en el pull request.
+- El compilador de Java, con los archivos de antes y los de después: no aparece ningún error nuevo aparte de los de no tener el resto de Chromium.
+- El logo y la fila, con los mismos archivos del parche dentro de una app mínima, en Android 10 emulado: se dibujan igual que en el dibujo aprobado.
+
+**Sin probar:** la compilación completa, la página dentro de Kiwi NXT, los toques en los 4 botones y todo en un teléfono real. Al probar el APK, mirar primero:
+
+1. Tocar `+`: salen el logo, el buscador, los accesos y la fila. Cada botón abre lo suyo.
+2. Cerrar la app y volver a abrirla con esa página a la vista, en tema claro y con negro puro.
+3. Que no haya ningún botón de cuenta, y que Configuración ya no tenga **Tú y Google**.
+4. En **Privacidad y seguridad**: las sugerencias de búsqueda y **Tocar para buscar** se encienden y se apagan.
+5. Girar el teléfono con la página de inicio a la vista.

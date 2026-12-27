@@ -1,0 +1,288 @@
+description: Kiwi NXT - quita la cuenta de Google de la interfaz: el boton de la persona en la barra, la seccion "Tu y Google" y las invitaciones a iniciar sesion, como en un telefono sin servicios de Google Play. Las sugerencias de busqueda y "Tocar para buscar", que solo se podian cambiar en "Servicios de Google", pasan a Privacidad y seguridad
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/xml/main_preferences.xml
++++ b/chrome/android/java/res/xml/main_preferences.xml
+@@ -11,20 +11,9 @@
+     <org.chromium.chrome.browser.ui.settings_promo_card.SettingsPromoCardPreference
+         android:key="settings_promo_card"
+         android:order="0" />
+-    <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
+-        android:key="account_and_google_services_section"
+-        android:order="1"
+-        android:title="@string/prefs_section_account_and_google_services"/>
+     <org.chromium.chrome.browser.sync.settings.SignInPreference
+         android:key="sign_in"
+         android:order="2"/>
+-    <org.chromium.components.browser_ui.settings.ChromeBasePreference
+-        android:key="google_services"
+-        android:order="4"
+-        android:layout="@layout/account_management_account_row"
+-        android:title="@string/prefs_google_services"
+-        android:icon="@drawable/ic_google_services_48dp_with_bg"
+-        android:fragment="org.chromium.chrome.browser.sync.settings.GoogleServicesSettings"/>
+ 
+     <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
+         android:key="basics_section"
+--- a/chrome/android/java/res/xml/privacy_preferences.xml
++++ b/chrome/android/java/res/xml/privacy_preferences.xml
+@@ -41,6 +41,16 @@
+         android:title="@string/preload_pages_title"
+         android:summary="@string/preload_pages_summary"
+         android:fragment="org.chromium.chrome.browser.prefetch.settings.PreloadPagesSettingsFragment" />
++    <!-- Kiwi NXT: these 2 were in "Google services". -->
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="search_suggestions"
++        android:title="@string/improve_search_suggestions_title"
++        android:summary="@string/improve_search_suggestions_summary"
++        android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++        android:key="contextual_search"
++        android:title="@string/contextual_search_title"
++        android:fragment="org.chromium.chrome.browser.contextualsearch.ContextualSearchSettingsFragment" />
+     <org.chromium.chrome.browser.incognito.reauth.IncognitoReauthSettingSwitchPreference
+         android:key="incognito_lock"
+         android:title="@string/settings_incognito_tab_lock_title"
+@@ -96,8 +106,4 @@
+         android:key="can_make_payment"
+         android:title="@string/can_make_payment_title"
+         android:summary="@string/settings_can_make_payment_toggle_label" />
+-    <org.chromium.components.browser_ui.settings.TextMessagePreference
+-        android:key="sync_and_services_link"
+-        android:summary="@string/privacy_sync_and_services_link_legacy"
+-        app:allowDividerBelow="false" />
+ </PreferenceScreen>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/identity_disc/IdentityDiscController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/identity_disc/IdentityDiscController.java
+@@ -217,7 +217,8 @@
+ 
+         mButtonData.setButtonSpec(
+                 buttonSpecWithDrawableAndDescription(mButtonData.getButtonSpec(), profileData));
+-        mButtonData.setCanShow(true);
++        // Kiwi NXT: there is no Google account, so the button never shows.
++        mButtonData.setCanShow(false);
+     }
+ 
+     private ButtonSpec buttonSpecWithDrawableAndDescription(
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+@@ -15,7 +15,6 @@
+ import android.os.Bundle;
+ import android.text.SpannableString;
+ import android.text.SpannableStringBuilder;
+-import android.text.style.ClickableSpan;
+ import android.view.Menu;
+ import android.view.MenuInflater;
+ import android.view.MenuItem;
+@@ -36,6 +35,8 @@
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
++import org.chromium.chrome.browser.contextualsearch.ContextualSearchFieldTrial;
++import org.chromium.chrome.browser.contextualsearch.ContextualSearchManager;
+ import org.chromium.chrome.browser.enterprise.util.ManagedBrowserUtils;
+ import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.incognito.reauth.IncognitoReauthSettingSwitchPreference;
+@@ -57,10 +58,7 @@
+ import org.chromium.chrome.browser.settings.ChromeManagedPreferenceDelegate;
+ import org.chromium.chrome.browser.settings.SettingsNavigationFactory;
+ import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
+-import org.chromium.chrome.browser.signin.services.IdentityServicesProvider;
+ import org.chromium.chrome.browser.ssl.HttpsFirstModeSettingsFragment;
+-import org.chromium.chrome.browser.sync.settings.GoogleServicesSettings;
+-import org.chromium.chrome.browser.sync.settings.ManageSyncSettings;
+ import org.chromium.chrome.browser.usage_stats.UsageStatsConsentDialog;
+ import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
+ import org.chromium.components.browser_ui.settings.SettingsFragment;
+@@ -97,7 +95,9 @@
+     private static final String PREF_USAGE_STATS = "usage_stats_reporting";
+     private static final String PREF_SAFE_BROWSING = "safe_browsing";
+     private static final String PREF_PASSWORD_LEAK_DETECTION = "password_leak_detection";
+-    private static final String PREF_SYNC_AND_SERVICES_LINK = "sync_and_services_link";
++    // Kiwi NXT: these 2 were in "Google services", which is gone.
++    private static final String PREF_SEARCH_SUGGESTIONS = "search_suggestions";
++    private static final String PREF_CONTEXTUAL_SEARCH = "contextual_search";
+     private static final String PREF_PROXY_OPTIONS = "proxy";
+     private static final String PREF_PRIVACY_GUIDE = "privacy_guide";
+     private static final String PREF_INCOGNITO_LOCK = "incognito_lock";
+@@ -249,8 +249,21 @@
+             httpsFirstModeLegacySwitchPref.setSummary(getContext().getString(summaryId));
+         }
+ 
+-        Preference syncAndServicesLink = findPreference(PREF_SYNC_AND_SERVICES_LINK);
+-        syncAndServicesLink.setSummary(buildFooterString());
++        ChromeSwitchPreference searchSuggestionsPref =
++                (ChromeSwitchPreference) findPreference(PREF_SEARCH_SUGGESTIONS);
++        searchSuggestionsPref.setOnPreferenceChangeListener(this);
++        searchSuggestionsPref.setManagedPreferenceDelegate(
++                new ChromeManagedPreferenceDelegate(getProfile()) {
++                    @Override
++                    public boolean isPreferenceControlledByPolicy(Preference preference) {
++                        return UserPrefs.get(getProfile())
++                                .isManagedPreference(Pref.SEARCH_SUGGEST_ENABLED);
++                    }
++                });
++
++        if (!ContextualSearchFieldTrial.isEnabled()) {
++            getPreferenceScreen().removePreference(findPreference(PREF_CONTEXTUAL_SEARCH));
++        }
+ 
+         Preference thirdPartyCookies = findPreference(PREF_THIRD_PARTY_COOKIES);
+         if (thirdPartyCookies != null) {
+@@ -315,47 +328,6 @@
+         return mPageTitle;
+     }
+ 
+-    private SpannableString buildFooterString() {
+-        ClickableSpan servicesLink =
+-                new ClickableSpan() {
+-                    @Override
+-                    public void onClick(View view) {
+-                        SettingsNavigationFactory.createSettingsNavigation(requireContext())
+-                                .startSettings(
+-                                        getActivity(),
+-                                        GoogleServicesSettings.class,
+-                                        /* fragmentArgs= */ null,
+-                                        /* addToBackStack= */ true);
+-                    }
+-                };
+-
+-        ClickableSpan accountSettingsLink =
+-                new ClickableSpan() {
+-                    @Override
+-                    public void onClick(View view) {
+-                        SettingsNavigationFactory.createSettingsNavigation(requireContext())
+-                                .startSettings(
+-                                        getActivity(),
+-                                        ManageSyncSettings.class,
+-                                        /* fragmentArgs= */ null,
+-                                        /* addToBackStack= */ true);
+-                    }
+-                };
+-        if (assumeNonNull(IdentityServicesProvider.get().getIdentityManager(getProfile()))
+-                        .getPrimaryAccountInfo()
+-                == null) {
+-            // User is signed out, show the string with one link to "Google Services".
+-            return SpanApplier.applySpans(
+-                    getString(R.string.privacy_chrome_data_and_google_services_signed_out_footer),
+-                    new SpanApplier.SpanInfo("<link>", "</link>", servicesLink));
+-        }
+-        // Otherwise, show the string with both links to account settings and "Google Services".
+-        return SpanApplier.applySpans(
+-                getString(R.string.privacy_chrome_data_and_google_services_footer),
+-                new SpanApplier.SpanInfo("<link1>", "</link1>", accountSettingsLink),
+-                new SpanApplier.SpanInfo("<link2>", "</link2>", servicesLink));
+-    }
+-
+     @Override
+     public boolean onPreferenceChange(Preference preference, Object newValue) {
+         String key = preference.getKey();
+@@ -363,6 +335,8 @@
+             SharedPreferences.Editor sharedPreferencesEditor = ContextUtils.getAppSharedPreferences().edit();
+             sharedPreferencesEditor.putBoolean(PREF_CLOSE_TABS_ON_EXIT, (boolean)newValue);
+             sharedPreferencesEditor.apply();
++        } else if (PREF_SEARCH_SUGGESTIONS.equals(key)) {
++            UserPrefs.get(getProfile()).setBoolean(Pref.SEARCH_SUGGEST_ENABLED, (boolean) newValue);
+         } else if (PREF_CAN_MAKE_PAYMENT.equals(key)) {
+             UserPrefs.get(getProfile())
+                     .setBoolean(Pref.CAN_MAKE_PAYMENT_ENABLED, (boolean) newValue);
+@@ -402,6 +376,21 @@
+                     UserPrefs.get(getProfile()).getBoolean(Pref.CAN_MAKE_PAYMENT_ENABLED));
+         }
+ 
++        ChromeSwitchPreference searchSuggestionsPref =
++                (ChromeSwitchPreference) findPreference(PREF_SEARCH_SUGGESTIONS);
++        if (searchSuggestionsPref != null) {
++            searchSuggestionsPref.setChecked(
++                    UserPrefs.get(getProfile()).getBoolean(Pref.SEARCH_SUGGEST_ENABLED));
++        }
++
++        Preference contextualSearchPref = findPreference(PREF_CONTEXTUAL_SEARCH);
++        if (contextualSearchPref != null) {
++            contextualSearchPref.setSummary(
++                    ContextualSearchManager.isContextualSearchDisabled(getProfile())
++                            ? R.string.text_off
++                            : R.string.text_on);
++        }
++
+         Preference doNotTrackPref = findPreference(PREF_DO_NOT_TRACK);
+         if (doNotTrackPref != null) {
+             doNotTrackPref.setSummary(
+@@ -648,6 +637,10 @@
+                                 frag, PREF_HTTPS_FIRST_MODE_LEGACY, textId);
+                     }
+ 
++                    if (!ContextualSearchFieldTrial.isEnabled()) {
++                        indexData.removeEntry(getUniqueId(PREF_CONTEXTUAL_SEARCH));
++                    }
++
+                     if (!shouldShowUniversalOptOutSettings(profile)) {
+                         indexData.removeEntry(getUniqueId(PREF_UNIVERSAL_OPT_OUT));
+                     }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
+@@ -456,8 +456,6 @@
+         }
+         signInPreference.initialize(
+                 getProfile(), profileDataCache, accountManagerFacade, signinCoordinatorSupplier);
+-        ChromeBasePreference googleServicePreference = findPreference(PREF_GOOGLE_SERVICES);
+-        googleServicePreference.setViewId(R.id.account_management_google_services_row);
+ 
+         cachePreferences();
+         updateAutofillPreferences();
+--- a/chrome/browser/signin/services/android/java/src/org/chromium/chrome/browser/signin/services/SigninManagerImpl.java
++++ b/chrome/browser/signin/services/android/java/src/org/chromium/chrome/browser/signin/services/SigninManagerImpl.java
+@@ -15,7 +15,6 @@
+ 
+ import org.chromium.base.Callback;
+ import org.chromium.base.CallbackUtils;
+-import org.chromium.base.ContextUtils;
+ import org.chromium.base.Log;
+ import org.chromium.base.ObserverList;
+ import org.chromium.base.ThreadUtils;
+@@ -27,7 +26,6 @@
+ import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
+ import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
+ import org.chromium.chrome.browser.preferences.Pref;
+-import org.chromium.components.externalauth.ExternalAuthUtils;
+ import org.chromium.components.prefs.PrefChangeRegistrar;
+ import org.chromium.components.prefs.PrefService;
+ import org.chromium.components.signin.AccountManagerFacade;
+@@ -246,11 +244,9 @@
+ 
+     @Override
+     public boolean isSigninSupported(boolean requireUpdatedPlayServices) {
+-        if (requireUpdatedPlayServices) {
+-            return ExternalAuthUtils.getInstance().canUseGooglePlayServices();
+-        }
+-        return !ExternalAuthUtils.getInstance()
+-                .isGooglePlayServicesMissing(ContextUtils.getApplicationContext());
++        // Kiwi NXT: never, as in a phone without Google Play services. This also takes away the
++        // invitations to sign in from bookmarks, recent tabs and the first run.
++        return false;
+     }
+ 
+     @Override
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/signin_button/SigninButtonCoordinator.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/signin_button/SigninButtonCoordinator.java
+@@ -37,6 +37,9 @@
+ /** The coordinator for a signin button on the toolbar. Owns the SigninButton view. */
+ @NullMarked
+ public class SigninButtonCoordinator extends ToolbarChildButton implements UrlFocusChangeListener {
++    // Kiwi NXT: this browser does not use a Google account, so the button never shows.
++    private static final boolean HAS_GOOGLE_ACCOUNT = false;
++
+     private final Context mContext;
+     private final SigninButtonMediator mMediator;
+     private final PropertyModel mModel;
+@@ -178,7 +181,8 @@
+         boolean shouldHideButtonForUrlFocus =
+                 !DeviceFormFactor.isNonMultiDisplayContextOnTablet(mContext) && mUrlHasFocus;
+         boolean showSigninButton =
+-                tab != null
++                HAS_GOOGLE_ACCOUNT
++                        && tab != null
+                         && !tab.isOffTheRecord()
+                         && !shouldHideButtonForUrlFocus
+                         && (mShowOnAllPages || mIsNtpSupplier.getAsBoolean());
