@@ -1646,7 +1646,7 @@ Osmin pidió renovar la cara del repositorio: README, imágenes, funciones nueva
 - El menú sube desde abajo, la lista de pestañas abre como panel, y el nombre del sitio queda en su pastilla al leer. En un Android sin barra de navegación, como los de botones físicos, el menú abre como ventana normal: `ui-menu-desde-abajo.patch` lo deja así a propósito.
 - Las pantallas Rendimiento y batería, Protección contra el rastreo, Borrar datos al salir, Video y audio y DNS seguro abren bien.
 
-**2 detalles por corregir en la interfaz limpia** (necesitan otra compilación)
+**2 detalles por corregir en la interfaz limpia** (corregidos en 10.71; se verán en la próxima compilación)
 
 1. **La barra muestra la dirección completa, no solo el nombre del sitio.** Un parche de ungoogled-chromium (`disable-formatting-in-omnibox`) enciende la opción de no recortar direcciones y anula el recorte que pide la interfaz limpia. Arreglo propuesto: en `LocationBarModelImpl::GetFormattedURL`, conservar el recorte cuando la interfaz limpia lo pide.
 2. **El icono de extensiones queda unos 8 dp más arriba de lo debido.** Sin los botones de pestañas y menú, su contenedor pierde altura. Arreglo propuesto: darle el alto de la barra y centrarlo.
@@ -1666,3 +1666,29 @@ La corrida `52003202512` se lanzó con `continuar_run`. Compiló 4.5 horas, guar
 - **Arreglo:** los tramos 2 al 10 llevan `!cancelled()` y piden que el tramo anterior haya terminado bien. `pruebas/tramo.sh` lo revisa.
 - **Qué falta comprobar:** `actionlint` lo acepta, pero solo una corrida continuada real confirma que el tramo 2 arranca.
 - El avance de esa corrida está guardado hasta el 30 dic 2026. Su código es el mismo de la r2 publicada, así que no hace falta continuarla.
+
+### 10.71 Los 2 detalles de la interfaz limpia, corregidos (27 dic 2026)
+
+Osmin pidió corregir los 2 detalles que salieron con el APK de la r2 (10.69). Los 2 cambios van en `kiwi-interfaz-limpia.patch` y solo se notan con la interfaz limpia encendida.
+
+**1. La barra ya muestra solo el nombre del sitio.** El cambio está en `LocationBarModelImpl::GetFormattedURL`. ungoogled-chromium pide no recortar ninguna dirección, y esa orden borraba también el recorte de la interfaz limpia. Ahora se conserva cuando la interfaz limpia lo pide.
+
+| Página | Interfaz limpia | Al tocar la barra |
+|---|---|---|
+| `https://www.cafe.example/menu?x=1` | `cafe.example` | La dirección completa |
+| `https://es.cafe.example:8443/menu` | `es.cafe.example:8443` | La dirección completa |
+| `http://viejo.example/pagina` | `http://viejo.example` | La dirección completa |
+
+En las páginas sin cifrar se deja `http://` a la vista a propósito, para distinguirlas. La interfaz clásica sigue mostrando la dirección completa, como pide ungoogled.
+
+**2. El icono de extensiones ya queda centrado.** El cambio es de una línea en `toolbar_phone.xml`: el espacio de las extensiones tomaba su alto de los botones de pestañas y menú, y en la interfaz limpia esos botones no están. Ahora tiene el alto fijo de un botón (56 dp).
+
+**Cómo se probó**
+
+- La función real que arma el texto, compilada aparte con un formateador sencillo de direcciones: con el código anterior fallan los 4 casos de la interfaz limpia, con el nuevo pasan, y la clásica no cambia.
+- La barra real del teléfono en Android 15 simulado (Robolectric), con los recursos de antes y los de ahora: el centro del icono pasa de 20 a 28 dp, igual que en la clásica. También acostado y con 2 extensiones fijadas.
+- Los 2 archivos de C++ que intervienen compilan para arm64, y el paquete de recursos se arma con el diseño nuevo.
+- `scripts/06-probar-version.sh`: todos los parches de la base y de Kiwi NXT entran en Chromium 159.0.8154.112.
+- Ensayo de continuar una compilación hecha con el código de la r2: los 2 archivos quedan idénticos a los de empezar de cero.
+
+**Sin probar:** la compilación completa y verlo en un teléfono. Las capturas de la interfaz limpia del README son de la r2 y todavía muestran los 2 detalles: hay que repetirlas con el próximo APK (`marca/README.md`).

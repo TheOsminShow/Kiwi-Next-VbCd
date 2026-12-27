@@ -1,4 +1,4 @@
-description: Kiwi NXT - interruptor "Interfaz limpia" en Ajustes > Apariencia, apagado de fabrica. Al encenderlo, la barra de direcciones muestra solo el nombre del sitio, y los botones de inicio, nueva pestana, pestanas y menu bajan a una barra inferior, al alcance del pulgar. Las extensiones se quedan arriba. Usa la barra inferior que Chromium ya trae apagada, solo para telefonos, sin sus avisos de presentacion y sin mover los demas ajustes de lugar
+description: Kiwi NXT - interruptor "Interfaz limpia" en Ajustes > Apariencia, apagado de fabrica. Al encenderlo, la barra de direcciones muestra solo el nombre del sitio, y los botones de inicio, nueva pestana, pestanas y menu bajan a una barra inferior, al alcance del pulgar. Las extensiones se quedan arriba. Usa la barra inferior que Chromium ya trae apagada, solo para telefonos, sin sus avisos de presentacion y sin mover los demas ajustes de lugar. ungoogled-chromium pide no recortar ninguna direccion y anulaba el nombre solo: aqui se conserva cuando la interfaz limpia lo pide, dejando http:// a la vista en las paginas sin cifrar, y al tocar la barra sale la direccion completa. El icono de extensiones conserva el alto de la barra aunque sea el unico boton de arriba
 author: Kiwi NXT
 
 ---
@@ -117,3 +117,34 @@ author: Kiwi NXT
  <translation id="7884183451032070967">La barra se queda en pantalla al bajar por la página. Solo se oculta con videos en pantalla completa</translation>
  <translation id="6544295428424916372">No borrar la dirección al tocar la barra</translation>
  <translation id="7780829215816710691">La dirección de la página se queda en la barra, seleccionada, para editarla o escribir encima</translation>
+--- a/chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
++++ b/chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
+@@ -78,7 +78,7 @@
+             android:id="@+id/extensions_toolbar_container_stub"
+             android:inflatedId="@+id/extensions_toolbar_container"
+             android:layout_width="wrap_content"
+-            android:layout_height="match_parent" />
++            android:layout_height="@dimen/toolbar_button_height" />
+ 
+         <org.chromium.chrome.browser.toolbar.top.ToggleTabStackButton
+             android:id="@+id/tab_switcher_button"
+--- a/components/omnibox/browser/location_bar_model_impl.cc
++++ b/components/omnibox/browser/location_bar_model_impl.cc
+@@ -110,8 +110,15 @@
+   // Reset |format_types| to prevent elision of URLs when relevant extension or
+   // pref is enabled.
+   if (delegate_->ShouldPreventElision()) {
+-    format_types = url_formatter::kFormatUrlOmitDefaults &
+-                   ~url_formatter::kFormatUrlOmitHTTP;
++    if (format_types & url_formatter::kFormatUrlTrimAfterHost) {
++      // Kiwi NXT: ungoogled-chromium turns this pref on for everyone, but the
++      // clean interface asks for the site name alone. Keep that, and still show
++      // "http://" so an insecure page is easy to tell apart.
++      format_types &= ~url_formatter::kFormatUrlOmitHTTP;
++    } else {
++      format_types = url_formatter::kFormatUrlOmitDefaults &
++                     ~url_formatter::kFormatUrlOmitHTTP;
++    }
+   }
+ 
+   GURL url(GetURL());
