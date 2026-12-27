@@ -49,6 +49,7 @@ Al 27 de diciembre de 2026:
 
 - **Publicado como estable:** la r8, con Chromium 158.0.8127.88. Es la que GitHub marca como última versión.
 - **Publicado como versión de prueba:** la `v159.0.8154.112-r2`, del 26 de diciembre, hecha con el código `dc15297`. Trae las 7 etapas de `docs/PLAN-LIGERO-Y-EXTRAS.md`: interfaz limpia opcional, menú desde abajo, panel lateral, negro puro, protección contra el rastreo, reproductor con gestos, sonido con la pantalla apagada, descargas con otra app, modo Ligero o Completo, borrar datos al salir y enlaces limpios (INFORME 10.61 a 10.68). Lo que se ve viene apagado: arranca con la interfaz clásica de Kiwi.
+- **La r2 se cierra al reabrirla con la página de inicio a la vista,** y también al actualizar desde la 158. La causa está corregida en el código (INFORME 10.72) y falta compilarla. Mientras tanto, instalar encima la `v159.0.8154.112-r1` recupera la app sin perder datos.
 - **Probado en un Android 10 emulado (arm64) con el APK de la r2:** abre, las 4 extensiones incluidas funcionan, uBlock Origin bloquea, y se recorrieron la interfaz limpia, el panel, el menú, el reproductor y las pantallas de ajustes. De ahí salieron las capturas del README. También salieron 2 detalles, ya corregidos en el código (INFORME 10.71) y pendientes de compilar.
 - **El README y sus imágenes** ya son de la 159, en español y en inglés (INFORME 10.69).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
@@ -152,8 +153,8 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-1. Instalar la r2 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
-2. Si todo va bien, marcarla en GitHub como versión estable (en Releases: editar la r2 y quitar **Set as a pre-release**). Después, cambiar la sección Estado de los 2 README.
+1. Compilar la r3 con el arreglo de los cierres (INFORME 10.72), instalarla en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
+2. Si todo va bien, marcarla en GitHub como versión estable (en Releases: editar la r3 y quitar **Set as a pre-release**). Después, cambiar la sección Estado de los 2 README.
 3. Compilar de nuevo para que salgan los 2 arreglos de la interfaz limpia (INFORME 10.71): solo el nombre del sitio en la barra y el icono de extensiones centrado. Con ese APK, repetir las capturas de la interfaz limpia del README.
 4. DevKit 0.2.1 y extensiones sin fijar (INFORME 10.59): probarlos en ese mismo APK, que ya los trae.
 5. Interfaz limpia: probarla en un teléfono de verdad, con las listas de INFORME 10.63 y 10.64.

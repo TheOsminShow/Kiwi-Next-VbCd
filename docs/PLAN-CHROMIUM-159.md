@@ -199,6 +199,7 @@ La compilación 14 ya terminó, así que GitHub está libre para la etapa 4.
 3. **Proxy:** con una extensión de proxy activa, un sitio de "cuál es mi IP" muestra otra dirección. Al apagarla, vuelve la tuya.
 4. **Uso diario:** descargas, menú Salir, modo noche y ventanas de extensiones.
 5. **Versión:** `chrome://version` dice 159.0.8154.112.
+6. **Cerrar y reabrir:** con la página de inicio a la vista, cierra la app desde Recientes y vuelve a abrirla. Repítelo después de instalar limpio, de actualizar desde la 158, de tocar `+`, de elegir el negro puro, de elegir **Estilo de la interfaz > Limpio** y de cambiar cada ajuste nuevo. La r2 falló justo aquí (INFORME 10.72).
 
 ## 9. Riesgos y plan B
 
