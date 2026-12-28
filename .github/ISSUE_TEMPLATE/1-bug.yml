@@ -1,0 +1,47 @@
+name: Bug / Error
+description: Something in Kiwi NXT doesn't work. / Algo de Kiwi NXT no funciona.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Spanish. For a security problem, use the [private report](https://github.com/TheOsminShow/Kiwi-Next-VbCd/security/advisories/new) instead.
+
+        Escribe en inglés o en español. Si es un problema de seguridad, usa el [reporte privado](https://github.com/TheOsminShow/Kiwi-Next-VbCd/security/advisories/new).
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version / Teléfono y versión de Android
+      placeholder: Galaxy Note 9, Android 10
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kiwi NXT version / Versión de Kiwi NXT
+      description: Copy it from chrome://version / Cópiala de chrome://version
+      placeholder: 159.0.8154.112 (r3)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do? / ¿Qué hiciste?
+      description: The steps, one by one, so it can be repeated. / Los pasos, uno por uno, para poder repetirlo.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened? / ¿Qué esperabas y qué pasó?
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots or video / Capturas o video
+      description: Optional. Hide personal data first. / Opcional. Antes tapa tus datos personales.

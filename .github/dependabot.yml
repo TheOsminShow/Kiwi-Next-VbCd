@@ -1,0 +1,18 @@
+# Avisa cuando sale una version nueva de las acciones de GitHub que usan los flujos: abre un
+# solo pull request al mes, con el commit nuevo ya puesto, para que lo revises y lo unas.
+# Las pruebas del DevKit no estan aqui a proposito: su Playwright fija el Chromium con el
+# que se prueba, y se cambia a mano.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/tramo
+    schedule:
+      interval: monthly
+    # Espera unos dias: si una version sale mal o alterada, suele saberse pronto.
+    cooldown:
+      default-days: 7
+    groups:
+      acciones:
+        patterns: ['*']

@@ -25,7 +25,9 @@
   <img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-5F7B96?labelColor=10263F">
 </p>
 
-Kiwi NXT is an Android browser built around one idea: Chrome extensions should work on your phone the way they do on your computer. It's the unofficial continuation of [Kiwi Browser](https://github.com/kiwibrowser/src.next), on a current Chromium with no Google services. It starts light, protected and with the classic Kiwi interface. Everything else is yours to turn on.
+# Kiwi NXT: Android browser with Chrome extensions
+
+Kiwi NXT is a free Android browser that runs Chrome extensions, both Manifest V2 and V3, with the full uBlock Origin built in. It's the unofficial continuation of [Kiwi Browser](https://github.com/kiwibrowser/src.next), on a current Chromium with no Google services. It starts light and protected; everything else is yours to turn on.
 
 <p align="center">
   <picture>
