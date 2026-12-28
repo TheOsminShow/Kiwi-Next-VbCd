@@ -198,8 +198,9 @@ fi
 # Parches que usa una base, en orden.
 serie() { grep -v -E '^[[:space:]]*(#|$)' "$1/patches/series"; }
 # Lo que build.sh ya le hizo al arbol (descarga, parches, args.gn). Lo que sigue es
-# solo como llama a ninja: si cambia eso, el arbol sirve igual.
-preparacion() { sed '/^## Set compiler flags/,$d' "$1/build.sh"; }
+# solo como llama a ninja: si cambia eso, el arbol sirve igual. Tampoco cuenta la linea con
+# la que 01-preparar.sh comprueba el commit de ungoogled-chromium: no cambia lo que se baja.
+preparacion() { sed -e '/^## Set compiler flags/,$d' -e '/# Kiwi NXT: commit fijo$/d' "$1/build.sh"; }
 # Las flags tal como build.sh las copia en args.gn (sin la llave ni la arquitectura).
 flags() { cat "$1/android_flags.gn" "$1/android_flags.release.gn"; }
 

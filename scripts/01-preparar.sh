@@ -35,6 +35,16 @@ fi
 mkdir -p "$KN_WORKDIR"
 echo "== 1/5 Clonando ungoogled-chromium-android $UCA_TAG"
 git clone --depth 1 --branch "$UCA_TAG" "$UCA_REPO" "$UCA_DIR"
+# La etiqueta tiene que llevar al commit anotado en config.env, antes de usar nada de ahi.
+commit="$(git -C "$UCA_DIR" rev-parse HEAD)"
+if [[ -z "$UCA_COMMIT" ]]; then
+  echo "   AVISO: config.env no tiene el commit de $UCA_TAG: uso $commit sin comprobarlo."
+elif [[ "$commit" != "$UCA_COMMIT" ]]; then
+  rm -rf "$UCA_DIR"   # se acaba de bajar aqui: no queda para la siguiente vez
+  echo "La base $UCA_TAG cambio de codigo: esperaba el commit $UCA_COMMIT y llego $commit."
+  echo "No sigo. Revisa en $UCA_REPO por que se movio esa etiqueta antes de cambiar config.env."
+  exit 1
+fi
 
 # Chromium mas nuevo que el de la base (ver KN_CHROMIUM en config.env).
 if [[ -n "$KN_UGC" ]]; then
@@ -76,6 +86,19 @@ if [[ -n "$KN_UGC" ]]; then
     echo "No pude corregir android_override_version_name en build.sh (cambio el script de la base)"; exit 1
   fi
   echo "   $cambiados parche(s) de la base cambiados y $quitados quitado(s) (patches/adelanto/$UCA_TAG)"
+fi
+
+# build.sh baja ungoogled-chromium por su etiqueta y corre sus programas: se le agrega la
+# misma comprobacion. Con exit y no return, para que no lo reintente 10 veces. La marca del
+# final le dice a kn-actualizar-arbol.sh que esta linea no cambia el arbol.
+if [[ -n "$UGC_COMMIT" ]]; then
+  sed -i '/^  git clone https:\/\/github.com\/ungoogled-software\/ungoogled-chromium.git /{n;/^   || return \$?$/a\
+  [[ "$(git -C ungoogled-chromium rev-parse HEAD)" == "'"$UGC_COMMIT"'" ]] || { echo "FATAL: ungoogled-chromium no es el commit '"$UGC_COMMIT"' de config.env."; exit 1; } # Kiwi NXT: commit fijo
+}' "$UCA_DIR/build.sh"
+  grep -q '# Kiwi NXT: commit fijo$' "$UCA_DIR/build.sh" \
+    || { echo "No pude fijar el commit de ungoogled-chromium en build.sh (cambio el script de la base)"; exit 1; }
+else
+  echo "   AVISO: config.env no tiene el commit de ungoogled-chromium para $UCA_TAG: build.sh lo usara sin comprobarlo."
 fi
 
 echo "== 2/5 Agregando parches de Kiwi NXT (nombre: $KN_NOMBRE, repo: $KN_REPO)"

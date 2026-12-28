@@ -119,7 +119,7 @@ Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva
 1. **Run workflow** > en **version_base** escribe `ultima` > **Run workflow**. Deja **continuar_run** vacío: con otra versión se compila desde cero (unas 15 horas).
 2. En 2 minutos, **Revisar repo, llave y parches** dice qué versión usó y si cada parche de Kiwi entra (`OK` o `NO ENTRA`).
 3. Si alguno dice `NO ENTRA`, la compilación no arranca y no se gasta nada: mándale a Claude ese resumen para adaptar el parche.
-4. Si todo entra y el APK sale bien, deja esa versión fija: en tu PC o en un codespace corre `./scripts/06-probar-version.sh ultima --aplicar` y sube el cambio de `config.env`.
+4. Si todo entra y el APK sale bien, deja esa versión fija: en tu PC o en un codespace corre `./scripts/06-probar-version.sh ultima --aplicar` y sube el cambio de `config.env`. Ahí quedan también los commits exactos de esa versión.
 
 ## Si algo sale mal
 

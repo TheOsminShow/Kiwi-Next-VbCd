@@ -21,6 +21,7 @@ Todas usan los mismos parches y dan el mismo navegador.
 - **Repositorio:** `KN_REPO` en `config.env` (en GitHub Actions, el repo donde corre; un fork apunta a sí mismo). El acceso "Kiwi NXT" de la pestaña nueva lleva ahí.
 - **Chromium más nuevo:** cuando ungoogled-chromium-android publique una versión, `./scripts/06-probar-version.sh ultima` dice en segundos si los parches de Kiwi entran. En GitHub, **Run workflow** con `version_base` = `ultima` hace esa prueba antes de compilar.
 - **Chromium más nuevo que el de la base:** `config.env` dice qué Chromium usar con cada versión de la base (`KN_CHROMIUM` y `KN_UGC`), y `patches/adelanto/<versión de la base>/` trae los parches de la base que se tuvieron que adaptar. Con otra versión de la base no se usan: se apagan solos.
+- **Commits fijos:** `config.env` anota también el commit exacto de la base y de ungoogled-chromium (`UCA_COMMIT` y `UGC_COMMIT`). Si una etiqueta se movió a otro código, la compilación se detiene antes de usarlo. Con una versión sin commits anotados solo avisa; `06-probar-version.sh <versión> --aplicar` los agrega.
 - **Parecido con el Kiwi original:** ver [`docs/KIWI-PARIDAD.md`](../docs/KIWI-PARIDAD.md) (qué ya está y en qué orden se porta lo que falta).
 
 Kiwi NXT continúa el legado de Kiwi Browser: extensiones de Chrome en Android, **Manifest V2 activo** y MV3 también.
