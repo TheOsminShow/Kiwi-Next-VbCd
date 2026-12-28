@@ -49,7 +49,7 @@ jobs:
     outputs:
       uca_tag: ${{ steps.version.outputs.uca_tag }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Revisar
         shell: bash
         env:
@@ -103,7 +103,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Base + capa Kiwi Next
         shell: bash
         env:
@@ -137,7 +137,7 @@ jobs:
           UGC_WORK: /mnt/ugc
         run: bash "$GITHUB_WORKSPACE/.github/scripts/kn-empacar.sh"
       - name: Guardar el arbol
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: build-tree-${{ inputs.arquitectura }}
           path: build-tree.tar.zst
@@ -154,7 +154,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -174,7 +174,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -193,7 +193,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -212,7 +212,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -231,7 +231,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -250,7 +250,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -269,7 +269,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -288,7 +288,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -307,7 +307,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -326,7 +326,7 @@ jobs:
     outputs:
       status: ${{ steps.tramo.outputs.status }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: tramo
         uses: ./.github/actions/tramo
         with:
@@ -343,7 +343,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Que sigue
         shell: bash
         env:
