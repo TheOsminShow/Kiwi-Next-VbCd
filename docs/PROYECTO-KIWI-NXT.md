@@ -56,6 +56,7 @@ Al 27 de diciembre de 2026:
 - **Prueba de la r3:** en Android 10 emulado, con el APK publicado, ya no se cierra al abrir y reabrir con la página de inicio a la vista, que era la falla de la r2 (INFORME 10.74). Falta la lista completa en teléfonos reales.
 - **Lo que anunció Osmin en la r3:** las próximas semanas son de mantenimiento, con parches para fallas graves o críticas de Chromium 159 y de Android. La siguiente actualización sería el paso a Chromium 160.
 - **El README y sus imágenes** ya hablan de la r3 como versión estable, en español y en inglés (INFORME 10.69 y 10.74).
+- **Commits fijos:** `config.env` anota el commit exacto de la base y de ungoogled-chromium. Si su etiqueta se mueve a otro código, no se compila (INFORME 10.75).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
 Lo que trae:
@@ -64,7 +65,7 @@ Lo que trae:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 552 comprobaciones.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 570 comprobaciones.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 

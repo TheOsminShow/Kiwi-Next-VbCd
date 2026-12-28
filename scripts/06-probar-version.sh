@@ -55,7 +55,7 @@ echo "== 1/5 Base $VERSION con la capa Kiwi"
 if ! ( export UCA_TAG="$VERSION" KN_WORKDIR="$TMP/w" KN_TODO_EN_UNO=1
        bash "$ROOT/scripts/01-preparar.sh" > "$TMP/preparar.log" 2>&1 ); then
   tail -5 "$TMP/preparar.log"
-  echo "No pude preparar la base $VERSION (existe ese tag?)."
+  echo "No pude preparar la base $VERSION. Si arriba no dice por que, revisa que exista esa etiqueta."
   exit 1
 fi
 UCA="$TMP/w/uca"
@@ -69,6 +69,19 @@ echo "   Chromium $chromium_version, ungoogled-chromium $UGC_TAG"
 echo "== 2/5 Parches de ungoogled-chromium $UGC_TAG"
 git clone -q --depth 1 --branch "$UGC_TAG" https://github.com/ungoogled-software/ungoogled-chromium.git "$TMP/ugc" 2>/dev/null \
   || { echo "No encuentro ungoogled-chromium $UGC_TAG"; exit 1; }
+# El commit de la base ya lo comprobo 01-preparar.sh; falta el de ungoogled-chromium.
+UCA_ES="$(git -C "$UCA" rev-parse HEAD)"
+UGC_ES="$(git -C "$TMP/ugc" rev-parse HEAD)"
+# shellcheck source=../config.env
+UGC_FIJO="$(UCA_TAG="$VERSION"; source "$ROOT/config.env"; echo "$UGC_COMMIT")"
+if [[ -z "$UGC_FIJO" ]]; then
+  echo "   AVISO: config.env no tiene los commits de $VERSION: nada comprueba que sus etiquetas no se movieron."
+elif [[ "$UGC_ES" != "$UGC_FIJO" ]]; then
+  echo "ungoogled-chromium $UGC_TAG cambio de codigo: esperaba el commit $UGC_FIJO y llego $UGC_ES. No sigo."
+  exit 1
+else
+  echo "   Los commits de la base y de ungoogled-chromium son los de config.env."
+fi
 
 serie() { sed -E -e 's/[[:space:]]+#.*//' -e '/^[[:space:]]*(#|$)/d' "$1"; }
 mapfile -t KIWI < <(serie "$UCA/patches/series" | grep '^KiwiNext/')
@@ -195,6 +208,12 @@ echo "RESULTADO: todos los parches $CUALES entran en Chromium $chromium_version 
 if [[ -n "$APLICAR" && "$VERSION" != "$UCA_TAG" ]]; then
   sed -i -E "s#^UCA_TAG=\"\\\$\\{UCA_TAG:-[^}]*\\}\"#UCA_TAG=\"\\\${UCA_TAG:-$VERSION}\"#" "$ROOT/config.env"
   grep -q "UCA_TAG:-$VERSION}" "$ROOT/config.env" && echo "config.env ahora usa $VERSION."
+  if [[ -z "$UGC_FIJO" ]]; then
+    sed -i "s#^  \*) *UCA_COMMIT=\"\"; .*#  $VERSION) UCA_COMMIT=\"$UCA_ES\"; UGC_COMMIT=\"$UGC_ES\" ;;\n&#" "$ROOT/config.env"
+    grep -qF "$VERSION) UCA_COMMIT=\"$UCA_ES\"" "$ROOT/config.env" \
+      && echo "Sus commits quedaron fijos en config.env." \
+      || echo "AVISO: no pude anotar los commits de $VERSION en config.env. Agregalos a mano."
+  fi
 elif [[ "$VERSION" != "$UCA_TAG" ]]; then
   echo "Para usarla siempre: ./scripts/06-probar-version.sh $VERSION --aplicar"
 fi

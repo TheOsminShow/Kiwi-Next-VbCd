@@ -113,6 +113,11 @@ sed -i 's/^ninja todo/ninja -k 200 todo/' "$N/build.sh"
 ok "solo cambia como se llama a ninja: sigue" sale 0
 ok "solo cambia como se llama a ninja: el arbol usa el nuevo" reanuda "$N"
 
+escenario commitfijo
+sed -i 's/^echo preparar$/&\n  [[ x == x ]] || exit 1 # Kiwi NXT: commit fijo/' "$N/build.sh"
+ok "solo se agrega la revision del commit: sigue" sale 0
+ok "solo se agrega la revision del commit: el arbol usa el nuevo" reanuda "$N"
+
 escenario preparacion
 sed -i 's/^echo preparar/echo preparar distinto/' "$N/build.sh"
 ok "cambia la preparacion: pide empezar de cero" sale 3

@@ -1795,3 +1795,32 @@ Osmin publicó la `v159.0.8154.112-r3` como versión estable (código `146f3f7`)
 **Pruebas del repositorio:** las del DevKit, la Tienda y Tamper Dev (256), las de scripts y publicación (243), las del árbol y uBlock Origin (41) y la de uBlock Origin en un navegador (13) pasan, y los 192 enlaces locales funcionan. No se corrió `06-probar-version.sh` porque no cambió ningún parche.
 
 **Límites de la prueba:** los mismos de 10.69. El teléfono emulado no tiene aceleración y no sirve para medir velocidad, batería ni memoria. Falta pasar la lista completa en teléfonos reales.
+
+### 10.75 El repositorio, más fácil de encontrar, y la base con su commit fijo (28 dic 2026)
+
+Osmin pidió una revisión de cómo se encuentra el repositorio en las búsquedas y de su seguridad, y después los arreglos que se hacen con archivos.
+
+**Qué se encontró**
+
+- Buscar "kiwi nxt" en GitHub no daba ningún resultado. El nombre no estaba en la descripción, en los temas ni en el nombre del repositorio. Eso se corrige en la página del repositorio, no con archivos.
+- El README no tenía título de texto, solo el banner, y el primer párrafo era largo para un resultado de búsqueda.
+- En todo el historial no hay llaves ni contraseñas. Lo que marcó el buscador de secretos (gitleaks) son las llaves públicas de las extensiones y sus datos en base64.
+- La base y ungoogled-chromium se bajaban por su etiqueta, y una etiqueta se puede mover a otro código. Sus programas corren en la misma máquina que después firma el APK.
+
+**Qué cambió**
+
+- **README en los 2 idiomas:** tienen título, y el primer párrafo dice qué es, con las palabras que la gente busca (Android, extensiones de Chrome, Manifest V2, uBlock Origin), en menos de 300 caracteres.
+- **Commits fijos:** `config.env` anota el commit exacto de la base (`UCA_COMMIT`) y de ungoogled-chromium (`UGC_COMMIT`). `01-preparar.sh` revisa el primero al bajarlo y le agrega a `build.sh` la revisión del segundo. Si no coinciden, la compilación se detiene antes de usar nada. Con `version_base` = `ultima` no hay commit anotado: solo avisa. `06-probar-version.sh --aplicar` lo anota al cambiar de versión.
+- **Árboles guardados:** esa revisión agrega una línea a `build.sh`, y `kn-actualizar-arbol.sh` rechaza un árbol si cambió la preparación. Por eso ahora no cuenta esa línea: una compilación a medias se puede continuar.
+- **Formularios para reportar** (`.github/ISSUE_TEMPLATE/`), en inglés y español: uno para errores y otro para extensiones que no funcionan. También llevan al reporte privado de seguridad.
+- **Dependabot** (`.github/dependabot.yml`): un solo pull request al mes con las acciones de GitHub que tengan versión nueva. No toca las pruebas del DevKit, porque su Playwright fija el Chromium con el que se prueba.
+- **Prueba nueva `base`**, con repositorios de mentira a los que se les mueve la etiqueta, y un caso más en `arbol`.
+
+**Qué se comprobó**
+
+- `pruebas/correr.sh`: pasan todas las que se corrieron, incluidas las 256 del DevKit. `ublock-navegador` no se corrió, porque no cambió nada de uBlock Origin.
+- `shellcheck`, `actionlint` y los 192 enlaces locales, sin errores.
+- `06-probar-version.sh`: los commits de verdad son los anotados y los parches entran en Chromium 159.0.8154.112, salvo `proteccion-5-saludo-partido.patch`, que este entorno no puede bajar (10.73). Ese lo revisa GitHub en el pull request.
+- Las 2 acciones que usan los flujos son las oficiales: `checkout` v5.1.0 y `upload-artifact` v4.6.2.
+
+**Sin probar:** una compilación completa con los commits fijos, y continuar con ellos un árbol de verdad. Los formularios se ven en GitHub cuando estos cambios lleguen a `main`.

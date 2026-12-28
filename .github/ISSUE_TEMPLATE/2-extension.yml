@@ -1,0 +1,52 @@
+name: Extension that doesn't work / Extensión que no funciona
+description: It works in Chrome on a computer but not in Kiwi NXT. / Funciona en Chrome en la computadora, pero no en Kiwi NXT.
+title: '[Extension] '
+labels: [bug]
+body:
+  - type: input
+    id: extension
+    attributes:
+      label: Extension and its version / Extensión y su versión
+      description: The version is in chrome://extensions / La versión está en chrome://extensions
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where did you get it? / ¿De dónde la instalaste?
+      description: The link to its page. / El enlace a su página.
+      placeholder: https://chromewebstore.google.com/detail/...
+    validations:
+      required: true
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Does it work in Chrome on a computer? / ¿Funciona en Chrome en la computadora?
+      options:
+        - Yes / Sí
+        - No
+        - I haven't tried / No la he probado
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version / Teléfono y versión de Android
+      placeholder: Galaxy Note 9, Android 10
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kiwi NXT version / Versión de Kiwi NXT
+      description: Copy it from chrome://version / Cópiala de chrome://version
+      placeholder: 159.0.8154.112 (r3)
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you do, and what happened? / ¿Qué hiciste y qué pasó?
+      description: Screenshots help. Hide personal data first. / Las capturas ayudan. Antes tapa tus datos personales.
+    validations:
+      required: true
