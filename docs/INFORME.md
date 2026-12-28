@@ -1824,3 +1824,11 @@ Osmin pidió una revisión de cómo se encuentra el repositorio en las búsqueda
 - Las 2 acciones que usan los flujos son las oficiales: `checkout` v5.1.0 y `upload-artifact` v4.6.2.
 
 **Sin probar:** una compilación completa con los commits fijos, y continuar con ellos un árbol de verdad. Los formularios se ven en GitHub cuando estos cambios lleguen a `main`.
+
+### 10.76 Una prueba del DevKit que fallaba por el reloj (28 dic 2026)
+
+El primer pull request de Dependabot (#75) salió en rojo por una prueba que no tiene que ver con sus cambios: `"Más lentas" pone primero /lento`.
+
+- **Qué pasó:** la prueba suponía que `/lento`, que tarda 250 ms a propósito, siempre es la petición más lenta. Si otra tarda más, el DevKit la pone primero, que es lo correcto, y la prueba fallaba. Al retrasar otra petición a propósito salió ese mismo fallo y ningún otro. El registro de GitHub no dice cuál fue la lenta esa vez.
+- **Qué cambió:** la prueba compara el orden de la lista con lo que tardó de verdad cada petición, y revisa que sea distinto del orden de llegada. Si falla, dice los tiempos.
+- **Qué se comprobó:** pasa normal y con otra petición más lenta. Falla si se le quita el orden al DevKit o si se pone al revés. El DevKit no cambió.
