@@ -7,6 +7,9 @@
 name: Capturas
 
 on:
+  push:   # TEMPORAL: una sola prueba autorizada, se quita enseguida
+    branches: [claude/aportes]
+    paths: [.github/workflows/capturas.yml]
   workflow_dispatch:
     inputs:
       version:
@@ -42,7 +45,7 @@ jobs:
     env:
       SERIE: localhost:5555
       PAQUETE: org.kiwinext.browser
-      IDIOMA: ${{ inputs.idioma }}
+      IDIOMA: ${{ inputs.idioma || 'es-419' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -77,7 +80,7 @@ jobs:
         id: tomar
         shell: bash
         env:
-          RUTAS: ${{ inputs.rutas }}
+          RUTAS: ${{ inputs.rutas || 'Ajustes > Apariencia; Ajustes > Rendimiento y batería' }}
         run: |
           # Con esto no salen los avisos de notificaciones y de navegador predeterminado.
           adb -s "$SERIE" shell pm grant "$PAQUETE" android.permission.POST_NOTIFICATIONS || true
@@ -101,6 +104,6 @@ jobs:
         if: always() && steps.abrir.outcome != 'skipped'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: capturas-${{ inputs.idioma }}
+          name: capturas-${{ inputs.idioma || 'es-419' }}
           path: ${{ runner.temp }}/salida
           retention-days: 14
