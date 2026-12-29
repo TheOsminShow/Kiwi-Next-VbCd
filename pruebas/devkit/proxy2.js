@@ -61,8 +61,11 @@ const fs = require('fs');
     await pg.setViewportSize({ width: ancho, height: 700 }); const anchos = []; for (const s of secciones) { await pg.click(`#t-${s}`); anchos.push(await pg.evaluate(() => document.documentElement.scrollWidth)); }
     ok(anchos.every((x) => x <= ancho), `7) en ${ancho} px nada se sale de la pantalla`);
   }
+  // Hay versiones de Chromium donde una página de extensión no hereda la pantalla táctil, y la olvida al recargar.
+  await (await ctx.newCDPSession(pg)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const tactil = await pg.evaluate(() => matchMedia('(pointer: coarse)').matches);
   const chicos = await pg.evaluate(() => [...document.querySelectorAll('main section:not([hidden]) button, nav button, .campo')].filter((b) => b.checkVisibility() && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent));
-  ok(!chicos.length, `7) todo lo que se toca mide 44 px o más ${chicos.join()}`);
+  ok(tactil && !chicos.length, `7) con el dedo, todo lo que se toca mide 44 px o más ${chicos.join()}`);
   if (process.env.CAPTURAS) { // para verlas: CAPTURAS=carpeta node proxy.js
     await guardar({ servidores: [{ ...servidores[0], nombre: 'NaProxy EE. UU.', host: 'us.naproxy.net', puerto: 1000, usuario: 'proxy-A1_area-US', clave: 'x' }, { ...servidores[1], nombre: 'Mi entrada', host: 'entrada.ejemplo.com', puerto: 443 }, { ...servidores[2], nombre: 'Salida SOCKS5', entrada: 'https' }] });
     for (const tema of ['light', 'dark']) { await pg.emulateMedia({ colorScheme: tema }); await pg.setViewportSize({ width: 412, height: 915 }); for (const s of ['servidores', 'perfiles', 'red', 'mas']) { await pg.click(`#t-${s}`); await pg.screenshot({ path: `${process.env.CAPTURAS}/${s}-${tema}.png` }); }
