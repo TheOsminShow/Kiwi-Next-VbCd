@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kiwi NXT Proxy</title>
+  <link rel="icon" href="iconos/32.png">
+  <link rel="stylesheet" href="tema.css">
+  <link rel="stylesheet" href="estilo.css">
+  <script src="tema.js"></script>
+</head>
+<body>
+  <header>
+    <div class="titulo-menu"><img src="iconos/48.png" alt="" width="24" height="24"><h1>Kiwi NXT Proxy</h1><span id="puesto" class="meta"></span></div>
+    <nav role="tablist" aria-label="Secciones">
+      <button role="tab" id="t-servidores" aria-controls="servidores" type="button">Servidores</button>
+      <button role="tab" id="t-perfiles" aria-controls="perfiles" type="button">Perfiles</button>
+      <button role="tab" id="t-red" aria-controls="red" type="button">Mi red</button>
+      <button role="tab" id="t-mas" aria-controls="mas" type="button">Más</button>
+    </nav>
+  </header>
+  <main>
+    <section id="servidores" role="tabpanel" aria-labelledby="t-servidores">
+      <div class="botones barra" id="barra-servidores"></div>
+      <ul class="lista" id="lista-servidores"></ul>
+    </section>
+
+    <section id="perfiles" role="tabpanel" aria-labelledby="t-perfiles" hidden>
+      <div class="botones barra" id="barra-perfiles"></div>
+      <p class="meta">Un perfil junta servidores y dice para qué sitios se usan. Para usar un solo servidor en todo, no hace falta: conéctalo desde Servidores.</p>
+      <ul class="lista" id="lista-perfiles"></ul>
+    </section>
+
+    <section id="red" role="tabpanel" aria-labelledby="t-red" hidden>
+      <h2>Un servidor</h2>
+      <p class="meta">Prueba por partes: si tu red encuentra el nombre, si deja pasar el puerto y si corta la conexión con el proxy. Al final dice qué te conviene hacer.</p>
+      <div class="junto"><select id="r-servidor" class="campo" aria-label="Servidor"></select><button id="r-revisar" class="boton primario-chico" type="button">Revisar</button></div>
+      <div id="r-salida" role="status"></div>
+      <h2>Puertos</h2>
+      <p class="meta">Qué puertos deja salir tu red. Pregunta a portquiz.net sin pasar por el proxy, así que ese sitio ve tu IP.</p>
+      <div class="junto"><input id="p-lista" class="campo" inputmode="numeric" autocomplete="off" aria-label="Puertos"><button id="p-revisar" class="boton primario-chico" type="button">Revisar</button></div>
+      <div id="p-salida" role="status"></div>
+      <h2>Lo que un proxy no puede hacer</h2>
+      <p class="meta">Un proxy HTTP o SOCKS no se puede disfrazar solo desde tu teléfono: si tu red mira el contenido, lo reconoce. Ahí sirve un servidor HTTPS en el puerto 443, una VPN que ya te funcione o una app con VLESS + Reality. En una red del trabajo o de la universidad, revisa qué permiten sus reglas.</p>
+    </section>
+
+    <section id="mas" role="tabpanel" aria-labelledby="t-mas" hidden>
+      <h2>Apps del teléfono</h2>
+      <p class="meta">Estas apps dejan un proxy abierto dentro del teléfono y llevan la conexión disfrazada hasta tu servidor. Úsalas en su modo de solo proxy, agrega aquí la que tengas y conéctate a ella. Si la usas como VPN no hace falta agregarla.</p>
+      <ul class="lista" id="lista-apps"></ul>
+      <h2>Copia</h2>
+      <p class="meta">Para volver a ponerla usa Pegar lista, en Servidores.</p>
+      <div class="botones" id="copias"></div>
+      <h2>Red local</h2>
+      <label class="opcion"><input type="checkbox" id="local"> <span>Abrir sin proxy el router y los equipos de tu casa<small>Direcciones como 192.168.1.1. El proxy no puede llegar a ellas.</small></span></label>
+      <h2>Tema</h2>
+      <div class="segmentos" role="radiogroup" aria-label="Tema">
+        <button role="radio" type="button" data-tema-opcion="sistema" aria-checked="true">Sistema</button>
+        <button role="radio" type="button" data-tema-opcion="claro" aria-checked="false">Claro</button>
+        <button role="radio" type="button" data-tema-opcion="oscuro" aria-checked="false">Oscuro</button>
+      </div>
+      <h2>Privacidad</h2>
+      <p class="meta">Todo se guarda solo en este teléfono, también las contraseñas. Al conectar o probar se abre una página de Cloudflare a través del proxy para saber qué IP y qué país da. Nada se revisa cada tanto. Versión <span data-version></span>.</p>
+      <div id="borrar-todo"></div>
+    </section>
+  </main>
+
+  <dialog id="d-servidor" aria-labelledby="ds-titulo">
+    <form method="dialog" id="f-servidor" autocomplete="off">
+      <h2 id="ds-titulo">Servidor</h2>
+      <label>Pega aquí lo que te dio tu proveedor <span class="meta">(opcional)</span>
+        <input id="s-linea" class="campo" placeholder="ip:puerto@usuario:contraseña" autocapitalize="off" spellcheck="false"></label>
+      <label>Tipo<select id="s-tipo" class="campo"></select></label>
+      <p id="s-nota" class="meta"></p>
+      <div class="dos"><label>Dirección<input id="s-host" class="campo" placeholder="proxy.ejemplo.com" autocapitalize="off" spellcheck="false" required></label>
+        <label>Puerto<input id="s-puerto" class="campo" inputmode="numeric" required></label></div>
+      <div id="s-cuenta"><label>Usuario<input id="s-usuario" class="campo" autocapitalize="off" spellcheck="false"></label>
+        <label>Contraseña<span class="junto"><input id="s-clave" class="campo" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button id="s-ver" class="boton" type="button" aria-pressed="false">Ver</button></span></label></div>
+      <div id="s-paises" hidden><label>País que pide el usuario<input id="s-pais" class="campo corto" maxlength="2" autocapitalize="characters" spellcheck="false"></label>
+        <label>Copiar también para otros países <span class="meta">(MX, US, ES)</span><input id="s-otros" class="campo" autocapitalize="characters" spellcheck="false"></label></div>
+      <label>Nombre <span class="meta">(opcional)</span><input id="s-nombre" class="campo" maxlength="60"></label>
+      <details><summary>Para redes que bloquean</summary>
+        <label>Otros puertos del mismo servidor<input id="s-extra" class="campo" inputmode="numeric" placeholder="443, 80"></label>
+        <label>Servidor de entrada<select id="s-entrada" class="campo"></select></label>
+        <p class="meta">Tu conexión entra por un servidor HTTPS tuyo y sale por este. Tu red solo ve el de entrada.</p>
+        <label id="s-cuando-caja">Cuándo usar la entrada<select id="s-cuando" class="campo"><option value="siempre">Siempre</option><option value="bloqueo">Solo si no conecta directo</option></select></label>
+        <label id="s-secreto-caja">Dominio secreto <span class="meta">(solo Caddy con probe_resistance)</span><input id="s-secreto" class="campo" autocapitalize="off" spellcheck="false"></label>
+      </details>
+      <p id="s-aviso" class="aviso" role="alert"></p>
+      <div class="botones final"><button class="boton" type="button" id="s-detectar">Detectar el tipo</button><span class="hueco"></span><button class="boton" type="button" data-cerrar>Cancelar</button><button class="boton primario-chico" type="submit">Guardar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="d-lista" aria-labelledby="dl-titulo">
+    <form method="dialog" id="f-lista">
+      <h2 id="dl-titulo">Pegar lista</h2>
+      <p class="meta">Uno por línea: ip:puerto@usuario:contraseña, ip:puerto:usuario:contraseña, usuario:contraseña@ip:puerto o socks5://... También sirve un archivo de Clash y tu copia.</p>
+      <textarea id="l-texto" class="campo" rows="7" autocapitalize="off" spellcheck="false" aria-label="Lista"></textarea>
+      <label class="boton archivo">Abrir un archivo<input type="file" id="l-archivo" accept=".txt,.json,.yaml,.yml,.csv,text/*,application/json"></label>
+      <label>Tipo si la lista no lo dice<select id="l-tipo" class="campo"></select></label>
+      <div id="l-resumen" role="status"></div>
+      <div class="botones final"><span class="hueco"></span><button class="boton" type="button" data-cerrar>Cancelar</button><button id="l-agregar" class="boton primario-chico" type="submit" disabled>Agregar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="d-perfil" aria-labelledby="dp-titulo">
+    <form method="dialog" id="f-perfil" autocomplete="off">
+      <h2 id="dp-titulo">Perfil</h2>
+      <label>Nombre<input id="pf-nombre" class="campo" maxlength="60" required></label>
+      <fieldset><legend>Servidores</legend><p class="meta">El número es el orden en que los tocaste.</p><div id="pf-servidores" class="casillas"></div></fieldset>
+      <fieldset><legend>Cómo elegir</legend>
+        <label class="opcion"><input type="radio" name="modo" value="inteligente" checked> <span>Conexión inteligente<small>Prueba los caminos, usa el más rápido que conecte y busca otro si se cae.</small></span></label>
+        <label class="opcion"><input type="radio" name="modo" value="orden"> <span>En orden<small>Usa el primero y pasa al siguiente cuando falla.</small></span></label></fieldset>
+      <label>Para qué sitios<select id="pf-alcance" class="campo"><option value="todo">Todos</option><option value="solo">Solo los de la lista</option><option value="menos">Todos menos los de la lista</option></select></label>
+      <label id="pf-sitios-caja" hidden>Sitios, uno por línea<textarea id="pf-sitios" class="campo" rows="4" placeholder="tienda.com" autocapitalize="off" spellcheck="false"></textarea></label>
+      <p id="pf-aviso" class="aviso" role="alert"></p>
+      <div class="botones final"><span class="hueco"></span><button class="boton" type="button" data-cerrar>Cancelar</button><button class="boton primario-chico" type="submit">Guardar</button></div>
+    </form>
+  </dialog>
+  <p id="aviso" class="flotante" role="status" hidden></p>
+  <script type="module" src="pagina.js"></script>
+</body>
+</html>

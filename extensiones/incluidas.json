@@ -1,5 +1,5 @@
 {
-  "_leeme": "Extensiones que vienen incluidas en Kiwi NXT. Despues de cambiar algo aqui, en extensiones/kiwi-devkit, en extensiones/kiwi-tienda, en extensiones/cambios o en el zip de Tamper Dev o de uBlock Origin, corre: ./scripts/07-extensiones-incluidas.py",
+  "_leeme": "Extensiones que vienen incluidas en Kiwi NXT. Despues de cambiar algo aqui, en extensiones/kiwi-devkit, en extensiones/kiwi-tienda, en extensiones/kiwi-proxy, en extensiones/cambios o en el zip de Tamper Dev o de uBlock Origin, corre: ./scripts/07-extensiones-incluidas.py",
   "extensiones": [
     {
       "nombre": "Kiwi NXT DevKit",
@@ -10,6 +10,11 @@
       "nombre": "Kiwi NXT Tienda",
       "carpeta": "kiwi-tienda",
       "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAybCd61N2DfL4Bq2AlQQbgRBlrFyhK41+q8LCYE/f76FqiMFOinHRxlxHIkYJyYD1cdhQ3xZN/lzYGgT6SBpE9k2PgDN3lrIO2li4EPIhoxQZLdlOsvr8NvbbcD3auQujTCLNttiOa6OgmQyFdQUzF5VTIqVoIpC6rUsV49+xIiyOPrNMxwjy82ECHRVCI4+Bmei4hRlmQb9xw3R1KSvjLllfgEzh59rsOoLDZCP6Fvg6Ggow9w+AexVZRLEe8Suvyljg6nZhfF8y1UdYHAh3eRlmKnTCVbql/xR/yEGQuFMmrRHKLdAfC5pwNUadYAVtiYTg3rAeOS6roOwjz4CufQIDAQAB"
+    },
+    {
+      "nombre": "Kiwi NXT Proxy",
+      "carpeta": "kiwi-proxy",
+      "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAttq0XkyzRu6sceJB/o/6t83/K0oEAekOnFhbZOHlaYb0uzZhN278Y1OQ+q8ZprazBHmrCCX2LUEc5c2fe0wImEI3Nm/IzR9ZQBut4Db8pHrJgrWXG70gcvdPLqUHTagvlc1Cxmhs5UAgqzrJjiyqEsbCOFdN4YioG0bhCy9O4JP23aBwTXffXJQnlGVc2qoc+ixTf7sNxGknxUcg2HTk7ZEIXsS3+bQTqTcWmTnxc3+30wh9Lyb7T8ZHRBqB6Sq96FyT3WEozMwAJ3d9wPXzU7UfAyxOEMn9l+XqcvYlowqhcEG7coAPccoC10XsfRsnzfcEZgHfXIAPgxxZRVeQwQIDAQAB"
     },
     {
       "nombre": "Tamper Dev",

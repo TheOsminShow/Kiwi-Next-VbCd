@@ -85,6 +85,7 @@ async function buscar({ tienda, id }) {
 const INCLUIDAS = [
   'daeaildgcdpanmpafgjopdcddbljnclm', // Kiwi NXT DevKit
   'hcjdabmnhcdmbbbhgpengebklglfamnc', // Kiwi NXT Tienda
+  'imdgcdkopomfgcdgjmdgfpdcigglmicp', // Kiwi NXT Proxy
   'daaabidocimgmoahfgmiekilfmenicke', // Tamper Dev
   'bncimfmgabhhplnbdohifclfceoimpjo', // uBlock Origin
 ];
