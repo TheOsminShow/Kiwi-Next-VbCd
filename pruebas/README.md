@@ -25,7 +25,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `extensiones` | Que las extensiones no desaparezcan: compila las funciones reales de los parches y las corre sobre carpetas con el enlace que usa Android, con el Chromium original como control |
 | `actualizaciones` | Que **Buscar actualizaciones** acierte: compila la clase del parche que compara el APK instalado con las releases y la corre con 16 casos (versión nueva, versiones de prueba, APK sin publicar, respuestas raras) |
 | `probar-apk` | `11-probar-apk.sh` con un adb simulado: app que va bien, que se cierra (Java, nativa, sin responder o sin dejar registro), instalación rechazada, ningún equipo o varios, y un equipo trabado. También que nunca desinstale ni borre datos |
-| `capturas` | `12-capturas.py` con un adb simulado que hace de Android: toca el botón correcto, baja por las listas, quita los avisos, espera a que cargue, sigue si falta una pantalla y deja el tema como estaba |
+| `capturas` | `12-capturas.py` con un adb simulado que hace de Android: toca el botón correcto, baja por las listas, quita los avisos, espera a que cargue, sigue si falta una pantalla, pone la interfaz limpia, el tema oscuro y Negro puro, y deja el estilo como estaba. También `kn-sitio.sh`: la página de prueba abre como `cafe.example` con su certificado |
 | `devkit` | 256 comprobaciones del DevKit, Tamper Dev y Kiwi NXT Tienda en un Chromium de verdad. La Tienda se prueba con tiendas simuladas: no entra a las reales |
 
 `enlaces.py` revisa que los enlaces de los `.md` lleven a archivos que existen.

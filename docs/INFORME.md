@@ -2006,7 +2006,7 @@ No cambió ningún parche ni script.
 
 ### 10.81 Un flujo con botón para sacar capturas en GitHub (29 dic 2026)
 
-**Lo siguiente:** unirlo a `main`, cuando Osmin pida el pull request. GitHub solo muestra el botón **Run workflow** cuando el flujo está en esa rama.
+**Estado:** unido a `main` el 28 de diciembre en la noche (PR 78). El botón ya sale en GitHub.
 
 Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la guía es `tutoriales/CAPTURAS.md`.
 
@@ -2040,3 +2040,32 @@ Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la
 - **Administrar extensiones** salió en blanco, a medio cargar. Ahora espera a que se vaya la barra de avance y a que la pantalla deje de cambiar.
 
 **Sin probar:** estas 2 correcciones en GitHub (solo pasaron con el Android simulado), bajar el APK de un run de Compilar y los otros 2 idiomas. No cambió ningún parche.
+
+### 10.82 Las capturas también salen con la interfaz limpia, el tema oscuro y Negro puro (29 dic 2026)
+
+**Lo siguiente:** el pull request, cuando Osmin lo pida. Ya funcionó completo en GitHub.
+
+Osmin quiere usar el flujo para mostrar cada función nueva y para renovar el README, con todos los aspectos de la app.
+
+- **Estilos nuevos en `scripts/12-capturas.py`:** `limpia` (página, nombre del sitio al leer, inicio, menú desde abajo y panel de pestañas), `limpia-oscura` y `limpia-negra` (página e inicio). `oscuro` ya existía.
+- **Se ponen con toques, como lo haría una persona:** Ajustes > Apariencia > Estilo de la interfaz > Limpio, y Tema > Negro puro. Al terminar todo queda como estaba, aunque algo falle a medias.
+- **No da por buena una captura que no lo es.** Si la barra de abajo no aparece, si Negro puro no se enciende o si la página es muy corta para bajar, lo dice y sale con error.
+- **No toca un estilo hecho a mano.** Si el ajuste dice "A tu gusto", regresar a Clásico borraría esa mezcla. Lo avisa y sigue con lo demás.
+- **Casilla nueva en el botón:** toma las pantallas extra también en cada estilo. Va apagada, porque agrega unos 6 minutos.
+
+**Qué se probó**
+
+- **En GitHub, lanzado por Osmin** desde `claude/aportes`, con la r3 publicada y la casilla marcada: 38 capturas en 18 minutos y medio, sin faltar ninguna. Se revisaron una por una.
+- **Otra corrida de Osmin**, ya con las correcciones de abajo y sin la casilla: 26 capturas en 13 minutos, sin faltar ninguna. En todas las de la página de prueba están las fotos, y la barra dice `cafe.example`, con su candado en la captura del nombre del sitio al leer.
+- Ahí también se confirmaron las 2 correcciones de 10.81: la página de inicio sale sin el aviso encima, y Administrar extensiones, completa.
+- `pruebas/capturas.sh`: 36 comprobaciones, todas pasan. Se rompieron a propósito 6 partes del script y en los 6 casos falló la comprobación que tocaba.
+- `actionlint`, `shellcheck` y los enlaces, sin errores.
+
+**Qué se corrigió después de la primera corrida**
+
+- **Fotos que faltaban.** En 2 de las 38 capturas la página de prueba salió sin las fotos de los productos, y en la corrida de 10.81 pasó en 1 de 15. Ahora las fotos van dentro de la página y no hay que pedirlas. Lo que ven las capturas del DevKit no cambió.
+- **La dirección.** La barra decía `http://localhost:8099`. Ahora la página abre como `https://cafe.example/`, igual que en las capturas del README. `.github/scripts/kn-sitio.sh` le da ese nombre al Android de la corrida y le instala un certificado que se hace ahí mismo. Si Kiwi NXT no logra abrirla así, avisa y usa la dirección anterior.
+
+**Sin explicar:** por qué faltaron esas fotos. En Chrome 138 de escritorio con nuestro uBlock Origin no pasó en 6 arranques. Puede ser la conexión con el Android de GitHub, que la captura se tomó antes de tiempo, o Kiwi NXT al abrir una página recién arrancado. Vale la pena fijarse en un teléfono: con Kiwi NXT cerrado, abrir un enlace desde otra app y ver si salen todas las imágenes.
+
+**Sin probar:** los idiomas `es` y `en-US`, y bajar el APK de un run de Compilar. No cambió ningún parche.
