@@ -7,12 +7,17 @@ la tapen y guarda un PNG. Si una no sale, lo dice y sigue con la siguiente.
 Uso: python3 scripts/12-capturas.py <carpeta> [opciones]
   --rutas "A > B; A > C"  pantallas extra: lo que hay que tocar desde el menu, con el texto que se ve.
                           Ejemplo: "Ajustes > Apariencia; Ajustes > Rendimiento y bateria"
-  --solo inicio,menu      solo esas. Hay: pagina, inicio, menu, extensiones, administrar, pestanas,
-                          ajustes, oscuro (y "rutas")
+  --solo inicio,limpia    solo esas pantallas o estilos. Pantallas: pagina, inicio, menu, extensiones,
+                          administrar, pestanas, ajustes (y "rutas"). Estilos: limpia, limpia-oscura,
+                          limpia-negra, oscuro
+  --rutas-con-estilos     toma las pantallas extra tambien en cada estilo
   --idioma es-419         pone la app en ese idioma (Android 13 o mas nuevo)
   --sitio URL             la pagina que se ve de fondo (https://example.com/)
   --equipo SERIE          que equipo usar, si hay varios
   --paquete NOMBRE        otra app hecha con estos parches
+
+Los estilos se ponen con toques, en Ajustes > Apariencia, y al final quedan como estaban: "limpia" es la
+interfaz limpia, con los botones abajo, y "negra" es Negro puro.
 
 Cierra y abre la app varias veces, y deja abiertas algunas pestanas. En tu telefono de diario, mejor no.
 Deja capturas.txt con lo que salio y lo que falto. Sale con 0 si salieron todas, 1 si falto alguna
@@ -35,9 +40,15 @@ PAUSA = float(os.environ.get('KN_PAUSA', 1))       # las pruebas la ponen en 0
 NUEVA = ('Nueva pestaña', 'New tab')
 AJUSTES = ('Configuración', 'Ajustes', 'Settings')
 ADMINISTRAR = ('Administrar extensiones', 'Gestionar extensiones', 'Manage extensions')
+APARIENCIA = ('Apariencia', 'Diseño', 'Aspecto', 'Appearance')
+TEMA = ('Tema', 'Theme')
+ESTILO = ('Estilo de la interfaz', 'Interface style')
+CLASICO = ('Clásico, como Kiwi Browser', 'Classic, like Kiwi Browser')
+LIMPIO = ('Limpio: botones, menú y pestañas al alcance del pulgar',
+          'Clean: buttons, menu and tabs within reach of your thumb')
+NEGRO = ('Negro puro', 'Pure black')
 # Una misma pantalla cambia de nombre con el idioma: en las rutas sirve cualquiera de estos.
-IGUALES = (AJUSTES, ('Apariencia', 'Diseño', 'Aspecto', 'Appearance'), ('Tema', 'Theme'),
-           ('Rendimiento y batería', 'Performance and battery'))
+IGUALES = (AJUSTES, APARIENCIA, TEMA, ('Rendimiento y batería', 'Performance and battery'), ESTILO, NEGRO)
 NO_GRACIAS = ('No, gracias', 'No thanks', 'Ahora no', 'Not now', 'Entendido', 'Got it', 'Esperar', 'Wait')
 
 
@@ -49,6 +60,10 @@ def simple(texto):
     """Sin tildes, sin mayusculas y con espacios normales: 'Configuracion' encuentra 'Configuración'."""
     sin = ''.join(c for c in unicodedata.normalize('NFKD', texto) if not unicodedata.combining(c))
     return ' '.join(sin.lower().split())
+
+
+def archivo(texto):
+    return re.sub('[^a-z0-9]+', '-', simple(texto)).strip('-')[:80]
 
 
 class Equipo:
@@ -91,6 +106,10 @@ class Equipo:
 
 def caja(nodo):
     return [int(n) for n in re.findall(r'-?\d+', nodo.get('bounds', ''))][:4] or [0, 0, 0, 0]
+
+
+def area(c):
+    return (c[2] - c[0]) * (c[3] - c[1])
 
 
 def por_id(nodos, nombre):
@@ -140,7 +159,7 @@ def baja(eq, nodos):
     listas = [caja(n) for n in nodos if n.get('scrollable') == 'true']
     if not listas:
         return False, nodos
-    x1, y1, x2, y2 = max(listas, key=lambda c: (c[2] - c[0]) * (c[3] - c[1]))
+    x1, y1, x2, y2 = max(listas, key=area)
     x, alto = str((x1 + x2) // 2), y2 - y1
     eq.shell('input', 'swipe', x, str(y1 + alto * 8 // 10), x, str(y1 + alto * 3 // 10), '500')
     time.sleep(PAUSA)
@@ -153,25 +172,39 @@ def huella(nodos):
             if 'systemui' not in n.get('package', '')]
 
 
-def busca(eq, textos):
-    """Toca el elemento que dice eso, bajando por la lista si hace falta."""
+def halla(eq, textos):
+    """El elemento que dice eso, bajando por la lista si hace falta, y lo que hay en la pantalla."""
     nodos = eq.nodos()
     for _ in range(12):
         nodo = por_texto(nodos, textos)
         if nodo:
-            eq.toca(nodo)
-            return
+            return nodo, nodos
         sigue, nodos = baja(eq, nodos)
         if not sigue:
             break
     raise Falta('no encontre "%s"' % textos[0])
 
 
+def busca(eq, textos):
+    eq.toca(halla(eq, textos)[0])
+
+
+def encendido(eq, textos):
+    """Si el interruptor de esa fila esta encendido. En la lista va despues de su titulo."""
+    titulo, nodos = halla(eq, textos)
+    for n in nodos[nodos.index(titulo):]:
+        if n.get('checkable') == 'true':
+            return n.get('checked') == 'true'
+    raise Falta('no vi el interruptor de "%s"' % textos[0])
+
+
 class Capturas:
     def __init__(self, eq, carpeta, sitio):
         self.eq, self.carpeta, self.sitio, self.hechas = eq, carpeta, sitio, 0
+        self.estilo, self.antes = '', {}
 
     def foto(self, nombre):
+        nombre = '-'.join(filter(None, (self.estilo, nombre)))
         datos = self.quieta()
         if not datos.startswith(b'\x89PNG'):
             raise Falta('Android no entrego la captura')
@@ -216,7 +249,10 @@ class Capturas:
             nodos = quita_avisos(eq)
             if por_id(nodos, 'menu_button'):
                 espera_carga(eq)
-                return quita_avisos(eq)
+                nodos = quita_avisos(eq)
+                if 'limpia' in self.estilo and not por_id(nodos, 'bottom_bar_container'):
+                    raise Falta('no aparecio la barra de abajo')
+                return nodos
         raise Falta('la barra del navegador no aparecio' if eq.viva() else 'la app se cerro al abrir')
 
     def boton(self, nombre):
@@ -230,16 +266,17 @@ class Capturas:
         self.abre()
         self.foto('pagina')
 
-    def inicio(self, nombre='inicio'):
-        nodo = por_id(self.abre(), 'optional_toolbar_button')
-        if nodo and por_texto([nodo], NUEVA):
+    def inicio(self):
+        nodos = self.abre()                                 # el + esta arriba, o abajo en la interfaz limpia
+        nodo = por_texto([n for n in nodos if n.get('resource-id')], NUEVA)
+        if nodo:
             self.eq.toca(nodo)
         else:
             self.boton('menu_button')
             busca(self.eq, NUEVA)
         time.sleep(3 * PAUSA)
         quita_avisos(self.eq)
-        self.foto(nombre)
+        self.foto('inicio')
 
     def menu(self):
         self.boton('menu_button')
@@ -267,25 +304,77 @@ class Capturas:
         busca(self.eq, AJUSTES)
         self.larga('ajustes', 6)
 
-    def oscuro(self):
-        antes = 'yes' if 'yes' in self.eq.shell('cmd', 'uimode', 'night') else 'no'
-        self.eq.shell('cmd', 'uimode', 'night', 'yes')
-        try:
-            self.abre()
-            self.foto('oscuro-pagina')
-            self.inicio('oscuro-inicio')
-        finally:
-            self.eq.shell('cmd', 'uimode', 'night', antes)
+    def lectura(self):
+        """Bajando por la pagina: las barras se esconden y queda el nombre del sitio."""
+        x1, y1, x2, y2 = max(map(caja, self.abre()), key=area, default=(0, 0, 0, 0))
+        antes, x, alto = self.quieta(), str((x1 + x2) // 2), y2 - y1
+        self.eq.shell('input', 'swipe', x, str(y1 + alto * 7 // 10), x, str(y1 + alto * 3 // 10), '300')
+        time.sleep(2 * PAUSA)
+        if self.quieta() == antes:
+            raise Falta('la pagina no se movio: es muy corta')
+        self.foto('lectura')
+
+    # --- Los estilos ---
+    def pon(self, estilo):
+        """Deja puesto ese estilo. Con '' todo queda como estaba al empezar."""
+        self.estilo, quiere, falta = '', ESTILOS[estilo][0] if estilo else (), None
+        for que in ('negro', 'limpia', 'noche'):            # Negro puro solo sale en la lista con el tema oscuro
+            if que in self.antes and que not in quiere:
+                try:
+                    getattr(self, 'pon_' + que)(self.antes[que])
+                except Falta as e:                          # los demas igual vuelven a su lugar
+                    falta = falta or e
+                del self.antes[que]
+        if falta:
+            raise falta
+        for que in ('noche', 'limpia', 'negro'):
+            if que in quiere and que not in self.antes:
+                getattr(self, 'pon_' + que)(True)
+        self.estilo = estilo
+
+    def pon_noche(self, si):
+        self.antes.setdefault('noche', 'yes' in self.eq.shell('cmd', 'uimode', 'night'))
+        self.eq.shell('cmd', 'uimode', 'night', 'yes' if si else 'no')
+
+    def pon_limpia(self, si):
+        self.toques(AJUSTES, APARIENCIA)
+        _, nodos = halla(self.eq, ESTILO)
+        esta = bool(por_texto(nodos, LIMPIO))
+        if not esta and not por_texto(nodos, CLASICO):      # "A tu gusto": al volver se perderia
+            raise Falta('"%s" no dice Clasico ni Limpio, y no lo cambio' % ESTILO[0])
+        self.antes.setdefault('limpia', esta)
+        if esta != si:
+            busca(self.eq, ESTILO)
+            busca(self.eq, LIMPIO if si else CLASICO)
+            halla(self.eq, LIMPIO if si else CLASICO)       # la lista ya lo dice
+
+    def pon_negro(self, si):
+        self.toques(AJUSTES, APARIENCIA, TEMA)
+        esta = encendido(self.eq, NEGRO)
+        self.antes.setdefault('negro', esta)
+        if esta != si:
+            busca(self.eq, NEGRO)
+            if encendido(self.eq, NEGRO) != si:
+                raise Falta('"%s" no cambio al tocarlo' % NEGRO[0])
+
+    def toques(self, *pasos):
+        self.boton('menu_button')
+        for textos in pasos:
+            busca(self.eq, textos)
 
     def ruta(self, pasos):
-        self.boton('menu_button')
-        for paso in pasos:
-            otros = next((g for g in IGUALES if simple(paso) in map(simple, g)), ())
-            busca(self.eq, (paso, *otros))
-        self.larga(re.sub('[^a-z0-9]+', '-', simple('-'.join(pasos))).strip('-')[:80])
+        self.toques(*((p, *next((g for g in IGUALES if simple(p) in map(simple, g)), ())) for p in pasos))
+        self.larga(archivo('-'.join(pasos)))
 
 
-PANTALLAS = ('pagina', 'inicio', 'menu', 'extensiones', 'administrar', 'pestanas', 'ajustes', 'oscuro')
+PANTALLAS = ('pagina', 'inicio', 'menu', 'extensiones', 'administrar', 'pestanas', 'ajustes')
+# Cada estilo: que hay que poner y que pantallas cambian con el. En este orden se tocan menos ajustes.
+ESTILOS = {
+    'limpia': (('limpia',), ('pagina', 'lectura', 'inicio', 'menu', 'pestanas')),
+    'limpia-oscura': (('noche', 'limpia'), ('pagina', 'inicio')),
+    'limpia-negra': (('noche', 'limpia', 'negro'), ('pagina', 'inicio')),
+    'oscuro': (('noche',), ('pagina', 'inicio')),
+}
 
 
 def sale(codigo, texto):
@@ -298,6 +387,7 @@ def main():
                                 description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('carpeta', type=Path)
     p.add_argument('--rutas', default='')
+    p.add_argument('--rutas-con-estilos', action='store_true')
     p.add_argument('--solo', default='')
     p.add_argument('--idioma', default='')
     p.add_argument('--sitio', default='https://example.com/')
@@ -305,10 +395,10 @@ def main():
     p.add_argument('--paquete', default='org.kiwinext.browser')
     o = p.parse_args()
 
-    solo = [s.strip() for s in o.solo.split(',') if s.strip()] or [*PANTALLAS, 'rutas']
-    raras = [s for s in solo if s not in (*PANTALLAS, 'rutas')]
+    solo = [s.strip() for s in o.solo.split(',') if s.strip()] or [*PANTALLAS, 'rutas', *ESTILOS]
+    raras = [s for s in solo if s not in (*PANTALLAS, 'rutas', *ESTILOS)]
     if raras:
-        return sale(2, 'No conozco: %s. Hay: %s, rutas' % (', '.join(raras), ', '.join(PANTALLAS)))
+        return sale(2, 'No conozco: %s. Hay: %s' % (', '.join(raras), ', '.join((*PANTALLAS, 'rutas', *ESTILOS))))
     rutas = [r for r in ([x.strip() for x in ruta.split('>') if x.strip()] for ruta in o.rutas.split(';')) if r]
 
     eq = Equipo(o.equipo, o.paquete)
@@ -325,26 +415,47 @@ def main():
         else:
             notas.append('AVISO  El idioma no se cambio: hace falta Android 13 o mas nuevo.')
 
-    c, faltan = Capturas(eq, o.carpeta, o.sitio), 0
-    tareas = [(n, getattr(c, n)) for n in PANTALLAS if n in solo]
-    if 'rutas' in solo:
-        tareas += [(' > '.join(r), lambda r=r: c.ruta(r)) for r in rutas]
     for nota in notas:
         print(nota, flush=True)
-    for nombre, tarea in tareas:
+    c, faltan, tareas = Capturas(eq, o.carpeta, o.sitio), 0, 0
+
+    def hace(nombre, tarea):
+        """Corre una tarea y anota como salio. Si algo falta, sigue con lo demas."""
+        nonlocal faltan, tareas
+        tareas += 1
         antes, inicio = c.hechas, time.monotonic()
         try:
             tarea()
-            linea = 'BIEN   %s: %d en %.0f segundos' % (nombre, c.hechas - antes, time.monotonic() - inicio)
+            cuantas = '%d en ' % (c.hechas - antes) if c.hechas > antes else ''
+            linea = 'BIEN   %s: %s%.0f segundos' % (nombre, cuantas, time.monotonic() - inicio)
         except Falta as e:
             faltan += 1
             linea = 'FALTA  %s: %s' % (nombre, e)
+            c.estilo = ''
             try:                                            # lo que habia en la pantalla, para entenderlo
-                c.foto('falta-' + re.sub('[^a-z0-9]+', '-', simple(nombre)).strip('-')[:80])
+                c.foto('falta-' + archivo(nombre))
             except Falta:
                 pass
         notas.append(linea)
         print(linea, flush=True)
+        return linea.startswith('BIEN')
+
+    def recorre(nombres, con_rutas, antes=''):
+        for n in nombres:
+            c.estilo = antes
+            hace(' '.join(filter(None, (antes, n))), getattr(c, n))
+        for r in rutas if con_rutas else ():
+            c.estilo = antes
+            hace(' '.join(filter(None, (antes, ' > '.join(r)))), lambda r=r: c.ruta(r))
+
+    try:
+        recorre([n for n in PANTALLAS if n in solo], 'rutas' in solo)
+        for estilo in [e for e in ESTILOS if e in solo]:
+            if hace('poner el estilo ' + estilo, lambda e=estilo: c.pon(e)):
+                recorre(ESTILOS[estilo][1], o.rutas_con_estilos, estilo)
+    finally:
+        if c.antes:
+            hace('dejar el estilo como estaba', lambda: c.pon(''))
     notas.append('RESULTADO: %d capturas, %s' % (c.hechas, 'faltaron %d pantallas' % faltan if faltan else 'no falto ninguna pantalla'))
     print(notas[-1])
     (o.carpeta / 'capturas.txt').write_text('\n'.join(notas) + '\n', encoding='utf-8')

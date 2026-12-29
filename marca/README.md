@@ -65,7 +65,7 @@ El fondo del icono es un degradado de azul (arriba a la izquierda) a verde (abaj
 - **Textos de las imágenes:** `TEXTOS` en `repositorio.js`, y luego `node marca/repositorio.js` con las que cambiaste: `banner`, `social`, `pilares`, `interfaz`, `proteccion`, `iconos` o `capturas`. Sin nada, hace todas.
 - **Menciones a otros navegadores:** van solo en las imágenes. En los textos, el crédito está en [`CREDITS.md`](../CREDITS.md), porque sus licencias lo piden.
 - **Capturas del DevKit y Tamper Dev:** `node marca/capturar.js` las toma otra vez con la versión que haya en `extensiones/`, y `node marca/repositorio.js capturas` las pone en el teléfono.
-- **Capturas del navegador:** guarda la captura del teléfono en `pantallas/`, a 720 px de ancho, con el mismo nombre (`nav-menu.webp` en español, `nav-menu-en.webp` en inglés) y corre `node marca/repositorio.js`.
+- **Capturas del navegador:** tómalas con el flujo **Capturas** ([guía](../tutoriales/CAPTURAS.md)) o en un teléfono. Guarda la captura en `pantallas/`, a 720 px de ancho, con el mismo nombre (`nav-menu.webp` en español, `nav-menu-en.webp` en inglés) y corre `node marca/repositorio.js`.
 - **Páginas de prueba de esas capturas:** `node marca/capturar.js sitio 8099 es` (o `en`) sirve en tu PC el café, las noticias, el tiempo, la radio, la biblioteca y las recetas que se ven en las imágenes. Así no aparece ningún sitio real. Las actuales salieron de un Android 10 emulado: la página de inicio y la interfaz limpia (`nav-limpia`, `nav-menu-abajo`, `nav-panel`, `nav-lectura` y `nav-negro`), con la versión 159.0.8154.112-r3; las demás, con la r2.
 
 ## Uso del nombre y el logo

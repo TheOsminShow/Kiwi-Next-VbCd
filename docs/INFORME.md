@@ -2006,7 +2006,7 @@ No cambió ningún parche ni script.
 
 ### 10.81 Un flujo con botón para sacar capturas en GitHub (29 dic 2026)
 
-**Lo siguiente:** unirlo a `main`, cuando Osmin pida el pull request. GitHub solo muestra el botón **Run workflow** cuando el flujo está en esa rama.
+**Estado:** unido a `main` el 28 de diciembre en la noche (PR 78). El botón ya sale en GitHub.
 
 Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la guía es `tutoriales/CAPTURAS.md`.
 
@@ -2040,3 +2040,23 @@ Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la
 - **Administrar extensiones** salió en blanco, a medio cargar. Ahora espera a que se vaya la barra de avance y a que la pantalla deje de cambiar.
 
 **Sin probar:** estas 2 correcciones en GitHub (solo pasaron con el Android simulado), bajar el APK de un run de Compilar y los otros 2 idiomas. No cambió ningún parche.
+
+### 10.82 Las capturas también salen con la interfaz limpia, el tema oscuro y Negro puro (29 dic 2026)
+
+**Lo siguiente:** correr el flujo una vez con esto, con permiso de Osmin. Los toques nuevos solo se probaron con el Android simulado.
+
+Osmin quiere usar el flujo para mostrar cada función nueva y para renovar el README, con todos los aspectos de la app.
+
+- **Estilos nuevos en `scripts/12-capturas.py`:** `limpia` (página, nombre del sitio al leer, inicio, menú desde abajo y panel de pestañas), `limpia-oscura` y `limpia-negra` (página e inicio). `oscuro` ya existía.
+- **Se ponen con toques, como lo haría una persona:** Ajustes > Apariencia > Estilo de la interfaz > Limpio, y Tema > Negro puro. Al terminar todo queda como estaba, aunque algo falle a medias.
+- **No da por buena una captura que no lo es.** Si la barra de abajo no aparece, si Negro puro no se enciende o si la página es muy corta para bajar, lo dice y sale con error.
+- **No toca un estilo hecho a mano.** Si el ajuste dice "A tu gusto", regresar a Clásico borraría esa mezcla. Lo avisa y sigue con lo demás.
+- **Casilla nueva en el botón:** toma las pantallas extra también en cada estilo. Va apagada, porque agrega unos 5 minutos.
+
+**Qué se probó**
+
+- `pruebas/capturas.sh`: 33 comprobaciones, todas pasan. Se rompieron a propósito 6 partes del script y en los 6 casos falló la comprobación que tocaba.
+- Los nombres internos de la barra de abajo, del botón `+` y de los interruptores se leyeron dentro del APK publicado de la r3.
+- `actionlint`, `shellcheck` y los enlaces, sin errores.
+
+**Sin probar:** los estilos nuevos en un Android de verdad. El tiempo total, unos 10 minutos, es un cálculo con lo que tardó cada pantalla en la corrida de 10.81. No cambió ningún parche.
