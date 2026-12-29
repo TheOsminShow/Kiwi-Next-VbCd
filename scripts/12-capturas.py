@@ -88,10 +88,6 @@ class Equipo:
         self.shell('input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
         time.sleep(2 * PAUSA)
 
-    def atras(self):
-        self.shell('input', 'keyevent', '4')
-        time.sleep(PAUSA)
-
 
 def caja(nodo):
     return [int(n) for n in re.findall(r'-?\d+', nodo.get('bounds', ''))][:4] or [0, 0, 0, 0]
