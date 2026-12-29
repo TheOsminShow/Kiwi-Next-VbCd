@@ -26,6 +26,7 @@ _Most of these documents are in Spanish. For an overview in English, start with 
 |---|---|
 | [Documento base](PROYECTO-KIWI-NXT.md) | Estado actual, qué sigue y cómo se trabaja |
 | [Plan de Chromium 159](PLAN-CHROMIUM-159.md) | El paso a la 159 y la lista para probarla en un teléfono |
+| [Los parches de Helium](PARCHES-HELIUM.md) | Cuáles están en Kiwi NXT, cuáles no y por qué, y los 2 perfiles del ruido |
 | [Plan del modo ligero y los extras](PLAN-LIGERO-Y-EXTRAS.md) | Qué viene encendido, qué es opcional y por qué |
 | Planes del DevKit | [General](PLAN-DEVKIT.md), [0.2.0](PLAN-DEVKIT-0.2.0.md) y [0.2.1](PLAN-DEVKIT-0.2.1.md) |
 | [Informe técnico](INFORME.md) | Historial completo: decisiones, fallas, arreglos y mediciones |

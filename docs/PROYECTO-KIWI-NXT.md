@@ -31,6 +31,7 @@ Un navegador Android personal, hecho sobre ungoogled-chromium-android y llevado 
 ## 2. Cómo está armado el repositorio
 
 - `patches/KiwiNext/*.patch`: los cambios propios al navegador, un parche por función. El script `scripts/01-preparar.sh` los mete por orden alfabético en `patches/series`.
+- `patches/KiwiNext/helium/` y `patches/KiwiNext/upstream-fixes/`: los que vienen de Helium o amplían uno suyo, en sus mismas carpetas. Entran después de los sueltos, en el orden de `patches/KiwiNext/series`. Qué se pasó, qué no y por qué: `docs/PARCHES-HELIUM.md`.
 - `scripts/`: preparar el árbol, compilar, firmar, publicar y, muy importante, `06-probar-version.sh`, que baja solo los archivos de Chromium que tocan los parches y confirma en segundos si todos entran limpios.
 - `extensiones/`: las extensiones propias que viajan dentro del navegador. El DevKit vive en `extensiones/kiwi-devkit/`.
 - `scripts/07-extensiones-incluidas.py`: empaca las extensiones incluidas y regenera el parche con sus datos.
@@ -58,6 +59,8 @@ Al 27 de diciembre de 2026:
 - **El README y sus imágenes** ya hablan de la r3 como versión estable, en español y en inglés (INFORME 10.69 y 10.74).
 - **Commits fijos:** `config.env` anota el commit exacto de la base y de ungoogled-chromium. Si su etiqueta se mueve a otro código, no se compila (INFORME 10.75).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
+
+- **En la rama `claude/beautiful-bell-4mbcif`, sin compilar el APK todavía:** 12 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi y la zona horaria que ven los sitios (INFORME 10.83).
 
 Lo que trae:
 
@@ -166,7 +169,8 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 6. Subir a mano la imagen para compartir (`marca/kiwi-nxt-social.png`) en **Settings > General > Social preview**. La que está puesta es una anterior.
 7. Probar en el teléfono las listas de INFORME 10.65 (etapa 4), 10.66 (protección), 10.67 (el reproductor con gestos) y 10.68 (modo ligero, borrar al salir e interfaz de un toque). Medir la memoria en Ligero y en Completo con `tutoriales/MEDIR-MEMORIA.md`.
 8. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
-9. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
+9. Los 12 parches de INFORME 10.83: compilarlos en la próxima versión, pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir los de su tabla "Los decide Osmin".
+10. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
 
 ---
 

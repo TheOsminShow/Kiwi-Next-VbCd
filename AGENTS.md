@@ -25,6 +25,7 @@ Si algo de este archivo choca con la sección 9 del documento base, manda la sec
 ## 3. Dónde va cada cambio
 
 - **Cambios al navegador:** como parches en `patches/KiwiNext/`, un parche por función, en formato `diff -u` y con una línea `description:` que diga qué hace y por qué. En el código, comentarios que empiecen con `Kiwi NXT:`.
+- **Parches que vienen de Helium, o que amplían uno suyo:** en la misma carpeta que usa Helium, dentro de `patches/KiwiNext/` (`helium/core/`, `helium/core/noise/`, `helium/ui/`, `upstream-fixes/`). Los que son nuestros empiezan con `kiwi-`. Anótalos en `patches/KiwiNext/series`, en el orden en que entran, y en `docs/PARCHES-HELIUM.md`. No muevas los que ya están sueltos: su orden importa.
 - **Parches de la base adaptados a una versión nueva de Chromium:** en `patches/adelanto/`.
 - **Opciones de compilación:** en `flags/`.
 - **Versiones de Chromium y de la base:** en `config.env`.
