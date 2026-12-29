@@ -2,7 +2,7 @@
 
 > Resumen del proyecto en un solo archivo: qué es, qué está hecho, qué se decidió y qué sigue.
 > Es una foto de esa fecha. Si algo no coincide con el código, `docs/INFORME.md` o `docs/KIWI-PARIDAD.md`, valen ellos.
-> Fecha de cierre de esta versión: 24 de diciembre de 2026.
+> Fecha de cierre de esta versión: 29 de diciembre de 2026.
 > Si necesitas el detalle fino de algo, cada tema apunta al documento largo del repo donde está completo.
 
 Este documento junta en un solo lugar lo que está repartido en `docs/INFORME.md` (unas 40 secciones de historial), `docs/PLAN-DEVKIT.md`, `docs/KIWI-PARIDAD.md` y `extensiones/README.md`. Sirve como punto de partida: con leer esto se entiende qué es Kiwi NXT, qué ya está hecho, qué se decidió y qué sigue.
@@ -46,7 +46,7 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 ## 3. Estado actual (lo que ya está en `main`)
 
-Al 27 de diciembre de 2026:
+Al 29 de diciembre de 2026:
 
 - **Publicado como estable:** la `v159.0.8154.112-r3`, del 27 de diciembre, hecha con el código `146f3f7`. Es la que GitHub marca como última versión.
 - **Qué trae la r3:**
@@ -61,7 +61,7 @@ Al 27 de diciembre de 2026:
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
 - **En `main` desde el 29 de diciembre, sin compilar el APK todavía:** 14 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi, la zona horaria que ven los sitios, el aviso de la wifi que pide iniciar sesión y el ajuste avanzado para apagar ECH (INFORME 10.83 y 10.84).
-- **En la rama `claude/beautiful-bell-4mbcif`, sin compilar el APK todavía:** la extensión incluida **Kiwi NXT Proxy 0.0.1** y 3 parches para los proxies: SOCKS5 con contraseña, entrar por un proxy HTTPS para salir por otro, y partir el pedido a los proxies HTTP (INFORME 10.85).
+- **También en `main` desde el 29 de diciembre, sin compilar el APK todavía:** la extensión incluida **Kiwi NXT Proxy 0.0.1** y 3 parches para los proxies: SOCKS5 con contraseña, entrar por un proxy HTTPS para salir por otro, y partir el pedido a los proxies HTTP (INFORME 10.85).
 
 Lo que trae:
 
@@ -69,7 +69,7 @@ Lo que trae:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 604 comprobaciones.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 701 comprobaciones.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 

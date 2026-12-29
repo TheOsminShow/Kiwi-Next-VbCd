@@ -2134,7 +2134,7 @@ Osmin decidió sobre los parches de Helium que quedaban en duda: sí a `connecti
 
 ### 10.85 Kiwi NXT Proxy 0.0.1, y proxies que Chromium no aceptaba (29 dic 2026)
 
-**Lo siguiente:** compilar el APK, cuando Osmin quiera, y pasar la lista del final en un teléfono, con proxies de verdad.
+**Lo siguiente:** compilar el APK, cuando Osmin quiera, y pasar la lista del final en un teléfono, con proxies de verdad. Ya está en `main` ([pull request 81](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/81)).
 
 Osmin pidió que las extensiones de proxy y VPN funcionen bien, una extensión propia con perfiles de proxies HTTP, HTTPS, SOCKS4 y SOCKS5, y una forma de usarlos en redes que los bloquean (operadores, universidades, Venezuela). Usa proxies comprados, como NaProxy y Novada, en formato `ip:puerto@usuario:contraseña`.
 
@@ -2159,6 +2159,7 @@ Osmin pidió que las extensiones de proxy y VPN funcionen bien, una extensión p
 - **Los nombres `.localhost` nunca van por un proxy.** Las guías de Caddy usan uno como nombre secreto, y con un navegador Chromium no despierta al servidor. La extensión lo avisa.
 - **Cambiar de usuario en el mismo servidor no bastaba con cambiar la contraseña:** Chromium guarda la anterior y las conexiones abiertas. Se limpian las de ese proxy con `browsingData`, sin tocar los demás sitios.
 - **Una contraseña mala llega como página 407**, no como error de red.
+- **Una prueba puede pasar aquí y fallar en GitHub por la versión de Chromium.** La de los 44 px falló en su Chrome 153: ahí una página de extensión no se cree táctil, y si se activa a mano lo olvida al recargar. La prueba lo activa justo antes de medir. Para repetir una falla así, se baja esa versión de `storage.googleapis.com/chrome-for-testing-public` y se pone su ruta en `CHROMIUM`.
 
 **Qué se probó**
 
