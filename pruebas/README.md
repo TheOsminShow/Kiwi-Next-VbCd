@@ -14,7 +14,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 |---|---|
 | `publicar` | El flujo **Publicar en Releases**, con un GitHub simulado: firma, Chromium más nuevo que el de la base, runs vencidos o repetidos, 1 o 2 APK, APK de un servidor en un borrador, notas y etiqueta |
 | `firma` | Que tu llave de `mi-llave/` se use con la misma firma, y qué pasa con contraseñas malas o 2 llaves |
-| `base` | Que la base y ungoogled-chromium sean el commit anotado en `config.env`: si una etiqueta se movió a otro código, no se compila. Usa repositorios de mentira |
+| `base` | Que la base y ungoogled-chromium sean el commit anotado en `config.env`: si una etiqueta se movió a otro código, no se compila. También que los parches de las subcarpetas entren en el orden de `patches/KiwiNext/series`. Usa repositorios de mentira |
 | `apks` | Los 2 APK con `bundletool`, `aapt2` y `apksigner` de verdad, sobre una app mínima: en el servidor y en GitHub |
 | `servidor` | Que el servidor rentado espere al script de inicio, lo repita si falló y no arranque antes de reiniciarse. También el recorrido completo con programas de mentira: falla, recibe un arreglo, sigue y no confunde los APK de antes con los nuevos |
 | `errores` | El informe que se manda cuando la compilación se detiene: en qué parte, qué falló, qué parche lo toca y que no lleve la contraseña de la llave |

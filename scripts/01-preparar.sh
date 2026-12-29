@@ -102,12 +102,22 @@ else
 fi
 
 echo "== 2/5 Agregando parches de Kiwi NXT (nombre: $KN_NOMBRE, repo: $KN_REPO)"
-mkdir -p "$UCA_DIR/patches/KiwiNext"
 shopt -s nullglob
+KIWI="$ROOT/patches/KiwiNext"
+# Primero los sueltos, en orden alfabetico. Luego los de las subcarpetas (las mismas de
+# Helium), en el orden de patches/KiwiNext/series. "anteriores" no se compila.
+sueltos=("$KIWI"/*.patch)
+mapfile -t en_carpetas < <(grep -v -E '^[[:space:]]*(#|$)' "$KIWI/series" 2>/dev/null || true)
+if ! diff <(printf '%s\n' "${en_carpetas[@]}" | sort) \
+     <(cd "$KIWI" && { find . -mindepth 2 -name '*.patch' ! -path './anteriores/*' -printf '%P\n' | grep . || echo; } | sort); then
+  echo "patches/KiwiNext/series no coincide con los parches de las subcarpetas:"
+  echo "  < esta en la lista y no existe    > existe y falta en la lista"
+  exit 1
+fi
 added=0
-for p in "$ROOT"/patches/KiwiNext/*.patch; do
-  name="$(basename "$p")"
-  sed -e "s#@KN_NOMBRE@#$KN_NOMBRE#g" -e "s#@KN_REPO@#$KN_REPO#g" "$p" > "$UCA_DIR/patches/KiwiNext/$name"
+for name in "${sueltos[@]#"$KIWI"/}" "${en_carpetas[@]}"; do
+  mkdir -p "$(dirname "$UCA_DIR/patches/KiwiNext/$name")"
+  sed -e "s#@KN_NOMBRE@#$KN_NOMBRE#g" -e "s#@KN_REPO@#$KN_REPO#g" "$KIWI/$name" > "$UCA_DIR/patches/KiwiNext/$name"
   echo "KiwiNext/$name" >> "$UCA_DIR/patches/series"
   echo "   + KiwiNext/$name"
   added=$((added+1))

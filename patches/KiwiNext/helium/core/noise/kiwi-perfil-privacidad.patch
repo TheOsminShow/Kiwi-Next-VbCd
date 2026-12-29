@@ -1,0 +1,1462 @@
+description: Kiwi NXT - segundo perfil para el ruido contra el rastreo por huella, en Privacidad y seguridad, Proteccion contra el rastreo, Perfil del ruido. El predeterminado sigue siendo el de Helium (imagenes, sonido y nucleos del procesador). "Privacidad Kiwi" es para quien compara precios, prueba tiendas o navega con proxy o VPN, y ademas: dice un modelo comun de graficos de la misma generacion en vez del exacto, no dice el modelo del telefono, dice 4 GB de memoria como mucho, dice siempre la misma conexion, deja solo las voces del idioma principal, dice solo el primer idioma como en Incognito, cambia un poquito las medidas del texto y de los elementos, pone ruido en lo que se lee de WebGL y no deja que una llamada pregunte la direccion real detras de un proxy. Los scripts y las cabeceras dicen lo mismo, para no contradecirse. Viene apagado, y apagado no cuesta nada. Se puede quitar por sitio con el permiso del ruido. Ademas, en los dos perfiles, borrar los datos de un solo sitio tambien le cambia el ruido: antes solo pasaba al borrar los de todos. Se apoya en proteccion-1 (el ruido de imputnet/helium, GPL-3.0)
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/xml/kiwi_tracking_protection_preferences.xml
++++ b/chrome/android/java/res/xml/kiwi_tracking_protection_preferences.xml
+@@ -11,6 +11,11 @@
+         android:title="@string/kiwi_noise_title"
+         android:fragment="org.chromium.components.browser_ui.site_settings.SingleCategorySettings" />
+     <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
++        android:key="kiwi_noise_profile"
++        android:title="@string/kiwi_noise_profile_title"
++        android:dialogTitle="@string/kiwi_noise_profile_title"
++        android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
+         android:key="kiwi_calls_address"
+         android:title="@string/kiwi_calls_address_title"
+         android:dialogTitle="@string/kiwi_calls_address_title"
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java
+@@ -35,10 +35,16 @@
+ public class KiwiTrackingProtectionSettings extends ChromeBaseSettingsFragment {
+     // Also the name of its category in Site settings.
+     @VisibleForTesting static final String PREF_NOISE = "helium_noise";
++    @VisibleForTesting static final String PREF_NOISE_PROFILE = "kiwi_noise_profile";
+     @VisibleForTesting static final String PREF_CALLS_ADDRESS = "kiwi_calls_address";
+     private static final String PREF_SPLIT_CLIENT_HELLO = "kiwi_split_client_hello";
+     private static final String PREF_CLEAN_LINKS = "kiwi_clean_links";
+ 
++    // The profiles of the noise. NOISE_KIWI is the same as kKiwiPrivacyProfile in
++    // helium_noise_settings.cc. These values are stored: do not change them.
++    @VisibleForTesting static final int NOISE_DEFAULT = 0;
++    @VisibleForTesting static final int NOISE_KIWI = 1;
++
+     // What a call sees, from the least to the most strict. Same as the values of
+     // blink::kWebRTCIPHandling* in webrtc_ip_handling_policy.h.
+     @VisibleForTesting static final String ADDRESS_SHOWN = "default";
+@@ -59,6 +65,7 @@
+                 .putString(
+                         SingleCategorySettings.EXTRA_TITLE, getString(R.string.kiwi_noise_title));
+ 
++        initNoiseProfile();
+         initCallsAddress();
+ 
+         ChromeSwitchPreference splitClientHello =
+@@ -92,11 +99,60 @@
+     public void onResume() {
+         super.onResume();
+         Preference noise = findPreference(PREF_NOISE);
+-        noise.setSummary(
+-                WebsitePreferenceBridge.isCategoryEnabled(
+-                                getProfile(), ContentSettingsType.HELIUM_NOISE)
+-                        ? R.string.text_on
+-                        : R.string.text_off);
++        noise.setSummary(isNoiseOn() ? R.string.text_on : R.string.text_off);
++        updateNoiseProfile(getNoiseProfile(UserPrefs.get(getProfile())));
++    }
++
++    private boolean isNoiseOn() {
++        return WebsitePreferenceBridge.isCategoryEnabled(
++                getProfile(), ContentSettingsType.HELIUM_NOISE);
++    }
++
++    private void initNoiseProfile() {
++        PrefService prefs = UserPrefs.get(getProfile());
++        ChromeBaseListPreference list =
++                (ChromeBaseListPreference) findPreference(PREF_NOISE_PROFILE);
++        list.setEntries(
++                new String[] {
++                    getString(R.string.kiwi_noise_profile_default),
++                    getString(R.string.kiwi_noise_profile_kiwi)
++                });
++        list.setEntryValues(
++                new String[] {String.valueOf(NOISE_DEFAULT), String.valueOf(NOISE_KIWI)});
++        list.setValue(String.valueOf(getNoiseProfile(prefs)));
++        list.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    int profile = Integer.parseInt((String) newValue);
++                    prefs.setInteger(Pref.KIWI_NOISE_PROFILE, profile);
++                    updateNoiseProfile(profile);
++                    return true;
++                });
++    }
++
++    /** Says what the chosen profile does, also to the setting of the calls. */
++    private void updateNoiseProfile(int profile) {
++        boolean noiseOn = isNoiseOn();
++        boolean isKiwi = profile == NOISE_KIWI;
++
++        Preference noiseProfile = findPreference(PREF_NOISE_PROFILE);
++        noiseProfile.setEnabled(noiseOn);
++        noiseProfile.setSummary(
++                isKiwi
++                        ? R.string.kiwi_noise_profile_kiwi_summary
++                        : R.string.kiwi_noise_profile_default_summary);
++
++        ChromeBaseListPreference calls =
++                (ChromeBaseListPreference) findPreference(PREF_CALLS_ADDRESS);
++        boolean callsByProfile = noiseOn && isKiwi;
++        calls.setEnabled(!callsByProfile);
++        // The list puts the chosen title in %s.
++        calls.setSummary(
++                callsByProfile ? getString(R.string.kiwi_calls_address_by_profile) : "%s");
++    }
++
++    @VisibleForTesting
++    static int getNoiseProfile(PrefService prefs) {
++        return prefs.getInteger(Pref.KIWI_NOISE_PROFILE) == NOISE_KIWI ? NOISE_KIWI : NOISE_DEFAULT;
+     }
+ 
+     private void initCallsAddress() {
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -1654,6 +1654,7 @@
+   registry->RegisterBooleanPref(prefs::kDisable3DAPIs, false);
+   registry->RegisterBooleanPref(prefs::kEnableHyperlinkAuditing, false);
+   registry->RegisterBooleanPref(prefs::kHeliumNoiseEnabled, true);
++  registry->RegisterIntegerPref(prefs::kKiwiNoiseProfile, 0);
+   // Register user prefs for mapping SitePerProcess and IsolateOrigins in
+   // user policy in addition to the same named ones in Local State (which are
+   // used for mapping the command-line flags).
+@@ -10027,6 +10028,11 @@
+   return helium_noise::IsHeliumNoiseEnabled(browser_context, origin);
+ }
+ 
++bool ChromeContentBrowserClient::KiwiNoiseProfileEnabled(
++    content::BrowserContext* browser_context) {
++  return helium_noise::IsKiwiNoiseProfileEnabled(browser_context);
++}
++
+ #if !BUILDFLAG(IS_ANDROID)
+ bool ChromeContentBrowserClient::ShouldDisallowCredentialRequest(
+     content::WebContents* web_contents) {
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -1258,6 +1258,9 @@
+   bool HeliumNoiseEnabled(content::BrowserContext* browser_context,
+                           const GURL& origin) override;
+ 
++  bool KiwiNoiseProfileEnabled(
++      content::BrowserContext* browser_context) override;
++
+ #if !BUILDFLAG(IS_ANDROID)
+   bool ShouldDisallowCredentialRequest(
+       content::WebContents* web_contents) override;
+--- a/chrome/browser/helium_noise/helium_noise_settings.cc
++++ b/chrome/browser/helium_noise/helium_noise_settings.cc
+@@ -22,6 +22,10 @@
+ 
+ namespace {
+ 
++// Kiwi NXT: the value of prefs::kKiwiNoiseProfile for "Kiwi Privacy". Same as
++// KiwiTrackingProtectionSettings.NOISE_KIWI.
++constexpr int kKiwiPrivacyProfile = 1;
++
+ Profile* GetProfile(content::BrowserContext* browser_context) {
+   if (!browser_context) {
+     return nullptr;
+@@ -85,6 +89,15 @@
+          HeliumNoiseState::kEnabled;
+ }
+ 
++bool IsKiwiNoiseProfileEnabled(content::BrowserContext* browser_context) {
++  Profile* profile = GetProfile(browser_context);
++  // Without an address, this is the state of the global switch.
++  return profile &&
++         profile->GetPrefs()->GetInteger(prefs::kKiwiNoiseProfile) ==
++             kKiwiPrivacyProfile &&
++         IsHeliumNoiseEnabled(browser_context, GURL());
++}
++
+ bool CanSetHeliumNoiseForOrigin(const GURL& url) {
+   return url.is_valid() && url.SchemeIsHTTPOrHTTPS() &&
+          !url::Origin::Create(url).opaque();
+--- a/chrome/browser/helium_noise/helium_noise_settings.h
++++ b/chrome/browser/helium_noise/helium_noise_settings.h
+@@ -27,6 +27,10 @@
+ bool IsHeliumNoiseEnabled(content::BrowserContext* browser_context,
+                           const GURL& url);
+ 
++// Kiwi NXT: whether the noise is on and uses the "Kiwi Privacy" profile. A
++// website can still have the noise turned off.
++bool IsKiwiNoiseProfileEnabled(content::BrowserContext* browser_context);
++
+ bool CanSetHeliumNoiseForOrigin(const GURL& url);
+ 
+ void SetHeliumNoiseEnabledForOrigin(content::BrowserContext* browser_context,
+--- a/chrome/browser/net/profile_network_context_service.cc
++++ b/chrome/browser/net/profile_network_context_service.cc
+@@ -37,6 +37,7 @@
+ #include "chrome/browser/content_settings/cookie_settings_factory.h"
+ #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
+ #include "chrome/browser/domain_reliability/service_factory.h"
++#include "chrome/browser/helium_noise/helium_noise_settings.h"
+ #include "chrome/browser/net/disk_cache_dir_util.h"
+ #include "chrome/browser/net/system_network_context_manager.h"
+ #include "chrome/browser/profiles/profile.h"
+@@ -552,6 +553,12 @@
+ 
+   pref_change_registrar_.Init(profile_prefs);
+ 
++  // Kiwi NXT: see ComputeAcceptLanguage().
++  pref_change_registrar_.Add(
++      prefs::kKiwiNoiseProfile,
++      base::BindRepeating(&ProfileNetworkContextService::UpdateAcceptLanguage,
++                          base::Unretained(this)));
++
+   // When any of the following CT preferences change, we schedule an update
+   // to aggregate the actual update using a |ct_policy_update_timer_|.
+   pref_change_registrar_.Add(
+@@ -710,7 +717,9 @@
+ 
+ std::string ProfileNetworkContextService::ComputeAcceptLanguage() const {
+   return ComputeAcceptLanguageFromPref(language::GetLanguagesWithMaxCount(
+-      profile_->IsOffTheRecord()
++      // Kiwi NXT: "Kiwi Privacy" shows only the first language, as Incognito.
++      profile_->IsOffTheRecord() ||
++              helium_noise::IsKiwiNoiseProfileEnabled(profile_)
+           ? language::GetIncognitoLanguageList(pref_accept_language_.GetValue())
+           : pref_accept_language_.GetValue()));
+ }
+@@ -1630,6 +1639,10 @@
+     case ContentSettingsType::AUTO_SELECT_CERTIFICATE:
+       FlushClientCertCache(profile_);
+       break;
++    // Kiwi NXT: see ComputeAcceptLanguage().
++    case ContentSettingsType::HELIUM_NOISE:
++      UpdateAcceptLanguage();
++      break;
+     case ContentSettingsType::DEFAULT:
+       UpdateAntiAbuseSettings(profile_);
+       for (auto type :
+--- a/chrome/browser/renderer_preferences_util.cc
++++ b/chrome/browser/renderer_preferences_util.cc
+@@ -15,6 +15,7 @@
+ #include "base/strings/utf_string_conversions.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/browser_process.h"
++#include "chrome/browser/helium_noise/helium_noise_settings.h"
+ #include "chrome/browser/net/convert_explicitly_allowed_network_ports_pref.h"
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "chrome/browser/ash/login/demo_mode/demo_session.h"
+@@ -102,7 +103,9 @@
+ std::string GetLanguageListForProfile(Profile* profile,
+                                       const std::string& language_list) {
+   return language::GetLanguagesWithMaxCount(
+-      profile->IsOffTheRecord()
++      // Kiwi NXT: the same as ProfileNetworkContextService.
++      profile->IsOffTheRecord() ||
++              helium_noise::IsKiwiNoiseProfileEnabled(profile)
+           ? language::GetIncognitoLanguageList(language_list)
+           : language_list);
+ }
+@@ -170,6 +173,12 @@
+ 
+   prefs->webrtc_ip_handling_policy = blink::ToWebRTCIPHandlingPolicy(
+       pref_service->GetString(prefs::kWebRTCIPHandlingPolicy));
++  // Kiwi NXT: calls don't use the proxy of the browser, so a page could ask for
++  // the real address behind it. "Kiwi Privacy" doesn't let it.
++  if (helium_noise::IsKiwiNoiseProfileEnabled(profile)) {
++    prefs->webrtc_ip_handling_policy =
++        blink::mojom::WebRtcIpHandlingPolicy::kDisableNonProxiedUdp;
++  }
+ 
+   for (const base::Value& entry :
+        pref_service->GetList(prefs::kWebRTCIPHandlingUrl)) {
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1446,6 +1446,24 @@
+       <message name="IDS_KIWI_BOOKMARK_SUGGESTIONS_SUMMARY" desc="Summary of the switch that shows bookmarks while the user types in the address bar.">
+         The address bar shows the bookmarks that match what you type
+       </message>
++      <message name="IDS_KIWI_NOISE_PROFILE_TITLE" desc="Title of the setting to choose how much the noise hides about the phone. The noise changes a little what websites use to recognize a phone.">
++        Noise profile
++      </message>
++      <message name="IDS_KIWI_NOISE_PROFILE_DEFAULT" desc="Name of the default noise profile, which comes from the Helium browser. Do not translate Helium.">
++        Default (Helium)
++      </message>
++      <message name="IDS_KIWI_NOISE_PROFILE_KIWI" desc="Name of the noise profile that hides more about the phone. Do not translate Kiwi.">
++        Kiwi Privacy
++      </message>
++      <message name="IDS_KIWI_NOISE_PROFILE_DEFAULT_SUMMARY" desc="Explains the default noise profile.">
++        Default (Helium). Changes a little the pictures, the sound and the number of processor cores that websites see. They almost never notice it.
++      </message>
++      <message name="IDS_KIWI_NOISE_PROFILE_KIWI_SUMMARY" desc="Explains the noise profile that hides more about the phone.">
++        Kiwi Privacy. It also hides the model of the phone and of its graphics, the memory, the type of connection, the installed voices and your other languages. Calls only go through servers. Some websites may ask you to prove that you’re not a robot. Reload the pages that are already open.
++      </message>
++      <message name="IDS_KIWI_CALLS_ADDRESS_BY_PROFILE" desc="Shown in the setting of what calls can see, when the Kiwi Privacy noise profile decides it.">
++        Only through servers, because of the Kiwi Privacy profile
++      </message>
+       <message name="IDS_KIWI_TRACKING_PROTECTION_TITLE" desc="Title of the settings screen with what the browser does so that websites can not recognize the phone. [CHAR_LIMIT=32]">
+         Anti-tracking protection
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -56,6 +56,12 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="4173112129457432691">Perfil del ruido</translation>
++<translation id="3538586800613098749">Predeterminado (Helium)</translation>
++<translation id="701431329510525136">Privacidad Kiwi</translation>
++<translation id="3375729096805898432">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y la cantidad de núcleos del procesador que ven los sitios. Casi nunca lo notan.</translation>
++<translation id="7806899670518435074">Privacidad Kiwi. También esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
++<translation id="1887599683434456610">Solo a través de servidores, por el perfil Privacidad Kiwi</translation>
+ <translation id="6770672311104330904">Sugerencias de tu historial</translation>
+ <translation id="253057390130150587">La barra de direcciones muestra páginas que visitaste y búsquedas que hiciste. Salen de tu teléfono y no se envían a nadie.</translation>
+ <translation id="2538916127292280845">Sugerencias de tus favoritos</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -56,6 +56,12 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="4173112129457432691">Perfil del ruido</translation>
++<translation id="3538586800613098749">Predeterminado (Helium)</translation>
++<translation id="701431329510525136">Privacidad Kiwi</translation>
++<translation id="3375729096805898432">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y el número de núcleos del procesador que ven los sitios. Casi nunca lo notan.</translation>
++<translation id="7806899670518435074">Privacidad Kiwi. También esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
++<translation id="1887599683434456610">Solo a través de servidores, por el perfil Privacidad Kiwi</translation>
+ <translation id="6770672311104330904">Sugerencias de tu historial</translation>
+ <translation id="253057390130150587">La barra de direcciones muestra páginas que visitaste y búsquedas que hiciste. Salen de tu teléfono y no se envían a nadie.</translation>
+ <translation id="2538916127292280845">Sugerencias de tus marcadores</translation>
+--- a/chrome/browser/ui/prefs/pref_watcher.cc
++++ b/chrome/browser/ui/prefs/pref_watcher.cc
+@@ -143,6 +143,9 @@
+                                      renderer_callback);
+   profile_pref_change_registrar_.Add(prefs::kWebRTCIPHandlingPolicy,
+                                      renderer_callback);
++  // Kiwi NXT: it changes the policy above and the languages.
++  profile_pref_change_registrar_.Add(prefs::kKiwiNoiseProfile,
++                                     renderer_callback);
+   profile_pref_change_registrar_.Add(prefs::kWebRTCIPHandlingUrl,
+                                      renderer_callback);
+   profile_pref_change_registrar_.Add(prefs::kWebRTCPostQuantumKeyAgreement,
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -3126,6 +3126,10 @@
+ // Whether Helium Noise is enabled globally.
+ inline constexpr char kHeliumNoiseEnabled[] = "helium.noise.enabled";
+ 
++// Kiwi NXT: which profile the noise uses. 0 is the one of Helium, the default.
++// 1 is "Kiwi Privacy", which hides more about the phone.
++inline constexpr char kKiwiNoiseProfile[] = "kiwi.noise.profile";
++
+ // Boolean indicating whether clearing window.name when the navigation is
+ // top-level, cross-site and swaps BrowsingContextGroup is allowed or not.
+ inline constexpr char kClearWindowNameForNewBrowsingContextGroup[] =
+--- a/components/browser_ui/site_settings/android/website_preference_bridge.cc
++++ b/components/browser_ui/site_settings/android/website_preference_bridge.cc
+@@ -56,6 +56,7 @@
+ #include "content/public/browser/android/browser_context_handle.h"
+ #include "content/public/browser/browser_context.h"
+ #include "content/public/browser/browser_thread.h"
++#include "content/public/browser/browsing_data_remover.h"
+ #include "content/public/browser/permission_controller.h"
+ #include "content/public/browser/permission_descriptor_util.h"
+ #include "content/public/browser/storage_partition.h"
+@@ -961,6 +962,9 @@
+   BrowserContext* browser_context = unwrap(jbrowser_context_handle);
+   GURL url(ConvertJavaStringToUTF8(env, jorigin));
+ 
++  // Kiwi NXT: without this, the site could recognize the phone by its noise.
++  content::RegenerateNoiseTokensForSite(browser_context, url);
++
+   auto* storage_partition = browser_context->GetDefaultStoragePartition();
+   auto* cookie_manager = storage_partition->GetCookieManagerForBrowserProcess();
+   cookie_manager->GetAllCookies(
+--- a/content/browser/client_hints/client_hints.cc
++++ b/content/browser/client_hints/client_hints.cc
+@@ -21,11 +21,14 @@
+ #include "base/time/time.h"
+ #include "build/build_config.h"
+ #include "content/browser/devtools/devtools_instrumentation.h"
++#include "content/browser/helium_noise/noise_token_data.h"
+ #include "content/browser/preloading/prerender/prerender_host.h"
+ #include "content/browser/renderer_host/frame_tree.h"
+ #include "content/browser/renderer_host/frame_tree_node.h"
+ #include "content/browser/renderer_host/navigator.h"
+ #include "content/browser/renderer_host/navigator_delegate.h"
++#include "content/browser/renderer_host/page_impl.h"
++#include "content/browser/renderer_host/render_frame_host_impl.h"
+ #include "content/browser/renderer_host/render_view_host_impl.h"
+ #include "content/public/browser/browser_context.h"
+ #include "content/public/browser/browser_thread.h"
+@@ -55,6 +58,8 @@
+ #include "third_party/blink/public/common/client_hints/enabled_client_hints.h"
+ #include "third_party/blink/public/common/device_memory/approximated_device_memory.h"
+ #include "third_party/blink/public/common/features.h"
++#include "third_party/blink/public/common/helium_noise/kiwi_noise_values.h"
++#include "third_party/blink/public/common/helium_noise/noise_token.h"
+ #include "third_party/blink/public/common/page/page_zoom.h"
+ #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
+ #include "ui/display/display.h"
+@@ -595,6 +600,22 @@
+   std::unique_ptr<network::PermissionsPolicy> permissions_policy;
+ };
+ 
++// Kiwi NXT: whether the page of the request uses the "Kiwi Privacy" profile of
++// the noise. Frames follow the page that they are in.
++bool IsKiwiNoiseInUse(const ClientHintsExtendedData& data,
++                      BrowserContext* context,
++                      FrameTreeNode* frame_tree_node) {
++  if (data.is_outermost_main_frame) {
++    return HeliumNoiseTokenData::IsKiwiProfileInUse(
++        context, data.main_frame_origin.GetURL());
++  }
++  return frame_tree_node->current_frame_host()
++      ->GetOutermostMainFrame()
++      ->GetPage()
++      .noise_tokens()
++      .contains(blink::HeliumNoiseFeature::kKiwi);
++}
++
+ bool IsClientHintEnabled(const ClientHintsExtendedData& data,
+                          WebClientHintsType type) {
+   return blink::IsClientHintSentByDefault(type) || data.hints.IsEnabled(type);
+@@ -615,6 +636,36 @@
+   return IsClientHintEnabled(data, type) && IsClientHintAllowed(data, type);
+ }
+ 
++// Kiwi NXT: the same values that the scripts of the page read, instead of the
++// ones of the phone.
++void ReplaceHeadersWithKiwiNoise(const ClientHintsExtendedData& data,
++                                 net::HttpRequestHeaders* headers) {
++  blink::ApproximatedDeviceMemory::Initialize();
++  const float device_memory =
++      std::min(blink::ApproximatedDeviceMemory::GetApproximatedDeviceMemory(),
++               blink::kKiwiNoiseMaxDeviceMemory);
++  if (ShouldAddClientHint(data, WebClientHintsType::kDeviceMemory_DEPRECATED)) {
++    SetHeaderToDouble(headers, WebClientHintsType::kDeviceMemory_DEPRECATED,
++                      device_memory);
++  }
++  if (ShouldAddClientHint(data, WebClientHintsType::kDeviceMemory)) {
++    SetHeaderToDouble(headers, WebClientHintsType::kDeviceMemory,
++                      device_memory);
++  }
++  if (ShouldAddClientHint(data, WebClientHintsType::kRtt_DEPRECATED)) {
++    SetHeaderToInt(headers, WebClientHintsType::kRtt_DEPRECATED,
++                   blink::kKiwiNoiseRttMsec);
++  }
++  if (ShouldAddClientHint(data, WebClientHintsType::kDownlink_DEPRECATED)) {
++    SetHeaderToDouble(headers, WebClientHintsType::kDownlink_DEPRECATED,
++                      blink::kKiwiNoiseDownlinkMbps);
++  }
++  if (ShouldAddClientHint(data, WebClientHintsType::kEct_DEPRECATED)) {
++    SetHeaderToString(headers, WebClientHintsType::kEct_DEPRECATED,
++                      blink::kKiwiNoiseEffectiveConnectionType);
++  }
++}
++
+ bool IsJavascriptEnabled(FrameTreeNode* frame_tree_node) {
+   return WebContents::FromRenderFrameHost(frame_tree_node->current_frame_host())
+       ->GetOrCreateWebPreferences()
+@@ -680,7 +731,8 @@
+     net::HttpRequestHeaders* headers,
+     const network::ParsedPermissionsPolicy& container_policy,
+     const ClientHintsExtendedData& data,
+-    FrameTreeNode* ftn_for_devtools_override) {
++    FrameTreeNode* ftn_for_devtools_override,
++    bool kiwi_noise) {
+   std::optional<blink::UserAgentMetadata> ua_metadata;
+   bool disable_due_to_custom_ua = false;
+   if (is_ua_override_on) {
+@@ -711,6 +763,10 @@
+   if (!disable_due_to_custom_ua) {
+     if (!ua_metadata.has_value())
+       ua_metadata = delegate->GetUserAgentMetadata();
++    // Kiwi NXT: the same as NavigatorUA.
++    if (kiwi_noise) {
++      ua_metadata->model.clear();
++    }
+ 
+     // The `Sec-CH-UA` client hint is attached to all outgoing requests. This is
+     // (intentionally) different than other client hints.
+@@ -849,7 +905,10 @@
+   UpdateNavigationRequestClientUaHeadersImpl(
+       delegate, override_ua, frame_tree_node,
+       ClientUaHeaderCallType::kAfterCreated, headers, {}, data,
+-      /*ftn_for_devtools_override=*/frame_tree_node);
++      /*ftn_for_devtools_override=*/frame_tree_node,
++      IsKiwiNoiseInUse(
++          data, frame_tree_node->navigator().controller().GetBrowserContext(),
++          frame_tree_node));
+ }
+ namespace {
+ 
+@@ -915,10 +974,15 @@
+     AddEctHeader(headers, network_quality_tracker, url);
+   }
+ 
++  const bool kiwi_noise = IsKiwiNoiseInUse(data, context, frame_tree_node);
++  if (kiwi_noise) {
++    ReplaceHeadersWithKiwiNoise(data, headers);
++  }
++
+   UpdateNavigationRequestClientUaHeadersImpl(
+       delegate, is_ua_override_on, frame_tree_node,
+       ClientUaHeaderCallType::kDuringCreation, headers, container_policy, data,
+-      ftn_for_devtools_override);
++      ftn_for_devtools_override, kiwi_noise);
+ 
+   if (ShouldAddClientHint(data, WebClientHintsType::kPrefersColorScheme)) {
+     AddPrefersColorSchemeHeader(headers, frame_tree_node);
+--- a/content/browser/helium_noise/noise_token_data.cc
++++ b/content/browser/helium_noise/noise_token_data.cc
+@@ -19,6 +19,7 @@
+ #include "base/rand_util.h"
+ #include "base/unguessable_token.h"
+ #include "content/public/browser/browser_context.h"
++#include "content/public/browser/browsing_data_remover.h"
+ #include "content/public/browser/content_browser_client.h"
+ #include "content/public/common/content_client.h"
+ #include "crypto/hash.h"
+@@ -92,6 +93,8 @@
+         blink::HeliumNoiseToken(base::RandUint64());
+     it->second[blink::HeliumNoiseFeature::kHardware] =
+         blink::HeliumNoiseToken(base::RandUint64());
++    it->second[blink::HeliumNoiseFeature::kKiwi] =
++        blink::HeliumNoiseToken(base::RandUint64());
+   }
+ 
+   return it->second;
+@@ -107,10 +110,20 @@
+   std::string site = !top_level_site.opaque()
+                          ? top_level_site.Serialize()
+                          : base::UnguessableToken::Create().ToString();
++  // Kiwi NXT: the user deleted the data of this website alone.
++  if (auto it = data->renewed_sites_.find(site);
++      it != data->renewed_sites_.end()) {
++    site += it->second;
++  }
+ 
++  const bool kiwi_profile =
++      GetContentClient()->browser()->KiwiNoiseProfileEnabled(context);
+   blink::HeliumNoiseTokenMap result;
+   for (const auto& [feature, session_token] :
+        data->GetSessionTokens(storage_partition_config)) {
++    if (feature == blink::HeliumNoiseFeature::kKiwi && !kiwi_profile) {
++      continue;
++    }
+     result.insert({feature, DeriveTokenFromSite(session_token, site)});
+   }
+ 
+@@ -175,6 +188,32 @@
+   } else {
+     data->session_tokens_.clear();
+   }
++  data->renewed_sites_.clear();
++}
++
++// static
++void HeliumNoiseTokenData::RegenerateTokensForSite(BrowserContext* context,
++                                                   const GURL& url) {
++  const net::SchemefulSite site(url);
++  if (site.opaque()) {
++    return;
++  }
++
++  GetBrowserTokens(context)->renewed_sites_[site.Serialize()] =
++      base::UnguessableToken::Create().ToString();
++}
++
++// static
++bool HeliumNoiseTokenData::IsKiwiProfileInUse(BrowserContext* context,
++                                              const GURL& top_level_url) {
++  ContentBrowserClient* browser_client = GetContentClient()->browser();
++  return browser_client->KiwiNoiseProfileEnabled(context) &&
++         browser_client->HeliumNoiseEnabled(context, top_level_url);
++}
++
++// Declared in content/public/browser/browsing_data_remover.h.
++void RegenerateNoiseTokensForSite(BrowserContext* context, const GURL& url) {
++  HeliumNoiseTokenData::RegenerateTokensForSite(context, url);
+ }
+ 
+ }  // namespace content
+--- a/content/browser/helium_noise/noise_token_data.h
++++ b/content/browser/helium_noise/noise_token_data.h
+@@ -10,6 +10,7 @@
+ #define CONTENT_BROWSER_HELIUM_NOISE_NOISE_TOKEN_DATA_H_
+ 
+ #include <optional>
++#include <string>
+ 
+ #include "base/containers/flat_map.h"
+ #include "base/supports_user_data.h"
+@@ -29,6 +30,8 @@
+ class Origin;
+ }  // namespace url
+ 
++class GURL;
++
+ namespace content {
+ 
+ class BrowserContext;
+@@ -75,6 +78,16 @@
+       BrowserContext* context,
+       const std::optional<StoragePartitionConfig>& storage_partition_config);
+ 
++  // Kiwi NXT: gives new noise tokens to the site of `url` alone, for when the
++  // user deletes only its data. Otherwise the site could recognize the phone
++  // by its noise.
++  static void RegenerateTokensForSite(BrowserContext* context, const GURL& url);
++
++  // Kiwi NXT: whether pages whose top-level address is `top_level_url` use the
++  // "Kiwi Privacy" profile of the noise.
++  static bool IsKiwiProfileInUse(BrowserContext* context,
++                                 const GURL& top_level_url);
++
+  private:
+   // Helper to get or create HeliumNoiseTokenData for a BrowserContext.
+   static HeliumNoiseTokenData* GetBrowserTokens(
+@@ -87,6 +100,10 @@
+   // Map of noise tokens per feature for each StoragePartition.
+   base::flat_map<StoragePartitionConfig, blink::HeliumNoiseTokenMap>
+       session_tokens_;
++
++  // Kiwi NXT: what to add to the name of the sites whose data was deleted, so
++  // that they get other tokens.
++  base::flat_map<std::string, std::string> renewed_sites_;
+ };
+ 
+ }  // namespace content
+--- a/content/public/browser/browsing_data_remover.h
++++ b/content/public/browser/browsing_data_remover.h
+@@ -11,6 +11,9 @@
+ #include "base/functional/callback_forward.h"
+ #include "base/time/time.h"
+ #include "build/build_config.h"
++#include "content/common/content_export.h"
++
++class GURL;
+ 
+ namespace storage {
+ class SpecialStoragePolicy;
+@@ -22,10 +25,17 @@
+ 
+ namespace content {
+ 
++class BrowserContext;
+ class BrowsingDataFilterBuilder;
+ class BrowsingDataRemoverDelegate;
+ class StoragePartitionConfig;
+ 
++// Kiwi NXT: gives other noise to the site of `url`, so that it can't recognize
++// the phone by it after the user deletes only its data. The remover below
++// already does it when it deletes the data of every site.
++CONTENT_EXPORT void RegenerateNoiseTokensForSite(BrowserContext* context,
++                                                 const GURL& url);
++
+ ////////////////////////////////////////////////////////////////////////////////
+ // BrowsingDataRemover is responsible for removing data related to browsing:
+ // visits in url database, downloads, cookies ...
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -2084,6 +2084,11 @@
+   return base::FeatureList::IsEnabled(blink::features::kHeliumNoise);
+ }
+ 
++bool ContentBrowserClient::KiwiNoiseProfileEnabled(
++    BrowserContext* browser_context) {
++  return false;
++}
++
+ #if !BUILDFLAG(IS_ANDROID)
+ bool ContentBrowserClient::ShouldDisallowCredentialRequest(
+     WebContents* web_contents) {
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -3394,6 +3394,10 @@
+   virtual bool HeliumNoiseEnabled(BrowserContext* browser_context,
+                                   const GURL& origin);
+ 
++  // Kiwi NXT: whether pages with noise use the "Kiwi Privacy" profile, which
++  // hides more about the phone. Disabled by default.
++  virtual bool KiwiNoiseProfileEnabled(BrowserContext* browser_context);
++
+ #if !BUILDFLAG(IS_ANDROID)
+   // Gives the content embedder a chance to disallow a credential request,
+   // for example if there's an active actor task in the tab associated with
+--- a/third_party/blink/public/common/BUILD.gn
++++ b/third_party/blink/public/common/BUILD.gn
+@@ -165,6 +165,7 @@
+     "frame/user_activation_update_scope.h",
+     "frame/view_transition_state.h",
+     "global_privacy_control/global_privacy_control_util.h",
++    "helium_noise/kiwi_noise_values.h",
+     "helium_noise/noise_token.h",
+     "helium_noise/noise_token_mojom_traits.h",
+     "history/session_history_constants.h",
+--- /dev/null
++++ b/third_party/blink/public/common/helium_noise/kiwi_noise_values.h
+@@ -0,0 +1,23 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_PUBLIC_COMMON_HELIUM_NOISE_KIWI_NOISE_VALUES_H_
++#define THIRD_PARTY_BLINK_PUBLIC_COMMON_HELIUM_NOISE_KIWI_NOISE_VALUES_H_
++
++namespace blink {
++
++// Kiwi NXT: what the "Kiwi Privacy" profile of the noise says to every website,
++// both to its scripts and in the headers of the requests. They are the values
++// of an ordinary phone with a good connection.
++
++// Never more than what the phone has, so that it doesn't get heavier pages.
++inline constexpr float kKiwiNoiseMaxDeviceMemory = 4.0f;
++
++inline constexpr int kKiwiNoiseRttMsec = 100;
++inline constexpr double kKiwiNoiseDownlinkMbps = 10.0;
++inline constexpr char kKiwiNoiseEffectiveConnectionType[] = "4g";
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_PUBLIC_COMMON_HELIUM_NOISE_KIWI_NOISE_VALUES_H_
+--- a/third_party/blink/public/common/helium_noise/noise_token.h
++++ b/third_party/blink/public/common/helium_noise/noise_token.h
+@@ -24,6 +24,9 @@
+   kCanvas,
+   kAudio,
+   kHardware,
++  // Kiwi NXT: only there while the "Kiwi Privacy" profile is in use, for what
++  // it adds. See renderer/core/helium_noise/kiwi_noise.h.
++  kKiwi,
+ };
+ 
+ // A wrapper class for a uint64_t noise token.
+--- a/third_party/blink/public/common/helium_noise/noise_token_mojom_traits.h
++++ b/third_party/blink/public/common/helium_noise/noise_token_mojom_traits.h
+@@ -32,6 +32,8 @@
+         return blink::mojom::HeliumNoiseFeature::kAudio;
+       case blink::HeliumNoiseFeature::kHardware:
+         return blink::mojom::HeliumNoiseFeature::kHardware;
++      case blink::HeliumNoiseFeature::kKiwi:
++        return blink::mojom::HeliumNoiseFeature::kKiwi;
+     }
+     NOTREACHED();
+   }
+@@ -45,6 +47,8 @@
+         return blink::HeliumNoiseFeature::kAudio;
+       case blink::mojom::HeliumNoiseFeature::kHardware:
+         return blink::HeliumNoiseFeature::kHardware;
++      case blink::mojom::HeliumNoiseFeature::kKiwi:
++        return blink::HeliumNoiseFeature::kKiwi;
+     }
+ 
+     NOTREACHED();
+--- a/third_party/blink/public/mojom/helium_noise/noise_token.mojom
++++ b/third_party/blink/public/mojom/helium_noise/noise_token.mojom
+@@ -9,6 +9,8 @@
+   kCanvas,
+   kAudio,
+   kHardware,
++  // Kiwi NXT: only there while the "Kiwi Privacy" profile is in use.
++  kKiwi,
+ };
+ 
+ // Typemapped to blink::HeliumNoiseToken
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -237,6 +237,7 @@
+ #include "third_party/blink/renderer/core/frame/visual_viewport.h"
+ #include "third_party/blink/renderer/core/frame/web_frame_widget_impl.h"
+ #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/geometry/dom_point.h"
+ #include "third_party/blink/renderer/core/geometry/dom_quad.h"
+ #include "third_party/blink/renderer/core/html/anchor_element_metrics_sender.h"
+@@ -1197,12 +1198,17 @@
+   return Position::BeforeNode(*shadow_host);
+ }
+ 
++bool Document::HasSizeNoise() const {
++  return RuntimeEnabledFeatures::FingerprintingClientRectsNoiseEnabled() ||
++         KiwiNoise::IsActive(GetExecutionContext());
++}
++
+ double Document::GetNoiseFactorX() {
+-  return noise_factor_x_;
++  return noise_factor_x_ * KiwiNoise::SizeFactorX(GetExecutionContext());
+ }
+ 
+ double Document::GetNoiseFactorY() {
+-  return noise_factor_y_;
++  return noise_factor_y_ * KiwiNoise::SizeFactorY(GetExecutionContext());
+ }
+ 
+ SelectorQueryCache& Document::GetSelectorQueryCache() {
+--- a/third_party/blink/renderer/core/dom/document.h
++++ b/third_party/blink/renderer/core/dom/document.h
+@@ -602,6 +602,8 @@
+   }
+ 
+   // Values for get*ClientRect fingerprint deception
++  // Kiwi NXT: whether to change a little the sizes that the page measures.
++  bool HasSizeNoise() const;
+   double GetNoiseFactorX();
+   double GetNoiseFactorY();
+ 
+--- a/third_party/blink/renderer/core/dom/element.cc
++++ b/third_party/blink/renderer/core/dom/element.cc
+@@ -3573,7 +3573,7 @@
+   }
+   Vector<gfx::RectF> result;
+   for (auto& quad : quads) {
+-    if (RuntimeEnabledFeatures::FingerprintingClientRectsNoiseEnabled()) {
++    if (GetDocument().HasSizeNoise()) {
+       quad.Scale(GetDocument().GetNoiseFactorX(), GetDocument().GetNoiseFactorY());
+     }
+     result.emplace_back(quad.BoundingBox());
+@@ -3605,7 +3605,7 @@
+   DCHECK(element_layout_object);
+   GetDocument().AdjustRectForScrollAndAbsoluteZoom(result,
+                                                    *element_layout_object);
+-  if (RuntimeEnabledFeatures::FingerprintingClientRectsNoiseEnabled()) {
++  if (GetDocument().HasSizeNoise()) {
+     result.Scale(GetDocument().GetNoiseFactorX(), GetDocument().GetNoiseFactorY());
+   }
+   return result;
+--- a/third_party/blink/renderer/core/dom/range.cc
++++ b/third_party/blink/renderer/core/dom/range.cc
+@@ -1668,7 +1668,7 @@
+   Vector<gfx::QuadF> quads;
+   GetBorderAndTextQuads(quads);
+ 
+-  if (RuntimeEnabledFeatures::FingerprintingClientRectsNoiseEnabled()) {
++  if (owner_document_->HasSizeNoise()) {
+     for (gfx::QuadF& quad : quads) {
+       quad.Scale(owner_document_->GetNoiseFactorX(), owner_document_->GetNoiseFactorY());
+     }
+@@ -1682,7 +1682,7 @@
+   // impact is understood.
+   SyncScrollAttemptHeuristic::DidAccessScrollOffset();
+   auto rect = BoundingRect();
+-  if (RuntimeEnabledFeatures::FingerprintingClientRectsNoiseEnabled()) {
++  if (owner_document_->HasSizeNoise()) {
+     rect.Scale(owner_document_->GetNoiseFactorX(), owner_document_->GetNoiseFactorY());
+   }
+   return DOMRect::FromRectF(rect);
+--- a/third_party/blink/renderer/core/execution_context/navigator_base.cc
++++ b/third_party/blink/renderer/core/execution_context/navigator_base.cc
+@@ -10,6 +10,7 @@
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/core/frame/navigator_concurrent_hardware.h"
+ #include "third_party/blink/renderer/core/helium_noise/helium_noise_hash.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/probe/core_probes.h"
+ #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
+ #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
+@@ -131,6 +132,11 @@
+   Supplementable<NavigatorBase>::Trace(visitor);
+ }
+ 
++float NavigatorBase::deviceMemory() const {
++  return KiwiNoise::DeviceMemory(GetExecutionContext(),
++                                 NavigatorDeviceMemory::deviceMemory());
++}
++
+ unsigned int NavigatorBase::hardwareConcurrency() const {
+   if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo))
+     return 2;
+--- a/third_party/blink/renderer/core/execution_context/navigator_base.h
++++ b/third_party/blink/renderer/core/execution_context/navigator_base.h
+@@ -56,6 +56,9 @@
+ 
+   unsigned int hardwareConcurrency() const override;
+ 
++  // Kiwi NXT: the noise can hide it. Replaces NavigatorDeviceMemory's.
++  float deviceMemory() const;
++
+  protected:
+   ExecutionContext* GetUAExecutionContext() const override;
+   UserAgentMetadata GetUserAgentMetadata() const override;
+--- a/third_party/blink/renderer/core/frame/navigator_ua.cc
++++ b/third_party/blink/renderer/core/frame/navigator_ua.cc
+@@ -7,6 +7,7 @@
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
+ #include "third_party/blink/renderer/core/frame/navigator_ua_data.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
+ 
+ namespace blink {
+@@ -18,6 +19,10 @@
+     return ua_data;
+ 
+   UserAgentMetadata metadata = GetUserAgentMetadata();
++  // Kiwi NXT: browsers leave it empty when they don't want to tell.
++  if (KiwiNoise::IsActive(GetUAExecutionContext())) {
++    metadata.model.clear();
++  }
+   ua_data->SetBrandVersionList(metadata.brand_version_list);
+   ua_data->SetMobile(metadata.mobile);
+   ua_data->SetPlatform(String::FromUtf8(metadata.platform),
+--- a/third_party/blink/renderer/core/helium_noise/build.gni
++++ b/third_party/blink/renderer/core/helium_noise/build.gni
+@@ -7,4 +7,6 @@
+   "helium_noise_hash.h",
+   "canvas_noising_helper.cc",
+   "canvas_noising_helper.h",
++  "kiwi_noise.cc",
++  "kiwi_noise.h",
+ ]
+--- a/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.cc
++++ b/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.cc
+@@ -24,6 +24,7 @@
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/core/helium_noise/helium_noise_hash.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/html/canvas/image_data.h"
+ #include "third_party/blink/renderer/platform/graphics/static_bitmap_image.h"
+ #include "third_party/blink/renderer/platform/graphics/unaccelerated_static_bitmap_image.h"
+@@ -50,6 +51,9 @@
+ // changed. Lower values are stronger; higher values are less visible.
+ constexpr int kSmoothRgbNoiseFrequency = 4;
+ 
++// Kiwi NXT: WebGL reads with fewer pixels than this aren't pictures.
++constexpr size_t kMinWebGLPixels = 256u;
++
+ // Pixel layout and derived constants.
+ constexpr uint8_t kChannelsPerPixel = 4u;
+ constexpr size_t kHalfFloatPixelBytes = kChannelsPerPixel * sizeof(SkHalf);
+@@ -585,6 +589,31 @@
+   return true;
+ }
+ 
++// static
++bool CanvasNoisingHelper::MaybeNoiseWebGLPixels(
++    ExecutionContext* execution_context,
++    base::span<uint8_t> pixels,
++    int width,
++    int height) {
++  if (!KiwiNoise::IsActive(execution_context) ||
++      pixels.size() < kMinWebGLPixels * kChannelsPerPixel) {
++    return false;
++  }
++
++  std::optional<HeliumNoiseHash> token_hash =
++      GetCanvasTokenHash(execution_context);
++  if (!token_hash) {
++    return false;
++  }
++
++  const gfx::Rect rect(width, height);
++  const NoiseSource source{rect, rect,
++                           QuantizePixels(kRGBA_8888_SkColorType, pixels)};
++  HeliumNoisePixelBuffer(*token_hash, source, kRGBA_8888_SkColorType, pixels,
++                         rect);
++  return true;
++}
++
+ // static
+ bool CanvasNoisingHelper::MaybeNoiseImageData(
+     ExecutionContext* execution_context,
+--- a/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h
++++ b/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h
+@@ -9,6 +9,7 @@
+ #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_CANVAS_NOISING_HELPER_H_
+ #define THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_CANVAS_NOISING_HELPER_H_
+ 
++#include "base/containers/span.h"
+ #include "third_party/blink/renderer/core/core_export.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/platform/graphics/static_bitmap_image.h"
+@@ -32,6 +33,14 @@
+                                   int source_x,
+                                   int source_y);
+ 
++  // Kiwi NXT: noises in place the RGBA |pixels| that a page reads from a WebGL
++  // canvas, if it uses the "Kiwi Privacy" profile and there are enough of them
++  // to be a picture. Returns true if noise was applied.
++  static bool MaybeNoiseWebGLPixels(ExecutionContext* execution_context,
++                                    base::span<uint8_t> pixels,
++                                    int width,
++                                    int height);
++
+  private:
+   CanvasNoisingHelper() = delete;
+ };
+--- /dev/null
++++ b/third_party/blink/renderer/core/helium_noise/kiwi_noise.cc
+@@ -0,0 +1,144 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
++
++#include <algorithm>
++#include <array>
++#include <cstdint>
++#include <optional>
++
++#include "third_party/blink/public/common/helium_noise/kiwi_noise_values.h"
++#include "third_party/blink/public/common/helium_noise/noise_token.h"
++#include "third_party/blink/renderer/core/execution_context/execution_context.h"
++#include "third_party/blink/renderer/core/helium_noise/helium_noise_hash.h"
++#include "third_party/blink/renderer/platform/wtf/text/ascii_ctype.h"
++#include "third_party/blink/renderer/platform/wtf/text/strcat.h"
++#include "third_party/blink/renderer/platform/wtf/text/string_view.h"
++
++namespace blink {
++
++namespace {
++
++// So that knowing one of these doesn't tell anything about the others.
++constexpr uint64_t kGpuSeed = 1;
++constexpr uint64_t kSizeXSeed = 2;
++constexpr uint64_t kSizeYSeed = 3;
++
++constexpr int kSizeSteps = 30000;
++constexpr double kSizeStep = 1e-10;
++
++struct GpuGeneration {
++  // What goes before the number of the model.
++  const char* prefix;
++  int first_model;
++  int last_model;
++  // Common ones. A page can't notice the change, because the ones of the same
++  // generation can do the same.
++  std::array<const char*, 3> models;
++};
++
++constexpr auto kGpuGenerations = std::to_array<GpuGeneration>({
++    {"Adreno (TM) ", 300, 399, {"306", "308", "330"}},
++    {"Adreno (TM) ", 400, 499, {"405", "418", "430"}},
++    {"Adreno (TM) ", 500, 599, {"505", "506", "512"}},
++    {"Adreno (TM) ", 600, 699, {"610", "618", "619"}},
++    {"Adreno (TM) ", 700, 799, {"710", "730", "740"}},
++    {"Adreno (TM) ", 800, 899, {"825", "830", "840"}},
++    {"Mali-T", 600, 899, {"720", "830", "860"}},
++    {"Mali-G", 30, 69, {"52", "57", "68"}},
++    {"Mali-G", 70, 79, {"76", "77", "78"}},
++    {"Mali-G", 300, 699, {"610", "615", "610"}},
++    {"Mali-G", 700, 999, {"710", "715", "720"}},
++    {"Xclipse ", 500, 599, {"530", "540", "540"}},
++    {"Xclipse ", 900, 999, {"920", "940", "950"}},
++    // Their models start with letters.
++    {"PowerVR Rogue ", 0, 0, {"GE8320", "GE8320", "GE8322"}},
++});
++
++std::optional<HeliumNoiseHash> GetHash(const ExecutionContext* context,
++                                       uint64_t seed) {
++  if (!KiwiNoise::IsActive(context)) {
++    return std::nullopt;
++  }
++
++  HeliumNoiseHash hash(
++      context->GetHeliumNoiseTokens().at(HeliumNoiseFeature::kKiwi));
++  hash.Update(seed);
++  return hash;
++}
++
++double GetSizeFactor(const ExecutionContext* context, uint64_t seed) {
++  std::optional<HeliumNoiseHash> hash = GetHash(context, seed);
++  return hash ? 1.0 + (hash->GetValueBelow(kSizeSteps) + 1) * kSizeStep : 1.0;
++}
++
++}  // namespace
++
++// static
++bool KiwiNoise::IsActive(const ExecutionContext* context) {
++  return context &&
++         context->GetHeliumNoiseTokens().contains(HeliumNoiseFeature::kKiwi);
++}
++
++// static
++float KiwiNoise::DeviceMemory(const ExecutionContext* context,
++                              float device_memory) {
++  return IsActive(context) ? std::min(device_memory, kKiwiNoiseMaxDeviceMemory)
++                           : device_memory;
++}
++
++// static
++String KiwiNoise::GpuRenderer(const ExecutionContext* context,
++                              const String& renderer) {
++  std::optional<HeliumNoiseHash> hash = GetHash(context, kGpuSeed);
++  if (!hash) {
++    return renderer;
++  }
++
++  // For example, "ANGLE (Qualcomm, Adreno (TM) 642L, OpenGL ES 3.2)".
++  for (const GpuGeneration& generation : kGpuGenerations) {
++    const StringView prefix(generation.prefix);
++    const wtf_size_t prefix_start = renderer.find(prefix);
++    if (prefix_start == kNotFound) {
++      continue;
++    }
++
++    const wtf_size_t model_start = prefix_start + prefix.length();
++    wtf_size_t position = model_start;
++    int model = 0;
++    while (position < renderer.length() && model < 1000 &&
++           IsAsciiDigit(renderer[position])) {
++      model = model * 10 + (renderer[position] - '0');
++      ++position;
++    }
++    if (model < generation.first_model || model > generation.last_model) {
++      continue;
++    }
++
++    // The rest of the model, as in "Mali-G715-Immortalis MC11".
++    while (position < renderer.length() && renderer[position] != ',' &&
++           renderer[position] != ')') {
++      ++position;
++    }
++    return StrCat({StringView(renderer, 0, model_start),
++                   generation.models[hash->GetValueBelow(3)],
++                   StringView(renderer, position)});
++  }
++
++  // A brand that isn't above. Leave it, a wrong one would be stranger.
++  return renderer;
++}
++
++// static
++double KiwiNoise::SizeFactorX(const ExecutionContext* context) {
++  return GetSizeFactor(context, kSizeXSeed);
++}
++
++// static
++double KiwiNoise::SizeFactorY(const ExecutionContext* context) {
++  return GetSizeFactor(context, kSizeYSeed);
++}
++
++}  // namespace blink
+--- /dev/null
++++ b/third_party/blink/renderer/core/helium_noise/kiwi_noise.h
+@@ -0,0 +1,43 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_KIWI_NOISE_H_
++#define THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_KIWI_NOISE_H_
++
++#include "third_party/blink/renderer/core/core_export.h"
++#include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
++
++namespace blink {
++
++class ExecutionContext;
++
++// Kiwi NXT: what the "Kiwi Privacy" profile of the noise adds to the default
++// one. A few things change from one website to another, like the noise of the
++// pictures. The rest are the same for everyone, see kiwi_noise_values.h.
++class CORE_EXPORT KiwiNoise {
++ public:
++  KiwiNoise() = delete;
++
++  // Whether the page or worker of |context| uses the profile. |context| can be
++  // null.
++  static bool IsActive(const ExecutionContext* context);
++
++  // The memory of the phone, in GB, that the page sees.
++  static float DeviceMemory(const ExecutionContext* context,
++                            float device_memory);
++
++  // The graphics of the phone that the page sees: a common model of the same
++  // generation, instead of the exact one.
++  static String GpuRenderer(const ExecutionContext* context,
++                            const String& renderer);
++
++  // By how much to multiply the sizes that the page measures. It is less than
++  // 0.0004%, never down, so that nothing stops fitting. 1 without the profile.
++  static double SizeFactorX(const ExecutionContext* context);
++  static double SizeFactorY(const ExecutionContext* context);
++};
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_KIWI_NOISE_H_
+--- a/third_party/blink/renderer/core/loader/frame_fetch_context.cc
++++ b/third_party/blink/renderer/core/loader/frame_fetch_context.cc
+@@ -57,6 +57,7 @@
+ #include "third_party/blink/public/common/client_hints/client_hints.h"
+ #include "third_party/blink/public/common/device_memory/approximated_device_memory.h"
+ #include "third_party/blink/public/common/features.h"
++#include "third_party/blink/public/common/helium_noise/kiwi_noise_values.h"
+ #include "third_party/blink/public/common/permissions_policy/document_policy_features.h"
+ #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
+ #include "third_party/blink/public/mojom/loader/request_context_frame_type.mojom-blink.h"
+@@ -84,6 +85,7 @@
+ #include "third_party/blink/renderer/core/frame/local_frame_view.h"
+ #include "third_party/blink/renderer/core/frame/navigator.h"
+ #include "third_party/blink/renderer/core/frame/settings.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
+ #include "third_party/blink/renderer/core/inspector/console_message.h"
+ #include "third_party/blink/renderer/core/inspector/inspector_audits_issue.h"
+@@ -661,6 +663,12 @@
+ 
+   std::optional<UserAgentMetadata> ua = GetUserAgentMetadata();
+ 
++  // Kiwi NXT: the same values that the scripts of the page read.
++  const bool kiwi_noise = KiwiNoise::IsActive(document_->domWindow());
++  if (kiwi_noise && ua) {
++    ua->model.clear();
++  }
++
+   const ClientHintsPreferences& hints_preferences = GetClientHintsPreferences();
+ 
+   using network::mojom::blink::WebClientHintsType;
+@@ -671,7 +679,9 @@
+     request.SetHttpHeaderField(
+         http_names::kDeviceMemory_DEPRECATED,
+         AtomicString(String::Number(
+-            ApproximatedDeviceMemory::GetApproximatedDeviceMemory())));
++            KiwiNoise::DeviceMemory(
++                document_->domWindow(),
++                ApproximatedDeviceMemory::GetApproximatedDeviceMemory()))));
+   }
+ 
+   if (ShouldSendClientHint(*policy, resource_origin,
+@@ -680,7 +690,9 @@
+     request.SetHttpHeaderField(
+         http_names::kDeviceMemory,
+         AtomicString(String::Number(
+-            ApproximatedDeviceMemory::GetApproximatedDeviceMemory())));
++            KiwiNoise::DeviceMemory(
++                document_->domWindow(),
++                ApproximatedDeviceMemory::GetApproximatedDeviceMemory()))));
+   }
+ 
+   if (ShouldSendClientHint(*policy, resource_origin,
+@@ -692,8 +704,10 @@
+       http_rtt = GetNetworkStateNotifier().HttpRtt();
+     }
+ 
+-    uint32_t rtt = GetNetworkStateNotifier().RoundRtt(
+-        request.Url().Host().ToString(), http_rtt);
++    uint32_t rtt = kiwi_noise
++                       ? kKiwiNoiseRttMsec
++                       : GetNetworkStateNotifier().RoundRtt(
++                             request.Url().Host().ToString(), http_rtt);
+     request.SetHttpHeaderField(http_names::kRtt_DEPRECATED,
+                                AtomicString(String::Number(rtt)));
+   }
+@@ -707,8 +721,10 @@
+       throughput_mbps = GetNetworkStateNotifier().DownlinkThroughputMbps();
+     }
+ 
+-    double mbps = GetNetworkStateNotifier().RoundMbps(
+-        request.Url().Host().ToString(), throughput_mbps);
++    double mbps = kiwi_noise
++                      ? kKiwiNoiseDownlinkMbps
++                      : GetNetworkStateNotifier().RoundMbps(
++                            request.Url().Host().ToString(), throughput_mbps);
+     request.SetHttpHeaderField(http_names::kDownlink_DEPRECATED,
+                                AtomicString(String::Number(mbps)));
+   }
+@@ -721,6 +737,9 @@
+     if (!holdback_ect) {
+       holdback_ect = GetNetworkStateNotifier().EffectiveType();
+     }
++    if (kiwi_noise) {
++      holdback_ect = WebEffectiveConnectionType::kType4G;
++    }
+ 
+     request.SetHttpHeaderField(
+         http_names::kEct_DEPRECATED,
+--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
++++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
+@@ -75,6 +75,7 @@
+ #include "third_party/blink/renderer/core/dom/node.h"
+ #include "third_party/blink/renderer/core/frame/web_feature.h"
+ #include "third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/html/canvas/canvas_font_cache.h"
+ #include "third_party/blink/renderer/core/html/canvas/canvas_performance_monitor.h"
+ #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h"
+@@ -2276,6 +2277,9 @@
+     } else if (HTMLCanvasElement* canvas = HostAsHTMLCanvasElement()) {
+       text_metrics->Shuffle(canvas->GetDocument().GetNoiseFactorX());
+     }
++  } else if (ExecutionContext* context = GetTopExecutionContext();
++             KiwiNoise::IsActive(context)) {
++    text_metrics->Shuffle(KiwiNoise::SizeFactorX(context));
+   }
+   return text_metrics;
+ }
+--- a/third_party/blink/renderer/modules/netinfo/network_information.cc
++++ b/third_party/blink/renderer/modules/netinfo/network_information.cc
+@@ -7,6 +7,7 @@
+ #include <algorithm>
+ 
+ #include "base/time/time.h"
++#include "third_party/blink/public/common/helium_noise/kiwi_noise_values.h"
+ #include "third_party/blink/public/mojom/devtools/console_message.mojom-blink.h"
+ #include "third_party/blink/public/platform/task_type.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_connection_type.h"
+@@ -14,6 +15,7 @@
+ #include "third_party/blink/renderer/core/dom/events/event.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/core/execution_context/navigator_base.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/inspector/console_message.h"
+ #include "third_party/blink/renderer/core/probe/core_probes.h"
+ #include "third_party/blink/renderer/modules/event_target_modules.h"
+@@ -84,6 +86,11 @@
+ }
+ 
+ V8ConnectionType NetworkInformation::type() const {
++  // Kiwi NXT: "Kiwi Privacy" shows the same connection for everyone.
++  if (KiwiNoise::IsActive(GetExecutionContext())) {
++    return V8ConnectionType(V8ConnectionType::Enum::kWifi);
++  }
++
+   if (RuntimeEnabledFeatures::NetInfoConstantTypeEnabled()) {
+     return V8ConnectionType(V8ConnectionType::Enum::kUnknown);
+   }
+@@ -100,7 +107,8 @@
+ }
+ 
+ double NetworkInformation::downlinkMax() const {
+-  if (RuntimeEnabledFeatures::NetInfoConstantTypeEnabled()) {
++  if (RuntimeEnabledFeatures::NetInfoConstantTypeEnabled() ||
++      KiwiNoise::IsActive(GetExecutionContext())) {
+     return std::numeric_limits<double>::infinity();
+   }
+ 
+@@ -111,6 +119,10 @@
+ }
+ 
+ V8EffectiveConnectionType NetworkInformation::effectiveType() {
++  if (KiwiNoise::IsActive(GetExecutionContext())) {
++    return V8EffectiveConnectionType(V8EffectiveConnectionType::Enum::k4G);
++  }
++
+   MaybeShowWebHoldbackConsoleMsg();
+   std::optional<WebEffectiveConnectionType> override_ect =
+       GetNetworkStateNotifier().GetWebHoldbackEffectiveType();
+@@ -132,6 +144,10 @@
+ }
+ 
+ uint32_t NetworkInformation::rtt() {
++  if (KiwiNoise::IsActive(GetExecutionContext())) {
++    return kKiwiNoiseRttMsec;
++  }
++
+   MaybeShowWebHoldbackConsoleMsg();
+   std::optional<base::TimeDelta> override_rtt =
+       GetNetworkStateNotifier().GetWebHoldbackHttpRtt();
+@@ -148,6 +164,10 @@
+ }
+ 
+ double NetworkInformation::downlink() {
++  if (KiwiNoise::IsActive(GetExecutionContext())) {
++    return kKiwiNoiseDownlinkMbps;
++  }
++
+   MaybeShowWebHoldbackConsoleMsg();
+   std::optional<double> override_downlink_mbps =
+       GetNetworkStateNotifier().GetWebHoldbackDownlinkThroughputMbps();
+@@ -183,6 +203,16 @@
+     bool save_data) {
+   DCHECK(GetExecutionContext()->IsContextThread());
+ 
++  // Kiwi NXT: the only thing that can change is what the user chooses. Several
++  // tabs that notice a change of network at once would be the same person.
++  if (KiwiNoise::IsActive(GetExecutionContext())) {
++    if (save_data_ != save_data) {
++      save_data_ = save_data;
++      DispatchEvent(*Event::Create(event_type_names::kChange));
++    }
++    return;
++  }
++
+   const String host = Host();
+   uint32_t new_http_rtt_msec =
+       GetNetworkStateNotifier().RoundRtt(host, http_rtt);
+--- a/third_party/blink/renderer/modules/speech/speech_synthesis.cc
++++ b/third_party/blink/renderer/modules/speech/speech_synthesis.cc
+@@ -36,7 +36,9 @@
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
++#include "third_party/blink/renderer/core/frame/navigator.h"
+ #include "third_party/blink/renderer/core/frame/web_feature.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/html/media/autoplay_policy.h"
+ #include "third_party/blink/renderer/core/timing/dom_window_performance.h"
+ #include "third_party/blink/renderer/core/timing/performance.h"
+@@ -85,7 +87,18 @@
+ void SpeechSynthesis::OnSetVoiceList(
+     Vector<mojom::blink::SpeechSynthesisVoicePtr> mojom_voices) {
+   voice_list_.clear();
++  // Kiwi NXT: the list tells every language that the phone has installed.
++  // "Kiwi Privacy" leaves the ones of the language that the page already knows.
++  String language;
++  if (KiwiNoise::IsActive(GetSupplementable())) {
++    language = GetSupplementable()->navigator()->language();
++    language = language.substr(0, language.find('-'));
++  }
+   for (auto& mojom_voice : mojom_voices) {
++    if (!language.empty() &&
++        !mojom_voice->lang.StartsWithIgnoringAsciiCase(language)) {
++      continue;
++    }
+     voice_list_.push_back(
+         MakeGarbageCollected<SpeechSynthesisVoice>(std::move(mojom_voice)));
+   }
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -35,6 +35,7 @@
+ #include "base/compiler_specific.h"
+ #include "base/feature_list.h"
+ #include "base/memory/scoped_refptr.h"
++#include "base/numerics/safe_conversions.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/histogram_macros.h"
+ #include "base/notimplemented.h"
+@@ -81,6 +82,8 @@
+ #include "third_party/blink/renderer/core/frame/settings.h"
+ #include "third_party/blink/renderer/core/frame/web_feature.h"
+ #include "third_party/blink/renderer/core/geometry/dom_rect_read_only.h"
++#include "third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
+ #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
+ #include "third_party/blink/renderer/core/html/canvas/image_data.h"
+@@ -4357,8 +4360,11 @@
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
+         if (base::FeatureList::IsEnabled(blink::features::kSpoofWebGLInfo))
+           return WebGLAny(script_state, String(blink::features::kSpoofWebGLRendererParam.Get()));
+-        return WebGLAny(script_state,
+-                        String(ContextGL()->GetString(GL_RENDERER)));
++        return WebGLAny(
++            script_state,
++            KiwiNoise::GpuRenderer(
++                ExecutionContext::From(script_state),
++                String(ContextGL()->GetString(GL_RENDERER))));
+       }
+       SynthesizeGLError(
+           GL_INVALID_ENUM, "getParameter",
+@@ -5508,6 +5514,23 @@
+     }
+     ContextGL()->ReadPixels(x, y, width, height, format, type, data);
+   }
++
++  // Kiwi NXT: this reads the same picture as toDataURL(), without its noise.
++  // Leave alone what isn't a picture: a texture with the results of some
++  // calculation, or the few pixels that games read to know what was touched.
++  const WebGLImageConversion::PixelStoreParams pack = GetPackPixelStoreParams();
++  if (!framebuffer && format == GL_RGBA && type == GL_UNSIGNED_BYTE &&
++      (pack.alignment <= 4 || width % 2 == 0) &&
++      (pack.row_length == 0 || pack.row_length == width) &&
++      pack.skip_pixels == 0 && pack.skip_rows == 0) {
++    CanvasNoisingHelper::MaybeNoiseWebGLPixels(
++        Host()->GetTopExecutionContext(),
++        // ValidateReadPixelsFuncParameters() checked that they fit.
++        UNSAFE_TODO(base::span<uint8_t>(
++            data, base::checked_cast<size_t>(width) *
++                      base::checked_cast<size_t>(height) * 4u)),
++        width, height);
++  }
+ }
+ 
+ void WebGLRenderingContextBase::RenderbufferStorageImpl(

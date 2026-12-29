@@ -1,0 +1,426 @@
+description: Kiwi NXT - ajuste para apagar ECH, que cifra el nombre del sitio al conectar, en Privacidad y seguridad, Proteccion contra el rastreo, Avanzado. Viene encendido, como en Chromium, porque protege: apagarlo es solo un arreglo para redes y sitios que fallan con el. Si una pagina con HTTPS no carga con un error que puede ser de ECH, el navegador lo detecta y ofrece probar sin el, una vez por sitio. Si asi carga, queda apagado hasta abrir otra vez el navegador; si tampoco carga, lo vuelve a encender. Se aplica al momento. Es la version de Kiwi NXT de helium/core/network/disable-ech-flag de Helium (imputnet/helium 1e76334, GPL-3.0), que es una opcion de la linea de comandos y en Android no se puede usar
+author: Kiwi NXT
+
+---
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -1022,6 +1022,7 @@
+   "java/src/org/chromium/chrome/browser/privacy/settings/DoNotTrackSettings.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/IncognitoLockSettings.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/KiwiClearOnExitSettings.java",
++  "java/src/org/chromium/chrome/browser/privacy/settings/KiwiEch.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/KiwiSiteTimeZone.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/KiwiSplitClientHello.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java",
+--- a/chrome/android/java/res/xml/kiwi_tracking_protection_preferences.xml
++++ b/chrome/android/java/res/xml/kiwi_tracking_protection_preferences.xml
+@@ -36,4 +36,13 @@
+         android:summary="@string/kiwi_clean_links_summary"
+         android:persistent="false" />
+ 
++    <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
++        android:key="kiwi_advanced"
++        android:title="@string/prefs_section_advanced" />
++    <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
++        android:key="kiwi_ech"
++        android:title="@string/kiwi_ech_title"
++        android:dialogTitle="@string/kiwi_ech_title"
++        android:persistent="false" />
++
+ </PreferenceScreen>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/init/ProcessInitializationHandler.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/init/ProcessInitializationHandler.java
+@@ -99,6 +99,7 @@
+ import org.chromium.chrome.browser.preferences.SharedPreferencesMetrics;
+ import org.chromium.chrome.browser.prefs.LocalStatePrefs;
+ import org.chromium.chrome.browser.price_tracking.PriceTrackingFeatures;
++import org.chromium.chrome.browser.privacy.settings.KiwiEch;
+ import org.chromium.chrome.browser.privacy.settings.KiwiSiteTimeZone;
+ import org.chromium.chrome.browser.privacy.settings.KiwiSplitClientHello;
+ import org.chromium.chrome.browser.privacy.settings.PrivacyPreferencesManagerImpl;
+@@ -445,6 +446,7 @@
+ 
+         // Kiwi NXT: before the first page draws.
+         KiwiFrameLimit.update();
++        KiwiEch.update();
+ 
+         // Give BookmarkModel a provider of PartnerBookmark.BookmarkIterator so that
+         // PartnerBookmarksShim can be loaded lazily when BookmarkModel is needed.
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiEch.java
+@@ -0,0 +1,78 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.privacy.settings;
++
++import androidx.annotation.IntDef;
++
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
++import org.chromium.chrome.browser.preferences.Pref;
++import org.chromium.chrome.browser.prefs.LocalStatePrefs;
++import org.chromium.components.prefs.PrefService;
++
++import java.lang.annotation.Retention;
++import java.lang.annotation.RetentionPolicy;
++
++/**
++ * Kiwi NXT: ECH encrypts the name of the site in the first message of a secure connection. Some
++ * networks and sites fail with it, so the user can turn it off. The change applies right away to
++ * every connection.
++ */
++@NullMarked
++public class KiwiEch {
++    /** What the user chose. These values are stored: do not change them. */
++    @IntDef({Mode.ASK, Mode.ON, Mode.OFF})
++    @Retention(RetentionPolicy.SOURCE)
++    @interface Mode {
++        // On. If a page doesn't load and it can be the cause, offers to try without it.
++        int ASK = 0;
++        int ON = 1;
++        int OFF = 2;
++    }
++
++    private KiwiEch() {}
++
++    static @Mode int getMode() {
++        int mode =
++                ChromeSharedPreferences.getInstance()
++                        .readInt(ChromePreferenceKeys.KIWI_ECH, Mode.ASK);
++        return mode == Mode.ON || mode == Mode.OFF ? mode : Mode.ASK;
++    }
++
++    static void setMode(@Mode int mode) {
++        ChromeSharedPreferences.getInstance().writeInt(ChromePreferenceKeys.KIWI_ECH, mode);
++        update();
++    }
++
++    /**
++     * Applies what the user chose. When the browser starts, this also ends {@link
++     * #turnOffForNow()}.
++     */
++    public static void update() {
++        setOn(getMode() != Mode.OFF);
++    }
++
++    /** Whether to offer {@link #turnOffForNow()}. */
++    public static boolean canOfferToTurnOff() {
++        PrefService prefs = LocalStatePrefs.get();
++        return getMode() == Mode.ASK
++                && prefs != null
++                && prefs.getBoolean(Pref.ENCRYPTED_CLIENT_HELLO_ENABLED);
++    }
++
++    /** Turns it off until the browser starts again, or until {@link #update()}. */
++    public static void turnOffForNow() {
++        setOn(false);
++    }
++
++    private static void setOn(boolean on) {
++        PrefService prefs = LocalStatePrefs.get();
++        if (prefs == null || prefs.getBoolean(Pref.ENCRYPTED_CLIENT_HELLO_ENABLED) == on) return;
++
++        // SSLConfigServiceManager watches it. It also closes the connections that are open.
++        prefs.setBoolean(Pref.ENCRYPTED_CLIENT_HELLO_ENABLED, on);
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java
+@@ -40,6 +40,7 @@
+     private static final String PREF_SITE_TIME_ZONE = "kiwi_site_time_zone";
+     private static final String PREF_SPLIT_CLIENT_HELLO = "kiwi_split_client_hello";
+     private static final String PREF_CLEAN_LINKS = "kiwi_clean_links";
++    private static final String PREF_ECH = "kiwi_ech";
+ 
+     // The profiles of the noise. NOISE_KIWI is the same as kKiwiPrivacyProfile in
+     // helium_noise_settings.cc. These values are stored: do not change them.
+@@ -89,6 +90,8 @@
+                             ChromePreferenceKeys.KIWI_CLEAN_LINKS, (boolean) newValue);
+                     return true;
+                 });
++
++        initEch();
+     }
+ 
+     @Override
+@@ -197,6 +200,30 @@
+                     return true;
+                 });
+     }
++
++    private void initEch() {
++        ChromeBaseListPreference list = (ChromeBaseListPreference) findPreference(PREF_ECH);
++        list.setEntries(
++                new String[] {
++                    getString(R.string.kiwi_ech_ask),
++                    getString(R.string.kiwi_ech_on),
++                    getString(R.string.kiwi_ech_off)
++                });
++        list.setEntryValues(
++                new String[] {
++                    String.valueOf(KiwiEch.Mode.ASK),
++                    String.valueOf(KiwiEch.Mode.ON),
++                    String.valueOf(KiwiEch.Mode.OFF)
++                });
++        list.setValue(String.valueOf(KiwiEch.getMode()));
++        // The list puts the chosen one in the first line.
++        list.setSummary("%s\n" + getString(R.string.kiwi_ech_info));
++        list.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiEch.setMode(Integer.parseInt((String) newValue));
++                    return true;
++                });
++    }
+ 
+     @VisibleForTesting
+     static String getCallsAddress(PrefService prefs) {
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/KiwiConnectionHelp.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/KiwiConnectionHelp.java
+@@ -24,9 +24,11 @@
+ import org.chromium.chrome.browser.ActivityTabProvider.ActivityTabTabObserver;
+ import org.chromium.chrome.browser.preferences.Pref;
+ import org.chromium.chrome.browser.prefs.LocalStatePrefs;
++import org.chromium.chrome.browser.privacy.settings.KiwiEch;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab.TabLaunchType;
+ import org.chromium.chrome.browser.tabmodel.TabModelSelector;
++import org.chromium.components.embedder_support.util.UrlConstants;
+ import org.chromium.components.messages.DismissReason;
+ import org.chromium.components.messages.MessageBannerProperties;
+ import org.chromium.components.messages.MessageDispatcher;
+@@ -39,6 +41,11 @@
+ import org.chromium.content_public.browser.WebContents;
+ import org.chromium.net.NetError;
+ import org.chromium.ui.modelutil.PropertyModel;
++import org.chromium.ui.widget.Toast;
++import org.chromium.url.GURL;
++
++import java.util.HashSet;
++import java.util.Set;
+ 
+ /**
+  * Kiwi NXT: when the page on screen does not load, looks for a cause that the user can fix and
+@@ -53,6 +60,8 @@
+     // Same as SecureDnsConfig::kModeSecure in secure_dns_config.h.
+     private static final String SECURE_DNS_WITHOUT_FALLBACK = "secure";
+ 
++    private static final long NO_NAVIGATION = 0;
++
+     private final Activity mActivity;
+     private final MonotonicObservableSupplier<TabModelSelector> mTabModelSelectorSupplier;
+     private final MessageDispatcher mMessageDispatcher;
+@@ -60,6 +69,14 @@
+     // About the page on screen.
+     private boolean mHasFailed;
+     private boolean mHasOfferedHelp;
++    private @NetError int mError;
++    private int mTimesFailed;
++    private @Nullable GURL mFailedUrl;
++
++    // The sites that already got the offer to try without ECH: once for each is enough.
++    private final Set<String> mSitesOfferedWithoutEch = new HashSet<>();
++    private boolean mStartsWithoutEch;
++    private long mNavigationWithoutEch = NO_NAVIGATION;
+ 
+     private boolean mHasOpenedSignInPage;
+     private @Nullable PropertyModel mMessage;
+@@ -84,6 +101,17 @@
+     @Override
+     protected void onObservingDifferentTab(@Nullable Tab tab) {
+         mHasFailed = false;
++        mFailedUrl = null;
++        mStartsWithoutEch = false;
++        mNavigationWithoutEch = NO_NAVIGATION;
++    }
++
++    @Override
++    public void onDidStartNavigationInPrimaryMainFrame(Tab tab, NavigationHandle navigation) {
++        if (!mStartsWithoutEch) return;
++
++        mStartsWithoutEch = false;
++        mNavigationWithoutEch = navigation.getNavigationId();
+     }
+ 
+     @Override
+@@ -91,7 +119,15 @@
+         if (navigation.isSameDocument()) return;
+ 
+         if (navigation.hasCommitted()) {
+-            mHasFailed = isConnectionError(navigation.errorCode());
++            boolean isSamePage = navigation.getUrl().equals(mFailedUrl);
++            mError = navigation.errorCode();
++            mHasFailed = isConnectionError(mError);
++            mFailedUrl = mHasFailed ? navigation.getUrl() : null;
++            mTimesFailed = isSamePage ? mTimesFailed + 1 : 1;
++            if (mNavigationWithoutEch == navigation.getNavigationId()) {
++                mNavigationWithoutEch = NO_NAVIGATION;
++                if (mHasFailed) turnEchOnAgain();
++            }
+             mHasOfferedHelp = false;
+             if (mMessage != null) {
+                 mMessageDispatcher.dismissMessage(mMessage, DismissReason.DISMISSED_BY_FEATURE);
+@@ -102,6 +138,8 @@
+             // The error page tries again by itself from time to time. If that fails too, the
+             // reload is cancelled and the same error page stays.
+             return;
++        } else {
++            mTimesFailed++;
+         }
+ 
+         if (mHasFailed && !mHasOfferedHelp) offerHelp(tab);
+@@ -119,7 +157,61 @@
+     private void offerHelp(Tab tab) {
+         ConnectivityManager connectivityManager = getConnectivityManager();
+         Network network = connectivityManager.getActiveNetwork();
+-        if (asksToSignIn(connectivityManager, network)) offerSignInPage(tab, network);
++        if (asksToSignIn(connectivityManager, network)) {
++            offerSignInPage(tab, network);
++        } else if (network != null && canBeEch() && KiwiEch.canOfferToTurnOff()) {
++            offerWithoutEch(tab);
++        }
++    }
++
++    /**
++     * Whether ECH can be the cause. A network that blocks it cuts the connection or lets it wait
++     * until it times out.
++     */
++    private boolean canBeEch() {
++        if (mFailedUrl == null || !UrlConstants.HTTPS_SCHEME.equals(mFailedUrl.getScheme())) {
++            return false;
++        }
++
++        switch (mError) {
++            case NetError.ERR_ECH_NOT_NEGOTIATED:
++            case NetError.ERR_ECH_FALLBACK_CERTIFICATE_INVALID:
++            case NetError.ERR_INVALID_ECH_CONFIG_LIST:
++            case NetError.ERR_SSL_PROTOCOL_ERROR:
++            case NetError.ERR_TIMED_OUT:
++            case NetError.ERR_CONNECTION_TIMED_OUT:
++                return true;
++            case NetError.ERR_CONNECTION_CLOSED:
++            case NetError.ERR_CONNECTION_RESET:
++            case NetError.ERR_QUIC_PROTOCOL_ERROR:
++                // These also happen once with a bad signal.
++                return mTimesFailed > 1;
++            default:
++                return false;
++        }
++    }
++
++    private void offerWithoutEch(Tab tab) {
++        if (mFailedUrl == null || !mSitesOfferedWithoutEch.add(mFailedUrl.getHost())) return;
++
++        showMessage(
++                tab,
++                R.string.kiwi_ech_message_title,
++                R.string.kiwi_ech_message_description,
++                R.string.kiwi_ech_message_button,
++                () -> {
++                    if (tab.isDestroyed()) return;
++
++                    KiwiEch.turnOffForNow();
++                    mStartsWithoutEch = true;
++                    tab.reload();
++                });
++    }
++
++    /** It wasn't the cause, so there is no reason to go on without it. */
++    private void turnEchOnAgain() {
++        KiwiEch.update();
++        Toast.makeText(mActivity, R.string.kiwi_ech_on_again, Toast.LENGTH_LONG).show();
+     }
+ 
+     private ConnectivityManager getConnectivityManager() {
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -541,6 +541,7 @@
+     public static final String KIWI_DOWNLOAD_APP = "Chrome.Kiwi.DownloadApp";
+     public static final String KIWI_DOWNLOAD_APP_COOKIES = "Chrome.Kiwi.DownloadAppCookies";
+     public static final String KIWI_DOWNLOAD_APP_ON = "Chrome.Kiwi.DownloadAppOn";
++    public static final String KIWI_ECH = "Chrome.Kiwi.Ech";
+     public static final String KIWI_EDGE_SWIPE_NAVIGATION = "Chrome.Kiwi.EdgeSwipeNavigation";
+     public static final String KIWI_FRAME_LIMIT = "Chrome.Kiwi.FrameLimit";
+     public static final String KIWI_KEEP_BAR_TEXT = "Chrome.Kiwi.KeepBarText";
+@@ -1345,6 +1346,7 @@
+                 KIWI_DOWNLOAD_APP,
+                 KIWI_DOWNLOAD_APP_COOKIES,
+                 KIWI_DOWNLOAD_APP_ON,
++                KIWI_ECH,
+                 KIWI_EDGE_SWIPE_NAVIGATION,
+                 KIWI_FRAME_LIMIT,
+                 KIWI_KEEP_BAR_TEXT,
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1485,6 +1485,33 @@
+       <message name="IDS_KIWI_WIFI_SIGN_IN_BUTTON" desc="Button of the message shown when a page does not load because the network wants the user to sign in first. [CHAR_LIMIT=20]">
+         Sign in
+       </message>
++      <message name="IDS_KIWI_ECH_TITLE" desc="Title of the setting about ECH, which encrypts the name of the site in the first message of a secure connection. ECH is not translated. [CHAR_LIMIT=40]">
++        Encrypted site name (ECH)
++      </message>
++      <message name="IDS_KIWI_ECH_ASK" desc="Option that keeps ECH on. If a page does not load and ECH can be the cause, the browser offers to try without it.">
++        On, and ask if something doesn’t load
++      </message>
++      <message name="IDS_KIWI_ECH_ON" desc="Option that keeps ECH on, and never offers to try without it.">
++        Always on
++      </message>
++      <message name="IDS_KIWI_ECH_OFF" desc="Option that turns ECH off.">
++        Always off
++      </message>
++      <message name="IDS_KIWI_ECH_INFO" desc="Explains the setting about ECH.">
++        It hides the name of the sites that support it from the network. Turn it off only if something doesn’t load: the network will be able to read that name, and your connection will look less like the one of other browsers. The noise stays the same.
++      </message>
++      <message name="IDS_KIWI_ECH_MESSAGE_TITLE" desc="Title of the message shown when a page does not load and ECH can be the cause. [CHAR_LIMIT=40]">
++        ECH may be the problem
++      </message>
++      <message name="IDS_KIWI_ECH_MESSAGE_DESCRIPTION" desc="Body of the message shown when a page does not load and ECH can be the cause. The button turns it off and loads the page again.">
++        Some networks and sites don’t work with ECH, which hides the name of the site. If you turn it off, it comes back the next time you open the browser.
++      </message>
++      <message name="IDS_KIWI_ECH_MESSAGE_BUTTON" desc="Button of the message shown when a page does not load and ECH can be the cause. It turns it off and loads the page again. [CHAR_LIMIT=20]">
++        Try without ECH
++      </message>
++      <message name="IDS_KIWI_ECH_ON_AGAIN" desc="Shown when a page does not load without ECH either.">
++        It doesn’t load without ECH either, so it’s on again
++      </message>
+       <message name="IDS_KIWI_TRACKING_PROTECTION_TITLE" desc="Title of the settings screen with what the browser does so that websites can not recognize the phone. [CHAR_LIMIT=32]">
+         Anti-tracking protection
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -56,6 +56,15 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="1345345311663320247">Nombre del sitio encriptado (ECH)</translation>
++<translation id="1771576759898492959">Encendido, y preguntar si algo no carga</translation>
++<translation id="5067399438976153555">Siempre encendido</translation>
++<translation id="8856706390279924126">Siempre apagado</translation>
++<translation id="9016621662997610414">Oculta a la red el nombre de los sitios que lo permiten. Apágalo solo si algo no carga: la red podrá leer ese nombre y tu conexión se parecerá menos a la de otros navegadores. El ruido sigue igual.</translation>
++<translation id="2717365851762304717">Puede que falle por ECH</translation>
++<translation id="2990629491532516317">Algunas redes y sitios no funcionan con ECH, que oculta el nombre del sitio. Si lo apagas, volverá la próxima vez que abras el navegador.</translation>
++<translation id="5105383964254795000">Probar sin ECH</translation>
++<translation id="2205504439107667570">Tampoco carga sin ECH, así que se volvió a encender</translation>
+ <translation id="708177063347517573">Esta red pide iniciar sesión</translation>
+ <translation id="5038989696082304559">Por eso no carga la página. Hazlo en la página de la red y luego vuelve aquí.</translation>
+ <translation id="6384593389631575153">Por eso no carga la página. Toca la red en la configuración de Wi-Fi de Android para hacerlo.</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -56,6 +56,15 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="1345345311663320247">Nombre del sitio cifrado (ECH)</translation>
++<translation id="1771576759898492959">Encendido, y preguntar si algo no carga</translation>
++<translation id="5067399438976153555">Siempre encendido</translation>
++<translation id="8856706390279924126">Siempre apagado</translation>
++<translation id="9016621662997610414">Oculta a la red el nombre de los sitios que lo permiten. Apágalo solo si algo no carga: la red podrá leer ese nombre y tu conexión se parecerá menos a la de otros navegadores. El ruido sigue igual.</translation>
++<translation id="2717365851762304717">Puede que falle por ECH</translation>
++<translation id="2990629491532516317">Algunas redes y sitios no funcionan con ECH, que oculta el nombre del sitio. Si lo apagas, volverá la próxima vez que abras el navegador.</translation>
++<translation id="5105383964254795000">Probar sin ECH</translation>
++<translation id="2205504439107667570">Tampoco carga sin ECH, así que se volvió a encender</translation>
+ <translation id="708177063347517573">Esta red pide iniciar sesión</translation>
+ <translation id="5038989696082304559">Por eso no carga la página. Hazlo en la página de la red y luego vuelve aquí.</translation>
+ <translation id="6384593389631575153">Por eso no carga la página. Toca la red en los ajustes de wifi de Android para hacerlo.</translation>

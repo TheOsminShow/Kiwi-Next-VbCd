@@ -3,5 +3,6 @@
 *.patch text eol=lf
 *.gn   text eol=lf
 config.env text eol=lf
+patches/KiwiNext/series text eol=lf
 # Archivos de Windows: se guardan tal cual (CRLF), sin conversion
 *.bat  -text

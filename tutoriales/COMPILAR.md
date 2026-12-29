@@ -133,6 +133,8 @@ pruebas/                           pruebas de los scripts y del DevKit (./prueba
 .github/scripts/kn-*.sh            revisión previa, firma, empaque, puesta al día del árbol y publicación
 servidor/                          todo en uno para el servidor rentado (lo usan los .bat)
 windows/                           5 archivos de doble clic: llave SSH, subir y compilar, ver progreso, bajar APK, bajar errores
+patches/KiwiNext/helium/, upstream-fixes/   los que vienen de Helium, en sus mismas carpetas; la lista está en docs/PARCHES-HELIUM.md
+patches/KiwiNext/series            el orden de los que están en esas carpetas
 scripts/kn-marca-textos.py         cambia Chrome/Chromium por el nombre en los textos, al compilar
 tutoriales/                        esta guía y las guías para principiantes (GitHub gratis, Hetzner, OVHcloud)
 marca/                             logo: generador (icono.py), PNG, SVG, banner y vista previa

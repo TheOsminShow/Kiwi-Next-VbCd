@@ -1,0 +1,21 @@
+# Orden en que se ponen los parches que están en subcarpetas (helium/ y
+# upstream-fixes/, con las mismas carpetas y nombres que usa Helium). Van después de
+# los que están sueltos en patches/KiwiNext/, que entran en orden alfabético y no se
+# anotan aquí. Si agregas o quitas un parche en una subcarpeta, cambia esta lista:
+# scripts/01-preparar.sh se detiene si no coinciden.
+# Qué es cada uno y qué parches de Helium no están: docs/PARCHES-HELIUM.md
+
+helium/core/disable-page-preloading.patch
+helium/core/disable-google-features.patch
+helium/core/kiwi-buscar-sin-ubicacion.patch
+helium/core/clean-omnibox-suggestions.patch
+upstream-fixes/devtools-detached-contents-context.patch
+upstream-fixes/template-url-prefix-lookup.patch
+upstream-fixes/webui-nav-menu-focus-visible.patch
+helium/ui/improve-flags-webui.patch
+helium/ui/generate-standard-qr-codes.patch
+helium/core/omnibox-suggestions.patch
+helium/core/noise/kiwi-perfil-privacidad.patch
+helium/core/noise/kiwi-zona-horaria.patch
+helium/core/kiwi-wifi-con-inicio-de-sesion.patch
+helium/core/network/kiwi-ech-opcional.patch

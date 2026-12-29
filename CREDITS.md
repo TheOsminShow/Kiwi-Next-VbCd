@@ -12,7 +12,7 @@ The code in this repository is released under [GPL-3.0](LICENSE). It builds on t
 | [Chromium](https://www.chromium.org/) | BSD-3-Clause | The engine |
 | [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) | BSD-3-Clause | The patches that remove Google services |
 | [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) | GPL-3.0 | The Android base |
-| [Helium](https://github.com/imputnet/helium), by imput | GPL-3.0 | Noise against fingerprinting, the disguised tracker check, the WebRTC setting and other privacy and performance patches |
+| [Helium](https://github.com/imputnet/helium), by imput | GPL-3.0 | Noise against fingerprinting, the disguised tracker check, the WebRTC setting and other privacy and performance patches ([full list](docs/PARCHES-HELIUM.md), in Spanish) |
 | [Bare Browser](https://github.com/BareBrowser/bare-browser), Copyright (c) 2026, Bare contributors | BSD-3-Clause ([full text](#bsd-3-clause-bare-browser)) | Side tab panel, menu from the bottom, downloads with another app and the video player with gestures, all optional |
 
 ## The built-in extensions
@@ -78,7 +78,7 @@ El código de este repositorio se publica bajo [GPL-3.0](LICENSE) y se apoya en 
 | [Chromium](https://www.chromium.org/) | BSD-3-Clause | El motor |
 | [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) | BSD-3-Clause | Los parches que quitan los servicios de Google |
 | [ungoogled-chromium-android](https://github.com/ungoogled-software/ungoogled-chromium-android) | GPL-3.0 | La base para Android |
-| [Helium](https://github.com/imputnet/helium), de imput | GPL-3.0 | El ruido contra el rastreo por huella, la búsqueda de rastreadores disfrazados, el ajuste de WebRTC y otros parches de privacidad y rendimiento |
+| [Helium](https://github.com/imputnet/helium), de imput | GPL-3.0 | El ruido contra el rastreo por huella, la búsqueda de rastreadores disfrazados, el ajuste de WebRTC y otros parches de privacidad y rendimiento ([la lista completa](docs/PARCHES-HELIUM.md)) |
 | [Bare Browser](https://github.com/BareBrowser/bare-browser), Copyright (c) 2026, Bare contributors | BSD-3-Clause ([texto completo](#bsd-3-clause-bare-browser)) | El panel lateral de pestañas, el menú desde abajo, la descarga con otra app y el reproductor de video con gestos, todos opcionales |
 
 ## Las extensiones incluidas

@@ -161,4 +161,12 @@ sed -i 's/^ninja todo/ninja ${KN_NINJA_K:+-k ${KN_NINJA_K}} todo/' "$N/build.sh"
 parche "$N/patches/KiwiNext/k2.patch" chrome/c.cc 30 'kiwi 2 corregido'
 ok "nota de antes y build.sh sin KN_NINJA_K: sigue" sale 0
 ok "nota de antes y build.sh sin KN_NINJA_K: queda como de cero" como_de_cero
+
+escenario carpetas github
+NOTA="$W/src/out/Default/kiwi-next-aplicados"; rm -rf "$NOTA"; mkdir "$NOTA"
+cp "$V/patches/series" "$V"/patches/KiwiNext/*.patch "$NOTA/"
+parche "$N/patches/KiwiNext/helium/core/k3.patch" chrome/b.cc 50 'kiwi 3'
+echo KiwiNext/helium/core/k3.patch >> "$N/patches/series"
+ok "nota de antes y un parche nuevo en una subcarpeta: sigue" sale 0
+ok "nota de antes y un parche nuevo en una subcarpeta: queda como de cero" como_de_cero
 fin

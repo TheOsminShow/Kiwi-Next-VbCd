@@ -1,0 +1,362 @@
+description: Kiwi NXT - dos interruptores nuevos en Privacidad y seguridad: que la barra de direcciones muestre o no paginas y busquedas de tu historial, y que muestre o no tus favoritos. Vienen encendidos, como siempre. Apagarlos sirve si prestas el telefono o compartes la pantalla, y ademas cada letra que escribes cuesta menos: no se busca en el historial. Las sugerencias del motor de busqueda tienen su propio interruptor, que ya existia. Tomado de helium/core/omnibox-suggestions.patch de imputnet/helium (GPL-3.0), con pantalla propia para Android y tambien para los sitios mas visitados que salen al tocar la barra
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/xml/privacy_preferences.xml
++++ b/chrome/android/java/res/xml/privacy_preferences.xml
+@@ -53,6 +53,17 @@
+         android:title="@string/improve_search_suggestions_title"
+         android:summary="@string/improve_search_suggestions_summary"
+         android:persistent="false" />
++    <!-- Kiwi NXT -->
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_history_suggestions"
++        android:title="@string/kiwi_history_suggestions_title"
++        android:summary="@string/kiwi_history_suggestions_summary"
++        android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_bookmark_suggestions"
++        android:title="@string/kiwi_bookmark_suggestions_title"
++        android:summary="@string/kiwi_bookmark_suggestions_summary"
++        android:persistent="false" />
+     <org.chromium.components.browser_ui.settings.ChromeBasePreference
+         android:key="contextual_search"
+         android:title="@string/contextual_search_title"
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+@@ -97,6 +97,8 @@
+     private static final String PREF_PASSWORD_LEAK_DETECTION = "password_leak_detection";
+     // Kiwi NXT: these 2 were in "Google services", which is gone.
+     private static final String PREF_SEARCH_SUGGESTIONS = "search_suggestions";
++    private static final String PREF_KIWI_HISTORY_SUGGESTIONS = "kiwi_history_suggestions";
++    private static final String PREF_KIWI_BOOKMARK_SUGGESTIONS = "kiwi_bookmark_suggestions";
+     private static final String PREF_CONTEXTUAL_SEARCH = "contextual_search";
+     private static final String PREF_PROXY_OPTIONS = "proxy";
+     private static final String PREF_PRIVACY_GUIDE = "privacy_guide";
+@@ -262,6 +264,10 @@
+                     }
+                 });
+ 
++        // Kiwi NXT: what the address bar takes from the phone itself.
++        findPreference(PREF_KIWI_HISTORY_SUGGESTIONS).setOnPreferenceChangeListener(this);
++        findPreference(PREF_KIWI_BOOKMARK_SUGGESTIONS).setOnPreferenceChangeListener(this);
++
+         if (!ContextualSearchFieldTrial.isEnabled()) {
+             getPreferenceScreen().removePreference(findPreference(PREF_CONTEXTUAL_SEARCH));
+         }
+@@ -338,6 +344,12 @@
+             sharedPreferencesEditor.apply();
+         } else if (PREF_SEARCH_SUGGESTIONS.equals(key)) {
+             UserPrefs.get(getProfile()).setBoolean(Pref.SEARCH_SUGGEST_ENABLED, (boolean) newValue);
++        } else if (PREF_KIWI_HISTORY_SUGGESTIONS.equals(key)) {
++            UserPrefs.get(getProfile())
++                    .setBoolean(Pref.AUTOCOMPLETE_HISTORY_ENABLED, (boolean) newValue);
++        } else if (PREF_KIWI_BOOKMARK_SUGGESTIONS.equals(key)) {
++            UserPrefs.get(getProfile())
++                    .setBoolean(Pref.AUTOCOMPLETE_BOOKMARK_ENABLED, (boolean) newValue);
+         } else if (PREF_CAN_MAKE_PAYMENT.equals(key)) {
+             UserPrefs.get(getProfile())
+                     .setBoolean(Pref.CAN_MAKE_PAYMENT_ENABLED, (boolean) newValue);
+@@ -384,6 +396,20 @@
+                     UserPrefs.get(getProfile()).getBoolean(Pref.SEARCH_SUGGEST_ENABLED));
+         }
+ 
++        ChromeSwitchPreference historySuggestionsPref =
++                (ChromeSwitchPreference) findPreference(PREF_KIWI_HISTORY_SUGGESTIONS);
++        if (historySuggestionsPref != null) {
++            historySuggestionsPref.setChecked(
++                    UserPrefs.get(getProfile()).getBoolean(Pref.AUTOCOMPLETE_HISTORY_ENABLED));
++        }
++
++        ChromeSwitchPreference bookmarkSuggestionsPref =
++                (ChromeSwitchPreference) findPreference(PREF_KIWI_BOOKMARK_SUGGESTIONS);
++        if (bookmarkSuggestionsPref != null) {
++            bookmarkSuggestionsPref.setChecked(
++                    UserPrefs.get(getProfile()).getBoolean(Pref.AUTOCOMPLETE_BOOKMARK_ENABLED));
++        }
++
+         Preference contextualSearchPref = findPreference(PREF_CONTEXTUAL_SEARCH);
+         if (contextualSearchPref != null) {
+             contextualSearchPref.setSummary(
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1434,6 +1434,18 @@
+       <message name="IDS_UNIVERSAL_OPT_OUT_INFO_TEXT" desc="Subtitle of a setting. It appears below the title: ‘Send an opt-out request to sites regarding use of your data’. Users choose whether they want to send a request to sites about how to treat their user data. This string explains that sites may not respond to the user’s request even when this toggle is on; and, even when they do respond, sites may handle opt-out requests differently based on regional laws. This string appears on its own subpage. The tone should be informative. Clicking on Learn more link opens a help center article, the link tag should not be translated but the 'learn more' text inside the link tag should be translated.">
+         The sites you visit, including Google, are responsible for determining how they respond to this request. Depending on the laws in your region, sites may respond by limiting the sale and sharing of your data or its use for personalized ads. <ph name="BEGIN_LINK">&lt;link&gt;</ph>Learn more<ph name="END_LINK">&lt;/link&gt;</ph>
+       </message>
++      <message name="IDS_KIWI_HISTORY_SUGGESTIONS_TITLE" desc="Title of the switch in Privacy and security that shows pages from the browsing history while the user types in the address bar.">
++        Suggestions from your history
++      </message>
++      <message name="IDS_KIWI_HISTORY_SUGGESTIONS_SUMMARY" desc="Summary of the switch that shows pages from the browsing history while the user types in the address bar.">
++        The address bar shows pages you visited and searches you made. They are taken from your phone and are not sent to anyone.
++      </message>
++      <message name="IDS_KIWI_BOOKMARK_SUGGESTIONS_TITLE" desc="Title of the switch in Privacy and security that shows bookmarks while the user types in the address bar.">
++        Suggestions from your bookmarks
++      </message>
++      <message name="IDS_KIWI_BOOKMARK_SUGGESTIONS_SUMMARY" desc="Summary of the switch that shows bookmarks while the user types in the address bar.">
++        The address bar shows the bookmarks that match what you type
++      </message>
+       <message name="IDS_KIWI_TRACKING_PROTECTION_TITLE" desc="Title of the settings screen with what the browser does so that websites can not recognize the phone. [CHAR_LIMIT=32]">
+         Anti-tracking protection
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -56,6 +56,10 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="6770672311104330904">Sugerencias de tu historial</translation>
++<translation id="253057390130150587">La barra de direcciones muestra páginas que visitaste y búsquedas que hiciste. Salen de tu teléfono y no se envían a nadie.</translation>
++<translation id="2538916127292280845">Sugerencias de tus favoritos</translation>
++<translation id="1799179662831917295">La barra de direcciones muestra los favoritos que coinciden con lo que escribes</translation>
+ <translation id="1975924192434674726">El sonido de un video sigue al apagar la pantalla o al abrir otra app u otra pestaña. La imagen se detiene, para ahorrar batería. Puedes pausarlo desde la notificación.</translation>
+ <translation id="5847935525875924729">Seguir sonando con la pantalla apagada</translation>
+ <translation id="203829566065470245">Video y audio</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -56,6 +56,10 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="6770672311104330904">Sugerencias de tu historial</translation>
++<translation id="253057390130150587">La barra de direcciones muestra páginas que visitaste y búsquedas que hiciste. Salen de tu teléfono y no se envían a nadie.</translation>
++<translation id="2538916127292280845">Sugerencias de tus marcadores</translation>
++<translation id="1799179662831917295">La barra de direcciones muestra los marcadores que coinciden con lo que escribes</translation>
+ <translation id="1975924192434674726">El sonido de un video sigue al apagar la pantalla o al abrir otra app u otra pestaña. La imagen se detiene, para ahorrar batería. Puedes pausarlo desde la notificación.</translation>
+ <translation id="5847935525875924729">Seguir sonando con la pantalla apagada</translation>
+ <translation id="203829566065470245">Video y audio</translation>
+--- a/components/omnibox/browser/bookmark_provider.cc
++++ b/components/omnibox/browser/bookmark_provider.cc
+@@ -20,6 +20,7 @@
+ #include "components/omnibox/browser/keyword_provider.h"
+ #include "components/omnibox/browser/match_compare.h"
+ #include "components/omnibox/browser/omnibox_field_trial.h"
++#include "components/omnibox/browser/omnibox_pref_names.h"
+ #include "components/omnibox/browser/omnibox_triggered_feature_service.h"
+ #include "components/omnibox/browser/page_classification_functions.h"
+ #include "components/omnibox/browser/scoring_functor.h"
+@@ -52,6 +53,11 @@
+     return;
+   }
+ 
++  // Kiwi NXT: turned off in Privacy and security.
++  if (!client_->GetPrefs()->GetBoolean(omnibox::kAutocompleteBookmarkEnabled)) {
++    return;
++  }
++
+   if (input.IsZeroSuggest() || input.text().empty()) {
+     return;
+   }
+--- a/components/omnibox/browser/history_fuzzy_provider.cc
++++ b/components/omnibox/browser/history_fuzzy_provider.cc
+@@ -27,6 +27,8 @@
+ #include "components/omnibox/browser/bookmark_provider.h"
+ #include "components/omnibox/browser/history_quick_provider.h"
+ #include "components/omnibox/browser/omnibox_field_trial.h"
++#include "components/omnibox/browser/omnibox_pref_names.h"
++#include "components/prefs/pref_service.h"
+ #include "components/url_formatter/elide_url.h"
+ #include "third_party/metrics_proto/omnibox_input_type.pb.h"
+ #include "url/gurl.h"
+@@ -457,6 +459,12 @@
+                                  bool minimal_changes) {
+   TRACE_EVENT0("omnibox", "HistoryFuzzyProvider::Start");
+   matches_.clear();
++
++  // Kiwi NXT: turned off in Privacy and security.
++  if (!client()->GetPrefs()->GetBoolean(omnibox::kAutocompleteHistoryEnabled)) {
++    return;
++  }
++
+   if (input.IsZeroSuggest() ||
+       input.type() == metrics::OmniboxInputType::EMPTY) {
+     return;
+--- a/components/omnibox/browser/history_quick_provider.cc
++++ b/components/omnibox/browser/history_quick_provider.cc
+@@ -33,6 +33,7 @@
+ #include "components/omnibox/browser/keyword_provider.h"
+ #include "components/omnibox/browser/match_compare.h"
+ #include "components/omnibox/browser/omnibox_field_trial.h"
++#include "components/omnibox/browser/omnibox_pref_names.h"
+ #include "components/omnibox/browser/omnibox_triggered_feature_service.h"
+ #include "components/omnibox/browser/page_classification_functions.h"
+ #include "components/omnibox/browser/url_prefix.h"
+@@ -62,6 +63,12 @@
+                                  bool minimal_changes) {
+   TRACE_EVENT0("omnibox", "HistoryQuickProvider::Start");
+   matches_.clear();
++
++  // Kiwi NXT: turned off in Privacy and security.
++  if (!client()->GetPrefs()->GetBoolean(omnibox::kAutocompleteHistoryEnabled)) {
++    return;
++  }
++
+   if (disabled_ || input.IsZeroSuggest() ||
+       input.type() == metrics::OmniboxInputType::EMPTY) {
+     return;
+--- a/components/omnibox/browser/history_url_provider.cc
++++ b/components/omnibox/browser/history_url_provider.cc
+@@ -38,6 +38,7 @@
+ #include "components/omnibox/browser/in_memory_url_index_types.h"
+ #include "components/omnibox/browser/keyword_provider.h"
+ #include "components/omnibox/browser/omnibox_field_trial.h"
++#include "components/omnibox/browser/omnibox_pref_names.h"
+ #include "components/omnibox/browser/url_prefix.h"
+ #include "components/omnibox/browser/verbatim_match.h"
+ #include "components/prefs/pref_service.h"
+@@ -490,6 +491,13 @@
+   if (base::CommandLine::ForCurrentProcess()->HasSwitch("omnibox-autocomplete-filtering"))
+     return;
+ 
++  // Kiwi NXT: this provider also makes the match for the address that the user
++  // typed, so it can't be skipped entirely. Without history suggestions, it
++  // stops once it has that one.
++  if (!client()->GetPrefs()->GetBoolean(omnibox::kAutocompleteHistoryEnabled)) {
++    return;
++  }
++
+   // We'll need the history service to run both passes, so try to obtain it.
+   history::HistoryService* const history_service =
+       client()->GetHistoryService();
+--- a/components/omnibox/browser/local_history_zero_suggest_provider.cc
++++ b/components/omnibox/browser/local_history_zero_suggest_provider.cc
+@@ -36,11 +36,13 @@
+ #include "components/omnibox/browser/autocomplete_provider_listener.h"
+ #include "components/omnibox/browser/autocomplete_result.h"
+ #include "components/omnibox/browser/omnibox_field_trial.h"
++#include "components/omnibox/browser/omnibox_pref_names.h"
+ #include "components/omnibox/browser/omnibox_prefs.h"
+ #include "components/omnibox/browser/page_classification_functions.h"
+ #include "components/omnibox/browser/suggestion_group_util.h"
+ #include "components/omnibox/browser/zero_suggest_provider.h"
+ #include "components/omnibox/common/omnibox_features.h"
++#include "components/prefs/pref_service.h"
+ #include "components/search/search.h"
+ #include "components/search_engines/template_url_service.h"
+ #include "third_party/metrics_proto/omnibox_focus_type.pb.h"
+@@ -123,6 +125,12 @@
+                                             bool minimal_changes) {
+   TRACE_EVENT0("omnibox", "LocalHistoryZeroSuggestProvider::Start");
+   Stop(AutocompleteStopReason::kClobbered);
++
++  // Kiwi NXT: turned off in Privacy and security.
++  if (!client_->GetPrefs()->GetBoolean(omnibox::kAutocompleteHistoryEnabled)) {
++    return;
++  }
++
+   if (!AllowLocalHistoryZeroSuggestSuggestions(client_, input)) {
+     return;
+   }
+--- a/components/omnibox/browser/most_visited_sites_provider.cc
++++ b/components/omnibox/browser/most_visited_sites_provider.cc
+@@ -21,12 +21,14 @@
+ #include "components/omnibox/browser/autocomplete_input.h"
+ #include "components/omnibox/browser/autocomplete_match.h"
+ #include "components/omnibox/browser/autocomplete_match_classification.h"
++#include "components/omnibox/browser/omnibox_pref_names.h"
+ #include "components/omnibox/browser/page_classification_functions.h"
+ #include "components/omnibox/browser/suggestion_group_util.h"
+ #include "components/omnibox/browser/tab_matcher.h"
+ #include "components/omnibox/browser/zero_suggest_provider.h"
+ #include "components/omnibox/common/omnibox_feature_configs.h"
+ #include "components/omnibox/common/omnibox_features.h"
++#include "components/prefs/pref_service.h"
+ #include "components/search_engines/template_url_service.h"
+ #include "components/url_formatter/url_formatter.h"
+ #include "content/public/common/url_constants.h"
+@@ -312,6 +314,12 @@
+ void MostVisitedSitesProvider::Start(const AutocompleteInput& input,
+                                      bool minimal_changes) {
+   Stop(AutocompleteStopReason::kClobbered);
++
++  // Kiwi NXT: turned off in Privacy and security.
++  if (!client_->GetPrefs()->GetBoolean(omnibox::kAutocompleteHistoryEnabled)) {
++    return;
++  }
++
+   if (!AllowMostVisitedSitesSuggestions(client_, input)) {
+     return;
+   }
+--- a/components/omnibox/browser/omnibox_pref_names.h
++++ b/components/omnibox/browser/omnibox_pref_names.h
+@@ -82,6 +82,15 @@
+ // omnibox.
+ inline constexpr char kShowSearchTools[] = "omnibox.show_search_tools";
+ 
++// Boolean that specifies whether browsing history suggestions are shown in the
++// omnibox.
++inline constexpr char kAutocompleteHistoryEnabled[] =
++    "helium.omnibox.autocomplete.history_enabled";
++
++// Boolean that specifies whether bookmark suggestions are shown in the omnibox.
++inline constexpr char kAutocompleteBookmarkEnabled[] =
++    "helium.omnibox.autocomplete.bookmark_enabled";
++
+ // How many times the various IPH suggestions were shown.
+ inline constexpr char kShownCountEnterpriseSearchAggregatorIph[] =
+     "omnibox.shown_count_enterprise_search_aggregator_iph";
+--- a/components/omnibox/browser/omnibox_prefs.cc
++++ b/components/omnibox/browser/omnibox_prefs.cc
+@@ -32,6 +32,10 @@
+   registry->RegisterBooleanPref(
+       kShowSearchTools, true, user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+ 
++  // Kiwi NXT: Privacy and security (PrivacySettings.java).
++  registry->RegisterBooleanPref(kAutocompleteHistoryEnabled, true);
++  registry->RegisterBooleanPref(kAutocompleteBookmarkEnabled, true);
++
+   registry->RegisterBooleanPref(kDismissedGeminiIph, false);
+   registry->RegisterBooleanPref(kDismissedEnterpriseSearchAggregatorIphPrefName,
+                                 false);
+--- a/components/omnibox/browser/search_provider.cc
++++ b/components/omnibox/browser/search_provider.cc
+@@ -44,6 +44,7 @@
+ #include "components/omnibox/browser/autocomplete_result.h"
+ #include "components/omnibox/browser/keyword_provider.h"
+ #include "components/omnibox/browser/omnibox_field_trial.h"
++#include "components/omnibox/browser/omnibox_pref_names.h"
+ #include "components/omnibox/browser/omnibox_triggered_feature_service.h"
+ #include "components/omnibox/browser/page_classification_functions.h"
+ #include "components/omnibox/browser/remote_suggestions_service.h"
+@@ -51,6 +52,7 @@
+ #include "components/omnibox/browser/url_prefix.h"
+ #include "components/omnibox/common/omnibox_feature_configs.h"
+ #include "components/omnibox/common/omnibox_features.h"
++#include "components/prefs/pref_service.h"
+ #include "components/search/search.h"
+ #include "components/search_engines/template_url_service.h"
+ #include "components/search_engines/template_url_starter_pack_data.h"
+@@ -693,6 +695,11 @@
+   raw_keyword_history_results_.clear();
+   raw_default_history_results_.clear();
+ 
++  // Kiwi NXT: turned off in Privacy and security.
++  if (!client()->GetPrefs()->GetBoolean(omnibox::kAutocompleteHistoryEnabled)) {
++    return;
++  }
++
+   history::URLDatabase* url_db = client()->GetInMemoryDatabase();
+   if (!url_db)
+     return;
+--- a/components/omnibox/browser/shortcuts_provider.cc
++++ b/components/omnibox/browser/shortcuts_provider.cc
+@@ -36,6 +36,7 @@
+ #include "components/omnibox/browser/history_cluster_provider.h"
+ #include "components/omnibox/browser/history_url_provider.h"
+ #include "components/omnibox/browser/omnibox_field_trial.h"
++#include "components/omnibox/browser/omnibox_pref_names.h"
+ #include "components/omnibox/browser/omnibox_triggered_feature_service.h"
+ #include "components/omnibox/browser/url_prefix.h"
+ #include "components/omnibox/common/omnibox_feature_configs.h"
+@@ -217,6 +218,11 @@
+   TRACE_EVENT0("omnibox", "ShortcutsProvider::Start");
+   matches_.clear();
+ 
++  // Kiwi NXT: turned off in Privacy and security.
++  if (!client_->GetPrefs()->GetBoolean(omnibox::kAutocompleteHistoryEnabled)) {
++    return;
++  }
++
+   if (input.IsZeroSuggest() ||
+       input.type() == metrics::OmniboxInputType::EMPTY ||
+       input.text().empty() || !initialized_) {

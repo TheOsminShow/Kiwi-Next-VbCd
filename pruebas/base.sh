@@ -54,6 +54,16 @@ ok "la revision va una sola vez en build.sh" eval '[[ "$(grep -c "# Kiwi NXT: co
 ok "ungoogled-chromium es el anotado: build.sh sigue" construir
 ok "y llega al resto de la descarga" tiene "$T/build.log" 'SIGO CON LA DESCARGA'
 
+SERIE="$T/w/uca/patches/series"
+ok "los parches de las subcarpetas quedan en su carpeta" test -s "$T/w/uca/patches/KiwiNext/helium/core/noise/kiwi-perfil-privacidad.patch"
+ok "van despues de los sueltos, en el orden de su lista" \
+  cmp <(grep '^KiwiNext/.*/' "$SERIE") <(grep '^KiwiNext/' "$SERIE" | tail -n "$(grep -c '\.patch$' "$P/patches/KiwiNext/series")")
+ok "las versiones anteriores no se compilan" no_tiene "$SERIE" 'anteriores/'
+echo > "$P/patches/KiwiNext/helium/ui/olvidado.patch"
+ok "un parche de subcarpeta que falta en la lista: se detiene" eval '! preparar'
+ok "y dice cual es" tiene "$T/log" '> helium/ui/olvidado.patch'
+rm "$P/patches/KiwiNext/helium/ui/olvidado.patch"
+
 printf '%s\n' "$sin_fijar" > "$P/config.env"
 ok "una version sin commits anotados se puede probar" preparar
 ok "pero avisa que no comprueba la base" tiene "$T/log" "no tiene el commit de $V"

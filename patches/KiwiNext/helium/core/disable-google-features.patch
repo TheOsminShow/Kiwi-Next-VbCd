@@ -1,0 +1,68 @@
+description: Kiwi NXT - lo que faltaba apagar de los servicios de Google que solo gastan: las paginas ya no mandan sus estadisticas al proceso principal una por una (nadie las recoge), Chromium ya no sigue cada script de cada pagina para etiquetar anuncios (la lista la manda Google y aqui nunca llega; uBlock Origin no lo usa), y se apagan las sugerencias con modelos que Google nunca manda y la busqueda por adelantado antes de tocar Ir. La primera parte esta en proteccion-6. No se apagan las pistas de optimizacion (kOptimizationHints): en Android hay codigo que cuenta con ese servicio. Tomado de helium/core/disable-google-features.patch de imputnet/helium (GPL-3.0)
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/preloading/prefetch/search_prefetch/field_trial_settings.cc
++++ b/chrome/browser/preloading/prefetch/search_prefetch/field_trial_settings.cc
+@@ -41,8 +41,10 @@
+ }
+ }  // namespace
+ 
++// Kiwi NXT: it asks the search engine for the results before the user presses
++// Enter.
+ BASE_FEATURE(kSearchPrefetchServicePrefetching,
+-             base::FEATURE_ENABLED_BY_DEFAULT);
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kSearchPrefetchWithNoVarySearchDiskCache,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+--- a/components/omnibox/common/omnibox_features.cc
++++ b/components/omnibox/common/omnibox_features.cc
+@@ -121,15 +121,15 @@
+ // compact on device models. More specifically, feature name with suffix
+ // Incognito / NonIncognito  will only controls behaviors under incognito /
+ // non-incognito mode respectively.
++// Kiwi NXT: both models are downloaded from Google and Kiwi NXT never does it, so
++// these providers could only wait for a file that doesn't arrive.
+ BASE_FEATURE(kOnDeviceHeadProviderIncognito,
+              "OmniboxOnDeviceHeadProviderIncognito",
+-             ENABLED);
++             DISABLED);
+ BASE_FEATURE(kOnDeviceHeadProviderNonIncognito,
+              "OmniboxOnDeviceHeadProviderNonIncognito",
+-             ENABLED);
+-BASE_FEATURE(kOnDeviceTailModel,
+-             "OmniboxOnDeviceTailModel",
+-             enable_if(IS_ANDROID || IS_IOS));
++             DISABLED);
++BASE_FEATURE(kOnDeviceTailModel, "OmniboxOnDeviceTailModel", DISABLED);
+ BASE_FEATURE(kOnDeviceTailEnableEnglishModel,
+              "OmniboxOnDeviceTailEnableEnglishModel",
+              ENABLED);
+--- a/components/subresource_filter/core/common/common_features.cc
++++ b/components/subresource_filter/core/common/common_features.cc
+@@ -6,7 +6,10 @@
+ 
+ namespace subresource_filter {
+ 
+-BASE_FEATURE(kAdTagging, base::FEATURE_ENABLED_BY_DEFAULT);
++// Kiwi NXT: it only labels ads for Chrome's own statistics, with a list that
++// Google sends and Kiwi NXT never downloads. While on, it follows every script
++// of every page. uBlock Origin doesn't use it.
++BASE_FEATURE(kAdTagging, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kSubresourceFilterPrewarm, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ }  // namespace subresource_filter
+--- a/services/metrics/public/cpp/ukm_recorder.cc
++++ b/services/metrics/public/cpp/ukm_recorder.cc
+@@ -16,7 +16,9 @@
+ 
+ BASE_FEATURE(kUkmFeature, "Ukm", base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+-BASE_FEATURE(kUkmReduceAddEntryIPC, base::FEATURE_DISABLED_BY_DEFAULT);
++// Kiwi NXT: nobody collects these statistics, so web pages stop sending them to
++// the browser process one message at a time.
++BASE_FEATURE(kUkmReduceAddEntryIPC, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ UkmRecorder::UkmRecorder() = default;
+ 

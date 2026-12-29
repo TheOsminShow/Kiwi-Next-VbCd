@@ -1,0 +1,91 @@
+description: Kiwi NXT - con "Precargar paginas" apagado (asi viene de fabrica) el navegador ya no aprende ni guarda en disco que servidores usa cada sitio que visitas. ungoogled-chromium apaga la precarga, pero el servicio que aprende seguia vivo: gastaba memoria, escribia en la base de datos y dejaba ahi un rastro de tus visitas. Tambien borra lo que las versiones anteriores ya habian guardado. Si enciendes la precarga, vuelve desde el siguiente arranque. Version propia de helium/core/disable-page-preloading.patch de imputnet/helium (GPL-3.0), que la apaga sin dejar elegir
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/predictors/loading_predictor_config.cc
++++ b/chrome/browser/predictors/loading_predictor_config.cc
+@@ -12,7 +12,15 @@
+ 
+ bool IsLoadingPredictorEnabled(Profile* profile) {
+   // Disabled for off-the-record. Policy choice, not a technical limitation.
+-  return profile && !profile->IsOffTheRecord();
++  if (!profile || profile->IsOffTheRecord()) {
++    return false;
++  }
++  // Kiwi NXT: with "Preload pages" off (how it comes) nothing is preloaded, but
++  // the predictor kept learning which servers each visited page uses and
++  // writing it to disk. Now it isn't even created. It comes back the next time
++  // the browser starts after the user turns preloading on.
++  return prefetch::GetPreloadPagesState(*profile->GetPrefs()) !=
++         prefetch::PreloadPagesState::kNoPreloading;
+ }
+ 
+ bool IsPreconnectAllowed(Profile* profile) {
+--- a/chrome/browser/predictors/predictor_database.cc
++++ b/chrome/browser/predictors/predictor_database.cc
+@@ -6,6 +6,7 @@
+ 
+ #include <cstdint>
+ #include <memory>
++#include <tuple>
+ 
+ #include "base/check.h"
+ #include "base/files/file_path.h"
+@@ -13,6 +14,7 @@
+ #include "base/functional/bind.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/numerics/safe_conversions.h"
++#include "base/strings/stringprintf.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/timer/timer.h"
+ #include "chrome/browser/predictors/autocomplete_action_predictor_table.h"
+@@ -22,6 +24,7 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "sql/database.h"
++#include "sql/statement.h"
+ 
+ using content::BrowserThread;
+ 
+@@ -42,6 +45,29 @@
+                              kb_size);
+ }
+ 
++// Kiwi NXT: erases what the loading predictor learned about the visited sites.
++// Only writes to disk if there is something to erase.
++void EraseLoadingPredictorData(sql::Database* db) {
++  for (const char* table_name : {"resource_prefetch_predictor_host_redirect",
++                                 "resource_prefetch_predictor_origin",
++                                 "lcp_critical_path_predictor",
++                                 "lcp_critical_path_predictor_initiator_origin"}) {
++    if (!db->DoesTableExist(table_name)) {
++      continue;
++    }
++    bool has_rows = false;
++    {
++      sql::Statement statement(db->GetUniqueStatement(
++          base::StringPrintf("SELECT 1 FROM %s LIMIT 1", table_name)));
++      has_rows = statement.Step();
++    }
++    if (has_rows) {
++      std::ignore =
++          db->Execute(base::StringPrintf("DELETE FROM %s", table_name));
++    }
++  }
++}
++
+ }  // namespace
+ 
+ namespace predictors {
+@@ -139,6 +165,11 @@
+   autocomplete_table_->Initialize(db_.get());
+   resource_prefetch_tables_->Initialize(db_.get());
+ 
++  // Kiwi NXT: nothing reads this data while the predictor is off.
++  if (!is_loading_predictor_enabled_) {
++    EraseLoadingPredictorData(db_.get());
++  }
++
+   LogDatabaseStats();
+   ReportUMA(db_path_);
+   uma_report_timer_ = std::make_unique<base::RepeatingTimer>();

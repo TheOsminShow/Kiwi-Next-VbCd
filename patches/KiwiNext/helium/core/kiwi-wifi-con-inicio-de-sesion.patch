@@ -1,0 +1,345 @@
+description: Kiwi NXT - cuando una pagina no carga porque la wifi pide iniciar sesion primero, como en un hotel, un aeropuerto o un cafe, lo dice en un aviso con un boton para abrir la pagina de esa red. En Android, Chromium solo lo sabia si fallaba el certificado. Es la version de Kiwi NXT de helium/core/connectivity-check de Helium (imputnet/helium 1e76334, GPL-3.0): el de Helium pregunta a un servidor suyo, y este no pregunta a ninguno, porque Android ya hizo esa prueba al conectarse. No hace nada mientras las paginas carguen. Si el DNS seguro es estricto, abre los ajustes de wifi de Android, porque esas redes lo bloquean hasta entrar. Tambien cambia por una pagina neutral la direccion de Google que abria el aviso de certificado
+author: Kiwi NXT
+
+---
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -1267,6 +1267,7 @@
+   "java/src/org/chromium/chrome/browser/tabbed_mode/HistoryItemBuilder.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/IncognitoMenuItemViewBinder.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/KeyboardFocusRowManager.java",
++  "java/src/org/chromium/chrome/browser/tabbed_mode/KiwiConnectionHelp.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/KiwiTabPanel.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/MoreToolsItemBuilder.java",
+   "java/src/org/chromium/chrome/browser/tabbed_mode/SaveAndShareItemBuilder.java",
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/KiwiConnectionHelp.java
+@@ -0,0 +1,233 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.tabbed_mode;
++
++import android.app.Activity;
++import android.content.Context;
++import android.content.Intent;
++import android.net.ConnectivityManager;
++import android.net.LinkProperties;
++import android.net.Network;
++import android.net.NetworkCapabilities;
++import android.provider.Settings;
++
++import androidx.annotation.StringRes;
++
++import org.chromium.base.IntentUtils;
++import org.chromium.base.supplier.MonotonicObservableSupplier;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.ActivityTabProvider;
++import org.chromium.chrome.browser.ActivityTabProvider.ActivityTabTabObserver;
++import org.chromium.chrome.browser.preferences.Pref;
++import org.chromium.chrome.browser.prefs.LocalStatePrefs;
++import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.tab.TabLaunchType;
++import org.chromium.chrome.browser.tabmodel.TabModelSelector;
++import org.chromium.components.messages.DismissReason;
++import org.chromium.components.messages.MessageBannerProperties;
++import org.chromium.components.messages.MessageDispatcher;
++import org.chromium.components.messages.MessageIdentifier;
++import org.chromium.components.messages.MessageScopeType;
++import org.chromium.components.messages.PrimaryActionClickBehavior;
++import org.chromium.components.prefs.PrefService;
++import org.chromium.content_public.browser.LoadUrlParams;
++import org.chromium.content_public.browser.NavigationHandle;
++import org.chromium.content_public.browser.WebContents;
++import org.chromium.net.NetError;
++import org.chromium.ui.modelutil.PropertyModel;
++
++/**
++ * Kiwi NXT: when the page on screen does not load, looks for a cause that the user can fix and
++ * offers to do it. It does nothing until a page fails, and it never asks any server.
++ */
++@NullMarked
++public class KiwiConnectionHelp extends ActivityTabTabObserver {
++    // The network answers with its sign-in page to any page without HTTPS. This one exists for
++    // that, and it only opens when the user asks for it.
++    private static final String PAGE_WITHOUT_HTTPS = "http://neverssl.com/";
++
++    // Same as SecureDnsConfig::kModeSecure in secure_dns_config.h.
++    private static final String SECURE_DNS_WITHOUT_FALLBACK = "secure";
++
++    private final Activity mActivity;
++    private final MonotonicObservableSupplier<TabModelSelector> mTabModelSelectorSupplier;
++    private final MessageDispatcher mMessageDispatcher;
++
++    // About the page on screen.
++    private boolean mHasFailed;
++    private boolean mHasOfferedHelp;
++
++    private boolean mHasOpenedSignInPage;
++    private @Nullable PropertyModel mMessage;
++
++    /**
++     * @param activity The activity with the page.
++     * @param activityTabProvider The tab on screen.
++     * @param tabModelSelectorSupplier Opens the sign-in page in a tab.
++     * @param messageDispatcher Shows the message.
++     */
++    public KiwiConnectionHelp(
++            Activity activity,
++            ActivityTabProvider activityTabProvider,
++            MonotonicObservableSupplier<TabModelSelector> tabModelSelectorSupplier,
++            MessageDispatcher messageDispatcher) {
++        super(activityTabProvider);
++        mActivity = activity;
++        mTabModelSelectorSupplier = tabModelSelectorSupplier;
++        mMessageDispatcher = messageDispatcher;
++    }
++
++    @Override
++    protected void onObservingDifferentTab(@Nullable Tab tab) {
++        mHasFailed = false;
++    }
++
++    @Override
++    public void onDidFinishNavigationInPrimaryMainFrame(Tab tab, NavigationHandle navigation) {
++        if (navigation.isSameDocument()) return;
++
++        if (navigation.hasCommitted()) {
++            mHasFailed = isConnectionError(navigation.errorCode());
++            mHasOfferedHelp = false;
++            if (mMessage != null) {
++                mMessageDispatcher.dismissMessage(mMessage, DismissReason.DISMISSED_BY_FEATURE);
++                mMessage = null;
++            }
++            if (!navigation.isErrorPage()) onPageLoaded();
++        } else if (!navigation.isReload()) {
++            // The error page tries again by itself from time to time. If that fails too, the
++            // reload is cancelled and the same error page stays.
++            return;
++        }
++
++        if (mHasFailed && !mHasOfferedHelp) offerHelp(tab);
++    }
++
++    /** Whether the page never arrived. The errors of certificates have their own screen. */
++    private static boolean isConnectionError(@NetError int error) {
++        return (error <= NetError.ERR_CONNECTION_CLOSED
++                        && error > NetError.ERR_CERT_COMMON_NAME_INVALID)
++                || error == NetError.ERR_TIMED_OUT
++                || error == NetError.ERR_EMPTY_RESPONSE
++                || error == NetError.ERR_QUIC_PROTOCOL_ERROR;
++    }
++
++    private void offerHelp(Tab tab) {
++        ConnectivityManager connectivityManager = getConnectivityManager();
++        Network network = connectivityManager.getActiveNetwork();
++        if (asksToSignIn(connectivityManager, network)) offerSignInPage(tab, network);
++    }
++
++    private ConnectivityManager getConnectivityManager() {
++        return (ConnectivityManager) mActivity.getSystemService(Context.CONNECTIVITY_SERVICE);
++    }
++
++    /** Whether Android already knows that the network has a sign-in page, as in a hotel. */
++    private static boolean asksToSignIn(
++            ConnectivityManager connectivityManager, @Nullable Network network) {
++        NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(network);
++        return capabilities != null
++                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL);
++    }
++
++    private void offerSignInPage(Tab tab, @Nullable Network network) {
++        // These networks block private DNS until the user signs in, so with it as the only option
++        // not even the sign-in page would open. The one of Android doesn't have that problem.
++        boolean opensInAndroid = usesOnlyPrivateDns(getConnectivityManager(), network);
++        showMessage(
++                tab,
++                R.string.kiwi_wifi_sign_in_title,
++                opensInAndroid
++                        ? R.string.kiwi_wifi_sign_in_android_description
++                        : R.string.kiwi_wifi_sign_in_description,
++                R.string.kiwi_wifi_sign_in_button,
++                () -> {
++                    if (opensInAndroid) {
++                        IntentUtils.safeStartActivity(
++                                mActivity, new Intent(Settings.ACTION_WIFI_SETTINGS));
++                    } else {
++                        openSignInPage(tab);
++                    }
++                });
++    }
++
++    private static boolean usesOnlyPrivateDns(
++            ConnectivityManager connectivityManager, @Nullable Network network) {
++        PrefService prefs = LocalStatePrefs.get();
++        if (prefs != null
++                && SECURE_DNS_WITHOUT_FALLBACK.equals(
++                        prefs.getString(Pref.DNS_OVER_HTTPS_MODE))) {
++            return true;
++        }
++
++        // The one in the settings of Android: it has a name only if there is no other option.
++        LinkProperties properties = connectivityManager.getLinkProperties(network);
++        return properties != null && properties.getPrivateDnsServerName() != null;
++    }
++
++    private void openSignInPage(Tab tab) {
++        TabModelSelector tabModelSelector = mTabModelSelectorSupplier.get();
++        if (tabModelSelector == null || tab.isDestroyed()) return;
++
++        mHasOpenedSignInPage = true;
++        tabModelSelector.openNewTab(
++                new LoadUrlParams(PAGE_WITHOUT_HTTPS),
++                TabLaunchType.FROM_LINK,
++                tab,
++                tab.isIncognito());
++    }
++
++    /** Tells Android to look at the network again, so that it knows that there is internet now. */
++    private void onPageLoaded() {
++        if (!mHasOpenedSignInPage) return;
++
++        ConnectivityManager connectivityManager = getConnectivityManager();
++        Network network = connectivityManager.getActiveNetwork();
++        if (network != null && asksToSignIn(connectivityManager, network)) {
++            connectivityManager.reportNetworkConnectivity(network, true);
++        } else {
++            mHasOpenedSignInPage = false;
++        }
++    }
++
++    private void showMessage(
++            Tab tab,
++            @StringRes int title,
++            @StringRes int description,
++            @StringRes int button,
++            Runnable onButtonClicked) {
++        WebContents webContents = tab.getWebContents();
++        if (webContents == null) return;
++
++        mHasOfferedHelp = true;
++        mMessage =
++                new PropertyModel.Builder(MessageBannerProperties.ALL_KEYS)
++                        // It is only for statistics, which are off. This one is the closest.
++                        .with(
++                                MessageBannerProperties.MESSAGE_IDENTIFIER,
++                                MessageIdentifier.RELOAD_PAGE)
++                        .with(
++                                MessageBannerProperties.ICON_RESOURCE_ID,
++                                R.drawable.ic_globe_24dp)
++                        .with(MessageBannerProperties.TITLE, mActivity.getString(title))
++                        .with(
++                                MessageBannerProperties.DESCRIPTION,
++                                mActivity.getString(description))
++                        .with(
++                                MessageBannerProperties.PRIMARY_BUTTON_TEXT,
++                                mActivity.getString(button))
++                        .with(
++                                MessageBannerProperties.ON_PRIMARY_ACTION,
++                                () -> {
++                                    onButtonClicked.run();
++                                    return PrimaryActionClickBehavior.DISMISS_IMMEDIATELY;
++                                })
++                        .build();
++        mMessageDispatcher.enqueueMessage(
++                mMessage, webContents, MessageScopeType.NAVIGATION, /* highPriority= */ false);
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
+@@ -354,6 +354,7 @@
+             ObservableSuppliers.createNonNull(0);
+     private @Nullable KiwiBarExtraButton mKiwiBarExtraButton;
+     private @Nullable KiwiReadingPill mKiwiReadingPill;
++    private @Nullable KiwiConnectionHelp mKiwiConnectionHelp;
+     private @Nullable PrefChangeRegistrar mPrefChangeRegistrar;
+     private @Nullable OnSharedPreferenceChangeListener mVerticalTabsPreferenceListener;
+     private @Nullable Callback<Boolean> mVerticalTabsActiveObserver;
+@@ -914,6 +915,10 @@
+             mKiwiReadingPill.destroy();
+             mKiwiReadingPill = null;
+         }
++        if (mKiwiConnectionHelp != null) {
++            mKiwiConnectionHelp.destroy();
++            mKiwiConnectionHelp = null;
++        }
+ 
+         if (mVerticalTabsPreferenceListener != null) {
+             ContextUtils.getAppSharedPreferences()
+@@ -1442,6 +1447,14 @@
+                         mWindowAndroid.getKeyboardDelegate(),
+                         mActivityTabProvider);
+ 
++        // Kiwi NXT: help for a page that doesn't load.
++        mKiwiConnectionHelp =
++                new KiwiConnectionHelp(
++                        mActivity,
++                        mActivityTabProvider,
++                        mTabModelSelectorSupplier,
++                        assertNonNull(mMessageDispatcher));
++
+         // TODO(crbug.com/40946488): Consider register this drag listener to other views besides
+         // CVH.
+         // Instantiating ChromeTabbedOnDragListener on tablets since tab drags is enabled only via
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1473,6 +1473,18 @@
+       <message name="IDS_KIWI_SITE_TIME_ZONE_INFO" desc="Explains the setting to choose the time zone that websites see.">
+         If you use a VPN or a proxy, choose the one of its country. Websites will show you their times in it.
+       </message>
++      <message name="IDS_KIWI_WIFI_SIGN_IN_TITLE" desc="Title of the message shown when a page does not load because the network, as in a hotel or an airport, wants the user to sign in first. [CHAR_LIMIT=40]">
++        This network asks you to sign in
++      </message>
++      <message name="IDS_KIWI_WIFI_SIGN_IN_DESCRIPTION" desc="Body of the message shown when a page does not load because the network wants the user to sign in first. The button opens the page of the network.">
++        That’s why the page doesn’t load. Do it on the page of the network and then come back.
++      </message>
++      <message name="IDS_KIWI_WIFI_SIGN_IN_ANDROID_DESCRIPTION" desc="Body of the message shown when a page does not load because the network wants the user to sign in first. The button opens the Wi-Fi settings of Android.">
++        That’s why the page doesn’t load. Tap the network in the Wi‑Fi settings of Android to do it.
++      </message>
++      <message name="IDS_KIWI_WIFI_SIGN_IN_BUTTON" desc="Button of the message shown when a page does not load because the network wants the user to sign in first. [CHAR_LIMIT=20]">
++        Sign in
++      </message>
+       <message name="IDS_KIWI_TRACKING_PROTECTION_TITLE" desc="Title of the settings screen with what the browser does so that websites can not recognize the phone. [CHAR_LIMIT=32]">
+         Anti-tracking protection
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -56,6 +56,9 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="708177063347517573">Esta red pide iniciar sesión</translation>
++<translation id="5038989696082304559">Por eso no carga la página. Hazlo en la página de la red y luego vuelve aquí.</translation>
++<translation id="6384593389631575153">Por eso no carga la página. Toca la red en la configuración de Wi-Fi de Android para hacerlo.</translation>
+ <translation id="443549216192204644">Zona horaria que ven los sitios</translation>
+ <translation id="2818169568139821165">La de tu teléfono</translation>
+ <translation id="1319299225730868905">Si usas una VPN o un proxy, elige la de ese país. Los sitios te mostrarán las horas con ella.</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -56,6 +56,9 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="708177063347517573">Esta red pide iniciar sesión</translation>
++<translation id="5038989696082304559">Por eso no carga la página. Hazlo en la página de la red y luego vuelve aquí.</translation>
++<translation id="6384593389631575153">Por eso no carga la página. Toca la red en los ajustes de wifi de Android para hacerlo.</translation>
+ <translation id="443549216192204644">Zona horaria que ven los sitios</translation>
+ <translation id="2818169568139821165">La de tu teléfono</translation>
+ <translation id="1319299225730868905">Si usas una VPN o un proxy, elige la de ese país. Los sitios te mostrarán las horas con ella.</translation>
+--- a/components/security_interstitials/content/android/java/src/org/chromium/components/security_interstitials/CaptivePortalHelper.java
++++ b/components/security_interstitials/content/android/java/src/org/chromium/components/security_interstitials/CaptivePortalHelper.java
+@@ -22,8 +22,9 @@
+ @JNINamespace("security_interstitials")
+ @NullMarked
+ public class CaptivePortalHelper {
+-    private static final String DEFAULT_PORTAL_CHECK_URL =
+-            "http://connectivitycheck.gstatic.com/generate_204";
++    // Kiwi NXT: instead of the one of Google. Any page without HTTPS works, since the network
++    // answers with its sign-in page. This one exists for that.
++    private static final String DEFAULT_PORTAL_CHECK_URL = "http://neverssl.com/";
+ 
+     public static void setOSReportsCaptivePortalForTesting(boolean osReportsCaptivePortal) {
+         CaptivePortalHelperJni.get().setOSReportsCaptivePortalForTesting(osReportsCaptivePortal);

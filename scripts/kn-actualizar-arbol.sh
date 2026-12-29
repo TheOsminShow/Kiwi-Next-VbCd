@@ -142,7 +142,9 @@ elif [[ -f "$NOTA/series" ]]; then
   # Nota de antes: solo los parches de Kiwi. Lo demas tiene que ser igual a lo de ahora.
   ANT="$(mktemp -d)"
   copia_ligera "$KN_UCA" "$ANT"
-  rm -f "$ANT"/patches/KiwiNext/*.patch
+  # Con sus subcarpetas: la huella cuenta todos los .patch que haya. Los de antes van sueltos.
+  rm -rf "$ANT/patches/KiwiNext"
+  mkdir "$ANT/patches/KiwiNext"
   cp "$NOTA"/*.patch "$ANT/patches/KiwiNext/"
   cp "$NOTA/series" "$ANT/patches/series"
   if [[ "$(huella "$ANT")" != "$TIENE" ]]; then
@@ -159,7 +161,8 @@ intentar() { # $@ = archivo elegido para cada nombre de SIN_NOTA, en orden
   local elegidos=("$@")
   prueba="$(mktemp -d)"
   copia_ligera "$KN_UCA" "$prueba"
-  rm -f "$prueba"/patches/KiwiNext/*.patch
+  rm -rf "$prueba/patches/KiwiNext"
+  mkdir "$prueba/patches/KiwiNext"
   for i in "${!SIN_NOTA[@]}"; do
     cp "${elegidos[$i]}" "$prueba/patches/KiwiNext/${SIN_NOTA[$i]}"
   done

@@ -2069,3 +2069,65 @@ Osmin quiere usar el flujo para mostrar cada función nueva y para renovar el RE
 **Sin explicar:** por qué faltaron esas fotos. En Chrome 138 de escritorio con nuestro uBlock Origin no pasó en 6 arranques. Puede ser la conexión con el Android de GitHub, que la captura se tomó antes de tiempo, o Kiwi NXT al abrir una página recién arrancado. Vale la pena fijarse en un teléfono: con Kiwi NXT cerrado, abrir un enlace desde otra app y ver si salen todas las imágenes.
 
 **Sin probar:** los idiomas `es` y `en-US`, y bajar el APK de un run de Compilar. No cambió ningún parche.
+
+### 10.83 Los 471 parches de Helium, revisados, y un segundo perfil para el ruido (29 dic 2026)
+
+**Lo siguiente:** compilar el APK, cuando Osmin quiera, y probarlo en un teléfono con la lista de `docs/PARCHES-HELIUM.md`, sección 7. También decidir los 6 de su tabla "Los decide Osmin".
+
+Osmin pidió 2 cosas: pasar a Kiwi NXT todos los parches de Helium que sirvan en Android, organizados por carpetas, y agregar el ruido completo con un perfil más estricto para quien compara precios o navega con proxy o VPN. La lista completa, con el porqué de cada uno, está en `docs/PARCHES-HELIUM.md`.
+
+**Qué se hizo**
+
+- **12 parches nuevos** en `patches/KiwiNext/helium/` y `patches/KiwiNext/upstream-fixes/`, con las mismas carpetas que usa Helium. 6 vienen de Helium (3 de ellos son arreglos de Chromium que todavía no llegan a la 159), 3 son versiones adaptadas a Android y 3 son propios.
+- **El ruido de Helium ya estaba completo** en `proteccion-1`. Encima va el perfil **Privacidad Kiwi**, que además esconde el modelo del teléfono y de los gráficos, la memoria, la conexión, las voces, los otros idiomas y las medidas exactas, y no deja que una llamada pregunte la dirección real detrás de un proxy. Viene apagado.
+- **Zona horaria que ven los sitios**, en la misma pantalla. Viene en la del teléfono.
+- **Las subcarpetas tienen su orden** en `patches/KiwiNext/series`. `scripts/01-preparar.sh` se detiene si falta un parche en esa lista o si sobra. Los sueltos no se movieron.
+
+**Qué se aprendió**
+
+- **Copiar a Helium tal cual no siempre protege.** Helium apaga `kPlatformAgnosticXGeo` para que las búsquedas no lleven la ubicación. En Android, apagarlo vuelve a encender el código viejo en Java, que sí la manda. Por eso `kiwi-buscar-sin-ubicacion` es propio.
+- **Borrar los datos de un solo sitio no le cambiaba el ruido**, solo borrar los de todos. Corregido en los 2 perfiles.
+- **WebGL era un hueco:** una página podía leer el mismo dibujo con `readPixels`, sin el ruido que sí lleva `toDataURL`. Privacidad Kiwi lo tapa cuando es una imagen, y deja en paz los cálculos y los juegos.
+- **Se puede compilar una parte de Chromium sin GitHub.** El compilador, Rust y el sistema base de Linux se bajan de `commondatastorage.googleapis.com`. Con `target_os="linux"` y los archivos que cambian como objetivo, son unos 20 minutos en una máquina de 4 núcleos. No reemplaza a la compilación de Android, pero encuentra los errores de C++ antes de gastar horas.
+
+**Qué se probó**
+
+- `scripts/06-probar-version.sh`: los 12 entran limpios en Chromium 159.0.8154.112. El único que marcó fue `proteccion-5`, que no cambió: esa red no dejaba bajar los archivos de BoringSSL. En una copia completa del código sí entra.
+- **44 de los 46 archivos de C++ que cambian compilan**, sin errores ni avisos, con el compilador de Chromium 159. También el código que conecta `navigator.deviceMemory` con las páginas. Faltan `website_preference_bridge.cc` y `qr_code_generator_android.cc`, que solo existen en Android.
+- El cambio del modelo de gráficos, con 17 nombres (Adreno, Mali, Xclipse, PowerVR y algunos mal escritos): siempre da uno de la misma generación, y lo que no conoce lo deja igual.
+- La lista de zonas horarias, con los datos de Android 15: las 29 ciudades salen con su nombre en español y en inglés, y con su diferencia horaria.
+- Los textos nuevos salen en español de España, de Latinoamérica y en inglés.
+- `pruebas/correr.sh` de `base`, `arbol`, `servidor`, `errores`, `tramo`, `ublock`, `actualizaciones` y `extensiones`: 189 comprobaciones, todas pasan. Hay 7 nuevas para las subcarpetas.
+
+**Sin probar:** el APK completo, el Java de los ajustes (solo se revisó que esté bien escrito, no que compile con lo demás) y todo lo que se ve en un teléfono.
+
+### 10.84 Aviso de la wifi que pide iniciar sesión, y ECH opcional (29 dic 2026)
+
+**Lo siguiente:** compilar el APK, cuando Osmin quiera, y probar los puntos 9 a 11 de `docs/PARCHES-HELIUM.md`, sección 7.
+
+Osmin decidió sobre los parches de Helium que quedaban en duda: sí a `connectivity-check`, sí al traductor solo si Helium ya traía su servidor puesto, y `disable-ech-flag` como algo opcional y avanzado, para cuando una red o un sitio no carga y el navegador lo detecte.
+
+**Qué se hizo**
+
+- **`helium/core/kiwi-wifi-con-inicio-de-sesion`.** Cuando una página no carga y Android dice que la red pide iniciar sesión, sale un aviso con un botón que abre la página de esa red. Antes, en Android, Chromium solo lo sabía si fallaba el certificado. Si el DNS seguro no tiene alternativa, el botón abre los ajustes de wifi de Android, porque esas redes bloquean ese DNS hasta que entras.
+- **`helium/core/network/kiwi-ech-opcional`.** En **Protección contra el rastreo > Avanzado** hay un ajuste con 3 opciones: encendido y preguntar si algo no carga (así viene), siempre encendido y siempre apagado. Si una página con HTTPS falla con un error que puede ser de ECH, ofrece probar sin él, una vez por sitio. Si así carga, queda apagado hasta abrir otra vez el navegador. Si tampoco carga, lo vuelve a encender y lo dice.
+- **El traductor no entra.** Los 4 parches de Helium son el hueco para enchufar un traductor: no traen servidor, ni API, ni traductor, y vienen apagados. Nadie llama a la función que registraría uno.
+- **`web-push-service` y `add-cache-encryption-flag` quedan fuera.** Lo decidió Osmin: el primero gasta batería y depende de un servidor ajeno, y el segundo da más trabajo al procesador en cada página.
+
+**Qué se aprendió**
+
+- **La prueba de conexión no necesita servidor en Android.** El de Helium pregunta a `heliumconnectivitycheck.com`. Android ya hace esa prueba al conectarse, y se le puede preguntar el resultado sin salir a internet.
+- **Quedaba una dirección de Google:** el aviso de certificado de Chromium abría `connectivitycheck.gstatic.com` para llegar a la página de la red. Ahora los 2 avisos abren `neverssl.com`, que existe para eso, y solo cuando tocas el botón.
+- **Apagar ECH no cambia el ruido, pero sí cómo se ve la conexión.** Chrome manda esa parte del mensaje siempre, hasta en sitios que no la usan. Sin ella, el teléfono se distingue más. Por eso no se apaga solo, y el ajuste lo explica.
+- **Chromium ya tenía el ajuste de ECH por dentro** (`ssl.ech_enabled`), y se aplica al momento, también en HTTP/3. No hizo falta tocar el código de red.
+- **Se pueden comprobar los tipos del Java sin el SDK de Android completo.** `javac` con el código de Chromium, las constantes generadas por sus propios scripts y unas piezas simuladas de androidx encuentra los errores en segundos. Encontró uno de verdad: una clase del DNS seguro que no se puede usar desde fuera de su paquete.
+
+**Qué se probó**
+
+- `scripts/06-probar-version.sh`: los 2 entran limpios en Chromium 159.0.8154.112. Sigue marcando `proteccion-5`, por lo mismo de 10.83: esta red no deja bajar los archivos de BoringSSL.
+- **Cuándo avisa y cuándo no:** las 2 clases nuevas, sin cambios en su lógica, con una red y un navegador simulados. 51 comprobaciones: un corte suelto no avisa, dos seguidos sí, los errores ajenos a ECH no, sin red no, una recarga cancelada no confunde, y las redes con inicio de sesión tienen prioridad.
+- Los tipos de todo el Java de los 14 parches, contra el código de Chromium. En 10.83 solo se había revisado que estuviera bien escrito.
+- Los textos nuevos, en español de España, de Latinoamérica y en inglés.
+- `pruebas/correr.sh` de `base`, `arbol`, `servidor`, `errores`, `tramo`, `ublock`, `actualizaciones` y `extensiones`: 189 comprobaciones, todas pasan. También `shellcheck` y los enlaces.
+
+**Sin probar:** el APK completo, y los 2 avisos en un teléfono con una red de verdad que pida iniciar sesión o que bloquee ECH.
