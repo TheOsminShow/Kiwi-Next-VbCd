@@ -14,6 +14,8 @@ GitHub y UpCloud están medidos (20 y 21 de diciembre de 2026); Hetzner y OVHclo
 
 Todas usan los mismos parches y dan el mismo navegador. En los servidores rentados puedes usar tu misma llave de firma de GitHub: pon `kiwi-next-llave.keystore` en una carpeta `mi-llave` del proyecto (ver la Fase 2 de la guía de UpCloud) y el APK se instala encima del que ya tienes.
 
+Para probar un APK o un parche en un emulador o en tu teléfono: [**Probar un APK**](PROBAR-APK.md) (unos 5 minutos, con PC).
+
 Para comparar versiones en tu teléfono: [**Medir cuánta memoria usa Kiwi NXT**](MEDIR-MEMORIA.md) (15 minutos, sin PC).
 
 Para subir tú mismo un cambio que te dio Claude en el chat: [**Subir cambios a mano**](SUBIR-CAMBIOS-A-MANO.md) (5 minutos, sin instalar nada).

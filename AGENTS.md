@@ -48,13 +48,29 @@ python3 pruebas/enlaces.py
 - Lo que piden las pruebas está en `pruebas/README.md`.
 - Ninguna prueba compila Chromium completo. Esa comprobación solo la da una compilación, y esa la lanza Osmin.
 
-## 5. Cuando una compilación falla
+## 5. Probar un APK o un parche
+
+Sigue este orden. Los pasos están en `tutoriales/PROBAR-APK.md`.
+
+1. **Parche sin compilar:** `scripts/06-probar-version.sh` y las pruebas de `pruebas/` que toquen.
+2. **Parche de interfaz en Java:** además, su código real, sin cambios, en una app mínima "debuggable". Sirve en Tinydroid y se maneja por adb.
+3. **APK ya compilado:** `scripts/11-probar-apk.sh` en el Android emulado de siempre. En Tinydroid no: Kiwi NXT no abre ahí (INFORME 10.77). Si sale una versión nueva de Tinydroid, se puede repetir esa prueba.
+4. **Si hay una Mac con Apple Silicon:** el mismo script en zeroemu con Android 16, con páginas de 4 KB y de 16 KB. Todavía nadie lo ha corrido.
+5. **Antes de llamar estable a una versión:** teléfono real, con la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
+
+- Ni Tinydroid ni zeroemu sirven para aprobar memoria, batería, velocidad ni aislamiento de procesos.
+- En cada informe anota la herramienta, su versión, la versión de Android y el SHA-256 del APK. El script deja todo eso en `informe.txt`; la herramienta y su versión van con `--herramienta`.
+- No metas Tinydroid ni zeroemu en el repositorio ni en GitHub Actions, y no copies código de Tinydroid: su licencia (PolyForm Noncommercial) no es compatible con la GPL-3.0.
+- No cambies el APK ni uses opciones como `--no-sandbox` para darlo por bueno. Si lo haces para entender una falla, dilo aparte.
+- No desinstales la app ni borres sus datos en un teléfono sin que Osmin lo pida.
+
+## 6. Cuando una compilación falla
 
 1. Lee el registro del tramo que falló (GitHub Actions) o `kiwi-next-errores.txt` (servidor rentado, `windows/4-bajar-errores.bat`).
 2. Busca la causa y corrige en `claude/aportes`, con el cambio más chico posible.
 3. Explica a Osmin qué falló, qué cambiaste y cómo continuar. En GitHub se continúa con **Run workflow** en `claude/aportes` y el número de la corrida en `continuar_run`. El avance guardado dura 3 días. No la continúes tú.
 
-## 6. Al terminar
+## 7. Al terminar
 
 - Anota en `docs/INFORME.md` (sección 10, con fecha) qué se hizo, qué falló y qué se aprendió.
 - Si cambió el estado del proyecto, pon al día las secciones 3 y 8 de `docs/PROYECTO-KIWI-NXT.md`.

@@ -65,7 +65,7 @@ Lo que trae:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 570 comprobaciones.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 604 comprobaciones.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 
@@ -166,6 +166,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 6. Subir a mano la imagen para compartir (`marca/kiwi-nxt-social.png`) en **Settings > General > Social preview**. La que está puesta es una anterior.
 7. Probar en el teléfono las listas de INFORME 10.65 (etapa 4), 10.66 (protección), 10.67 (el reproductor con gestos) y 10.68 (modo ligero, borrar al salir e interfaz de un toque). Medir la memoria en Ligero y en Completo con `tutoriales/MEDIR-MEMORIA.md`.
 8. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
+9. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
 
 ---
 
@@ -178,6 +179,7 @@ Reglas que el usuario ya decidió. Valen para cualquiera que siga el proyecto, s
 - **Compilar y publicar:** preguntar siempre antes. Las compilaciones las lanza el usuario.
 - **Ungoogled:** se prefiere dejar fuera lo que dependa demasiado de Google.
 - **Antes de subir un cambio:** `shellcheck`, `python3 pruebas/enlaces.py`, `scripts/06-probar-version.sh` y la parte de `pruebas/correr.sh` que toque.
+- **Probar un APK o un parche:** en el orden de `AGENTS.md`, sección 5. Para un APK ya compilado, `scripts/11-probar-apk.sh`. Una versión solo se llama estable después del teléfono real.
 - **Textos:** en español sencillo y sin guiones largos.
 - **Nunca** se suben la llave de firma, contraseñas ni datos personales.
 
@@ -192,7 +194,7 @@ Todo esto vive en el repositorio. Conviene leer el que toque antes de cambiar al
 - `docs/KIWI-PARIDAD.md`: la comparación con Kiwi y la hoja de ruta 2027 completa.
 - `docs/PLAN-LIGERO-Y-EXTRAS.md`: el plan para un navegador ligero de fábrica con extras opcionales (etapas 4 a 7).
 - `extensiones/README.md`: las extensiones propias y cómo se incluyen.
-- `tutoriales/`: cómo compilar (GitHub Actions y servidor rentado).
+- `tutoriales/`: cómo compilar (GitHub Actions y servidor rentado) y cómo probar un APK.
 
 **Notas de memoria del repo** (contexto que no vive en el código; las sesiones con memoria del repo las pueden abrir):
 - `proyecto-kiwi-nxt-punto-de-partida`: esta sesión como arranque del proyecto.

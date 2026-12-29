@@ -24,6 +24,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `ublock-navegador` | uBlock Origin con los cambios de Kiwi NXT en un Chrome 138 de verdad: que bloquee y esconda como siempre, y que descubra a los rastreadores disfrazados |
 | `extensiones` | Que las extensiones no desaparezcan: compila las funciones reales de los parches y las corre sobre carpetas con el enlace que usa Android, con el Chromium original como control |
 | `actualizaciones` | Que **Buscar actualizaciones** acierte: compila la clase del parche que compara el APK instalado con las releases y la corre con 16 casos (versión nueva, versiones de prueba, APK sin publicar, respuestas raras) |
+| `probar-apk` | `11-probar-apk.sh` con un adb simulado: app que va bien, que se cierra (Java, nativa, sin responder o sin dejar registro), instalación rechazada, ningún equipo o varios, y un equipo trabado. También que nunca desinstale ni borre datos |
 | `devkit` | 256 comprobaciones del DevKit, Tamper Dev y Kiwi NXT Tienda en un Chromium de verdad. La Tienda se prueba con tiendas simuladas: no entra a las reales |
 
 `enlaces.py` revisa que los enlaces de los `.md` lleven a archivos que existen.
@@ -40,6 +41,6 @@ Ninguna usa tu llave, tus secretos ni tu repositorio de GitHub: las llaves de pr
 
 ## Qué no cubren
 
-- La compilación completa de Chromium y cómo se comporta el navegador en un teléfono.
+- La compilación completa de Chromium y cómo se comporta el navegador en un teléfono. Para un APK ya compilado: [Probar un APK](../tutoriales/PROBAR-APK.md).
 - Que `ninja` recompile bien después de `kn-actualizar-arbol.sh`: necesita un árbol de Chromium. Se prueba con compilaciones de verdad.
 - uBlock Origin junto con nuestro motor: su prueba usa un Chrome sin parches y una imitación de lo que contesta el navegador.
