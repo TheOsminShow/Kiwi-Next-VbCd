@@ -14,12 +14,13 @@ Lo instala encima, lo abre, espera, lo cierra y lo reabre 2 veces. En cada vuelt
 |---|---|---|---|
 | Un teléfono con **Depuración USB** | Cualquiera | Todo. Es lo único que aprueba una versión estable | Lista en [PLAN-CHROMIUM-159.md](../docs/PLAN-CHROMIUM-159.md), sección 8 |
 | Emulador oficial de Android | Windows, Linux y Mac | APK completos. Lento si imita otro procesador | Probado con Android 10 |
+| [redroid](https://github.com/remote-android/redroid-doc) con Android 15 | Una máquina ARM64 de GitHub Actions. **Cada corrida necesita permiso de Osmin** | APK completos y capturas rápidas | Probado el 29 de diciembre de 2026. **Kiwi NXT abre** |
 | [Tinydroid](https://github.com/zhinea/tinydroid) 0.11.4 | Windows y Linux de 64 bits | **Solo apps mínimas** con el código de un parche | Probado en Linux el 29 de diciembre de 2026. **Kiwi NXT no abre en él** |
 | [zeroemu](https://github.com/zeroemu/zeroemu) 0.8.0 | Solo Mac con Apple Silicon | APK completos en Android 16, con páginas de memoria de 4 KB y de 16 KB | **Sin probar por nosotros** |
 
 **No sirve: [winedroid](https://github.com/sohzm/winedroid).** Kiwi NXT no abre, porque todavía no corre código nativo, y nuestra app mínima sale en blanco. Otras que se miraron (AHL, apklayer, Waydroid y WSABuilds) están en [INFORME.md](../docs/INFORME.md), sección 10.78, con lo que pide cada una.
 
-**[redroid](https://github.com/remote-android/redroid-doc) con Android 11 tampoco**, en una máquina de GitHub: arranca en 14 segundos, pero Kiwi NXT se cierra al abrir. La causa es ese Android y no el APK. Con Android 15 o 16 falta probarlo (sección 10.79).
+**redroid pide `binder` en el núcleo de Linux**, que Windows y Mac no traen. En GitHub usa solo la imagen de Android 15: con Android 11 Kiwi NXT se cierra al abrir, por ese Android y no por el APK (sección 10.79), y Android 16 no arranca (sección 10.80).
 
 Tinydroid y zeroemu son proyectos ajenos y cambian rápido. Se bajan de sus páginas: no van en este repositorio ni en GitHub Actions. Tinydroid solo permite usos no comerciales (licencia PolyForm Noncommercial).
 

@@ -1922,7 +1922,7 @@ winedroid no tiene adb, así que `scripts/11-probar-apk.sh` no lo puede usar. Su
 - De WSABuilds, su autor avisa que las versiones con servicios de Google se cierran en Windows 11 desde junio de 2025. Si se prueba, conviene la que dice `NoGApps`: Kiwi NXT no necesita esos servicios.
 - **Cuidado con las que traducen ARM64.** En el Android 12 emulado de 10.38, que también traducía, hubo que apagar el aislamiento de procesos para que Kiwi NXT abriera. Puede pasar lo mismo con AHL, apklayer y WSABuilds. Una falla ahí no significa que el APK esté mal.
 
-**redroid en una máquina ARM64 de GitHub** era la opción más prometedora: Kiwi NXT corre ahí sin traducir nada, en un Android completo. Se probó el mismo día. El resultado está en 10.79.
+**redroid en una máquina ARM64 de GitHub** era la opción más prometedora: Kiwi NXT corre ahí sin traducir nada, en un Android completo. Se probó el mismo día: con Android 11 se cierra (10.79) y con Android 15 abre (10.80).
 
 **Mientras tanto**, lo que ya funciona en la nube con varios procesos es el emulador oficial con Android 10 de ARM64: la r3 abrió ahí (10.74). Es lento, pero es un Android completo.
 
@@ -1930,7 +1930,7 @@ winedroid no tiene adb, así que `scripts/11-probar-apk.sh` no lo puede usar. Su
 
 ### 10.79 redroid en GitHub: Android 11 arranca en 14 segundos, pero Kiwi NXT se cierra (29 dic 2026)
 
-**Lo siguiente:** si Osmin lo autoriza, repetir la misma prueba con Android 16 (`redroid/redroid:16.0.0-latest`). Con Android 11, 12 o 13 volvería a fallar igual.
+**Se resolvió el mismo día usando Android 15 (10.80).** Con Android 11, 12 o 13 volvería a fallar igual.
 
 **Qué se probó.** Osmin autorizó una sola corrida en GitHub Actions y eligió Android 11. El flujo fue temporal: corrió una vez y se borró. No usó llaves, no compiló y no publicó nada.
 
@@ -1964,8 +1964,42 @@ El cierre de Tinydroid con una dirección web (10.77) muestra el mismo mensaje, 
 
 - Cada captura de 1080 x 2280 tarda unos 0.4 segundos y sale nítida. Las de esta corrida solo muestran el inicio de Android, porque Kiwi NXT ya se había cerrado.
 - Desde la nube no se pueden bajar los archivos adjuntos de Actions, pero sí el registro. Las capturas llegaron completas dentro del registro, y su SHA-256 coincidió.
-- Falta lo principal: que Kiwi NXT se quede abierta. Hasta entonces, las capturas siguen saliendo del emulador con Android 10 (10.74).
+- Faltaba lo principal: que Kiwi NXT se quedara abierta. Eso se logró en 10.80.
 
 **No sirve para aprobar** memoria, batería, velocidad ni aislamiento de procesos: esta imagen corre con SELinux apagado.
 
-**Sin probar:** redroid con Android 15 y 16. No cambió ningún parche ni script.
+No cambió ningún parche ni script.
+
+### 10.80 Kiwi NXT abre en redroid con Android 15, en una máquina de GitHub (29 dic 2026)
+
+**Lo que ya se puede usar:** `redroid/redroid:15.0.0-latest` en una máquina `ubuntu-24.04-arm` de GitHub. Es un Android completo, sin traducir el procesador, y sirve para revisar un APK y sacar capturas. Cada corrida necesita el permiso de Osmin.
+
+**Qué se probó.** Osmin autorizó una segunda corrida: Android 16 y, si no abría, Android 15 en la misma. El flujo fue temporal, corrió una vez y se borró. No usó llaves, no compiló y no publicó nada. El APK es el mismo de 10.79 (r3 publicada, SHA-256 `f6fa8164…`), sin cambios ni opciones como `--no-sandbox`.
+
+| Android | Imagen | Resultado |
+|---|---|---|
+| 16 | `redroid/redroid:16.0.0-latest` | **No arranca**, con 2 formas de darle `binder` |
+| 15 (API 35) | `redroid/redroid:15.0.0-latest`, `sha256:81889852444606824d33eb0232fa5813bce3f0993afe871785120af0d7c991ad` | **Arranca en 16 segundos y Kiwi NXT abre** |
+
+**Android 16.** Falla antes de llegar a la app: el programa que dibuja la pantalla (`surfaceflinger`) se cierra una y otra vez con `output buffer not gpu writeable`. Esa máquina no tiene tarjeta gráfica y dibuja con el procesador.
+
+**Kiwi NXT en Android 15**
+
+- **Abre y sigue viva.** `scripts/11-probar-apk.sh` terminó bien: se instaló, abrió, se cerró y se reabrió 2 veces, sin cierres. Confirma la causa de 10.79: con la memoria sellada ya no se cierra.
+- **Páginas web.** Cargó la página de prueba 3 veces y `example.com`.
+- **Extensiones.** Están las 4 incluidas: uBlock Origin 1.78.2, Kiwi NXT DevKit 0.2.1, Kiwi NXT Tienda 0.2.0 y Tamper Dev 2.1.0.
+- **uBlock Origin bloquea.** Cortó Criteo y AdNexus en las 3 cargas, y la máquina sí llega a esas direcciones por fuera del navegador. DoubleClick, Google Analytics y AdSense salieron como "pasa". En las listas incluidas, los 2 primeros tienen reglas que cambian esa petición por un archivo inofensivo, y la página no puede notar la diferencia. De AdSense no se confirmó.
+- **Procesos.** Hubo 6 procesos aislados a la vez, cada uno con su propio usuario y con el filtro `Seccomp` activo. SELinux está apagado en esa imagen, así que esto no aprueba el aislamiento.
+- Los únicos cierres del registro son del Bluetooth de Android, que en esa máquina no existe.
+
+**Capturas**
+
+- Cada una tarda unos 0.2 segundos, a 1080 x 2280 y nítida. En el emulador de la nube tardaban de 8 a 60 (10.74).
+- La app se pasó a español con `cmd locale set-app-locales`, sin tocar el resto del sistema.
+- Salieron bien el menú de extensiones en español y las páginas. El tema oscuro salió con un aviso encima. **Faltaron la página de inicio, el menú principal y los ajustes.** Fue un error de la prueba: buscaba `menu_button` y tocó `extensions_menu_button`. La próxima tiene que buscar el nombre completo, `:id/menu_button`.
+- En Android 13 o más nuevo tapan la pantalla 2 avisos: el de notificaciones al abrir y, más tarde, el de elegir navegador predeterminado. Hay que quitarlos antes de cada captura.
+- La corrida completa tardó 10 minutos. De ahí, 4 se fueron esperando a Android 16. Empezando con Android 15 serían unos 5.
+
+**Un detalle que apareció, sin arreglar.** En español de Latinoamérica, los lectores de pantalla leen el botón del menú como "Personalizar y controlar Google Kiwi NXT". Sobra "Google". El texto original trae un espacio especial (U+00A0) entre "Google" y "Chrome", y `scripts/kn-marca-textos.py` solo reconoce el espacio normal. Puede pasar en otros textos.
+
+**Sin probar:** el menú principal, los ajustes, las descargas, los videos y las extensiones de la Chrome Web Store en este Android. Nada de esto aprueba memoria, batería ni velocidad: eso sigue siendo del teléfono real. No cambió ningún parche ni script.
