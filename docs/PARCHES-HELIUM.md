@@ -19,7 +19,7 @@ La licencia de Helium es la GPL-3.0, la misma de este proyecto. Cada parche nues
 
 ## 2. Lo que se pasó ahora
 
-Los 14 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
+Los 15 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
 
 | Parche | Qué hace | Origen | Privacidad | Carga |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ Los 14 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Hel
 | `helium/core/noise/kiwi-zona-horaria` | Eliges la zona horaria que ven los sitios | Propio | Mejora con VPN o proxy | Igual |
 | `helium/core/kiwi-wifi-con-inicio-de-sesion` | Si una página no carga porque la wifi pide iniciar sesión, como en un hotel, lo dice y abre la página de esa red | Versión propia de `connectivity-check`, sin servidor | Igual | Igual |
 | `helium/core/network/kiwi-ech-opcional` | En **Avanzado**, un ajuste para apagar ECH cuando una red o un sitio falla con él. Viene encendido. Si una página no carga y puede ser por eso, el navegador ofrece probar sin él | Versión propia de `disable-ech-flag` | Baja solo mientras lo apagues | Igual |
+| `helium/core/network/kiwi-pedido-partido-al-proxy` | **Partir el inicio de las conexiones seguras** (`proteccion-5`) sirve también con proxies HTTP: el pedido, que va sin cifrar y dice el nombre del sitio, sale en cuatro trozos. Viene apagado | Propio, amplía `split-clienthello` (INFORME 10.85) | Mejora si lo enciendes | Igual |
 | `helium/ui/improve-flags-webui` | `chrome://flags` dice si "Default" significa encendido o apagado, y muestra la descripción completa en el teléfono | Helium | Igual | Igual |
 | `helium/ui/generate-standard-qr-codes` | Los códigos QR de Compartir salen normales, sin el dinosaurio, y se leen mejor | Helium | Igual | Igual |
 | `upstream-fixes/devtools-detached-contents-context` | El navegador ya no se cierra si una extensión depura una página justo cuando esa página se cierra | Arreglo de Chromium, por Helium | Igual | Igual |
@@ -92,7 +93,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | `ublock-dns-uncloaking` | `proteccion-2` |
 | `webrtc-default-handling-policy` | `proteccion-3` |
 | `network/global-privacy-control-pref` | `proteccion-4` |
-| `network/split-clienthello` | `proteccion-5` |
+| `network/split-clienthello` | `proteccion-5`, y `kiwi-pedido-partido-al-proxy` para los proxies HTTP |
 | `disable-google-features` (primera parte), `remove-dead-web-apis` (lo que sirve) | `proteccion-6` |
 | `spoof-chrome-ua-brand` | `proteccion-7` |
 | `add-low-power-framerate-flag` | `rendimiento-1`, con ajuste propio |

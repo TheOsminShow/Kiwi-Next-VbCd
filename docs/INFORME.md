@@ -2131,3 +2131,49 @@ Osmin decidió sobre los parches de Helium que quedaban en duda: sí a `connecti
 - `pruebas/correr.sh` de `base`, `arbol`, `servidor`, `errores`, `tramo`, `ublock`, `actualizaciones` y `extensiones`: 189 comprobaciones, todas pasan. También `shellcheck` y los enlaces.
 
 **Sin probar:** el APK completo, y los 2 avisos en un teléfono con una red de verdad que pida iniciar sesión o que bloquee ECH.
+
+### 10.85 Kiwi NXT Proxy 0.0.1, y proxies que Chromium no aceptaba (29 dic 2026)
+
+**Lo siguiente:** compilar el APK, cuando Osmin quiera, y pasar la lista del final en un teléfono, con proxies de verdad.
+
+Osmin pidió que las extensiones de proxy y VPN funcionen bien, una extensión propia con perfiles de proxies HTTP, HTTPS, SOCKS4 y SOCKS5, y una forma de usarlos en redes que los bloquean (operadores, universidades, Venezuela). Usa proxies comprados, como NaProxy y Novada, en formato `ip:puerto@usuario:contraseña`.
+
+**Qué se hizo**
+
+- **Extensión Kiwi NXT Proxy 0.0.1**, incluida y apagada hasta que se usa. Va aparte del DevKit para que cada una pida solo sus permisos. Cómo se usa: `extensiones/README.md`.
+- **`kiwi-socks5-con-clave`.** Chromium solo acepta SOCKS5 sin contraseña, y casi todos los de pago la piden. Ahora se la pide a la extensión, igual que con un proxy HTTP. Sirve para cualquier extensión.
+- **`kiwi-encadenar-proxies`.** Entrar por un servidor HTTPS y salir por el proxy comprado, sea HTTP, HTTPS o SOCKS5. Es lo que Clash y mihomo llaman `dialer-proxy`.
+- **`helium/core/network/kiwi-pedido-partido-al-proxy`.** La opción de partir el inicio de las conexiones seguras sirve también con proxies HTTP. Viene apagada.
+- **Kiwi NXT Tienda** reconoce a la nueva como incluida. No cambia de versión.
+
+**Qué se decidió y por qué**
+
+- **"Smart Routing" de Proton no pasa bloqueos.** Da IP de un país con servidores que están en otro ([su explicación](https://protonvpn.com/support/how-smart-routing-works)). Lo que pasa bloqueos es disfrazar la conexión. Por eso la **Conexión inteligente** de la extensión hace otra cosa: prueba servidores, puertos y entradas, y usa lo que conecte.
+- **Un proxy HTTP o SOCKS comprado no se puede disfrazar solo desde el teléfono.** Hay que llegar a él por dentro de otra cosa: la VPN que ya funciona, un servidor HTTPS propio en el 443 o una app con VLESS + Reality.
+- **No se metió mihomo en el navegador.** clash-verge-rev usa mihomo, no el Clash original, y los dos son GPL-3.0, así que la licencia lo permite. Pero son decenas de MB y otro programa encendido, con su gasto de memoria y batería. Quien lo quiera usa FlClash o v2rayNG, y la extensión se conecta a ellos. No se copió código de ninguno.
+- **NaProxy usa el puerto 1000 y Novada el 7777**, 2 de los que Osmin dijo que bloquean. **Mi red** lo comprueba.
+
+**Qué se aprendió**
+
+- **Chromium se cerraba con una cadena si el primer proxy pedía contraseña.** El parche lo corrige.
+- **Los nombres `.localhost` nunca van por un proxy.** Las guías de Caddy usan uno como nombre secreto, y con un navegador Chromium no despierta al servidor. La extensión lo avisa.
+- **Cambiar de usuario en el mismo servidor no bastaba con cambiar la contraseña:** Chromium guarda la anterior y las conexiones abiertas. Se limpian las de ese proxy con `browsingData`, sin tocar los demás sitios.
+- **Una contraseña mala llega como página 407**, no como error de red.
+
+**Qué se probó**
+
+- `scripts/06-probar-version.sh`: los 3 entran limpios en Chromium 159.0.8154.112. Sigue marcando `proteccion-5`, por lo mismo de 10.83.
+- **El código de red de Chromium 159 con los 3 parches, compilado en Linux** y usado contra proxies de verdad en la misma máquina: SOCKS5 con contraseña buena, mala y sin ella, con respuestas de byte en byte y con cortes; cadenas de HTTPS a HTTP, HTTPS y SOCKS5 con contraseña en los dos; y el pedido partido, visto en las llamadas al sistema. También con un Caddy real con `forwardproxy`, por HTTP/2.
+- **Las pruebas propias de Chromium para esa parte:** de 1,395 fallan 2, las dos esperadas. `ProxyChainTest.IsValid` exige que no se pueda terminar en SOCKS5, que es justo lo que cambia el parche. `SOCKS5ClientSocketTest.PartialReadWrites` falla por ungoogled-chromium, que cambia los nombres de Google en los textos.
+- La extensión en un Chromium de verdad, con proxies de los 4 tipos: 54 comprobaciones nuevas. En total, 310 de las extensiones y 189 de los scripts, todas pasan. También `shellcheck` y los enlaces.
+
+**Sin probar:** el APK, un teléfono, los proxies de NaProxy y Novada, y una red que bloquee de verdad. El `Caddyfile` se probó con un certificado propio, no con un dominio real.
+
+**Qué probar en el teléfono**
+
+1. Pegar una lista en Kiwi NXT Proxy, tocar **Conectar** y ver la IP del proxy en una página que la muestre.
+2. Lo mismo con un SOCKS5 con contraseña.
+3. Poner mal la contraseña: tiene que decirlo, sin salir con la IP propia.
+4. En la red que bloquea, **Mi red** > **Revisar**: anotar qué dice del servidor y de los puertos 1000, 7777, 8810 y 9919.
+5. En esa red, encender la VPN del teléfono y volver a conectar.
+6. Quitarle el proxy y ver que todo cargue como antes.

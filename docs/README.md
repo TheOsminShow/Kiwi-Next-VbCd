@@ -7,7 +7,7 @@ _Most of these documents are in Spanish. For an overview in English, start with 
 | Documento | Qué explica |
 |---|---|
 | [DNS seguro](DNS-SEGURO.md) | Los 14 servicios que trae el navegador y cuál elegir |
-| [Extensiones incluidas](../extensiones/README.md) | uBlock Origin, Kiwi NXT DevKit, Kiwi NXT Tienda y Tamper Dev: cómo se usan |
+| [Extensiones incluidas](../extensiones/README.md) | uBlock Origin, Kiwi NXT DevKit, Kiwi NXT Tienda, Kiwi NXT Proxy y Tamper Dev: cómo se usan |
 | [Funciones frente al Kiwi original](KIWI-PARIDAD.md) | Qué tenía Kiwi Browser, qué hay ya en Kiwi NXT y qué falta |
 | [Seguridad](../SECURITY.md) | Qué protege el navegador, qué no, y cómo reportar un problema |
 
