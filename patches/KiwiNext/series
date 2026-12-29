@@ -17,3 +17,5 @@ helium/ui/generate-standard-qr-codes.patch
 helium/core/omnibox-suggestions.patch
 helium/core/noise/kiwi-perfil-privacidad.patch
 helium/core/noise/kiwi-zona-horaria.patch
+helium/core/kiwi-wifi-con-inicio-de-sesion.patch
+helium/core/network/kiwi-ech-opcional.patch
