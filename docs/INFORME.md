@@ -2112,7 +2112,7 @@ Osmin decidió sobre los parches de Helium que quedaban en duda: sí a `connecti
 - **`helium/core/kiwi-wifi-con-inicio-de-sesion`.** Cuando una página no carga y Android dice que la red pide iniciar sesión, sale un aviso con un botón que abre la página de esa red. Antes, en Android, Chromium solo lo sabía si fallaba el certificado. Si el DNS seguro no tiene alternativa, el botón abre los ajustes de wifi de Android, porque esas redes bloquean ese DNS hasta que entras.
 - **`helium/core/network/kiwi-ech-opcional`.** En **Protección contra el rastreo > Avanzado** hay un ajuste con 3 opciones: encendido y preguntar si algo no carga (así viene), siempre encendido y siempre apagado. Si una página con HTTPS falla con un error que puede ser de ECH, ofrece probar sin él, una vez por sitio. Si así carga, queda apagado hasta abrir otra vez el navegador. Si tampoco carga, lo vuelve a encender y lo dice.
 - **El traductor no entra.** Los 4 parches de Helium son el hueco para enchufar un traductor: no traen servidor, ni API, ni traductor, y vienen apagados. Nadie llama a la función que registraría uno.
-- **`web-push-service` y `add-cache-encryption-flag` siguen fuera**, a la espera de que Osmin lo confirme.
+- **`web-push-service` y `add-cache-encryption-flag` quedan fuera.** Lo decidió Osmin: el primero gasta batería y depende de un servidor ajeno, y el segundo da más trabajo al procesador en cada página.
 
 **Qué se aprendió**
 

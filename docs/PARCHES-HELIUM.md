@@ -144,8 +144,8 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 
 | Helium | Qué da | Qué cuesta | Decisión |
 |---|---|---|---|
-| `web-push-service` | Notificaciones de sitios sin Google | Una conexión siempre abierta (batería) y un servidor ajeno que hay que elegir | Fuera por ahora. Falta que Osmin lo confirme |
-| `add-cache-encryption-flag` | Cifra la caché con una llave que se pierde al cerrar | Más trabajo del procesador en cada página. Android ya cifra el almacenamiento | Fuera por ahora. Falta que Osmin lo confirme |
+| `web-push-service` | Notificaciones de sitios sin Google | Una conexión siempre abierta (batería) y un servidor ajeno que hay que elegir | No. Decidido el 29 dic 2026 |
+| `add-cache-encryption-flag` | Cifra la caché con una llave que se pierde al cerrar | Más trabajo del procesador en cada página. Android ya cifra el almacenamiento | No. Decidido el 29 dic 2026 |
 | `network/disable-ech-flag` | Arregla la conexión en algunas redes | Baja la privacidad: la red vuelve a ver a qué sitio entras | Sí, como opción avanzada y apagada de fábrica. Hecho |
 | `containers/*` (4), más 4 de `brave` | Pestañas con cookies separadas. Es lo mejor para comparar precios con varias "personas" a la vez | Más memoria y mucho trabajo: hay que hacer toda la pantalla de Android | Sin decidir. La recomendación es hacerlo como proyecto aparte |
 | `connectivity-check` | Detecta la wifi que pide iniciar sesión en una página | El de Helium pregunta a un servidor suyo cuando una página segura no carga. El nuestro no pregunta a ninguno: Android ya hizo esa prueba | Sí. Hecho |
@@ -169,7 +169,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | 5 | Compilar los archivos de C++ que cambian | Hecho: 44 de 46, en una compilación parcial para Linux. Los otros 2 solo existen en Android |
 | 6 | Compilar el APK completo | Falta. Lo lanza Osmin |
 | 7 | Probar en un teléfono con la lista de la sección 7 | Falta |
-| 8 | Decidir los de la tabla "Los decide Osmin" | Hecho con 3. Faltan los contenedores, y confirmar que `web-push-service` y `add-cache-encryption-flag` se quedan fuera |
+| 8 | Decidir los de la tabla "Los decide Osmin" | Hecho con 5. Faltan los contenedores |
 | 9 | Apagar `kOptimizationHints` para gastar menos memoria al abrir | Idea para después de la 159 |
 
 ## 7. Qué probar en el teléfono
