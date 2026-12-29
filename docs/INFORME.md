@@ -2055,7 +2055,8 @@ Osmin quiere usar el flujo para mostrar cada función nueva y para renovar el RE
 
 **Qué se probó**
 
-- **En GitHub, lanzado por Osmin** desde `claude/aportes`, con la r3 publicada y la casilla marcada: 38 capturas en 18 minutos y medio, sin faltar ninguna. Se revisaron una por una. - **Otra corrida de Osmin**, ya con las correcciones de abajo y sin la casilla: 26 capturas en 13 minutos, sin faltar ninguna. En todas las de la página de prueba están las fotos, y la barra dice `cafe.example`, con su candado en la captura del nombre del sitio al leer.
+- **En GitHub, lanzado por Osmin** desde `claude/aportes`, con la r3 publicada y la casilla marcada: 38 capturas en 18 minutos y medio, sin faltar ninguna. Se revisaron una por una.
+- **Otra corrida de Osmin**, ya con las correcciones de abajo y sin la casilla: 26 capturas en 13 minutos, sin faltar ninguna. En todas las de la página de prueba están las fotos, y la barra dice `cafe.example`, con su candado en la captura del nombre del sitio al leer.
 - Ahí también se confirmaron las 2 correcciones de 10.81: la página de inicio sale sin el aviso encima, y Administrar extensiones, completa.
 - `pruebas/capturas.sh`: 36 comprobaciones, todas pasan. Se rompieron a propósito 6 partes del script y en los 6 casos falló la comprobación que tocaba.
 - `actionlint`, `shellcheck` y los enlaces, sin errores.
