@@ -1,0 +1,58 @@
+description: Kiwi NXT - el codigo QR de Compartir es un QR normal, de cuadros y sin el dinosaurio en medio: con direcciones cortas sale con menos cuadros y lo leen mejor las camaras viejas. Helium lo hace en su ventana de escritorio; aqui es en la pantalla de Android. Tomado de helium/ui/generate-standard-qr-codes.patch de imputnet/helium (GPL-3.0)
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/share/qr_code_generator_android.cc
++++ b/chrome/browser/share/qr_code_generator_android.cc
+@@ -23,9 +23,11 @@
+   // quiet zone may interfere with decoding of QR codes even for small codes
+   // (for examples see #comment8, #comment9 and #comment6 in the bug).
+   auto qr_image = qr_code_generator::GenerateBitmap(
+-      base::as_byte_span(url_string), qr_code_generator::ModuleStyle::kCircles,
+-      qr_code_generator::LocatorStyle::kRounded,
+-      qr_code_generator::CenterImage::kDino,
++      base::as_byte_span(url_string), qr_code_generator::ModuleStyle::kSquares,
++      // Kiwi NXT: a plain code, without the dinosaur in the middle. It is
++      // smaller and easier to read for old cameras.
++      qr_code_generator::LocatorStyle::kSquare,
++      qr_code_generator::CenterImage::kNoCenterImage,
+       qr_code_generator::QuietZone::kWillBeAddedByClient);
+ 
+   return qr_image.value_or(SkBitmap());
+--- a/components/qr_code_generator/bitmap_generator.cc
++++ b/components/qr_code_generator/bitmap_generator.cc
+@@ -338,11 +338,13 @@
+ }
+ 
+ base::expected<GeneratedCode, Error> GenerateAndPrepareCode(
+-    base::span<const uint8_t> data) {
++    base::span<const uint8_t> data,
++    bool has_center_image) {
+   // The QR version (i.e. size) must be >= 5 because otherwise the dino
+   // painted over the middle covers too much of the code to be decodable.
+   constexpr int kMinimumQRVersion = 5;
+-  auto qr_result = GenerateCode(data, kMinimumQRVersion);
++  auto qr_result = has_center_image ? GenerateCode(data, kMinimumQRVersion)
++                                    : GenerateCode(data);
+   if (!qr_result.has_value()) {
+     return base::unexpected(qr_result.error());
+   }
+@@ -393,7 +395,8 @@
+                                                LocatorStyle locator_style,
+                                                CenterImage center_image,
+                                                QuietZone quiet_zone) {
+-  auto qr_code_result = GenerateAndPrepareCode(data);
++  auto qr_code_result = GenerateAndPrepareCode(
++      data, center_image != CenterImage::kNoCenterImage);
+   if (!qr_code_result.has_value()) {
+     return base::unexpected(qr_code_result.error());
+   }
+@@ -409,7 +412,7 @@
+                                                LocatorStyle locator_style,
+                                                const SkBitmap& center_image,
+                                                QuietZone quiet_zone) {
+-  auto qr_code_result = GenerateAndPrepareCode(data);
++  auto qr_code_result = GenerateAndPrepareCode(data, /*has_center_image=*/true);
+   if (!qr_code_result.has_value()) {
+     return base::unexpected(qr_code_result.error());
+   }

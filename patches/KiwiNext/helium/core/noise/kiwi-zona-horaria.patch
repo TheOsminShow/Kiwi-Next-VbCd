@@ -1,0 +1,385 @@
+description: Kiwi NXT - ajuste para elegir la zona horaria que ven los sitios, en Privacidad y seguridad, Proteccion contra el rastreo. Con una VPN o un proxy, la zona horaria del telefono delata el pais en el que estas de verdad, y ningun borrado de datos lo arregla. Viene en "La de tu telefono", que es como siempre y no cuesta nada. Se elige de una lista de ciudades con su diferencia horaria, en el idioma del telefono, y se aplica al abrir otra vez el navegador, que lo pregunta al salir del ajuste. Las extensiones siguen viendo la del telefono. Propio de Kiwi NXT, no viene de Helium
+author: Kiwi NXT
+
+---
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -1022,6 +1022,7 @@
+   "java/src/org/chromium/chrome/browser/privacy/settings/DoNotTrackSettings.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/IncognitoLockSettings.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/KiwiClearOnExitSettings.java",
++  "java/src/org/chromium/chrome/browser/privacy/settings/KiwiSiteTimeZone.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/KiwiSplitClientHello.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/PasswordEchoSettingHandler.java",
+--- a/chrome/android/java/res/xml/kiwi_tracking_protection_preferences.xml
++++ b/chrome/android/java/res/xml/kiwi_tracking_protection_preferences.xml
+@@ -20,6 +20,11 @@
+         android:title="@string/kiwi_calls_address_title"
+         android:dialogTitle="@string/kiwi_calls_address_title"
+         android:persistent="false" />
++    <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
++        android:key="kiwi_site_time_zone"
++        android:title="@string/kiwi_site_time_zone_title"
++        android:dialogTitle="@string/kiwi_site_time_zone_title"
++        android:persistent="false" />
+     <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
+         android:key="kiwi_split_client_hello"
+         android:title="@string/kiwi_split_client_hello_title"
+--- a/chrome/android/java/src/org/chromium/chrome/browser/init/ProcessInitializationHandler.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/init/ProcessInitializationHandler.java
+@@ -99,6 +99,7 @@
+ import org.chromium.chrome.browser.preferences.SharedPreferencesMetrics;
+ import org.chromium.chrome.browser.prefs.LocalStatePrefs;
+ import org.chromium.chrome.browser.price_tracking.PriceTrackingFeatures;
++import org.chromium.chrome.browser.privacy.settings.KiwiSiteTimeZone;
+ import org.chromium.chrome.browser.privacy.settings.KiwiSplitClientHello;
+ import org.chromium.chrome.browser.privacy.settings.PrivacyPreferencesManagerImpl;
+ import org.chromium.chrome.browser.profiles.Profile;
+@@ -299,6 +300,7 @@
+         KiwiNightColors.applyToCommandLine();
+         KiwiBackgroundAudio.applyToCommandLine();
+         KiwiSplitClientHello.applyToCommandLine();
++        KiwiSiteTimeZone.applyToCommandLine();
+         KiwiPerformanceMode.applyToCommandLine();
+ 
+         DeviceUtils.updateDeviceSpecificUserAgentSwitch(ContextUtils.getApplicationContext());
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiSiteTimeZone.java
+@@ -0,0 +1,132 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.privacy.settings;
++
++import android.icu.text.TimeZoneFormat;
++import android.icu.text.TimeZoneNames;
++import android.icu.util.TimeZone;
++import android.icu.util.ULocale;
++
++import org.chromium.base.CommandLine;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
++
++import java.util.Arrays;
++
++/**
++ * Kiwi NXT: the time zone that websites see. With a VPN or a proxy, the one of the phone would tell
++ * the country it is really in. The pages read it when their process starts, so a change needs the
++ * browser to be reopened.
++ */
++@NullMarked
++public class KiwiSiteTimeZone {
++    // Same as blink::switches::kKiwiSiteTimeZone.
++    private static final String TIME_ZONE_SWITCH = "kiwi-site-time-zone";
++
++    /** The value for the time zone of the phone. */
++    static final String OF_THE_PHONE = "";
++
++    private static final String UTC = "UTC";
++
++    // From west to east. They cover the usual countries of a VPN or a proxy.
++    private static final String[] TIME_ZONES = {
++        "Pacific/Honolulu",
++        "America/Los_Angeles",
++        "America/Denver",
++        "America/Mexico_City",
++        "America/Chicago",
++        "America/Guatemala",
++        "America/Bogota",
++        "America/Lima",
++        "America/New_York",
++        "America/Toronto",
++        "America/Caracas",
++        "America/Santiago",
++        "America/Argentina/Buenos_Aires",
++        "America/Sao_Paulo",
++        UTC,
++        "Europe/London",
++        "Europe/Madrid",
++        "Europe/Paris",
++        "Europe/Amsterdam",
++        "Europe/Berlin",
++        "Europe/Zurich",
++        "Europe/Istanbul",
++        "Asia/Dubai",
++        "Asia/Kolkata",
++        "Asia/Bangkok",
++        "Asia/Singapore",
++        "Asia/Hong_Kong",
++        "Asia/Tokyo",
++        "Australia/Sydney"
++    };
++
++    // What the browser started with.
++    private static @Nullable String sInUse;
++
++    private KiwiSiteTimeZone() {}
++
++    /** The chosen time zone, or {@link #OF_THE_PHONE}. */
++    static String get() {
++        String timeZone =
++                ChromeSharedPreferences.getInstance()
++                        .readString(ChromePreferenceKeys.KIWI_SITE_TIME_ZONE, OF_THE_PHONE);
++        return timeZone != null && Arrays.asList(TIME_ZONES).contains(timeZone)
++                ? timeZone
++                : OF_THE_PHONE;
++    }
++
++    /** Stores the chosen time zone. */
++    static void set(String timeZone) {
++        ChromeSharedPreferences.getInstance()
++                .writeString(ChromePreferenceKeys.KIWI_SITE_TIME_ZONE, timeZone);
++    }
++
++    /** The values to choose from, starting with the time zone of the phone. */
++    static String[] getValues() {
++        String[] values = new String[TIME_ZONES.length + 1];
++        values[0] = OF_THE_PHONE;
++        System.arraycopy(TIME_ZONES, 0, values, 1, TIME_ZONES.length);
++        return values;
++    }
++
++    /** The name of each of {@link #getValues}, as in "Madrid (GMT+1)". */
++    static String[] getNames(String nameOfThePhone) {
++        ULocale locale = ULocale.getDefault(ULocale.Category.DISPLAY);
++        TimeZoneNames cities = TimeZoneNames.getInstance(locale);
++        TimeZoneFormat format = TimeZoneFormat.getInstance(locale);
++        long now = System.currentTimeMillis();
++
++        String[] names = new String[TIME_ZONES.length + 1];
++        names[0] = nameOfThePhone;
++        for (int i = 0; i < TIME_ZONES.length; i++) {
++            String id = TIME_ZONES[i];
++            String city = UTC.equals(id) ? null : cities.getExemplarLocationName(id);
++            int offset = TimeZone.getTimeZone(id).getOffset(now);
++            names[i + 1] =
++                    city == null
++                            ? id
++                            : city + " (" + format.formatOffsetLocalizedGMT(offset) + ")";
++        }
++        return names;
++    }
++
++    /** Tells the pages about the choice. Must run before the native library starts. */
++    public static void applyToCommandLine() {
++        if (sInUse != null) return;
++
++        sInUse = get();
++        if (sInUse.isEmpty()) return;
++
++        CommandLine.getInstance().appendSwitchWithValue(TIME_ZONE_SWITCH, sInUse);
++    }
++
++    /** Whether the browser has to be opened again to apply the chosen option. */
++    static boolean isChangePending() {
++        return sInUse != null && !sInUse.equals(get());
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java
+@@ -37,6 +37,7 @@
+     @VisibleForTesting static final String PREF_NOISE = "helium_noise";
+     @VisibleForTesting static final String PREF_NOISE_PROFILE = "kiwi_noise_profile";
+     @VisibleForTesting static final String PREF_CALLS_ADDRESS = "kiwi_calls_address";
++    private static final String PREF_SITE_TIME_ZONE = "kiwi_site_time_zone";
+     private static final String PREF_SPLIT_CLIENT_HELLO = "kiwi_split_client_hello";
+     private static final String PREF_CLEAN_LINKS = "kiwi_clean_links";
+ 
+@@ -67,6 +68,7 @@
+ 
+         initNoiseProfile();
+         initCallsAddress();
++        initSiteTimeZone();
+ 
+         ChromeSwitchPreference splitClientHello =
+                 (ChromeSwitchPreference) findPreference(PREF_SPLIT_CLIENT_HELLO);
+@@ -92,7 +94,9 @@
+     @Override
+     public void onDestroy() {
+         super.onDestroy();
+-        KiwiRestartPrompt.onSettingsDestroyed(this, KiwiSplitClientHello.isChangePending());
++        KiwiRestartPrompt.onSettingsDestroyed(
++                this,
++                KiwiSplitClientHello.isChangePending() || KiwiSiteTimeZone.isChangePending());
+     }
+ 
+     @Override
+@@ -178,6 +182,22 @@
+                 });
+     }
+ 
++    private void initSiteTimeZone() {
++        ChromeBaseListPreference list =
++                (ChromeBaseListPreference) findPreference(PREF_SITE_TIME_ZONE);
++        list.setEntries(
++                KiwiSiteTimeZone.getNames(getString(R.string.kiwi_site_time_zone_of_the_phone)));
++        list.setEntryValues(KiwiSiteTimeZone.getValues());
++        list.setValue(KiwiSiteTimeZone.get());
++        // The list puts the chosen one in the first line.
++        list.setSummary("%s\n" + getString(R.string.kiwi_site_time_zone_info));
++        list.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiSiteTimeZone.set((String) newValue);
++                    return true;
++                });
++    }
++
+     @VisibleForTesting
+     static String getCallsAddress(PrefService prefs) {
+         String policy = prefs.getString(Pref.WEB_RTCIP_HANDLING_POLICY);
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -553,6 +553,7 @@
+     public static final String KIWI_READING_PILL = "Chrome.Kiwi.ReadingPill";
+     public static final String KIWI_NIGHT_PURE_BLACK = "Chrome.Kiwi.NightPureBlack";
+     public static final String KIWI_PERFORMANCE_MODE = "Chrome.Kiwi.PerformanceMode";
++    public static final String KIWI_SITE_TIME_ZONE = "Chrome.Kiwi.SiteTimeZone";
+     public static final String KIWI_SPLIT_CLIENT_HELLO = "Chrome.Kiwi.SplitClientHello";
+     public static final String KIWI_TAB_LIST = "Chrome.Kiwi.TabList";
+     public static final String KIWI_TAB_PANEL = "Chrome.Kiwi.TabPanel";
+@@ -1356,6 +1357,7 @@
+                 KIWI_READING_PILL,
+                 KIWI_NIGHT_PURE_BLACK,
+                 KIWI_PERFORMANCE_MODE,
++                KIWI_SITE_TIME_ZONE,
+                 KIWI_SPLIT_CLIENT_HELLO,
+                 KIWI_TAB_LIST,
+                 KIWI_TAB_PANEL,
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1464,6 +1464,15 @@
+       <message name="IDS_KIWI_CALLS_ADDRESS_BY_PROFILE" desc="Shown in the setting of what calls can see, when the Kiwi Privacy noise profile decides it.">
+         Only through servers, because of the Kiwi Privacy profile
+       </message>
++      <message name="IDS_KIWI_SITE_TIME_ZONE_TITLE" desc="Title of the setting to choose the time zone that websites see. [CHAR_LIMIT=40]">
++        Time zone that websites see
++      </message>
++      <message name="IDS_KIWI_SITE_TIME_ZONE_OF_THE_PHONE" desc="Option to let websites see the time zone of the phone.">
++        The one of your phone
++      </message>
++      <message name="IDS_KIWI_SITE_TIME_ZONE_INFO" desc="Explains the setting to choose the time zone that websites see.">
++        If you use a VPN or a proxy, choose the one of its country. Websites will show you their times in it.
++      </message>
+       <message name="IDS_KIWI_TRACKING_PROTECTION_TITLE" desc="Title of the settings screen with what the browser does so that websites can not recognize the phone. [CHAR_LIMIT=32]">
+         Anti-tracking protection
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -56,6 +56,9 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="443549216192204644">Zona horaria que ven los sitios</translation>
++<translation id="2818169568139821165">La de tu teléfono</translation>
++<translation id="1319299225730868905">Si usas una VPN o un proxy, elige la de ese país. Los sitios te mostrarán las horas con ella.</translation>
+ <translation id="4173112129457432691">Perfil del ruido</translation>
+ <translation id="3538586800613098749">Predeterminado (Helium)</translation>
+ <translation id="701431329510525136">Privacidad Kiwi</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -56,6 +56,9 @@
+ <translation id="8222536586277078635">Lo que ven las llamadas</translation>
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
++<translation id="443549216192204644">Zona horaria que ven los sitios</translation>
++<translation id="2818169568139821165">La de tu teléfono</translation>
++<translation id="1319299225730868905">Si usas una VPN o un proxy, elige la de ese país. Los sitios te mostrarán las horas con ella.</translation>
+ <translation id="4173112129457432691">Perfil del ruido</translation>
+ <translation id="3538586800613098749">Predeterminado (Helium)</translation>
+ <translation id="701431329510525136">Privacidad Kiwi</translation>
+--- a/content/browser/renderer_host/render_process_host_impl.cc
++++ b/content/browser/renderer_host/render_process_host_impl.cc
+@@ -4060,6 +4060,7 @@
+       blink::switches::kBlinkSettings,
+       blink::switches::kDarkModeSettings,
+       blink::switches::kKiwiBackgroundAudio,
++      blink::switches::kKiwiSiteTimeZone,
+       blink::switches::kDefaultTileWidth,
+       blink::switches::kDefaultTileHeight,
+       blink::switches::kDisableImageAnimationResync,
+--- a/third_party/blink/common/switches.cc
++++ b/third_party/blink/common/switches.cc
+@@ -184,6 +184,10 @@
+ // screen off, in another app or in another tab (see KiwiBackgroundAudio.java).
+ const char kKiwiBackgroundAudio[] = "kiwi-background-audio";
+ 
++// Kiwi NXT: the time zone that websites see, instead of the one of the phone
++// (see KiwiSiteTimeZone.java). For example, "Europe/Madrid".
++const char kKiwiSiteTimeZone[] = "kiwi-site-time-zone";
++
+ // Used to communicate managed policy for WebAudioBypassOutputBuffering.  This
+ // feature is typically controlled by a RuntimeEnabledFeature, but requires an
+ // enterprise policy override.
+--- a/third_party/blink/public/common/switches.h
++++ b/third_party/blink/public/common/switches.h
+@@ -53,6 +53,7 @@
+ BLINK_COMMON_EXPORT extern const char kLegacyTechReportPolicyEnabled[];
+ BLINK_COMMON_EXPORT extern const char kJavaScriptFlags[];
+ BLINK_COMMON_EXPORT extern const char kKiwiBackgroundAudio[];
++BLINK_COMMON_EXPORT extern const char kKiwiSiteTimeZone[];
+ BLINK_COMMON_EXPORT extern const char kMaxUntiledLayerHeight[];
+ BLINK_COMMON_EXPORT extern const char kMaxUntiledLayerWidth[];
+ BLINK_COMMON_EXPORT extern const char kDisableBlobUrlPartitioning[];
+--- a/third_party/blink/renderer/core/timezone/timezone_controller.cc
++++ b/third_party/blink/renderer/core/timezone/timezone_controller.cc
+@@ -92,6 +92,22 @@
+   DispatchTimeZoneChangeEventToFrames();
+ }
+ 
++// Kiwi NXT: the time zone that the user chose for websites, or null. With a VPN
++// or a proxy, the one of the phone would tell the country it is really in.
++String GetChosenTimezoneId() {
++  const base::CommandLine& command_line =
++      *base::CommandLine::ForCurrentProcess();
++  // Extensions keep the real one: they aren't websites. The second switch is
++  // extensions::switches::kExtensionProcess, which can't be used from here.
++  if (!command_line.HasSwitch(blink::switches::kKiwiSiteTimeZone) ||
++      command_line.HasSwitch("extension-process")) {
++    return String();
++  }
++
++  return String::FromUtf8(
++      command_line.GetSwitchValueASCII(blink::switches::kKiwiSiteTimeZone));
++}
++
+ }  // namespace
+ 
+ TimeZoneController::TimeZoneController() {
+@@ -110,6 +126,17 @@
+       base::FeatureList::IsEnabled(features::kWebUIBypassMojoConnections)) {
+     return;
+   }
++
++  // Kiwi NXT: from the first script. OnTimeZoneChange() keeps it later.
++  if (const String chosen_timezone_id = GetChosenTimezoneId();
++      !chosen_timezone_id.empty()) {
++    std::unique_ptr<icu::TimeZone> timezone(icu::TimeZone::createTimeZone(
++        icu::UnicodeString(chosen_timezone_id.Ascii().data(), -1, US_INV)));
++    if (timezone && *timezone != icu::TimeZone::getUnknown()) {
++      icu::TimeZone::adoptDefault(timezone.release());
++    }
++  }
++
+   // monitor must not use HeapMojoRemote. TimeZoneController is not managed by
+   // Oilpan. monitor is only used to bind receiver_ here and never used
+   // again.
+@@ -248,9 +275,14 @@
+   return true;
+ }
+ 
+-void TimeZoneController::OnTimeZoneChange(const String& timezone_id) {
++void TimeZoneController::OnTimeZoneChange(const String& phone_timezone_id) {
+   DCHECK(IsMainThread());
+ 
++  // Kiwi NXT: see GetChosenTimezoneId().
++  const String chosen_timezone_id = GetChosenTimezoneId();
++  const String& timezone_id =
++      chosen_timezone_id.empty() ? phone_timezone_id : chosen_timezone_id;
++
+   base::AutoLock locker(instance().lock_);
+ 
+   // Remember requested timezone id so we can set it when timezone

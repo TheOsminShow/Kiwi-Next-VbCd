@@ -1,0 +1,15 @@
+description: Kiwi NXT - arreglo de Chromium adelantado: si una extension depura una pagina (Kiwi DevKit, Tamper Dev) y la pagina se cierra en ese momento, el navegador ya no se cierra de golpe. Chromium lo acepto el 23 de noviembre de 2026 (cambio 8853477, licencia BSD): quitar este parche cuando la version de Chromium ya lo traiga. Llega por upstream-fixes/devtools-detached-contents-context.patch de imputnet/helium
+author: Kiwi NXT
+
+---
+--- a/content/browser/devtools/web_contents_devtools_agent_host.cc
++++ b/content/browser/devtools/web_contents_devtools_agent_host.cc
+@@ -249,7 +249,7 @@
+ }
+ 
+ BrowserContext* WebContentsDevToolsAgentHost::GetBrowserContext() {
+-  return web_contents()->GetBrowserContext();
++  return web_contents() ? web_contents()->GetBrowserContext() : nullptr;
+ }
+ 
+ WebContents* WebContentsDevToolsAgentHost::GetWebContents() {

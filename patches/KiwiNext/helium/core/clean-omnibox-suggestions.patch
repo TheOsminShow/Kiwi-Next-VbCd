@@ -1,0 +1,29 @@
+description: Kiwi NXT - al escribir en la barra ya no salen los botones "Administrar contrasenas" y "Revision de seguridad": los dos dependen de servicios de Google que Kiwi NXT no usa. Se quedan los que si sirven (borrar datos, incognito, configuracion, historial y los demas). Version chica de helium/core/clean-omnibox-suggestions.patch de imputnet/helium (GPL-3.0)
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/ui/omnibox/omnibox_pedal_implementations.cc
++++ b/chrome/browser/ui/omnibox/omnibox_pedal_implementations.cc
+@@ -27,7 +27,6 @@
+ #include "ui/base/ui_base_features.h"
+ 
+ #if BUILDFLAG(IS_ANDROID)
+-#include "base/android/device_info.h"
+ #endif
+ 
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+@@ -2063,12 +2062,10 @@
+   if (!otr && !guest) {
+     add(new OmniboxPedalClearBrowsingData(/*incognito=*/false));
+   }
+-  add(new OmniboxPedalManagePasswords());
++  // Kiwi NXT: without "Manage passwords" (it opens Google Password Manager) and
++  // "Run safety check" (it asks Safe Browsing and the password leak service).
+   add(new OmniboxPedalUpdateCreditCard());
+   add(new OmniboxPedalLaunchIncognito(otr_type));
+-  if (!base::android::device_info::is_automotive()) {
+-    add(new OmniboxPedalRunChromeSafetyCheck());
+-  }
+   add(new OmniboxPedalPlayChromeDinoGame());
+   add(new OmniboxPedalManageSiteSettings());
+   add(new OmniboxPedalManageChromeSettings());

@@ -1,0 +1,20 @@
+description: Kiwi NXT - las busquedas ya no llevan la ubicacion del telefono. Si alguna vez le diste a google.com permiso para ver tu ubicacion, Chromium la agrega sola a cada busqueda con Google (encabezado X-Geo) aunque la pagina no la pida, y para eso enciende la ubicacion al escribir en la barra. La pagina todavia puede pedirla con el permiso normal. Version propia: helium/core/disable-google-features.patch de imputnet/helium (GPL-3.0) apaga kPlatformAgnosticXGeo, pero en Android eso devuelve el trabajo al codigo viejo en Java, que tambien la manda
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/omnibox/geolocation_header_service_factory.cc
++++ b/chrome/browser/omnibox/geolocation_header_service_factory.cc
+@@ -13,8 +13,11 @@
+ // static
+ GeolocationHeaderService* GeolocationHeaderServiceFactory::GetForProfile(
+     Profile* profile) {
+-  return static_cast<GeolocationHeaderService*>(
+-      GetInstance()->GetServiceForBrowserContext(profile, true));
++  // Kiwi NXT: this service adds the location of the phone to every search made
++  // with Google (the X-Geo header) once google.com may use the location. Without
++  // it nothing is added. The feature kPlatformAgnosticXGeo has to stay enabled:
++  // disabling it brings back the old code in Java that does the same.
++  return nullptr;
+ }
+ 
+ // static

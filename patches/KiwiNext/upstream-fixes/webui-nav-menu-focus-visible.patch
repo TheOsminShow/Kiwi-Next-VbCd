@@ -1,0 +1,24 @@
+description: Kiwi NXT - arreglo de Chromium adelantado: al tocar una opcion del menu lateral de chrome://extensions ya no queda un marco pintado alrededor; solo sale al moverse con teclado. Chromium lo acepto el 22 de diciembre de 2026 (cambio 9022363, licencia BSD): quitar este parche cuando la version de Chromium ya lo traiga. Solo la parte que se usa en Android de upstream-fixes/webui-nav-menu-focus-visible.patch de imputnet/helium
+author: Kiwi NXT
+
+---
+--- a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
++++ b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
+@@ -62,7 +62,7 @@
+    * Set the outline style to solid so the browser will use the values here
+    * instead of delegating to the OS with auto.
+    */
+-  .cr-nav-menu-item:focus{
++  .cr-nav-menu-item:focus-visible {
+     outline: solid 2px var(--cr-focus-outline-color);
+     outline-offset: -2px;
+     border-start-start-radius: 10px;
+@@ -99,7 +99,7 @@
+   }
+ }
+ 
+-.cr-nav-menu-item:focus {
++.cr-nav-menu-item:focus-visible {
+   outline: auto 5px -webkit-focus-ring-color;
+   /**
+    * A non-zero z-index to force the outline to appear above the fill
