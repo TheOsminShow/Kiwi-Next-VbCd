@@ -1902,7 +1902,7 @@ Osmin propuso probar [winedroid](https://github.com/sohzm/winedroid), preguntó 
 
 winedroid no tiene adb, así que `scripts/11-probar-apk.sh` no lo puede usar. Su autor dice que está en una etapa muy temprana. **No se agrega como herramienta.** Vale la pena volver a mirarlo cuando corra código nativo.
 
-**Opciones livianas para Linux con varios procesos.** Se encontraron 2 que no piden máquina virtual ni permisos de administrador, y las 2 traducen apps de ARM64 en una PC común. Osmin autorizó correrlas. **Ninguna llegó a abrir Kiwi NXT, por la máquina de la nube y no por el APK:** su núcleo de Linux viene recortado y no deja agregar módulos.
+**Opciones livianas para Linux con varios procesos.** Se encontraron 2 que no piden máquina virtual, y las 2 traducen apps de ARM64 en una PC común. En Ubuntu, AHL pide la contraseña de administrador una vez. Osmin autorizó correrlas. **Ninguna llegó a abrir Kiwi NXT, por la máquina de la nube y no por el APK:** su núcleo de Linux viene recortado y no deja agregar módulos.
 
 | Opción | Cómo separa los procesos | Qué pasó en la nube |
 |---|---|---|
