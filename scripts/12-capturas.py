@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Toma capturas de Kiwi NXT en el equipo que adb tenga conectado: un emulador, redroid o un telefono.
+
+La app tiene que estar instalada (scripts/11-probar-apk.sh). Abre cada pantalla, quita los avisos que
+la tapen y guarda un PNG. Si una no sale, lo dice y sigue con la siguiente.
+
+Uso: python3 scripts/12-capturas.py <carpeta> [opciones]
+  --rutas "A > B; A > C"  pantallas extra: lo que hay que tocar desde el menu, con el texto que se ve.
+                          Ejemplo: "Ajustes > Apariencia; Ajustes > Rendimiento y bateria"
+  --solo inicio,menu      solo esas. Hay: pagina, inicio, menu, extensiones, administrar, pestanas,
+                          ajustes, oscuro (y "rutas")
+  --idioma es-419         pone la app en ese idioma (Android 13 o mas nuevo)
+  --sitio URL             la pagina que se ve de fondo (https://example.com/)
+  --equipo SERIE          que equipo usar, si hay varios
+  --paquete NOMBRE        otra app hecha con estos parches
+
+Cierra y abre la app varias veces, y deja abiertas algunas pestanas. En tu telefono de diario, mejor no.
+Deja capturas.txt con lo que salio y lo que falto. Sale con 0 si salieron todas, 1 si falto alguna
+y 2 si no se pudo empezar.
+"""
+import argparse
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+import unicodedata
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+LIMITE = float(os.environ.get('KN_LIMITE_ADB', 60))
+PAUSA = float(os.environ.get('KN_PAUSA', 1))       # las pruebas la ponen en 0
+NUEVA = ('Nueva pestaña', 'New tab')
+AJUSTES = ('Configuración', 'Ajustes', 'Settings')
+ADMINISTRAR = ('Administrar extensiones', 'Gestionar extensiones', 'Manage extensions')
+# Una misma pantalla cambia de nombre con el idioma: en las rutas sirve cualquiera de estos.
+IGUALES = (AJUSTES, ('Apariencia', 'Diseño', 'Aspecto', 'Appearance'), ('Tema', 'Theme'),
+           ('Rendimiento y batería', 'Performance and battery'))
+NO_GRACIAS = ('No, gracias', 'No thanks', 'Ahora no', 'Not now', 'Entendido', 'Got it', 'Esperar', 'Wait')
+
+
+class Falta(Exception):
+    """Una pantalla que no se pudo abrir. El texto dice por que."""
+
+
+def simple(texto):
+    """Sin tildes, sin mayusculas y con espacios normales: 'Configuracion' encuentra 'Configuración'."""
+    sin = ''.join(c for c in unicodedata.normalize('NFKD', texto) if not unicodedata.combining(c))
+    return ' '.join(sin.lower().split())
+
+
+class Equipo:
+    def __init__(self, serie, paquete):
+        self.adb = os.environ.get('ADB') or shutil.which('adb')
+        if not self.adb:
+            sys.exit(sale(2, 'No encuentro adb. En Ubuntu: sudo apt install adb.'))
+        self.serie, self.paquete = (['-s', serie] if serie else []), paquete
+
+    def pide(self, *orden):
+        """La salida de adb en bytes, o vacio si no contesto a tiempo."""
+        try:
+            return subprocess.run([self.adb, *self.serie, *orden], stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=LIMITE).stdout
+        except subprocess.TimeoutExpired:
+            return b''
+
+    def shell(self, *orden):
+        return self.pide('shell', *orden).decode('utf-8', 'replace').replace('\r', '')
+
+    def viva(self):
+        return bool(self.shell('pidof', self.paquete).strip())
+
+    def nodos(self):
+        """Lo que hay en la pantalla. Con algo en movimiento, uiautomator a veces no contesta."""
+        for _ in range(4):
+            texto = self.shell('uiautomator dump /data/local/tmp/kn.xml >/dev/null 2>&1; '
+                               'cat /data/local/tmp/kn.xml; rm -f /data/local/tmp/kn.xml')
+            try:
+                return [n.attrib for n in ET.fromstring(texto).iter('node')]
+            except ET.ParseError:
+                time.sleep(PAUSA)
+        return []
+
+    def toca(self, nodo):
+        x1, y1, x2, y2 = caja(nodo)
+        self.shell('input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+        time.sleep(2 * PAUSA)
+
+    def atras(self):
+        self.shell('input', 'keyevent', '4')
+        time.sleep(PAUSA)
+
+
+def caja(nodo):
+    return [int(n) for n in re.findall(r'-?\d+', nodo.get('bounds', ''))][:4] or [0, 0, 0, 0]
+
+
+def por_id(nodos, nombre):
+    """El nombre va completo: 'menu_button' no es 'extensions_menu_button'."""
+    return next((n for n in nodos if n.get('resource-id', '').endswith(':id/' + nombre)), None)
+
+
+def por_texto(nodos, textos):
+    """El primero que diga justo eso, a la vista o para los lectores de pantalla."""
+    buscados = {simple(t) for t in textos}
+    return next((n for n in nodos if buscados & {simple(n.get('text', '')), simple(n.get('content-desc', ''))}), None)
+
+
+def quita_avisos(eq):
+    """Los de Android (permisos, navegador predeterminado) y los de la app (notificaciones, novedades)."""
+    for _ in range(4):
+        nodos = eq.nodos()
+        if any('permissioncontroller' in n.get('package', '') for n in nodos):
+            boton = (por_id(nodos, 'permission_deny_button') or por_id(nodos, 'button2')
+                     or por_texto(nodos, ('Cancel', 'Cancelar')))
+        else:
+            boton = por_texto([n for n in nodos if n.get('clickable') == 'true'], NO_GRACIAS)
+        if not boton:
+            return nodos
+        eq.toca(boton)
+    return eq.nodos()
+
+
+def baja(eq, nodos):
+    """Sube el contenido con el dedo dentro de la lista mas grande. Dice si algo cambio."""
+    listas = [caja(n) for n in nodos if n.get('scrollable') == 'true']
+    if not listas:
+        return False, nodos
+    x1, y1, x2, y2 = max(listas, key=lambda c: (c[2] - c[0]) * (c[3] - c[1]))
+    x, alto = str((x1 + x2) // 2), y2 - y1
+    eq.shell('input', 'swipe', x, str(y1 + alto * 8 // 10), x, str(y1 + alto * 3 // 10), '500')
+    time.sleep(PAUSA)
+    nuevos = eq.nodos()
+    return huella(nuevos) != huella(nodos), nuevos
+
+
+def huella(nodos):
+    return [(n.get('text'), n.get('content-desc'), n.get('bounds')) for n in nodos
+            if 'systemui' not in n.get('package', '')]
+
+
+def busca(eq, textos):
+    """Toca el elemento que dice eso, bajando por la lista si hace falta."""
+    nodos = eq.nodos()
+    for _ in range(12):
+        nodo = por_texto(nodos, textos)
+        if nodo:
+            eq.toca(nodo)
+            return
+        sigue, nodos = baja(eq, nodos)
+        if not sigue:
+            break
+    raise Falta('no encontre "%s"' % textos[0])
+
+
+class Capturas:
+    def __init__(self, eq, carpeta, sitio):
+        self.eq, self.carpeta, self.sitio, self.hechas = eq, carpeta, sitio, 0
+
+    def foto(self, nombre):
+        datos = self.eq.pide('exec-out', 'screencap', '-p')
+        if not datos.startswith(b'\x89PNG'):
+            raise Falta('Android no entrego la captura')
+        if not self.eq.viva():
+            raise Falta('la app se cerro')
+        (self.carpeta / (nombre + '.png')).write_bytes(datos)
+        self.hechas += 1
+
+    def larga(self, nombre, partes=5):
+        """Una captura por pantalla, hasta llegar al final de la lista."""
+        quita_avisos(self.eq)
+        self.foto(nombre)
+        nodos = self.eq.nodos()
+        for n in range(2, partes + 1):
+            sigue, nodos = baja(self.eq, nodos)
+            if not sigue:
+                break
+            self.foto('%s-%d' % (nombre, n))
+
+    def abre(self, espera=20):
+        """Empieza de cero, con la pagina de prueba a la vista."""
+        eq = self.eq
+        eq.shell('am', 'force-stop', eq.paquete)
+        time.sleep(PAUSA)
+        # Con el nombre de la app, Chromium reusa la misma pestana en vez de abrir otra.
+        eq.shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', shlex.quote(self.sitio),
+                 '--es', 'com.android.browser.application_id', eq.paquete, eq.paquete)
+        for _ in range(espera):
+            time.sleep(PAUSA)
+            nodos = quita_avisos(eq)
+            if por_id(nodos, 'menu_button'):
+                time.sleep(3 * PAUSA)                       # que termine de pintar
+                return quita_avisos(eq)
+        raise Falta('la barra del navegador no aparecio' if eq.viva() else 'la app se cerro al abrir')
+
+    def boton(self, nombre):
+        nodo = por_id(self.abre(), nombre)
+        if not nodo:
+            raise Falta('no esta el boton ' + nombre)
+        self.eq.toca(nodo)
+
+    # --- Las pantallas de siempre ---
+    def pagina(self):
+        self.abre()
+        self.foto('pagina')
+
+    def inicio(self, nombre='inicio'):
+        nodo = por_id(self.abre(), 'optional_toolbar_button')
+        if nodo and por_texto([nodo], NUEVA):
+            self.eq.toca(nodo)
+        else:
+            self.boton('menu_button')
+            busca(self.eq, NUEVA)
+        time.sleep(3 * PAUSA)
+        quita_avisos(self.eq)
+        self.foto(nombre)
+
+    def menu(self):
+        self.boton('menu_button')
+        self.larga('menu', 3)
+
+    def extensiones(self):
+        self.boton('extensions_menu_button')
+        self.larga('extensiones', 2)
+
+    def administrar(self):
+        self.boton('extensions_menu_button')
+        busca(self.eq, ADMINISTRAR)
+        time.sleep(5 * PAUSA)
+        self.larga('administrar-extensiones', 2)
+
+    def pestanas(self):
+        self.boton('tab_switcher_button')
+        quita_avisos(self.eq)
+        self.foto('pestanas')
+
+    def ajustes(self):
+        self.boton('menu_button')
+        busca(self.eq, AJUSTES)
+        self.larga('ajustes', 6)
+
+    def oscuro(self):
+        antes = 'yes' if 'yes' in self.eq.shell('cmd', 'uimode', 'night') else 'no'
+        self.eq.shell('cmd', 'uimode', 'night', 'yes')
+        try:
+            self.abre()
+            self.foto('oscuro-pagina')
+            self.inicio('oscuro-inicio')
+        finally:
+            self.eq.shell('cmd', 'uimode', 'night', antes)
+
+    def ruta(self, pasos):
+        self.boton('menu_button')
+        for paso in pasos:
+            otros = next((g for g in IGUALES if simple(paso) in map(simple, g)), ())
+            busca(self.eq, (paso, *otros))
+        self.larga(re.sub('[^a-z0-9]+', '-', simple('-'.join(pasos))).strip('-')[:80])
+
+
+PANTALLAS = ('pagina', 'inicio', 'menu', 'extensiones', 'administrar', 'pestanas', 'ajustes', 'oscuro')
+
+
+def sale(codigo, texto):
+    print(texto, file=sys.stderr)
+    return codigo
+
+
+def main():
+    p = argparse.ArgumentParser(usage='python3 scripts/12-capturas.py <carpeta> [opciones]',
+                                description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('carpeta', type=Path)
+    p.add_argument('--rutas', default='')
+    p.add_argument('--solo', default='')
+    p.add_argument('--idioma', default='')
+    p.add_argument('--sitio', default='https://example.com/')
+    p.add_argument('--equipo', default=os.environ.get('ANDROID_SERIAL', ''))
+    p.add_argument('--paquete', default='org.kiwinext.browser')
+    o = p.parse_args()
+
+    solo = [s.strip() for s in o.solo.split(',') if s.strip()] or [*PANTALLAS, 'rutas']
+    raras = [s for s in solo if s not in (*PANTALLAS, 'rutas')]
+    if raras:
+        return sale(2, 'No conozco: %s. Hay: %s, rutas' % (', '.join(raras), ', '.join(PANTALLAS)))
+    rutas = [r for r in ([x.strip() for x in ruta.split('>') if x.strip()] for ruta in o.rutas.split(';')) if r]
+
+    eq = Equipo(o.equipo, o.paquete)
+    if eq.shell('echo', 'vivo').strip() != 'vivo':
+        return sale(2, 'Ningun equipo contesta, o hay varios (elige uno con --equipo). Revisa con: adb devices')
+    if 'package:' not in eq.shell('pm', 'path', o.paquete):
+        return sale(2, '%s no esta instalada. Instalala antes con scripts/11-probar-apk.sh' % o.paquete)
+    o.carpeta.mkdir(parents=True, exist_ok=True)
+
+    notas = []
+    if o.idioma:
+        if int(eq.shell('getprop', 'ro.build.version.sdk').strip() or 0) >= 33:
+            eq.shell('cmd', 'locale', 'set-app-locales', o.paquete, '--user', '0', '--locales', shlex.quote(o.idioma))
+        else:
+            notas.append('AVISO  El idioma no se cambio: hace falta Android 13 o mas nuevo.')
+
+    c, faltan = Capturas(eq, o.carpeta, o.sitio), 0
+    tareas = [(n, getattr(c, n)) for n in PANTALLAS if n in solo]
+    if 'rutas' in solo:
+        tareas += [(' > '.join(r), lambda r=r: c.ruta(r)) for r in rutas]
+    for nota in notas:
+        print(nota, flush=True)
+    for nombre, tarea in tareas:
+        antes, inicio = c.hechas, time.monotonic()
+        try:
+            tarea()
+            linea = 'BIEN   %s: %d en %.0f segundos' % (nombre, c.hechas - antes, time.monotonic() - inicio)
+        except Falta as e:
+            faltan += 1
+            linea = 'FALTA  %s: %s' % (nombre, e)
+            try:                                            # lo que habia en la pantalla, para entenderlo
+                c.foto('falta-' + re.sub('[^a-z0-9]+', '-', simple(nombre)).strip('-')[:80])
+            except Falta:
+                pass
+        notas.append(linea)
+        print(linea, flush=True)
+    notas.append('RESULTADO: %d capturas, %s' % (c.hechas, 'faltaron %d pantallas' % faltan if faltan else 'no falto ninguna pantalla'))
+    print(notas[-1])
+    (o.carpeta / 'capturas.txt').write_text('\n'.join(notas) + '\n', encoding='utf-8')
+    return 1 if faltan or not tareas else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

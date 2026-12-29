@@ -16,6 +16,8 @@ Todas usan los mismos parches y dan el mismo navegador. En los servidores rentad
 
 Para probar un APK o un parche en un emulador o en tu teléfono: [**Probar un APK**](PROBAR-APK.md) (unos 5 minutos, con PC).
 
+Para sacar capturas de una versión, con un botón y sin teléfono: [**Sacar capturas**](CAPTURAS.md) (unos 5 minutos, en GitHub).
+
 Para comparar versiones en tu teléfono: [**Medir cuánta memoria usa Kiwi NXT**](MEDIR-MEMORIA.md) (15 minutos, sin PC).
 
 Para subir tú mismo un cambio que te dio Claude en el chat: [**Subir cambios a mano**](SUBIR-CAMBIOS-A-MANO.md) (5 minutos, sin instalar nada).

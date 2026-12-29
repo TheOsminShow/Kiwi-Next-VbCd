@@ -2003,3 +2003,34 @@ No cambió ningún parche ni script.
 **Un detalle que apareció, sin arreglar.** En español de Latinoamérica, los lectores de pantalla leen el botón del menú como "Personalizar y controlar Google Kiwi NXT". Sobra "Google". El texto original trae un espacio especial (U+00A0) entre "Google" y "Chrome", y `scripts/kn-marca-textos.py` solo reconoce el espacio normal. Puede pasar en otros textos.
 
 **Sin probar:** el menú principal, los ajustes, las descargas, los videos y las extensiones de la Chrome Web Store en este Android. Nada de esto aprueba memoria, batería ni velocidad: eso sigue siendo del teléfono real. No cambió ningún parche ni script.
+
+### 10.81 Un flujo con botón para sacar capturas en GitHub (29 dic 2026)
+
+**Lo siguiente:** que Osmin autorice una corrida de prueba. Después, unirlo a `main`: GitHub solo muestra el botón **Run workflow** cuando el flujo está en esa rama.
+
+Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la guía es `tutoriales/CAPTURAS.md`.
+
+| Pieza | Qué hace |
+|---|---|
+| `.github/workflows/capturas.yml` | El botón, con 3 campos: qué APK, en qué idioma y qué pantallas extra |
+| `.github/scripts/kn-bajar-apk.sh` | Baja el APK de la última versión estable, de una etiqueta o de un run de Compilar sin publicar |
+| `.github/scripts/kn-redroid.sh` | Arranca Android 15 con la imagen fija por su `sha256` |
+| `scripts/12-capturas.py` | Recorre 8 pantallas y las rutas que se le pidan. Funciona con cualquier equipo conectado por adb |
+| `.github/scripts/kn-juntar-capturas.sh` | Junta todo en un archivo para bajar, y lo deja también en el registro para un agente en la nube |
+
+**Decisiones**
+
+- **Solo lo lanza una persona.** No corre con cada cambio ni por horario. No compila, no publica y solo tiene permiso de lectura.
+- **Las rutas se escriben como se ven en la app**, por ejemplo `Ajustes > Apariencia`. Así sirve para funciones nuevas sin tocar el script.
+- **Un mismo ajuste cambia de nombre con el idioma.** Lo que aquí llamamos Apariencia se lee "Diseño" en español de Latinoamérica y "Aspecto" en el de España. El script acepta cualquiera de los nombres.
+- **La página de fondo es la de prueba del proyecto** (`marca/capturar.js sitio`), igual que en las capturas del README.
+- Corrige lo que falló en 10.80: busca los botones por su nombre completo, y quita el aviso de notificaciones y el de navegador predeterminado.
+
+**Qué se probó**
+
+- `pruebas/capturas.sh`: 22 comprobaciones con un Android simulado. Al volver a poner el error de 10.80 a propósito, fallan 8.
+- Contra un Android 10 emulado, con sus propios ajustes: encontró un texto bajando por la lista y sacó la captura larga en 3 partes, hasta el final.
+- `kn-bajar-apk.sh` bajó la r3 de verdad y su SHA-256 coincide. Las capturas de 10.80 pasaron por `kn-juntar-capturas.sh` y salieron iguales del registro.
+- `shellcheck`, `actionlint` y los enlaces, sin errores.
+
+**Sin probar:** el flujo completo en GitHub, bajar el APK de un run de Compilar y las pantallas de Kiwi NXT que faltaron en 10.80. No cambió ningún parche.

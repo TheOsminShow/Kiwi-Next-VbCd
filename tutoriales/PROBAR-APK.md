@@ -14,7 +14,7 @@ Lo instala encima, lo abre, espera, lo cierra y lo reabre 2 veces. En cada vuelt
 |---|---|---|---|
 | Un teléfono con **Depuración USB** | Cualquiera | Todo. Es lo único que aprueba una versión estable | Lista en [PLAN-CHROMIUM-159.md](../docs/PLAN-CHROMIUM-159.md), sección 8 |
 | Emulador oficial de Android | Windows, Linux y Mac | APK completos. Lento si imita otro procesador | Probado con Android 10 |
-| [redroid](https://github.com/remote-android/redroid-doc) con Android 15 | Una máquina ARM64 de GitHub Actions. **Cada corrida necesita permiso de Osmin** | APK completos y capturas rápidas | Probado el 29 de diciembre de 2026. **Kiwi NXT abre** |
+| [redroid](https://github.com/remote-android/redroid-doc) con Android 15 | Una máquina ARM64 de GitHub. Es el flujo **Capturas**, que lanzas con un botón: [CAPTURAS.md](CAPTURAS.md) | APK completos y capturas rápidas | Probado el 29 de diciembre de 2026. **Kiwi NXT abre** |
 | [Tinydroid](https://github.com/zhinea/tinydroid) 0.11.4 | Windows y Linux de 64 bits | **Solo apps mínimas** con el código de un parche | Probado en Linux el 29 de diciembre de 2026. **Kiwi NXT no abre en él** |
 | [zeroemu](https://github.com/zeroemu/zeroemu) 0.8.0 | Solo Mac con Apple Silicon | APK completos en Android 16, con páginas de memoria de 4 KB y de 16 KB | **Sin probar por nosotros** |
 

@@ -122,10 +122,12 @@ scripts/08-actualizar-ublock.py    pone al día el uBlock Origin incluido con su
 scripts/09-empacar-apks.sh         arma y firma los 2 APK (-smalldownload y -smallinstall)
 scripts/10-revisar-css.sh          pasa los CSS de los parches por el revisor de estilo de Chromium (lo usa 06)
 scripts/11-probar-apk.sh           instala un APK en el equipo conectado, lo abre 3 veces y busca cierres (PROBAR-APK.md)
+scripts/12-capturas.py             recorre las pantallas de la app instalada y guarda una captura de cada una (CAPTURAS.md)
 .github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
 pruebas/                           pruebas de los scripts y del DevKit (./pruebas/correr.sh)
 .github/workflows/revisar-cambios.yml  corre esas pruebas y revisa los parches en cada pull request
 .github/workflows/publicar.yml     publica en Releases el APK de una compilación que te gustó
+.github/workflows/capturas.yml     abre un APK en un Android 15 de GitHub y toma capturas; lo lanzas tú
 .github/workflows/actualizar-ublock.yml  cada lunes revisa si hay uBlock Origin nuevo y abre un pull request
 .github/actions/tramo/             un tramo: recupera, compila, guarda o firma
 .github/scripts/kn-*.sh            revisión previa, firma, empaque, puesta al día del árbol y publicación
