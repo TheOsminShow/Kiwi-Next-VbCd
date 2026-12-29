@@ -2043,7 +2043,7 @@ Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la
 
 ### 10.82 Las capturas también salen con la interfaz limpia, el tema oscuro y Negro puro (29 dic 2026)
 
-**Lo siguiente:** correr el flujo una vez con esto, con permiso de Osmin. Los toques nuevos solo se probaron con el Android simulado.
+**Lo siguiente:** una corrida más, que lanza Osmin, para ver las 2 correcciones de abajo. Después, el pull request cuando él lo pida.
 
 Osmin quiere usar el flujo para mostrar cada función nueva y para renovar el README, con todos los aspectos de la app.
 
@@ -2051,12 +2051,20 @@ Osmin quiere usar el flujo para mostrar cada función nueva y para renovar el RE
 - **Se ponen con toques, como lo haría una persona:** Ajustes > Apariencia > Estilo de la interfaz > Limpio, y Tema > Negro puro. Al terminar todo queda como estaba, aunque algo falle a medias.
 - **No da por buena una captura que no lo es.** Si la barra de abajo no aparece, si Negro puro no se enciende o si la página es muy corta para bajar, lo dice y sale con error.
 - **No toca un estilo hecho a mano.** Si el ajuste dice "A tu gusto", regresar a Clásico borraría esa mezcla. Lo avisa y sigue con lo demás.
-- **Casilla nueva en el botón:** toma las pantallas extra también en cada estilo. Va apagada, porque agrega unos 5 minutos.
+- **Casilla nueva en el botón:** toma las pantallas extra también en cada estilo. Va apagada, porque agrega unos 6 minutos.
 
 **Qué se probó**
 
-- `pruebas/capturas.sh`: 33 comprobaciones, todas pasan. Se rompieron a propósito 6 partes del script y en los 6 casos falló la comprobación que tocaba.
-- Los nombres internos de la barra de abajo, del botón `+` y de los interruptores se leyeron dentro del APK publicado de la r3.
+- **En GitHub, lanzado por Osmin** desde `claude/aportes`, con la r3 publicada y la casilla marcada: 38 capturas en 18 minutos y medio, sin faltar ninguna. Se revisaron una por una. Sin la casilla serían unos 13 minutos, restando lo que tardó cada pantalla.
+- Ahí también se confirmaron las 2 correcciones de 10.81: la página de inicio sale sin el aviso encima, y Administrar extensiones, completa.
+- `pruebas/capturas.sh`: 36 comprobaciones, todas pasan. Se rompieron a propósito 6 partes del script y en los 6 casos falló la comprobación que tocaba.
 - `actionlint`, `shellcheck` y los enlaces, sin errores.
 
-**Sin probar:** los estilos nuevos en un Android de verdad. El tiempo total, unos 10 minutos, es un cálculo con lo que tardó cada pantalla en la corrida de 10.81. No cambió ningún parche.
+**Qué se corrigió después de esa corrida** (sin probar en GitHub)
+
+- **Fotos que faltaban.** En 2 de las 38 capturas la página de prueba salió sin las fotos de los productos, y en la corrida de 10.81 pasó en 1 de 15. Ahora las fotos van dentro de la página y no hay que pedirlas. Lo que ven las capturas del DevKit no cambió.
+- **La dirección.** La barra decía `http://localhost:8099`. Ahora la página abre como `https://cafe.example/`, igual que en las capturas del README. `.github/scripts/kn-sitio.sh` le da ese nombre al Android de la corrida y le instala un certificado que se hace ahí mismo. Si Kiwi NXT no logra abrirla así, avisa y usa la dirección anterior.
+
+**Sin explicar:** por qué faltaron esas fotos. En Chrome 138 de escritorio con nuestro uBlock Origin no pasó en 6 arranques. Puede ser la conexión con el Android de GitHub, que la captura se tomó antes de tiempo, o Kiwi NXT al abrir una página recién arrancado. Vale la pena fijarse en un teléfono: con Kiwi NXT cerrado, abrir un enlace desde otra app y ver si salen todas las imágenes.
+
+No cambió ningún parche.

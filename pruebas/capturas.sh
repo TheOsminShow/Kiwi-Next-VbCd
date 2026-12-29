@@ -120,6 +120,30 @@ for c in se-cierra sin-captura; do lanzar "$c" --solo pagina; done
 for c in ninguno sin-app mudo; do lanzar "$c"; done
 lanzar mal-pedido --solo inicio,nada
 wait
+# --- kn-sitio.sh, con el servidor y el certificado de verdad. El "Android" abre la direccion con curl
+# y confia solo en lo que le instalaron. Sin CONFIA, es un Android que no acepta el certificado.
+mkdir -p "$T/android"
+cat > "$T/android/sudo" <<'FIN'
+#!/usr/bin/env bash
+[[ "$*" == "docker exec -i redroid sh -c "* ]] || exit 9
+cat > "$ESTADO/instalado.pem"; echo "${*: -1}" > "$ESTADO/instala"
+FIN
+cat > "$T/android/adb" <<'FIN'
+#!/usr/bin/env bash
+echo "$*" >> "$ESTADO/ordenes"
+case "$*" in
+  *" am start "*" https://cafe.example/ "*) [[ -z "${CONFIA:-}" ]] || curl -fsS --noproxy cafe.example --cacert "$ESTADO/instalado.pem" --connect-to "cafe.example:443:127.0.0.1:$((KN_PUERTO + 1))" https://cafe.example/ > "$ESTADO/pagina.html" ;;
+  *) echo 8099 ;;
+esac
+FIN
+chmod +x "$T/android"/*
+sitio() {  # caso, puerto, intentos, confia
+  local d="$T/$1"; mkdir "$d"
+  ( export ESTADO="$d" KN_PUERTO="$2" KN_INTENTOS="$3" CONFIA="${4:-}"
+    PATH="$T/android:$PATH" bash "$RAIZ/.github/scripts/kn-sitio.sh" "$d/s" es > "$d/direccion" 2> "$d/log" )
+}
+trap 'pkill -f "capturar.js sitio 182[0-9][0-9]" ; rm -rf "$T"' EXIT
+sitio con-nombre 18210 5 si & sitio sin-nombre 18220 1 & wait
 sale() { [[ "$(cat "$T/$1/codigo")" == "$2" ]]; }                 # caso, codigo
 dice() { tiene "$T/$1/log" "$2"; }                                # caso, texto
 ordeno() { grep -qF -- "$2" "$T/$1/ordenes"; }                    # caso, orden de adb
@@ -157,6 +181,9 @@ ok "ningun equipo: sale con 2" eval 'sale ninguno 2 && dice ninguno "Ningun equi
 ok "equipo que no contesta: no se queda esperando" sale mudo 2
 ok "app sin instalar: sale con 2 y no abre nada" eval 'sale sin-app 2 && ! ordeno sin-app "am start"'
 ok "pantalla que no existe: sale con 2 y dice cuales hay" eval 'sale mal-pedido 2 && dice mal-pedido "administrar"'
+ok "pagina de prueba: abre como cafe.example con su certificado, y con las fotos dentro" eval '[[ "$(cat "$T/con-nombre/direccion")" == https://cafe.example/ ]] && tiene "$T/con-nombre/pagina.html" "Café Kiwi" && grep -q "id=\"portada\" src=\"data:image/svg" "$T/con-nombre/pagina.html" && tiene "$T/con-nombre/instala" "127.0.0.1 cafe.example"'
+ok "pagina de prueba: la llave que firma se borra" eval '[[ -s "$T/con-nombre/s/ca.pem" && ! -e "$T/con-nombre/s/ca-k.pem" ]]'
+ok "si Android no acepta el certificado: avisa y usa localhost" eval '[[ "$(cat "$T/sin-nombre/direccion")" == http://localhost:18220/ ]] && tiene "$T/sin-nombre/log" "::warning"'
 ok "en ningun caso instala, desinstala ni borra datos" eval '! grep -hE "install|pm clear|logcat" "$T"/*/ordenes'
 ok "el adb simulado conocia todas las ordenes" eval '! ls "$T"/*/raras'
 fin

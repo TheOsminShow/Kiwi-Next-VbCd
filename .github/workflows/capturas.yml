@@ -1,4 +1,4 @@
-# Toma capturas de Kiwi NXT en un Android 15 completo, en unos 10 minutos y sin telefono.
+# Toma capturas de Kiwi NXT en un Android 15 completo, en unos 13 minutos y sin telefono.
 # Lo lanzas tu: Actions > Capturas > Run workflow. Como se usa: tutoriales/CAPTURAS.md
 #
 # Baja un APK que ya existe (de Releases o de un run de "Compilar"), revisa que abra y se reabra
@@ -89,12 +89,10 @@ jobs:
           adb -s "$SERIE" shell pm grant "$PAQUETE" android.permission.POST_NOTIFICATIONS || true
           adb -s "$SERIE" shell cmd role add-role-holder android.app.role.BROWSER "$PAQUETE" || true
           # La pagina de fondo es la de prueba del proyecto, la misma de las capturas del README.
-          (cd pruebas/devkit && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-fund --no-audit --silent)
-          NODE_PATH="$PWD/pruebas/devkit/node_modules" node marca/capturar.js sitio 8099 "${IDIOMA%%-*}" > "$RUNNER_TEMP/sitio.txt" 2>&1 &
-          for _ in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:8099/ 2>/dev/null && break; sleep 1; done
-          adb -s "$SERIE" reverse tcp:8099 tcp:8099
+          SITIO="$(bash .github/scripts/kn-sitio.sh "$RUNNER_TEMP/sitio" "${IDIOMA%%-*}")"
+          echo "Pagina de fondo: $SITIO"
           python3 scripts/12-capturas.py "$RUNNER_TEMP/capturas" --equipo "$SERIE" --idioma "$IDIOMA" \
-            --sitio http://localhost:8099/ --rutas "$RUTAS" ${CON_ESTILOS:+"$CON_ESTILOS"}
+            --sitio "$SITIO" --rutas "$RUTAS" ${CON_ESTILOS:+"$CON_ESTILOS"}
 
       - name: Preparar los archivos
         if: always() && steps.abrir.outcome != 'skipped'
