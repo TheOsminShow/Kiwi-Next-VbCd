@@ -1,0 +1,564 @@
+description: Kiwi NXT - proxies SOCKS5 con usuario y contrasena. Chromium solo acepta SOCKS5 sin clave, aunque casi todos los de pago la piden. Ahora, si el proxy la pide (RFC 1929), el navegador la busca igual que con un proxy HTTP: la recuerda mientras esta abierto, se la pregunta a la extension que tenga puesto el proxy (webRequest.onAuthRequired) o te la pregunta a ti. Funciona con cualquier extension de proxy o VPN, y tambien detras de un proxy HTTPS (kiwi-encadenar-proxies.patch). El saludo a los SOCKS5 sin clave es el mismo de antes. Las extensiones ademas se enteran cuando falla un SOCKS (proxy.onProxyError), no solo cuando falla un HTTP. La clave viaja sin cifrar hasta el proxy, como en todo SOCKS5.
+author: Kiwi NXT
+
+---
+--- a/net/http/http_auth_controller.cc
++++ b/net/http/http_auth_controller.cc
+@@ -410,6 +410,10 @@
+   return handler_.get() && !identity_.invalid;
+ }
+ 
++const AuthCredentials* HttpAuthController::GetCredentials() const {
++  return HaveAuth() ? &identity_.credentials : nullptr;
++}
++
+ bool HttpAuthController::NeedsHTTP11() const {
+   return handler_ && handler_->is_connection_based();
+ }
+--- a/net/http/http_auth_controller.h
++++ b/net/http/http_auth_controller.h
+@@ -130,6 +130,10 @@
+ 
+   bool HaveAuth() const;
+ 
++  // Kiwi NXT: the username and password in use, or null when there are none. For
++  // SOCKS5 proxies, which don't use HTTP headers.
++  const AuthCredentials* GetCredentials() const;
++
+   // Returns true if HandleAuthChallenge() has ever been called. Unlike
+   // HaveAuthHandler(), this is false when only preemptive auth from the cache
+   // has been used.
+--- a/net/http/http_network_transaction.cc
++++ b/net/http/http_network_transaction.cc
+@@ -685,8 +685,10 @@
+     // also don't worry about this for an HTTPS Proxy, because the
+     // communication with the proxy is secure.
+     // See http://crbug.com/8473.
+-    DCHECK(proxy_info_.AnyProxyInChain(
+-        [](const ProxyServer& s) { return s.is_http_like(); }));
++    // Kiwi NXT: SOCKS5 proxies can also ask for credentials.
++    DCHECK(proxy_info_.AnyProxyInChain([](const ProxyServer& s) {
++      return s.is_http_like() || s.is_socks();
++    }));
+     DCHECK_EQ(headers->response_code(), HTTP_PROXY_AUTHENTICATION_REQUIRED);
+     terminal_state_ = TerminalState::kOtherErrorAfterSendingRequest;
+     return ERR_TUNNEL_CONNECTION_FAILED;
+--- a/net/socket/socks5_client_socket.cc
++++ b/net/socket/socks5_client_socket.cc
+@@ -16,6 +16,7 @@
+ #include "base/numerics/byte_conversions.h"
+ #include "base/numerics/safe_conversions.h"
+ #include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "base/trace_event/trace_event.h"
+ #include "net/base/io_buffer.h"
+ #include "net/base/sys_addrinfo.h"
+@@ -38,11 +39,13 @@
+ SOCKS5ClientSocket::SOCKS5ClientSocket(
+     std::unique_ptr<StreamSocket> transport_socket,
+     const HostPortPair& destination,
+-    const NetworkTrafficAnnotationTag& traffic_annotation)
++    const NetworkTrafficAnnotationTag& traffic_annotation,
++    std::optional<AuthCredentials> credentials)
+     : io_callback_(base::BindRepeating(&SOCKS5ClientSocket::OnIOComplete,
+                                        base::Unretained(this))),
+       transport_socket_(std::move(transport_socket)),
+       destination_(destination),
++      credentials_(std::move(credentials)),
+       net_log_(transport_socket_->NetLog()),
+       traffic_annotation_(traffic_annotation) {}
+ 
+@@ -224,6 +227,20 @@
+         net_log_.EndEventWithNetErrorCode(NetLogEventType::SOCKS5_GREET_READ,
+                                           rv);
+         break;
++      case STATE_AUTH_WRITE:
++        DCHECK_EQ(OK, rv);
++        rv = DoAuthWrite();
++        break;
++      case STATE_AUTH_WRITE_COMPLETE:
++        rv = DoAuthWriteComplete(rv);
++        break;
++      case STATE_AUTH_READ:
++        DCHECK_EQ(OK, rv);
++        rv = DoAuthRead();
++        break;
++      case STATE_AUTH_READ_COMPLETE:
++        rv = DoAuthReadComplete(rv);
++        break;
+       case STATE_HANDSHAKE_WRITE:
+         DCHECK_EQ(OK, rv);
+         net_log_.BeginEvent(NetLogEventType::SOCKS5_HANDSHAKE_WRITE);
+@@ -254,6 +271,12 @@
+ static constexpr std::array<uint8_t, 3> kSOCKS5GreetWriteData{
+     0x05, 0x01, 0x00};  // no authentication
+ 
++// Kiwi NXT: no authentication, or username and password (RFC 1929).
++static constexpr uint8_t kSOCKS5AuthMethodPassword = 0x02;
++static constexpr uint8_t kSOCKS5AuthMethodNoneAccepted = 0xFF;
++static constexpr std::array<uint8_t, 4> kSOCKS5GreetWithPasswordWriteData{
++    0x05, 0x02, 0x00, kSOCKS5AuthMethodPassword};
++
+ int SOCKS5ClientSocket::DoGreetWrite() {
+   // Since we only have 1 byte to send the hostname length in, if the
+   // URL has a hostname longer than 255 characters we can't send it.
+@@ -264,7 +287,10 @@
+ 
+   if (!write_buf_) {
+     auto greet_buffer =
+-        base::MakeRefCounted<WrappedIOBuffer>(kSOCKS5GreetWriteData);
++        credentials_
++            ? base::MakeRefCounted<WrappedIOBuffer>(
++                  kSOCKS5GreetWithPasswordWriteData)
++            : base::MakeRefCounted<WrappedIOBuffer>(kSOCKS5GreetWriteData);
+     write_buf_ = base::MakeRefCounted<DrainableIOBuffer>(
+         std::move(greet_buffer), greet_buffer->size());
+   }
+@@ -323,12 +349,113 @@
+                                    "version", read_data[0]);
+     return ERR_SOCKS_CONNECTION_FAILED;
+   }
+-  if (read_data[1] != 0x00) {
++  const uint8_t method = read_data[1];
++  if (credentials_ && method == kSOCKS5AuthMethodPassword) {
++    read_buf_.reset();
++    next_state_ = STATE_AUTH_WRITE;
++    return OK;
++  }
++  if (method != 0x00) {
+     net_log_.AddEventWithIntParams(NetLogEventType::SOCKS_UNEXPECTED_AUTH,
+-                                   "method", read_data[1]);
++                                   "method", method);
++    // Kiwi NXT: the proxy doesn't let anyone in without a username and password.
++    if (!credentials_ && (method == kSOCKS5AuthMethodPassword ||
++                          method == kSOCKS5AuthMethodNoneAccepted)) {
++      return ERR_PROXY_AUTH_REQUESTED;
++    }
++    return ERR_SOCKS_CONNECTION_FAILED;
++  }
++
++  read_buf_.reset();
++  next_state_ = STATE_HANDSHAKE_WRITE;
++  return OK;
++}
++
++scoped_refptr<DrainableIOBuffer> SOCKS5ClientSocket::BuildAuthWriteBuffer()
++    const {
++  // Each one has a single byte for its length.
++  const std::string username = base::UTF16ToUTF8(credentials_->username());
++  const std::string password = base::UTF16ToUTF8(credentials_->password());
++  if (username.empty() || username.size() > 0xFF || password.size() > 0xFF) {
++    return nullptr;
++  }
++
++  std::vector<uint8_t> data;
++  data.reserve(3 + username.size() + password.size());
++  data.push_back(0x01);  // Version of the username and password negotiation.
++  data.push_back(base::checked_cast<uint8_t>(username.size()));
++  data.insert(data.end(), username.begin(), username.end());
++  data.push_back(base::checked_cast<uint8_t>(password.size()));
++  data.insert(data.end(), password.begin(), password.end());
++
++  auto base_buffer = base::MakeRefCounted<VectorIOBuffer>(std::move(data));
++  return base::MakeRefCounted<DrainableIOBuffer>(std::move(base_buffer),
++                                                 base_buffer->size());
++}
++
++int SOCKS5ClientSocket::DoAuthWrite() {
++  if (!write_buf_) {
++    write_buf_ = BuildAuthWriteBuffer();
++    if (!write_buf_) {
++      return ERR_PROXY_AUTH_REQUESTED;
++    }
++  }
++
++  next_state_ = STATE_AUTH_WRITE_COMPLETE;
++  return transport_socket_->Write(write_buf_.get(),
++                                  write_buf_->BytesRemaining(), io_callback_,
++                                  traffic_annotation_);
++}
++
++int SOCKS5ClientSocket::DoAuthWriteComplete(int result) {
++  if (result < 0) {
++    return result;
++  }
++
++  write_buf_->DidConsume(result);
++  if (write_buf_->BytesRemaining() == 0) {
++    write_buf_.reset();
++    next_state_ = STATE_AUTH_READ;
++  } else {
++    next_state_ = STATE_AUTH_WRITE;
++  }
++  return OK;
++}
++
++int SOCKS5ClientSocket::DoAuthRead() {
++  next_state_ = STATE_AUTH_READ_COMPLETE;
++  if (!read_buf_) {
++    // The version and the result, one byte each.
++    read_buf_ = base::MakeRefCounted<GrowableIOBuffer>();
++    read_buf_->SetCapacity(kGreetReadHeaderSize);
++  }
++  return transport_socket_->Read(read_buf_.get(),
++                                 read_buf_->RemainingCapacity(), io_callback_);
++}
++
++int SOCKS5ClientSocket::DoAuthReadComplete(int result) {
++  if (result < 0) {
++    return result;
++  }
++
++  // Not the same as a wrong username or password: don't ask for them again.
++  if (result == 0) {
++    net_log_.AddEvent(
++        NetLogEventType::SOCKS_UNEXPECTEDLY_CLOSED_DURING_GREETING);
+     return ERR_SOCKS_CONNECTION_FAILED;
+   }
+ 
++  read_buf_->set_offset(read_buf_->offset() + result);
++  if (read_buf_->RemainingCapacity() > 0) {
++    next_state_ = STATE_AUTH_READ;
++    return OK;
++  }
++
++  // Only the result counts: some proxies send another version.
++  if (read_buf_->span_before_offset()[1] != 0x00) {
++    return ERR_PROXY_AUTH_REQUESTED;
++  }
++
+   read_buf_.reset();
+   next_state_ = STATE_HANDSHAKE_WRITE;
+   return OK;
+--- a/net/socket/socks5_client_socket.h
++++ b/net/socket/socks5_client_socket.h
+@@ -9,10 +9,12 @@
+ #include <stdint.h>
+ 
+ #include <memory>
++#include <optional>
+ #include <string>
+ 
+ #include "base/memory/scoped_refptr.h"
+ #include "net/base/address_list.h"
++#include "net/base/auth.h"
+ #include "net/base/completion_once_callback.h"
+ #include "net/base/completion_repeating_callback.h"
+ #include "net/base/host_port_pair.h"
+@@ -28,7 +30,7 @@
+ class GrowableIOBuffer;
+ 
+ // This StreamSocket is used to setup a SOCKSv5 handshake with a socks proxy.
+-// Currently no SOCKSv5 authentication is supported.
++// Kiwi NXT: it supports username and password authentication (RFC 1929).
+ class NET_EXPORT_PRIVATE SOCKS5ClientSocket : public StreamSocket {
+  public:
+   // |destination| contains the hostname and port to which the socket above will
+@@ -37,9 +39,15 @@
+   // Although SOCKS 5 supports 3 different modes of addressing, we will
+   // always pass it a hostname. This means the DNS resolving is done
+   // proxy side.
+-  SOCKS5ClientSocket(std::unique_ptr<StreamSocket> transport_socket,
+-                     const HostPortPair& destination,
+-                     const NetworkTrafficAnnotationTag& traffic_annotation);
++  //
++  // Kiwi NXT: Connect() returns ERR_PROXY_AUTH_REQUESTED when the proxy asks for
++  // a username and password and there are no |credentials|, or when the proxy
++  // rejects them. Either way the connection can't be used again.
++  SOCKS5ClientSocket(
++      std::unique_ptr<StreamSocket> transport_socket,
++      const HostPortPair& destination,
++      const NetworkTrafficAnnotationTag& traffic_annotation,
++      std::optional<AuthCredentials> credentials = std::nullopt);
+ 
+   SOCKS5ClientSocket(const SOCKS5ClientSocket&) = delete;
+   SOCKS5ClientSocket& operator=(const SOCKS5ClientSocket&) = delete;
+@@ -82,6 +90,10 @@
+     STATE_GREET_WRITE_COMPLETE,
+     STATE_GREET_READ,
+     STATE_GREET_READ_COMPLETE,
++    STATE_AUTH_WRITE,
++    STATE_AUTH_WRITE_COMPLETE,
++    STATE_AUTH_READ,
++    STATE_AUTH_READ_COMPLETE,
+     STATE_HANDSHAKE_WRITE,
+     STATE_HANDSHAKE_WRITE_COMPLETE,
+     STATE_HANDSHAKE_READ,
+@@ -116,6 +128,14 @@
+   int DoGreetReadComplete(int result);
+   int DoGreetWrite();
+   int DoGreetWriteComplete(int result);
++  int DoAuthWrite();
++  int DoAuthWriteComplete(int result);
++  int DoAuthRead();
++  int DoAuthReadComplete(int result);
++
++  // Kiwi NXT: creates a DrainableIOBuffer with the username and password, or
++  // returns null if they don't fit in the protocol.
++  scoped_refptr<DrainableIOBuffer> BuildAuthWriteBuffer() const;
+ 
+   // Creates a DrainableIOBuffer containing the SOCKS handshake.
+   scoped_refptr<DrainableIOBuffer> BuildHandshakeWriteBuffer() const;
+@@ -145,6 +165,8 @@
+ 
+   const HostPortPair destination_;
+ 
++  const std::optional<AuthCredentials> credentials_;
++
+   NetLogWithSource net_log_;
+ 
+   // Traffic annotation for socket control.
+--- a/net/socket/socks_connect_job.cc
++++ b/net/socket/socks_connect_job.cc
+@@ -8,8 +8,15 @@
+ #include <utility>
+ 
+ #include "base/functional/bind.h"
++#include "base/task/single_thread_task_runner.h"
++#include "net/base/auth.h"
+ #include "net/base/net_errors.h"
++#include "net/http/http_auth.h"
++#include "net/http/http_auth_controller.h"
+ #include "net/http/http_proxy_connect_job.h"
++#include "net/http/http_request_headers.h"
++#include "net/http/http_request_info.h"
++#include "net/http/http_response_headers.h"
+ #include "net/log/net_log_source_type.h"
+ #include "net/log/net_log_with_source.h"
+ #include "net/socket/client_socket_factory.h"
+@@ -18,9 +25,32 @@
+ #include "net/socket/socks5_client_socket.h"
+ #include "net/socket/socks_client_socket.h"
+ #include "net/socket/transport_connect_job.h"
++#include "net/ssl/ssl_info.h"
++#include "url/gurl.h"
++#include "url/scheme_host_port.h"
+ 
+ namespace net {
+ 
++namespace {
++
++// Kiwi NXT: the address of the SOCKS proxy, for the credentials cache and for
++// the sign in dialog.
++GURL MakeProxyUrl(const SOCKSSocketParams& params) {
++  HostPortPair proxy;
++  if (params.http_proxy_params()) {
++    proxy = params.http_proxy_params()->endpoint();
++  } else if (const auto* host_port_pair = std::get_if<HostPortPair>(
++                 &params.transport_params()->destination())) {
++    proxy = *host_port_pair;
++  } else {
++    proxy = HostPortPair::FromSchemeHostPort(std::get<url::SchemeHostPort>(
++        params.transport_params()->destination()));
++  }
++  return GURL("http://" + proxy.ToString());
++}
++
++}  // namespace
++
+ // SOCKSConnectJobs will time out if the SOCKS handshake takes longer than this.
+ static constexpr base::TimeDelta kSOCKSConnectJobTimeout = base::Seconds(30);
+ 
+@@ -91,6 +121,9 @@
+     case STATE_SOCKS_CONNECT:
+     case STATE_SOCKS_CONNECT_COMPLETE:
+       return LOAD_STATE_CONNECTING;
++    case STATE_NONE:
++      // Kiwi NXT: waiting for the username and password of the proxy.
++      return LOAD_STATE_ESTABLISHING_PROXY_TUNNEL;
+     default:
+       NOTREACHED();
+   }
+@@ -203,7 +236,7 @@
+   if (socks_params_->is_socks_v5()) {
+     socket_ = std::make_unique<SOCKS5ClientSocket>(
+         transport_connect_job_->PassSocket(), socks_params_->destination(),
+-        socks_params_->traffic_annotation());
++        socks_params_->traffic_annotation(), GetSocks5Credentials());
+   } else {
+     auto socks_socket = std::make_unique<SOCKSClientSocket>(
+         transport_connect_job_->PassSocket(), socks_params_->destination(),
+@@ -223,6 +256,18 @@
+     resolve_error_info_ = socks_socket_ptr_->GetResolveErrorInfo();
+   if (result != OK) {
+     socket_->Disconnect();
++    if (result == ERR_PROXY_AUTH_REQUESTED) {
++      if (!http_auth_controller_) {
++        return ERR_SOCKS_CONNECTION_FAILED;
++      }
++      // Kiwi NXT: always inform the caller of auth requests asynchronously. The
++      // proxy closes this connection, so the credentials go on another one.
++      socket_.reset();
++      base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++          FROM_HERE, base::BindOnce(&SOCKSConnectJob::OnAuthChallenge,
++                                    weak_ptr_factory_.GetWeakPtr()));
++      return ERR_IO_PENDING;
++    }
+     return result;
+   }
+ 
+@@ -230,6 +275,76 @@
+   return result;
+ }
+ 
++std::optional<AuthCredentials> SOCKSConnectJob::GetSocks5Credentials() {
++  if (!common_connect_job_params()->http_auth_cache ||
++      !common_connect_job_params()->http_auth_handler_factory) {
++    return std::nullopt;
++  }
++  if (!http_auth_controller_) {
++    http_auth_controller_ = base::MakeRefCounted<HttpAuthController>(
++        HttpAuth::AUTH_PROXY, MakeProxyUrl(*socks_params_),
++        socks_params_->network_anonymization_key(),
++        common_connect_job_params()->http_auth_cache,
++        common_connect_job_params()->http_auth_handler_factory,
++        host_resolver());
++  }
++
++  // This looks for the credentials in the cache. The Basic scheme, the only one
++  // that OnAuthChallenge() offers, never waits for anything.
++  HttpRequestInfo request;
++  request.method = "CONNECT";
++  request.url = GURL("https://" + socks_params_->destination().ToString());
++  int rv = http_auth_controller_->MaybeGenerateAuthToken(
++      &request, SSLInfo(), CompletionOnceCallback(), net_log());
++  const AuthCredentials* credentials = http_auth_controller_->GetCredentials();
++  if (rv != OK || !credentials) {
++    return std::nullopt;
++  }
++
++  // The header isn't used here, but the controller has to let it go.
++  HttpRequestHeaders headers;
++  http_auth_controller_->AddAuthorizationHeader(&headers);
++  return *credentials;
++}
++
++void SOCKSConnectJob::OnAuthChallenge() {
++  // Stop timer while potentially waiting for user input.
++  ResetTimer(base::TimeDelta());
++
++  // What an HTTP proxy would answer.
++  auth_challenge_response_ = HttpResponseInfo();
++  auth_challenge_response_.headers = HttpResponseHeaders::TryToCreate(
++      "HTTP/1.1 407 Proxy Authentication Required\r\n"
++      "Proxy-Authenticate: Basic realm=\"SOCKS5\", charset=\"UTF-8\"\r\n"
++      "Content-Length: 0\r\n\r\n");
++  CHECK(auth_challenge_response_.headers);
++  int rv = http_auth_controller_->HandleAuthChallenge(
++      auth_challenge_response_.headers, auth_challenge_response_.ssl_info,
++      /*do_not_send_server_auth=*/false, /*establishing_tunnel=*/true,
++      net_log());
++  http_auth_controller_->TakeAuthInfo(&auth_challenge_response_.auth_challenge);
++  if (rv != OK) {
++    NotifyDelegateOfCompletion(rv);  // Deletes |this|
++    return;
++  }
++
++  NotifyDelegateOfProxyAuth(
++      auth_challenge_response_, http_auth_controller_.get(),
++      base::BindOnce(&SOCKSConnectJob::RestartWithAuthCredentials,
++                     weak_ptr_factory_.GetWeakPtr()));
++}
++
++void SOCKSConnectJob::RestartWithAuthCredentials() {
++  DCHECK_EQ(STATE_NONE, next_state_);
++  DCHECK(!socket_);
++
++  // Always do this asynchronously, to avoid re-entrancy.
++  next_state_ = STATE_TRANSPORT_CONNECT;
++  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++      FROM_HERE, base::BindOnce(&SOCKSConnectJob::OnIOComplete,
++                                weak_ptr_factory_.GetWeakPtr(), OK));
++}
++
+ int SOCKSConnectJob::ConnectInternal() {
+   next_state_ = STATE_TRANSPORT_CONNECT;
+   return DoLoop(OK);
+--- a/net/socket/socks_connect_job.h
++++ b/net/socket/socks_connect_job.h
+@@ -6,9 +6,11 @@
+ #define NET_SOCKET_SOCKS_CONNECT_JOB_H_
+ 
+ #include <memory>
++#include <optional>
+ 
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/ref_counted.h"
++#include "base/memory/weak_ptr.h"
+ #include "base/time/time.h"
+ #include "net/base/completion_once_callback.h"
+ #include "net/base/host_port_pair.h"
+@@ -16,6 +18,7 @@
+ #include "net/base/network_isolation_key.h"
+ #include "net/base/request_priority.h"
+ #include "net/dns/public/resolve_error_info.h"
++#include "net/http/http_response_info.h"
+ #include "net/socket/connect_job.h"
+ #include "net/socket/connect_job_params.h"
+ #include "net/socket/socks_client_socket.h"
+@@ -23,6 +26,8 @@
+ 
+ namespace net {
+ 
++class AuthCredentials;
++class HttpAuthController;
+ class HttpProxySocketParams;
+ class SocketTag;
+ class StreamSocket;
+@@ -139,6 +144,17 @@
+   int DoSOCKSConnect();
+   int DoSOCKSConnectComplete(int result);
+ 
++  // Kiwi NXT: SOCKS5 proxies with a username and password. They use the same
++  // path as an HTTP proxy with Basic authentication, so the sign in dialog,
++  // chrome.webRequest.onAuthRequired and the credentials cache work with them.
++
++  // Returns the credentials to try, or nullopt if there are none yet.
++  std::optional<AuthCredentials> GetSocks5Credentials();
++  // Tells the consumer that the proxy asks for credentials.
++  void OnAuthChallenge();
++  // Connects again, now with the credentials that the consumer gave.
++  void RestartWithAuthCredentials();
++
+   // Begins the transport connection and the SOCKS handshake.  Returns OK on
+   // success and ERR_IO_PENDING if it cannot immediately service the request.
+   // Otherwise, it returns a net error code.
+@@ -153,7 +169,14 @@
+   std::unique_ptr<StreamSocket> socket_;
+   raw_ptr<SOCKSClientSocket> socks_socket_ptr_;
+ 
++  // Kiwi NXT: null until it's needed, and with SOCKS4.
++  scoped_refptr<HttpAuthController> http_auth_controller_;
++  // Kiwi NXT: what the consumer sees when the proxy asks for credentials.
++  HttpResponseInfo auth_challenge_response_;
++
+   ResolveErrorInfo resolve_error_info_;
++
++  base::WeakPtrFactory<SOCKSConnectJob> weak_ptr_factory_{this};
+ };
+ 
+ }  // namespace net
+--- a/net/socket/ssl_connect_job.cc
++++ b/net/socket/ssl_connect_job.cc
+@@ -157,7 +157,9 @@
+     HttpAuthController* auth_controller,
+     base::OnceClosure restart_with_auth_callback,
+     ConnectJob* job) {
+-  DCHECK_EQ(next_state_, STATE_TUNNEL_CONNECT_COMPLETE);
++  // Kiwi NXT: SOCKS5 proxies can also ask for credentials.
++  DCHECK(next_state_ == STATE_TUNNEL_CONNECT_COMPLETE ||
++         next_state_ == STATE_SOCKS_CONNECT_COMPLETE);
+ 
+   // The timer shouldn't have started running yet, since the handshake only
+   // starts after a tunnel has been established through the proxy.
+--- a/services/network/network_service_network_delegate.cc
++++ b/services/network/network_service_network_delegate.cc
+@@ -477,6 +477,8 @@
+     case net::ERR_PROXY_AUTH_UNSUPPORTED:
+     case net::ERR_PROXY_CONNECTION_FAILED:
+     case net::ERR_TUNNEL_CONNECTION_FAILED:
++    // Kiwi NXT: chrome.proxy.onProxyError also tells about SOCKS proxies.
++    case net::ERR_SOCKS_CONNECTION_FAILED:
+       proxy_error_client_->OnRequestMaybeFailedDueToProxySettings(net_error);
+       break;
+   }

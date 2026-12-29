@@ -1,0 +1,249 @@
+description: Kiwi NXT - entrar por un proxy HTTPS y salir por otro, para redes que bloquean los proxies. Chromium ya sabe encadenar proxies, pero solo HTTPS con HTTPS y solo desde chrome://proxy. Con este parche el ultimo de la cadena puede ser tambien HTTP o SOCKS5, que es lo que venden los proveedores, y una extension puede pedir la cadena desde su PAC: [https://entrada:443 socks5://salida:1080]. Tu red solo ve la conexion segura con el primero. Tambien corrige un cierre de la parte de red del navegador: si el primer proxy de la cadena pedia usuario y contrasena, Chromium se detenia; ahora los pide como siempre. Sin una cadena puesta no cambia nada. Es lo mismo que dialer-proxy de Clash y mihomo, escrito desde cero para Chromium.
+author: Kiwi NXT
+
+---
+--- a/net/base/proxy_chain.cc
++++ b/net/base/proxy_chain.cc
+@@ -190,9 +190,13 @@
+ #if BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
+   // Verify that the chain is zero or more SCHEME_QUIC servers followed by zero
+   // or more SCHEME_HTTPS servers.
++  // Kiwi NXT: after one or more SCHEME_HTTPS servers, the last one can also be
++  // SCHEME_HTTP or SCHEME_SOCKS5.
+   bool seen_quic = false;
+   bool seen_https = false;
++  size_t servers_left = proxy_server_list_->size();
+   for (const auto& proxy_server : proxy_server_list_.value()) {
++    --servers_left;
+     if (proxy_server.is_quic()) {
+       if (seen_https) {
+         // SCHEME_QUIC cannot follow SCHEME_HTTPS.
+@@ -201,7 +205,9 @@
+       seen_quic = true;
+     } else if (proxy_server.is_https()) {
+       seen_https = true;
+-    } else {
++    } else if (!seen_https || seen_quic || servers_left != 0 ||
++               !(proxy_server.is_http() ||
++                 proxy_server.scheme() == ProxyServer::SCHEME_SOCKS5)) {
+       return false;
+     }
+   }
+--- a/net/base/proxy_string_util.cc
++++ b/net/base/proxy_string_util.cc
+@@ -86,8 +86,16 @@
+ }  // namespace
+ 
+ ProxyChain PacResultElementToProxyChain(std::string_view pac_result_element) {
+-  // Proxy chains are not supported in PAC strings, so this is just parsed
+-  // as a single server.
++#if BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
++  // Kiwi NXT: a PAC script can also return a proxy chain, written as in
++  // chrome://proxy: "[https://in.example:443 socks5://out.example:1080]". No
++  // proxy type starts with a bracket.
++  std::string_view chain = HttpUtil::TrimLWS(pac_result_element);
++  if (chain.starts_with('[')) {
++    return MultiProxyUrisToProxyChain(chain, ProxyServer::SCHEME_HTTP);
++  }
++#endif  // BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
++
+   auto [type, host_and_port] =
+       PacResultElementToSchemeAndHostPort(pac_result_element);
+   if (base::EqualsCaseInsensitiveASCII(type, "direct") &&
+--- a/net/http/http_proxy_connect_job.cc
++++ b/net/http/http_proxy_connect_job.cc
+@@ -341,11 +341,14 @@
+     HttpAuthController* auth_controller,
+     base::OnceClosure restart_with_auth_callback,
+     ConnectJob* job) {
+-  // None of the nested ConnectJob used by this class can encounter auth
+-  // challenges. Instead, the challenges are returned by the ProxyClientSocket
+-  // implementations after nested_connect_job_ has already established a
+-  // connection.
+-  NOTREACHED();
++  // Kiwi NXT: a proxy earlier in the chain asks for its credentials. Stop the
++  // timer while potentially waiting for user input, and pass the challenge up.
++  // Every job below this one has its own timer.
++  DCHECK_EQ(nested_connect_job_.get(), job);
++  DCHECK_NE(params_->proxy_chain_index(), 0u);
++  ResetTimer(base::TimeDelta());
++  NotifyDelegateOfProxyAuth(response, auth_controller,
++                            std::move(restart_with_auth_callback));
+ }
+ 
+ base::TimeDelta HttpProxyConnectJob::AlternateNestedConnectionTimeout(
+@@ -479,8 +482,11 @@
+ 
+ int HttpProxyConnectJob::DoBeginConnect() {
+   connect_start_time_ = base::TimeTicks::Now();
++  // Kiwi NXT: this timer also covers the proxies earlier in the chain, so give
++  // each of them its share.
+   ResetTimer(
+-      AlternateNestedConnectionTimeout(*params_, network_quality_estimator()));
++      AlternateNestedConnectionTimeout(*params_, network_quality_estimator()) *
++      static_cast<int>(params_->proxy_chain_index() + 1));
+   switch (GetProxyServerScheme()) {
+     case ProxyServer::SCHEME_QUIC:
+       next_state_ = STATE_QUIC_PROXY_CREATE_SESSION;
+@@ -502,7 +508,12 @@
+ 
+ int HttpProxyConnectJob::DoTransportConnect() {
+   ProxyServer::Scheme scheme = GetProxyServerScheme();
+-  if (scheme == ProxyServer::SCHEME_HTTP) {
++  if (scheme == ProxyServer::SCHEME_HTTP && params_->is_over_http_proxy()) {
++    // Kiwi NXT: the last proxy of a chain, through the one before it.
++    nested_connect_job_ = std::make_unique<HttpProxyConnectJob>(
++        priority(), socket_tag(), common_connect_job_params(),
++        params_->http_proxy_params(), this, &net_log());
++  } else if (scheme == ProxyServer::SCHEME_HTTP) {
+     nested_connect_job_ = TransportConnectJob::Factory::CreateJob(
+         priority(), socket_tag(), common_connect_job_params(),
+         params_->transport_params(), this, &net_log());
+--- a/net/http/http_proxy_connect_job.h
++++ b/net/http/http_proxy_connect_job.h
+@@ -96,6 +96,11 @@
+     return nested_params_ && nested_params_->is_ssl();
+   }
+   bool is_over_quic() const { return quic_ssl_config_.has_value(); }
++  // Kiwi NXT: an HTTP proxy at the end of a chain is reached through the proxy
++  // before it.
++  bool is_over_http_proxy() const {
++    return nested_params_ && nested_params_->is_http_proxy();
++  }
+ 
+   // Get the nested transport params, or fail if not `is_over_transport()`.
+   const scoped_refptr<TransportSocketParams>& transport_params() const {
+@@ -107,6 +112,12 @@
+     return nested_params_->ssl();
+   }
+ 
++  // Kiwi NXT: get the params of the proxy before this one, or fail if not
++  // `is_over_http_proxy()`.
++  const scoped_refptr<HttpProxySocketParams>& http_proxy_params() const {
++    return nested_params_->http_proxy();
++  }
++
+   // Get the QUIC ssl config, or fail if not `is_over_quic()`.
+   const std::optional<SSLConfig>& quic_ssl_config() const {
+     return quic_ssl_config_;
+--- a/net/socket/connect_job_params_factory.cc
++++ b/net/socket/connect_job_params_factory.cc
+@@ -263,7 +263,8 @@
+         secure_dns_policy, target_network));
+   } else {
+     DCHECK(proxy_server.is_socks());
+-    DCHECK_EQ(1u, proxy_chain.length());
++    // Kiwi NXT: only the last proxy of a chain can be SOCKS5.
++    CHECK_EQ(proxy_chain_index + 1, proxy_chain.length());
+     // TODO(crbug.com/40181080): Pass `endpoint` directly (preserving scheme
+     // when available)?
+     params = ConnectJobParams(base::MakeRefCounted<SOCKSSocketParams>(
+--- a/net/socket/socks_connect_job.cc
++++ b/net/socket/socks_connect_job.cc
+@@ -9,6 +9,7 @@
+ 
+ #include "base/functional/bind.h"
+ #include "net/base/net_errors.h"
++#include "net/http/http_proxy_connect_job.h"
+ #include "net/log/net_log_source_type.h"
+ #include "net/log/net_log_with_source.h"
+ #include "net/socket/client_socket_factory.h"
+@@ -29,11 +30,20 @@
+     const HostPortPair& host_port_pair,
+     const NetworkAnonymizationKey& network_anonymization_key,
+     const NetworkTrafficAnnotationTag& traffic_annotation)
+-    : transport_params_(nested_params.take_transport()),
++    : transport_params_(nested_params.is_transport()
++                            ? nested_params.take_transport()
++                            : nullptr),
++      http_proxy_params_(nested_params.is_http_proxy()
++                             ? nested_params.take_http_proxy()
++                             : nullptr),
+       destination_(host_port_pair),
+       socks_v5_(socks_v5),
+       network_anonymization_key_(network_anonymization_key),
+-      traffic_annotation_(traffic_annotation) {}
++      traffic_annotation_(traffic_annotation) {
++  CHECK(transport_params_ || http_proxy_params_);
++  // SOCKS4 finds the address of the website by itself, outside of the chain.
++  CHECK(transport_params_ || socks_v5_);
++}
+ 
+ SOCKSSocketParams::~SOCKSSocketParams() = default;
+ 
+@@ -116,8 +126,12 @@
+     HttpAuthController* auth_controller,
+     base::OnceClosure restart_with_auth_callback,
+     ConnectJob* job) {
+-  // A SOCKSConnectJob can't be on top of an HttpProxyConnectJob.
+-  NOTREACHED();
++  // Kiwi NXT: a proxy earlier in the chain asks for its credentials. The timer
++  // of this job only runs during the SOCKS handshake.
++  DCHECK(socks_params_->http_proxy_params());
++  DCHECK_EQ(job, transport_connect_job_.get());
++  NotifyDelegateOfProxyAuth(response, auth_controller,
++                            std::move(restart_with_auth_callback));
+ }
+ 
+ int SOCKSConnectJob::DoLoop(int result) {
+@@ -154,6 +168,13 @@
+   DCHECK(!transport_connect_job_);
+ 
+   next_state_ = STATE_TRANSPORT_CONNECT_COMPLETE;
++  if (socks_params_->http_proxy_params()) {
++    // Kiwi NXT: the last proxy of a chain, through the one before it.
++    transport_connect_job_ = std::make_unique<HttpProxyConnectJob>(
++        priority(), socket_tag(), common_connect_job_params(),
++        socks_params_->http_proxy_params(), this, &net_log());
++    return transport_connect_job_->Connect();
++  }
+   transport_connect_job_ = TransportConnectJob::Factory::CreateJob(
+       priority(), socket_tag(), common_connect_job_params(),
+       socks_params_->transport_params(), this, &net_log());
+@@ -162,8 +183,12 @@
+ 
+ int SOCKSConnectJob::DoTransportConnectComplete(int result) {
+   resolve_error_info_ = transport_connect_job_->GetResolveErrorInfo();
+-  if (result != OK)
+-    return ERR_PROXY_CONNECTION_FAILED;
++  if (result != OK) {
++    // Kiwi NXT: in a chain, keep the error of the earlier proxy, as
++    // HttpProxyConnectJob does.
++    return socks_params_->http_proxy_params() ? result
++                                              : ERR_PROXY_CONNECTION_FAILED;
++  }
+ 
+   // Start the timer to time allowed for SOCKS handshake.
+   ResetTimer(kSOCKSConnectJobTimeout);
+--- a/net/socket/socks_connect_job.h
++++ b/net/socket/socks_connect_job.h
+@@ -23,6 +23,7 @@
+ 
+ namespace net {
+ 
++class HttpProxySocketParams;
+ class SocketTag;
+ class StreamSocket;
+ class TransportSocketParams;
+@@ -42,6 +43,11 @@
+   const scoped_refptr<TransportSocketParams>& transport_params() const {
+     return transport_params_;
+   }
++  // Kiwi NXT: the params of the proxy before this one, for a SOCKS5 proxy at the
++  // end of a chain. Null otherwise.
++  const scoped_refptr<HttpProxySocketParams>& http_proxy_params() const {
++    return http_proxy_params_;
++  }
+   const HostPortPair& destination() const { return destination_; }
+   bool is_socks_v5() const { return socks_v5_; }
+   const NetworkAnonymizationKey& network_anonymization_key() {
+@@ -57,7 +63,9 @@
+   ~SOCKSSocketParams();
+ 
+   // The transport (likely TCP) connection must point toward the proxy server.
++  // Kiwi NXT: or the tunnel of the proxy before it. Only one of them is set.
+   const scoped_refptr<TransportSocketParams> transport_params_;
++  const scoped_refptr<HttpProxySocketParams> http_proxy_params_;
+   // This is the HTTP destination.
+   const HostPortPair destination_;
+   const bool socks_v5_;

@@ -1,0 +1,119 @@
+description: Kiwi NXT - Partir el inicio de las conexiones seguras (proteccion-5-saludo-partido.patch) ahora sirve tambien para los proxies HTTP. El pedido a un proxy HTTP va sin cifrar y dice CONNECT y el nombre del sitio, que es lo que buscan los filtros sencillos. Con esa opcion encendida sale en cuatro trozos: se corta dentro de la palabra CONNECT y dentro del nombre, las dos veces que aparece, en un punto distinto cada vez. Al proxy le llega igual. No sirve contra filtros que juntan los trozos ni contra bloqueos por direccion o puerto. Los mensajes de SOCKS5 no se parten: hay servidores sencillos que solo leen una vez. Viene apagada, como hasta ahora.
+author: Kiwi NXT
+
+---
+--- a/net/http/http_proxy_client_socket.cc
++++ b/net/http/http_proxy_client_socket.cc
+@@ -5,16 +5,21 @@
+ #include "net/http/http_proxy_client_socket.h"
+ 
+ #include <memory>
++#include <string_view>
+ #include <utility>
++#include <vector>
+ 
++#include "base/feature_list.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback_helpers.h"
++#include "base/rand_util.h"
+ #include "base/strings/string_util.h"
+ #include "base/types/expected.h"
+ #include "base/types/expected_macros.h"
+ #include "base/values.h"
+ #include "net/base/auth.h"
+ #include "net/base/completion_once_callback.h"
++#include "net/base/features.h"
+ #include "net/base/host_port_pair.h"
+ #include "net/base/io_buffer.h"
+ #include "net/base/net_errors.h"
+@@ -435,6 +440,28 @@
+   http_stream_parser_ = std::make_unique<HttpStreamParser>(
+       socket_.get(), is_reused_, request_.url, request_.method,
+       /*upload_data_stream=*/nullptr, parser_buf_.get(), net_log_);
++  // Kiwi NXT: this request goes in the clear to an HTTP proxy, with the word
++  // CONNECT and the name of the website, which are what some networks look for.
++  // "Split the start of secure connections" splits both. It uses the same
++  // feature as the TLS ClientHello.
++  if (base::FeatureList::IsEnabled(features::kHeliumSplitClientHello) &&
++      proxy_chain_.GetProxyServer(proxy_chain_index_).is_http()) {
++    constexpr int kMethodLength = std::string_view("CONNECT").size();
++    const int host_length = endpoint_.host().size();
++    std::vector<int> positions = {
++        base::RandIntInclusive(1, kMethodLength - 1)};
++    if (host_length > 1) {
++      positions.push_back(kMethodLength + 1 +
++                          base::RandIntInclusive(1, host_length - 1));
++      // The name goes again in the Host header, which is the first one.
++      constexpr int kHostHeaderLength = std::string_view("Host: ").size();
++      positions.push_back(static_cast<int>(request_line_.size()) +
++                          kHostHeaderLength +
++                          base::RandIntInclusive(1, host_length - 1));
++    }
++    http_stream_parser_->SplitHeadersAt(std::move(positions));
++  }
++
+   return http_stream_parser_->SendRequest(
+       request_line_, request_headers_, traffic_annotation_, &response_,
+       base::BindOnce(&HttpProxyClientSocket::OnIOComplete,
+--- a/net/http/http_stream_parser.cc
++++ b/net/http/http_stream_parser.cc
+@@ -206,6 +206,11 @@
+ 
+ HttpStreamParser::~HttpStreamParser() = default;
+ 
++void HttpStreamParser::SplitHeadersAt(std::vector<int> positions) {
++  DCHECK(std::ranges::is_sorted(positions));
++  split_headers_at_ = std::move(positions);
++}
++
+ int HttpStreamParser::SendRequest(
+     const std::string& request_line,
+     const HttpRequestHeaders& headers,
+@@ -448,6 +453,16 @@
+   if (bytes_remaining == request_headers_->size())
+     response_->request_time = base::Time::Now();
+ 
++  // Kiwi NXT: stop at the next position, if any. The sockets don't wait to fill
++  // a packet (TCP_NODELAY), so each piece goes out in its own.
++  for (int position : split_headers_at_) {
++    if (position > request_headers_->BytesConsumed()) {
++      bytes_remaining = std::min(bytes_remaining,
++                                 position - request_headers_->BytesConsumed());
++      break;
++    }
++  }
++
+   io_state_ = STATE_SEND_HEADERS_COMPLETE;
+   return stream_socket_->Write(
+       request_headers_.get(), bytes_remaining, io_callback_,
+--- a/net/http/http_stream_parser.h
++++ b/net/http/http_stream_parser.h
+@@ -11,6 +11,7 @@
+ #include <memory>
+ #include <string>
+ #include <string_view>
++#include <vector>
+ 
+ #include "base/byte_size.h"
+ #include "base/memory/raw_ptr.h"
+@@ -68,6 +69,10 @@
+ 
+   // These functions implement the interface described in HttpStream with
+   // some additional functionality
++  // Kiwi NXT: makes SendRequest() write the headers in pieces that end at these
++  // positions, in ascending order, instead of all at once.
++  void SplitHeadersAt(std::vector<int> positions);
++
+   int SendRequest(const std::string& request_line,
+                   const HttpRequestHeaders& headers,
+                   const NetworkTrafficAnnotationTag& traffic_annotation,
+@@ -230,6 +235,9 @@
+   // |request_headers_| if the body was merged with the headers.
+   int request_headers_length_ = 0;
+ 
++  // Kiwi NXT: see SplitHeadersAt().
++  std::vector<int> split_headers_at_;
++
+   // Temporary buffer for reading.
+   scoped_refptr<GrowableIOBuffer> read_buf_;
+ 
