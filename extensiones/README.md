@@ -2,12 +2,13 @@
 
 ## Incluidas en el navegador
 
-Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Tamper Dev** (MV3) y **uBlock Origin** (MV2, la versión completa). No hay que bajar nada.
+Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Proxy**, **Tamper Dev** (MV3) y **uBlock Origin** (MV2, la versión completa). No hay que bajar nada.
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
 | Kiwi NXT DevKit | 0.2.1 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.0 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
+| Kiwi NXT Proxy | 0.0.1 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
 
@@ -27,7 +28,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Tamper Dev*
 Si GitHub no deja que Actions abra pull requests, el flujo deja la rama lista y el enlace para abrirlo con un toque (o activa **Settings** > **Actions** > **General** > **Allow GitHub Actions to create and approve pull requests**). También puedes correrlo a mano con una versión concreta, o en tu PC: `./scripts/08-actualizar-ublock.py` (y `--revisar` para solo preguntar). Al compilar, el primer trabajo avisa si ya hay un uBlock Origin más nuevo que el incluido.
 
 **Para cambiar lo demás que viene incluido** (por ejemplo, una versión nueva de Tamper Dev):
-1. Reemplaza `extensiones/tamper-dev-mv3.zip` por el nuevo (o cambia la carpeta `kiwi-devkit/` o `kiwi-tienda/`).
+1. Reemplaza `extensiones/tamper-dev-mv3.zip` por el nuevo (o cambia la carpeta `kiwi-devkit/`, `kiwi-tienda/` o `kiwi-proxy/`).
 2. Corre `./scripts/07-extensiones-incluidas.py`. Regenera `patches/KiwiNext/kiwi-extensiones-incluidas-datos.patch`.
 3. Sube los dos cambios. Si se te olvida el paso 2, la compilación de GitHub se detiene en el primer trabajo ("Revisar") y te dice qué falta.
 
@@ -61,7 +62,7 @@ Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El
 2. Sale tu lista con la versión que tienes y la que hay en su tienda. Primero van las que se pueden actualizar.
 3. Toca **Actualizar**: se abre su ficha. Ahí toca **Añadir a Kiwi NXT** y confirma.
 
-El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se le pregunta solo por las extensiones que vinieron de ella, sin decirle qué versión tienes. Cada tienda usa sus propios ID, por eso no se compara una extensión de Chrome con la de Edge. Las que pusiste a mano (un `.zip`, por ejemplo) salen en la lista, pero hay que revisarlas donde las bajaste. Las cuatro incluidas se actualizan con Kiwi NXT.
+El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se le pregunta solo por las extensiones que vinieron de ella, sin decirle qué versión tienes. Cada tienda usa sus propios ID, por eso no se compara una extensión de Chrome con la de Edge. Las que pusiste a mano (un `.zip`, por ejemplo) salen en la lista, pero hay que revisarlas donde las bajaste. Las cinco incluidas se actualizan con Kiwi NXT.
 
 **Si una tienda numera las versiones de otra forma:** algunas usan la fecha. uBlock Origin 1.78.0 sale en Edge como 2026.1220.78.0, que siempre parece mayor.
 
@@ -87,6 +88,70 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 - No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones cuando tocas **Buscar actualizaciones**. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
 
 **Pruebas** (`pruebas/devkit/tienda.js`, 46 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
+
+## Kiwi NXT Proxy (`kiwi-proxy/`)
+
+Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los junta en perfiles. Viene apagada: no hace nada hasta que tocas **Conectar**.
+
+**Usar:**
+1. Toca el icono de Kiwi NXT Proxy, luego **Servidores y perfiles** y **Pegar lista**.
+2. Pega tus proxies, uno por línea, como te los da tu proveedor: `ip:puerto@usuario:contraseña`, `ip:puerto:usuario:contraseña`, `usuario:contraseña@ip:puerto` o `socks5://...`. También acepta un archivo de Clash (solo sus proxies HTTP y SOCKS5).
+3. Si no sabes el tipo, toca **Detectar el tipo** en el servidor. "HTTP/HTTPS" en la página de un proveedor casi siempre es de tipo **HTTP**.
+4. Toca **Conectar**. Arriba sale la IP y el país con que te ven los sitios.
+
+| Función | Qué hace |
+|---|---|
+| **Perfiles** | Varios servidores juntos, para todos los sitios, solo para algunos o para todos menos algunos |
+| **Conexión inteligente** | Prueba todos los caminos, usa el más rápido que conecte y busca otro si se cae |
+| **Otros puertos** | Si tu proveedor atiende en varios puertos, los prueba todos y usa los que tu red deja pasar |
+| **Servidor de entrada** | Entras por un servidor HTTPS tuyo y sales por el proxy comprado. Tu red solo ve el tuyo |
+| **País** y **Otra IP** | En proveedores que lo llevan en el usuario (NaProxy, Novada y parecidos), cambia el país o pide otra IP |
+| **Mi red** | Dice dónde se corta: el nombre (DNS), el puerto, la clave o el contenido, y qué te conviene hacer |
+
+**Si el proxy se cae, no sales con tu IP.** Los sitios dejan de cargar hasta que vuelva o la apagues. Mientras está conectada, las llamadas de los sitios (WebRTC) tampoco muestran tu IP.
+
+**Privacidad:** los servidores y sus contraseñas se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. La prueba de puertos pregunta a `portquiz.net` sin proxy, y solo si la pides.
+
+### En redes que bloquean los proxies
+
+**No es magia:** un proxy HTTP o SOCKS viaja sin disfraz, y eso no se puede arreglar solo desde el teléfono. "Smart Routing" de Proton tampoco lo hace: sirve para dar IP de un país con servidores en otro. Lo que sí funciona, de lo más fácil a lo más completo:
+
+1. **Otro puerto.** Mira en **Mi red** cuáles pasan. Si tu proveedor atiende en el 443 o el 80, ponlo en **Otros puertos**.
+2. **La VPN que ya te funciona.** Enciéndela en el teléfono y deja conectado tu perfil. El navegador llega al proxy por dentro de la VPN, y los sitios ven la IP del proxy.
+3. **Partir el pedido.** Con **Partir el inicio de las conexiones seguras** (Ajustes > Protección contra el rastreo), el nombre del sitio sale en trozos, también hacia un proxy HTTP. Ayuda con filtros sencillos.
+4. **Un servidor de entrada tuyo**, con HTTPS en el puerto 443. Desde fuera es una página web normal. Está abajo.
+5. **Una app con VLESS + Reality, Trojan o Hysteria2**, si tienes un servidor de esos. En **Más** se agrega con un toque: v2rayNG, FlClash, NekoBox, ByeDPI y Orbot.
+
+En la red de un trabajo o una universidad, revisa qué permiten sus reglas.
+
+**Tu servidor de entrada con Caddy.** Necesitas un servidor alquilado fuera de la red que bloquea y un dominio que apunte a él.
+
+```bash
+xcaddy build --with github.com/caddyserver/forwardproxy=github.com/klzgrad/forwardproxy@naive
+```
+
+`Caddyfile` (cambia el dominio, el usuario, la contraseña y el nombre secreto):
+
+```text
+{
+	order forward_proxy before file_server
+}
+tu-dominio.com {
+	forward_proxy {
+		basic_auth usuario contraseña
+		hide_ip
+		hide_via
+		probe_resistance un-nombre-secreto.test
+	}
+	file_server {
+		root /var/www/html
+	}
+}
+```
+
+Agrégalo en la extensión como tipo **HTTPS**, puerto 443, con el nombre secreto en **Dominio secreto**. Ese nombre no puede terminar en `.localhost`, como en otras guías: Chromium nunca lo manda al proxy. Luego, en tu proxy comprado, elígelo como **Servidor de entrada**. Quien visite tu dominio solo ve la página de `/var/www/html`.
+
+**Solo en Kiwi NXT:** SOCKS5 con contraseña y el servidor de entrada necesitan los parches `kiwi-socks5-con-clave` y `kiwi-encadenar-proxies`. En otro Chromium la extensión funciona sin esas 2 cosas.
 
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 

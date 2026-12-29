@@ -70,7 +70,7 @@ Copia `~/kiwi-next-work/uc_keystore/` fuera de la máquina. Sin esa carpeta no p
 ## Probar MV2 después de instalar
 
 1. Abre Kiwi NXT, espera unos segundos y abre `chrome://extensions`.
-2. Deben estar Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev y uBlock Origin (MV2, ya incluido).
+2. Deben estar Kiwi NXT DevKit, Kiwi NXT Tienda, Kiwi NXT Proxy, Tamper Dev y uBlock Origin (MV2, ya incluido).
 3. Si uBlock Origin carga sin el aviso de "ya no es compatible", MV2 funciona.
 4. Otras extensiones: **"+ .crx / .zip"** y elige el `.zip` (no hace falta descomprimirlo). El Modo de desarrollador viene encendido; si lo apagas, las extensiones .zip siguen funcionando (como en Kiwi).
 
@@ -85,8 +85,8 @@ patches/KiwiNext/                  parches propios:
   kiwi-instalar-zip-desde-boton      el botón de chrome://extensions acepta .crx y .zip, y las .crx quedan encendidas
   kiwi-zip-con-subcarpeta            .zip con manifest.json dentro de una carpeta (como en Kiwi)
   kiwi-reiniciar-extensiones         si Android mata una extensión, vuelve sola (máx. 3 veces)
-  kiwi-extensiones-incluidas         trae Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev y uBlock Origin instaladas; las .zip funcionan sin modo desarrollador
-  kiwi-extensiones-incluidas-datos   los .zip de esas cuatro (lo genera scripts/07)
+  kiwi-extensiones-incluidas         trae Kiwi NXT DevKit, Kiwi NXT Tienda, Kiwi NXT Proxy, Tamper Dev y uBlock Origin instaladas; las .zip funcionan sin modo desarrollador
+  kiwi-extensiones-incluidas-datos   los .zip de esas cinco (lo genera scripts/07)
   kiwi-ventanas-de-extension-...     las ventanas emergentes de extensiones se abren como pestaña nueva (como en Kiwi)
   kiwi-popups-de-extensiones-sin-fijar  el menú de una extensión (uBlock, User-Agent Switcher) abre aunque no esté fijada en la barra
   kiwi-aislamiento-como-chrome       aislamiento de sitios como Chrome en Android (menos memoria); el estricto queda en chrome://flags
@@ -112,6 +112,8 @@ patches/KiwiNext/                  parches propios:
   kiwi-cerrar-pestanas-al-salir      corrige la opción de la base: ya no borra las pestañas al cambiar de tema
   kiwi-sin-realidad-aumentada        deja fuera el módulo de Android XR, que trae las librerías de realidad aumentada de Google ya compiladas
   kiwi-proxy-de-extensiones          las extensiones de proxy y VPN funcionan; chrome://proxy avisa si una lo controla
+  kiwi-socks5-con-clave              proxies SOCKS5 con usuario y contraseña, para cualquier extensión
+  kiwi-encadenar-proxies             entrar por un proxy HTTPS y salir por otro HTTP, HTTPS o SOCKS5
   kiwi-pestanas-en-lista             pestañas en lista clásica o en buzón de carpetas (Apariencia; de fábrica, la cuadrícula)
 patches/adelanto/158.0.8127.88-1/  parches de la base adaptados a Chromium 159, mientras la base no lo publique (KN_CHROMIUM en config.env)
 scripts/00..04                     revisar, preparar, firmar, compilar, instalar
@@ -140,7 +142,7 @@ tutoriales/                        esta guía y las guías para principiantes (G
 marca/                             logo: generador (icono.py), PNG, SVG, banner y vista previa
 docs/INFORME.md                    análisis de los repos y del plan
 docs/KIWI-PARIDAD.md               funciones del Kiwi original y su estado en NXT
-extensiones/                       Kiwi NXT DevKit, Kiwi NXT Tienda, Tamper Dev MV3 y la lista de las que vienen incluidas (incluidas.json)
+extensiones/                       Kiwi NXT DevKit, Kiwi NXT Tienda, Kiwi NXT Proxy, Tamper Dev MV3 y la lista de las que vienen incluidas (incluidas.json)
 docs/PLAN-DEVKIT.md                plan y avance del DevKit y de las extensiones incluidas
 docs/SERVIDOR.md                   compilar sin PC: GitHub Actions o servidor rentado
 ```
