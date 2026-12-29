@@ -1878,3 +1878,52 @@ Los 2 errores apuntan a límites de Tinydroid, no a una falla del APK: el mismo 
 **Pruebas del repositorio:** las 604 de `pruebas/correr.sh` pasan, y los 194 enlaces locales funcionan. No se corrió `06-probar-version.sh` porque no cambió ningún parche.
 
 **Sin probar:** zeroemu, porque necesita una Mac con Apple Silicon. Tinydroid en Windows. El script con Kiwi NXT en un Android completo o en un teléfono.
+
+### 10.78 winedroid no sirve para probar Kiwi NXT, y qué otras opciones hay (29 dic 2026)
+
+Osmin propuso probar [winedroid](https://github.com/sohzm/winedroid), preguntó por [WSABuilds](https://github.com/MustardChef/WSABuilds) para Windows, y pidió buscar algo liviano para Linux que sí soporte varios procesos.
+
+**Con qué se probó winedroid**
+
+| | |
+|---|---|
+| Herramienta | winedroid 0.1.0, commit `c19b383cee2dc1686d8c929bc717cbb88441f7dc` (10 dic 2026). No publica versiones listas, así que se armó desde su código, sin sonido ni gráficos por GPU |
+| Cómo se corrió | En Linux x86_64, sin red y con un usuario sin privilegios |
+| Versión de Android | Ninguna: imita las funciones de Android una por una, no trae un Android |
+| APK | `KiwiNXT-arm64-smalldownload.apk` de la `v159.0.8154.112-r3` |
+| SHA-256 del APK | `f6fa81640a6fdfbc66594808dcb418efb8ccdf9d13878d35426f866db7485271` (el publicado) |
+
+**Kiwi NXT no abre en winedroid.** Se detiene en unos 2 segundos con `DEX method onCreate was not found in class ChromeTabbedActivity`. Aunque pasara de ahí, winedroid todavía no corre código nativo: su propio análisis del APK dice `unsupported until native code is reached`, y Kiwi NXT es casi todo `libchrome.so`. En su código, esa respuesta es la misma para cualquier app con código nativo, en Linux y en Mac.
+
+**La app mínima tampoco sirve ahí.** La del reproductor con gestos (10.77) no se cierra, pero la pantalla queda en blanco, con ventana y sin ella. Para saber por qué se armaron 2 apps de control con un texto y un botón:
+
+- Con la pantalla escrita en XML: se ve, y el botón responde.
+- Con la misma pantalla creada desde Java: en blanco. Los controles del reproductor se crean así.
+
+winedroid no tiene adb, así que `scripts/11-probar-apk.sh` no lo puede usar. Su autor dice que está en una etapa muy temprana. **No se agrega como herramienta.** Vale la pena volver a mirarlo cuando corra código nativo.
+
+**Opciones livianas para Linux con varios procesos.** Se encontraron 2 que no piden máquina virtual ni permisos de administrador, y las 2 traducen apps de ARM64 en una PC común. Osmin autorizó correrlas. **Ninguna llegó a abrir Kiwi NXT, por la máquina de la nube y no por el APK:** su núcleo de Linux viene recortado y no deja agregar módulos.
+
+| Opción | Cómo separa los procesos | Qué pasó en la nube |
+|---|---|---|
+| [AHL](https://github.com/Jimbambuli/ahl) 1.0 Beta 1 | Android 16 de código abierto, con cada app en su propio espacio aislado y procesos `isolatedProcess` | No arranca: `no window can show: /dev/udmabuf is missing` |
+| [apklayer](https://github.com/erfanoabdi/apklayer) 0.5.28 | Servicios de Android sueltos, con las apps sobre la máquina de Java de la computadora. Firefox está en su lista de apps que funcionan | No arranca: `no render node for the host graphics HAL`. Pide una tarjeta gráfica, aunque sea simulada |
+
+- La firma del AppImage de AHL coincide con la clave que publica su repositorio, y los 2 archivos de apklayer con su `SHA256SUMS`. Se corrieron sin red, fuera del repositorio y con un usuario sin privilegios.
+- En una PC con Ubuntu 24.04 normal sí están esas piezas. AHL es la que más se acerca a lo que pide Chromium. apklayer le quita el aislamiento a su propio visor web, así que probaría menos.
+
+**Otras opciones, leídas y sin correr**
+
+| Opción | Dónde corre | Qué la frena |
+|---|---|---|
+| [redroid](https://github.com/remote-android/redroid-doc) y [Waydroid](https://github.com/waydroid/waydroid) | Linux con `binder` en el núcleo. Son un Android completo, con todos sus procesos | La máquina de la nube no tiene `binder`. Una PC con Ubuntu sí |
+| [WSABuilds](https://github.com/MustardChef/WSABuilds) 2407.40000.4.0 | Windows 10 22H2 y Windows 11. Es un Android 13 completo en una máquina virtual | La nube es Linux. Pide virtualización, 8 GB de memoria y 10 GB libres. Microsoft dejó de darle soporte el 5 de marzo de 2025 |
+
+- De WSABuilds, su autor avisa que las versiones con servicios de Google se cierran en Windows 11 desde junio de 2025. Si se prueba, conviene la que dice `NoGApps`: Kiwi NXT no necesita esos servicios.
+- **Cuidado con las que traducen ARM64.** En el Android 12 emulado de 10.38, que también traducía, hubo que apagar el aislamiento de procesos para que Kiwi NXT abriera. Puede pasar lo mismo con AHL, apklayer y WSABuilds. Una falla ahí no significa que el APK esté mal.
+
+**La opción más prometedora: redroid en una máquina ARM64 de GitHub.** Kiwi NXT correría sin traducir nada, en un Android completo, y debería ir mucho más rápido que en el emulador. Se revisó que el paquete del núcleo que Ubuntu publica para esas máquinas (`linux-modules-7.0.0-1020-azure`, arm64) trae `binder_linux`. Falta probarlo, y para eso hay que lanzar Actions con permiso de Osmin.
+
+**Mientras tanto**, lo que ya funciona en la nube con varios procesos es el emulador oficial con Android 10 de ARM64: la r3 abrió ahí (10.74). Es lento, pero es un Android completo.
+
+**Sin probar:** Kiwi NXT en AHL, apklayer, Waydroid, redroid y WSABuilds. No cambió ningún parche ni script.
