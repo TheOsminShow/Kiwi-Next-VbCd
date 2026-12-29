@@ -2006,7 +2006,7 @@ No cambió ningún parche ni script.
 
 ### 10.81 Un flujo con botón para sacar capturas en GitHub (29 dic 2026)
 
-**Lo siguiente:** que Osmin autorice una corrida de prueba. Después, unirlo a `main`: GitHub solo muestra el botón **Run workflow** cuando el flujo está en esa rama.
+**Lo siguiente:** unirlo a `main`, cuando Osmin pida el pull request. GitHub solo muestra el botón **Run workflow** cuando el flujo está en esa rama.
 
 Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la guía es `tutoriales/CAPTURAS.md`.
 
@@ -2028,9 +2028,15 @@ Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la
 
 **Qué se probó**
 
-- `pruebas/capturas.sh`: 22 comprobaciones con un Android simulado. Al volver a poner el error de 10.80 a propósito, fallan 8.
+- **Completo en GitHub, una vez**, con la r3 publicada y permiso de Osmin. Tardó 6 minutos y 11 segundos y salieron las 15 capturas: página, inicio, menú, extensiones, administrar extensiones, pestañas, ajustes, tema oscuro, Apariencia y Rendimiento y batería. Llegaron también por el registro.
+- `pruebas/capturas.sh`: 24 comprobaciones con un Android simulado. Al volver a poner el error de 10.80 a propósito, fallan 8.
 - Contra un Android 10 emulado, con sus propios ajustes: encontró un texto bajando por la lista y sacó la captura larga en 3 partes, hasta el final.
 - `kn-bajar-apk.sh` bajó la r3 de verdad y su SHA-256 coincide. Las capturas de 10.80 pasaron por `kn-juntar-capturas.sh` y salieron iguales del registro.
 - `shellcheck`, `actionlint` y los enlaces, sin errores.
 
-**Sin probar:** el flujo completo en GitHub, bajar el APK de un run de Compilar y las pantallas de Kiwi NXT que faltaron en 10.80. No cambió ningún parche.
+**Qué se corrigió después de esa corrida**
+
+- En la página de prueba y en la de inicio, Chromium puso encima el aviso "El Tema oscuro está disponible para los sitios". Ahora el script lo quita con el dedo.
+- **Administrar extensiones** salió en blanco, a medio cargar. Ahora espera a que se vaya la barra de avance y a que la pantalla deje de cambiar.
+
+**Sin probar:** estas 2 correcciones en GitHub (solo pasaron con el Android simulado), bajar el APK de un run de Compilar y los otros 2 idiomas. No cambió ningún parche.

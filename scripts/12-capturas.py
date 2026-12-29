@@ -112,6 +112,13 @@ def quita_avisos(eq):
     """Los de Android (permisos, navegador predeterminado) y los de la app (notificaciones, novedades)."""
     for _ in range(4):
         nodos = eq.nodos()
+        tira = por_id(nodos, 'message_banner')              # la tira de arriba se quita con el dedo, hacia arriba
+        if tira:
+            x1, y1, x2, y2 = caja(tira)
+            x = str((x1 + x2) // 2)
+            eq.shell('input', 'swipe', x, str((y1 + y2) // 2), x, '0', '150')
+            time.sleep(2 * PAUSA)
+            continue
         if any('permissioncontroller' in n.get('package', '') for n in nodos):
             boton = (por_id(nodos, 'permission_deny_button') or por_id(nodos, 'button2')
                      or por_texto(nodos, ('Cancel', 'Cancelar')))
@@ -121,6 +128,15 @@ def quita_avisos(eq):
             return nodos
         eq.toca(boton)
     return eq.nodos()
+
+
+def espera_carga(eq):
+    """Hasta que se vaya la barra de avance de la pagina, y unos segundos mas para que termine de pintar."""
+    for _ in range(20):
+        time.sleep(2 * PAUSA)
+        if not any(n.get('class') == 'android.widget.ProgressBar' for n in eq.nodos()):
+            break
+    time.sleep(2 * PAUSA)
 
 
 def baja(eq, nodos):
@@ -160,13 +176,25 @@ class Capturas:
         self.eq, self.carpeta, self.sitio, self.hechas = eq, carpeta, sitio, 0
 
     def foto(self, nombre):
-        datos = self.eq.pide('exec-out', 'screencap', '-p')
+        datos = self.quieta()
         if not datos.startswith(b'\x89PNG'):
             raise Falta('Android no entrego la captura')
         if not self.eq.viva():
             raise Falta('la app se cerro')
         (self.carpeta / (nombre + '.png')).write_bytes(datos)
         self.hechas += 1
+
+    def quieta(self, iguales=2):
+        """La captura, cuando la pantalla ya no cambia. Si nunca se queda quieta, la ultima."""
+        datos, seguidas, limite = b'', 0, time.monotonic() + 45
+        for _ in range(20):
+            nueva = self.eq.pide('exec-out', 'screencap', '-p')
+            seguidas = seguidas + 1 if nueva == datos else 1
+            datos = nueva
+            if seguidas >= iguales or time.monotonic() > limite:
+                break
+            time.sleep(PAUSA)
+        return datos
 
     def larga(self, nombre, partes=5):
         """Una captura por pantalla, hasta llegar al final de la lista."""
@@ -191,7 +219,7 @@ class Capturas:
             time.sleep(PAUSA)
             nodos = quita_avisos(eq)
             if por_id(nodos, 'menu_button'):
-                time.sleep(3 * PAUSA)                       # que termine de pintar
+                espera_carga(eq)
                 return quita_avisos(eq)
         raise Falta('la barra del navegador no aparecio' if eq.viva() else 'la app se cerro al abrir')
 
@@ -228,7 +256,9 @@ class Capturas:
     def administrar(self):
         self.boton('extensions_menu_button')
         busca(self.eq, ADMINISTRAR)
-        time.sleep(5 * PAUSA)
+        time.sleep(5 * PAUSA)                               # la primera vez tarda en cargar
+        espera_carga(self.eq)
+        self.quieta(4)
         self.larga('administrar-extensiones', 2)
 
     def pestanas(self):

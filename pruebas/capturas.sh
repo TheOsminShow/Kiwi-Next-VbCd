@@ -16,7 +16,7 @@ o = sys.argv[1:]
 open(D + '/ordenes', 'a').write(' '.join(o) + '\n')
 if o[0] == '-s': o = o[2:]
 f = D + '/estado.json'
-e = json.load(open(f)) if os.path.exists(f) else {'en': 'cerrada', 'baja': 0, 'avisos': ['notis', 'navegador'], 'noche': 'no', 'mudo': 0}
+e = json.load(open(f)) if os.path.exists(f) else {'en': 'cerrada', 'baja': 0, 'avisos': ['notis', 'navegador', 'tira'], 'noche': 'no', 'mudo': 0, 'carga': 0, 'pinta': 0}
 en = 'en' if CASO == 'ingles' else 'es'
 def n(texto='', id='', caja=(0, 0, 100, 50), desc='', paq=P, clic='true', lista='false'):
     return '<node text="%s" resource-id="%s" content-desc="%s" package="%s" clickable="%s" scrollable="%s" bounds="[%d,%d][%d,%d]"/>' % (texto, id and P + ':id/' + id, desc, paq, clic, lista, *caja)
@@ -37,12 +37,18 @@ def pantalla():
         return [(n('Kiwi NXT', '', (100, 900, 900, 1000), paq='com.android.permissioncontroller'), 'mal'),
                 (n('CANCEL', '', (400, 1400, 600, 1500), paq='com.android.permissioncontroller'), 'quita')]
     if e['en'] in ('pagina', 'inicio', 'pestanas'):
-        return [(n('', i, (x, 60, x + 120, 200), d), a) for i, d, x, a in BARRA]
+        extra = []
+        if e['avisos']: extra.append((n('', 'message_banner', (50, 210, 1030, 460)), 'mal'))
+        if e['carga']: extra.append((n('', '', (0, 200, 1080, 206), clic='false').replace('<node ', '<node class="android.widget.ProgressBar" '), ''))
+        return extra + [(n('', i, (x, 60, x + 120, 200), d), a) for i, d, x, a in BARRA]
     pag = LISTAS[e['en']][e['baja']]
-    return [(n('', '', (100, 200, 1000, 2000), clic='false', lista='true'), '')] + [(n(t, '', (120, 300 + 200 * k, 900, 400 + 200 * k)), a) for k, (t, a) in enumerate(pag)]
+    barra = [(n('', '', (0, 200, 1080, 206), clic='false').replace('<node ', '<node class="android.widget.ProgressBar" '), '')] if e['carga'] else []
+    return barra + [(n('', '', (100, 200, 1000, 2000), clic='false', lista='true'), '')] + [(n(t, '', (120, 300 + 200 * k, 900, 400 + 200 * k)), a) for k, (t, a) in enumerate(pag)]
 s, sale = ' '.join(o), 0
 if s == 'exec-out screencap -p':
-    if CASO != 'sin-captura': sys.stdout.buffer.write(b'\x89PNG\r\n\x1a\n' + (e['en'] + str(e['baja']) + e['noche'] + str(len(e['avisos']))).encode())
+    a_medias = 'cargando' if e['carga'] else 'pintando%d-' % e['pinta'] if e['pinta'] or CASO == 'video' else ''
+    e['pinta'] = e['pinta'] + 1 if CASO == 'video' else max(0, e['pinta'] - 1)
+    if CASO != 'sin-captura': sys.stdout.buffer.write(b'\x89PNG\r\n\x1a\n' + (a_medias + e['en'] + str(e['baja']) + e['noche'] + str(len(e['avisos']))).encode())
 elif s == 'shell echo vivo':
     if CASO == 'mudo': time.sleep(30)
     print('' if CASO == 'ninguno' else 'vivo')
@@ -51,12 +57,13 @@ elif s == 'shell pidof ' + P: print('' if e['en'] == 'cerrada' else 2500)
 elif s == 'shell getprop ro.build.version.sdk': print(29 if CASO == 'viejo' else 35)
 elif s.startswith('shell cmd locale set-app-locales '): pass
 elif s == 'shell am force-stop ' + P: e.update(en='cerrada', baja=0)
-elif s.startswith('shell am start '): e.update(en='cerrada' if CASO == 'se-cierra' else 'pagina', baja=0)
+elif s.startswith('shell am start '): e.update(en='cerrada' if CASO == 'se-cierra' else 'pagina', baja=0, carga=2, pinta=2)
 elif s == 'shell cmd uimode night': print('Night mode: ' + e['noche'])
 elif s.startswith('shell cmd uimode night '): e['noche'] = o[-1]
 elif s.startswith('shell uiautomator dump '):
-    e['mudo'] += 1
+    e['mudo'] += 1; e['carga'] = max(0, e['carga'] - 1)
     if e['mudo'] % 3: print('<hierarchy>' + ''.join(x for x, _ in pantalla()) + '</hierarchy>')      # 1 de cada 3 veces no contesta
+elif s.startswith('shell input swipe ') and e['avisos'] and o[5] == '0': e['avisos'].remove('tira')
 elif s.startswith('shell input swipe '):
     if e['en'] in LISTAS: e['baja'] = min(e['baja'] + 1, len(LISTAS[e['en']]) - 1)
 elif s.startswith('shell input tap '):
@@ -66,7 +73,7 @@ elif s.startswith('shell input tap '):
         if a and x1 <= x < x2 and y1 <= y < y2:
             if a == 'mal': open(D + '/mal', 'a').write(nodo + '\n')
             elif a == 'quita': e['avisos'].pop(0)
-            else: e.update(en=a, baja=0)
+            else: e.update(en=a, baja=0, carga=6 if a == 'administrar' else 0, pinta=3 if a == 'administrar' else 0)
             break
 else: open(D + '/raras', 'a').write(s + '\n'); sale = 1
 json.dump(e, open(f, 'w'))
@@ -85,6 +92,7 @@ lanzar ingles --solo inicio,administrar,rutas --rutas 'Ajustes > Apariencia'
 lanzar sin-mas --solo inicio
 lanzar sin-ajustes --solo ajustes,pestanas
 lanzar viejo --solo pagina --idioma es
+lanzar video --solo pagina
 for c in se-cierra sin-captura; do lanzar "$c" --solo pagina; done
 for c in ninguno sin-app mudo; do lanzar "$c"; done
 lanzar mal-pedido --solo inicio,nada
@@ -101,6 +109,8 @@ ok "listas largas: una captura por parte, sin repetir la ultima" eval 'muestra b
 ok "tema oscuro: 2 capturas, y deja el tema como estaba" eval 'muestra bien oscuro-pagina pagina0yes0 && muestra bien oscuro-inicio inicio0yes0 && [[ "$(grep "uimode night " "$T/bien/ordenes" | tail -n 1)" == *" no" ]]'
 ok "rutas: sin tildes ni mayusculas, bajando por la lista y con el nombre de cada idioma" eval 'muestra bien configuracion-apariencia apariencia0no0 && muestra bien ajustes-rendimiento-y-bateria rendimiento0no0'
 ok "avisos: toca los de rechazar y nunca los otros" eval '! ls "$T"/*/mal'
+ok "espera a que la pagina cargue y termine de pintar" eval '! grep -lE "cargando|pintando" "$T"/bien/s/*.png'
+ok "una pagina que nunca se queda quieta: igual la captura" eval 'sale video 0 && [[ -s "$T/video/s/pagina.png" ]]'
 ok "idioma: lo cambia solo en la app" ordeno bien "set-app-locales org.kiwinext.browser --user 0 --locales es-419"
 ok "usa el equipo elegido en todas las ordenes" eval '! grep -qv "^-s ABC123 " "$T/bien/ordenes"'
 ok "capturas.txt dice lo que salio" tiene "$T/bien/s/capturas.txt" "no falto ninguna pantalla"

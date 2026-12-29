@@ -1,6 +1,6 @@
 # Sacar capturas de Kiwi NXT sin teléfono
 
-Entra a [**Actions > Capturas**](../../../actions/workflows/capturas.yml), toca **Run workflow** y luego el botón verde. En unos 5 minutos tienes las capturas de una versión, tomadas en un Android 15 completo.
+Entra a [**Actions > Capturas**](../../../actions/workflows/capturas.yml), toca **Run workflow** y luego el botón verde. En unos 7 minutos tienes las capturas de una versión, tomadas en un Android 15 completo.
 
 El botón aparece cuando el flujo ya está en la rama `main`. No compila, no publica y no usa tus llaves.
 
