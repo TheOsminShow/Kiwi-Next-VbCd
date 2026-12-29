@@ -60,7 +60,7 @@ Al 27 de diciembre de 2026:
 - **Commits fijos:** `config.env` anota el commit exacto de la base y de ungoogled-chromium. Si su etiqueta se mueve a otro código, no se compila (INFORME 10.75).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
-- **En la rama `claude/beautiful-bell-4mbcif`, sin compilar el APK todavía:** 12 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi y la zona horaria que ven los sitios (INFORME 10.83).
+- **En la rama `claude/beautiful-bell-4mbcif`, sin compilar el APK todavía:** 14 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi, la zona horaria que ven los sitios, el aviso de la wifi que pide iniciar sesión y el ajuste avanzado para apagar ECH (INFORME 10.83 y 10.84).
 
 Lo que trae:
 
@@ -169,7 +169,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 6. Subir a mano la imagen para compartir (`marca/kiwi-nxt-social.png`) en **Settings > General > Social preview**. La que está puesta es una anterior.
 7. Probar en el teléfono las listas de INFORME 10.65 (etapa 4), 10.66 (protección), 10.67 (el reproductor con gestos) y 10.68 (modo ligero, borrar al salir e interfaz de un toque). Medir la memoria en Ligero y en Completo con `tutoriales/MEDIR-MEMORIA.md`.
 8. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
-9. Los 12 parches de INFORME 10.83: compilarlos en la próxima versión, pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir los de su tabla "Los decide Osmin".
+9. Los 14 parches de INFORME 10.83 y 10.84: compilarlos en la próxima versión, pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir lo que queda de su tabla "Los decide Osmin" (contenedores).
 10. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
 
 ---

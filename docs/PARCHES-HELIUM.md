@@ -19,7 +19,7 @@ La licencia de Helium es la GPL-3.0, la misma de este proyecto. Cada parche nues
 
 ## 2. Lo que se pasó ahora
 
-Los 12 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
+Los 14 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
 
 | Parche | Qué hace | Origen | Privacidad | Carga |
 |---|---|---|---|---|
@@ -30,6 +30,8 @@ Los 12 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Hel
 | `helium/core/omnibox-suggestions` | 2 interruptores: sugerencias del historial y de los marcadores. Vienen encendidos | Helium, con ajustes de Android | Mejora si los apagas | Baja si los apagas |
 | `helium/core/noise/kiwi-perfil-privacidad` | El segundo perfil del ruido. Ver la sección 3 | Propio, sobre el ruido de Helium | Mejora | Igual |
 | `helium/core/noise/kiwi-zona-horaria` | Eliges la zona horaria que ven los sitios | Propio | Mejora con VPN o proxy | Igual |
+| `helium/core/kiwi-wifi-con-inicio-de-sesion` | Si una página no carga porque la wifi pide iniciar sesión, como en un hotel, lo dice y abre la página de esa red | Versión propia de `connectivity-check`, sin servidor | Igual | Igual |
+| `helium/core/network/kiwi-ech-opcional` | En **Avanzado**, un ajuste para apagar ECH cuando una red o un sitio falla con él. Viene encendido. Si una página no carga y puede ser por eso, el navegador ofrece probar sin él | Versión propia de `disable-ech-flag` | Baja solo mientras lo apagues | Igual |
 | `helium/ui/improve-flags-webui` | `chrome://flags` dice si "Default" significa encendido o apagado, y muestra la descripción completa en el teléfono | Helium | Igual | Igual |
 | `helium/ui/generate-standard-qr-codes` | Los códigos QR de Compartir salen normales, sin el dinosaurio, y se leen mejor | Helium | Igual | Igual |
 | `upstream-fixes/devtools-detached-contents-context` | El navegador ya no se cierra si una extensión depura una página justo cuando esa página se cierra | Arreglo de Chromium, por Helium | Igual | Igual |
@@ -75,6 +77,8 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 **¿No basta con borrar los datos?** Borrar los datos, a mano o al salir, quita las cookies y también cambia el ruido. Con cualquiera de los 2 perfiles, el sitio te ve como alguien nuevo en lo que el ruido cambia. Lo que no cambia al borrar es lo demás: modelo, gráficos, voces, idiomas, medidas. Eso es lo que cubre Privacidad Kiwi. Además, antes, borrar los datos de **un solo sitio** no le cambiaba el ruido. Ahora sí, en los 2 perfiles.
 
 **Lo que ningún perfil cambia:** tu dirección IP, tu cuenta si inicias sesión, el tamaño de la pantalla y la forma en que el navegador inicia la conexión segura. Los precios también dependen de tu ubicación, la fecha y la demanda. Por eso no promete precios más bajos. Lo que hace es quitarles formas de saber que ya habías entrado.
+
+**ECH y el ruido.** Son cosas distintas: el ruido cambia lo que mide la página, y ECH es parte del primer mensaje de la conexión. Apagar ECH no cambia el ruido, pero la conexión deja de parecerse a la de un Chrome normal, y algunos sitios comparan eso. Con Privacidad Kiwi conviene dejarlo encendido. Por eso su ajuste está en la misma pantalla, en **Avanzado**, y lo explica.
 
 **Para comparar precios:** Privacidad Kiwi, VPN o proxy, la zona horaria de ese país y borrar los datos entre una visita y otra.
 
@@ -127,6 +131,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 |---|---|
 | `sync/*` (17 parches), `services-prefs`, `services-schema-nag`, `proxy-extension-downloads`, `component-updates`, `ublock-helium-services`, `add-native-bangs` | Dependen de los servidores de Helium |
 | `ublock-install-as-component`, `ublock-reconfigure-defaults`, `ublock-setup-sources`, `fixups-component-setup`, `add-component-managed-schema-support` | Es la forma de Helium de incluir uBlock. Aquí ya viene incluido de otra manera |
+| `translate/*` (4) y su aviso en `helium/ui` | Son solo el hueco para enchufar un traductor. No traen ningún servidor, ni API, ni traductor, y Helium los deja apagados. Copiarlos no traduciría nada |
 | `enable-crlset-compact-serials` | Necesita el actualizador de componentes, que está apagado |
 | `pins/*` (8), `tab-cycling-mru`, `close-tabs-to-left`, `mute-tab-context-menu`, `hibernate-tab-context-menu`, `copy-url-tab-context-menu`, `browser-window-context-menu`, `simplify-context-menu`, `shift-right-click-context-menu`, `force-paste-action`, `degoogle-context-menu`, `keyboard-shortcuts`, `custom-keyboard-shortcuts`, `add-middle-click-autoscroll-flag`, `open-new-tabs-next-to-active-tab-option`, `enable-tab-hover-cards`, `enable-back-to-opener`, `disable-touch-ui`, `ui-density-prefs`, `enable-glow-up-features`, `disable-bookmarks-bar`, `bookmark-open-all-confirmation-flag`, `disable-side-panel-flyover`, `disable-top-chrome-webui-preload`, `disable-webui-omnibox`, `disable-actions-for-browser-commands`, `remove-dead-toolbar-actions`, `enable-screenshots` | Son del ratón, del teclado o de la ventana de la PC |
 | `onboarding-page`, `custom-profile-avatar`, `change-chromium-branding`, `add-helium-versioning`, `add-update-channel-flag`, `add-updater-preference`, `reenable-update-checks`, `add-default-browser-reject-button`, `update-default-browser-prefs`, `disable-update-toast`, `disable-user-education-nags` | Bienvenida, marca y actualizador de Helium en la PC. Kiwi NXT tiene los suyos |
@@ -137,14 +142,14 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 
 ### Los decide Osmin: suben la carga o bajan la privacidad
 
-| Helium | Qué da | Qué cuesta | Recomendación |
+| Helium | Qué da | Qué cuesta | Decisión |
 |---|---|---|---|
-| `web-push-service` | Notificaciones de sitios sin Google | Una conexión siempre abierta (batería) y un servidor ajeno que hay que elegir | No por ahora |
-| `add-cache-encryption-flag` | Cifra la caché con una llave que se pierde al cerrar | Más trabajo del procesador en cada página. Android ya cifra el almacenamiento | No, o como opción apagada |
-| `network/disable-ech-flag` | Arregla la conexión en algunas redes | Baja la privacidad: la red vuelve a ver a qué sitio entras | No |
-| `containers/*` (4), más 4 de `brave` | Pestañas con cookies separadas. Es lo mejor para comparar precios con varias "personas" a la vez | Más memoria y mucho trabajo: hay que hacer toda la pantalla de Android | Sí, como proyecto aparte |
-| `connectivity-check` | Detecta el wifi que pide iniciar sesión en una página | Pregunta a un servidor cada vez que cambias de red | No |
-| `translate/*` (4) | Traducir páginas sin Google | El texto de la página sale a otro servidor | Solo con un traductor dentro del teléfono |
+| `web-push-service` | Notificaciones de sitios sin Google | Una conexión siempre abierta (batería) y un servidor ajeno que hay que elegir | Fuera por ahora. Falta que Osmin lo confirme |
+| `add-cache-encryption-flag` | Cifra la caché con una llave que se pierde al cerrar | Más trabajo del procesador en cada página. Android ya cifra el almacenamiento | Fuera por ahora. Falta que Osmin lo confirme |
+| `network/disable-ech-flag` | Arregla la conexión en algunas redes | Baja la privacidad: la red vuelve a ver a qué sitio entras | Sí, como opción avanzada y apagada de fábrica. Hecho |
+| `containers/*` (4), más 4 de `brave` | Pestañas con cookies separadas. Es lo mejor para comparar precios con varias "personas" a la vez | Más memoria y mucho trabajo: hay que hacer toda la pantalla de Android | Sin decidir. La recomendación es hacerlo como proyecto aparte |
+| `connectivity-check` | Detecta la wifi que pide iniciar sesión en una página | El de Helium pregunta a un servidor suyo cuando una página segura no carga. El nuestro no pregunta a ninguno: Android ya hizo esa prueba | Sí. Hecho |
+| `translate/*` (4) | Traducir páginas sin Google | Haría falta un servidor, y el texto de la página saldría a él | Solo si Helium ya tenía el servidor puesto. No lo tiene, así que no |
 
 ## 5. `helium/ui` y `helium/settings`
 
@@ -158,13 +163,13 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | # | Tarea | Estado |
 |---|---|---|
 | 1 | Clasificar los 471 parches | Hecho |
-| 2 | Pasar los que sirven y organizarlos por carpetas | Hecho: 12 parches |
+| 2 | Pasar los que sirven y organizarlos por carpetas | Hecho: 14 parches |
 | 3 | Perfil Privacidad Kiwi y zona horaria | Hecho |
 | 4 | Comprobar que entran limpios en Chromium 159 | Hecho |
 | 5 | Compilar los archivos de C++ que cambian | Hecho: 44 de 46, en una compilación parcial para Linux. Los otros 2 solo existen en Android |
 | 6 | Compilar el APK completo | Falta. Lo lanza Osmin |
 | 7 | Probar en un teléfono con la lista de la sección 7 | Falta |
-| 8 | Decidir los de la tabla "Los decide Osmin" | Falta |
+| 8 | Decidir los de la tabla "Los decide Osmin" | Hecho con 3. Faltan los contenedores, y confirmar que `web-push-service` y `add-cache-encryption-flag` se quedan fuera |
 | 9 | Apagar `kOptimizationHints` para gastar menos memoria al abrir | Idea para después de la 159 |
 
 ## 7. Qué probar en el teléfono
@@ -177,3 +182,6 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 6. Con un proxy, probar una página de fugas de WebRTC: no tiene que salir tu dirección real.
 7. Jugar algo en 3D y ver un mapa con Privacidad Kiwi: no tienen que verse raros ni más lentos.
 8. Apagar las sugerencias del historial y de los marcadores, y escribir en la barra de direcciones.
+9. En una wifi que pida iniciar sesión, sin datos móviles: abrir una página. Tiene que salir "Esta red pide iniciar sesión", y el botón tiene que abrir la página de esa red. Al entrar, la primera página carga sola en poco tiempo.
+10. En **Protección contra el rastreo > Avanzado**, poner ECH en "Siempre apagado" y abrir `https://www.cloudflare.com/cdn-cgi/trace`: tiene que decir `sni=plaintext`. Al volver a encenderlo, con DNS seguro, puede decir `sni=encrypted`.
+11. Usar el navegador unos días con todo como viene: el aviso de ECH no tiene que salir en páginas que cargan bien.

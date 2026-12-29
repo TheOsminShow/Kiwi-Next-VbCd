@@ -2100,3 +2100,34 @@ Osmin pidió 2 cosas: pasar a Kiwi NXT todos los parches de Helium que sirvan en
 - `pruebas/correr.sh` de `base`, `arbol`, `servidor`, `errores`, `tramo`, `ublock`, `actualizaciones` y `extensiones`: 189 comprobaciones, todas pasan. Hay 7 nuevas para las subcarpetas.
 
 **Sin probar:** el APK completo, el Java de los ajustes (solo se revisó que esté bien escrito, no que compile con lo demás) y todo lo que se ve en un teléfono.
+
+### 10.84 Aviso de la wifi que pide iniciar sesión, y ECH opcional (29 dic 2026)
+
+**Lo siguiente:** compilar el APK, cuando Osmin quiera, y probar los puntos 9 a 11 de `docs/PARCHES-HELIUM.md`, sección 7.
+
+Osmin decidió sobre los parches de Helium que quedaban en duda: sí a `connectivity-check`, sí al traductor solo si Helium ya traía su servidor puesto, y `disable-ech-flag` como algo opcional y avanzado, para cuando una red o un sitio no carga y el navegador lo detecte.
+
+**Qué se hizo**
+
+- **`helium/core/kiwi-wifi-con-inicio-de-sesion`.** Cuando una página no carga y Android dice que la red pide iniciar sesión, sale un aviso con un botón que abre la página de esa red. Antes, en Android, Chromium solo lo sabía si fallaba el certificado. Si el DNS seguro no tiene alternativa, el botón abre los ajustes de wifi de Android, porque esas redes bloquean ese DNS hasta que entras.
+- **`helium/core/network/kiwi-ech-opcional`.** En **Protección contra el rastreo > Avanzado** hay un ajuste con 3 opciones: encendido y preguntar si algo no carga (así viene), siempre encendido y siempre apagado. Si una página con HTTPS falla con un error que puede ser de ECH, ofrece probar sin él, una vez por sitio. Si así carga, queda apagado hasta abrir otra vez el navegador. Si tampoco carga, lo vuelve a encender y lo dice.
+- **El traductor no entra.** Los 4 parches de Helium son el hueco para enchufar un traductor: no traen servidor, ni API, ni traductor, y vienen apagados. Nadie llama a la función que registraría uno.
+- **`web-push-service` y `add-cache-encryption-flag` siguen fuera**, a la espera de que Osmin lo confirme.
+
+**Qué se aprendió**
+
+- **La prueba de conexión no necesita servidor en Android.** El de Helium pregunta a `heliumconnectivitycheck.com`. Android ya hace esa prueba al conectarse, y se le puede preguntar el resultado sin salir a internet.
+- **Quedaba una dirección de Google:** el aviso de certificado de Chromium abría `connectivitycheck.gstatic.com` para llegar a la página de la red. Ahora los 2 avisos abren `neverssl.com`, que existe para eso, y solo cuando tocas el botón.
+- **Apagar ECH no cambia el ruido, pero sí cómo se ve la conexión.** Chrome manda esa parte del mensaje siempre, hasta en sitios que no la usan. Sin ella, el teléfono se distingue más. Por eso no se apaga solo, y el ajuste lo explica.
+- **Chromium ya tenía el ajuste de ECH por dentro** (`ssl.ech_enabled`), y se aplica al momento, también en HTTP/3. No hizo falta tocar el código de red.
+- **Se pueden comprobar los tipos del Java sin el SDK de Android completo.** `javac` con el código de Chromium, las constantes generadas por sus propios scripts y unas piezas simuladas de androidx encuentra los errores en segundos. Encontró uno de verdad: una clase del DNS seguro que no se puede usar desde fuera de su paquete.
+
+**Qué se probó**
+
+- `scripts/06-probar-version.sh`: los 2 entran limpios en Chromium 159.0.8154.112. Sigue marcando `proteccion-5`, por lo mismo de 10.83: esta red no deja bajar los archivos de BoringSSL.
+- **Cuándo avisa y cuándo no:** las 2 clases nuevas, sin cambios en su lógica, con una red y un navegador simulados. 51 comprobaciones: un corte suelto no avisa, dos seguidos sí, los errores ajenos a ECH no, sin red no, una recarga cancelada no confunde, y las redes con inicio de sesión tienen prioridad.
+- Los tipos de todo el Java de los 14 parches, contra el código de Chromium. En 10.83 solo se había revisado que estuviera bien escrito.
+- Los textos nuevos, en español de España, de Latinoamérica y en inglés.
+- `pruebas/correr.sh` de `base`, `arbol`, `servidor`, `errores`, `tramo`, `ublock`, `actualizaciones` y `extensiones`: 189 comprobaciones, todas pasan. También `shellcheck` y los enlaces.
+
+**Sin probar:** el APK completo, y los 2 avisos en un teléfono con una red de verdad que pida iniciar sesión o que bloquee ECH.
