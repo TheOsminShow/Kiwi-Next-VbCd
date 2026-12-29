@@ -17,7 +17,9 @@ Lo instala encima, lo abre, espera, lo cierra y lo reabre 2 veces. En cada vuelt
 | [Tinydroid](https://github.com/zhinea/tinydroid) 0.11.4 | Windows y Linux de 64 bits | **Solo apps mínimas** con el código de un parche | Probado en Linux el 29 de diciembre de 2026. **Kiwi NXT no abre en él** |
 | [zeroemu](https://github.com/zeroemu/zeroemu) 0.8.0 | Solo Mac con Apple Silicon | APK completos en Android 16, con páginas de memoria de 4 KB y de 16 KB | **Sin probar por nosotros** |
 
-**No sirve: [winedroid](https://github.com/sohzm/winedroid).** Kiwi NXT no abre, porque todavía no corre código nativo, y nuestra app mínima sale en blanco. Otras que se miraron (AHL, apklayer, redroid, Waydroid y WSABuilds) están en [INFORME.md](../docs/INFORME.md), sección 10.78, con lo que pide cada una.
+**No sirve: [winedroid](https://github.com/sohzm/winedroid).** Kiwi NXT no abre, porque todavía no corre código nativo, y nuestra app mínima sale en blanco. Otras que se miraron (AHL, apklayer, Waydroid y WSABuilds) están en [INFORME.md](../docs/INFORME.md), sección 10.78, con lo que pide cada una.
+
+**[redroid](https://github.com/remote-android/redroid-doc) con Android 11 tampoco**, en una máquina de GitHub: arranca en 14 segundos, pero Kiwi NXT se cierra al abrir. La causa es ese Android y no el APK. Con Android 15 o 16 falta probarlo (sección 10.79).
 
 Tinydroid y zeroemu son proyectos ajenos y cambian rápido. Se bajan de sus páginas: no van en este repositorio ni en GitHub Actions. Tinydroid solo permite usos no comerciales (licencia PolyForm Noncommercial).
 

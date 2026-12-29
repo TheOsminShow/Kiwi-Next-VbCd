@@ -1922,8 +1922,50 @@ winedroid no tiene adb, así que `scripts/11-probar-apk.sh` no lo puede usar. Su
 - De WSABuilds, su autor avisa que las versiones con servicios de Google se cierran en Windows 11 desde junio de 2025. Si se prueba, conviene la que dice `NoGApps`: Kiwi NXT no necesita esos servicios.
 - **Cuidado con las que traducen ARM64.** En el Android 12 emulado de 10.38, que también traducía, hubo que apagar el aislamiento de procesos para que Kiwi NXT abriera. Puede pasar lo mismo con AHL, apklayer y WSABuilds. Una falla ahí no significa que el APK esté mal.
 
-**La opción más prometedora: redroid en una máquina ARM64 de GitHub.** Kiwi NXT correría sin traducir nada, en un Android completo, y debería ir mucho más rápido que en el emulador. Se revisó que el paquete del núcleo que Ubuntu publica para esas máquinas (`linux-modules-7.0.0-1020-azure`, arm64) trae `binder_linux`. Falta probarlo, y para eso hay que lanzar Actions con permiso de Osmin.
+**redroid en una máquina ARM64 de GitHub** era la opción más prometedora: Kiwi NXT corre ahí sin traducir nada, en un Android completo. Se probó el mismo día. El resultado está en 10.79.
 
 **Mientras tanto**, lo que ya funciona en la nube con varios procesos es el emulador oficial con Android 10 de ARM64: la r3 abrió ahí (10.74). Es lento, pero es un Android completo.
 
-**Sin probar:** Kiwi NXT en AHL, apklayer, Waydroid, redroid y WSABuilds. No cambió ningún parche ni script.
+**Sin probar:** Kiwi NXT en AHL, apklayer, Waydroid y WSABuilds. No cambió ningún parche ni script.
+
+### 10.79 redroid en GitHub: Android 11 arranca en 14 segundos, pero Kiwi NXT se cierra (29 dic 2026)
+
+**Lo siguiente:** si Osmin lo autoriza, repetir la misma prueba con Android 16 (`redroid/redroid:16.0.0-latest`). Con Android 11, 12 o 13 volvería a fallar igual.
+
+**Qué se probó.** Osmin autorizó una sola corrida en GitHub Actions y eligió Android 11. El flujo fue temporal: corrió una vez y se borró. No usó llaves, no compiló y no publicó nada.
+
+| Dato | Valor |
+|---|---|
+| Máquina | `ubuntu-24.04-arm` de GitHub, 4 núcleos ARM64 y 16 GB |
+| Imagen | `redroid/redroid:11.0.0-latest`, `sha256:60b0810684be4578733a847be3314c50b70f73bc92405b5a627ebe9b633ebb5e` |
+| Android | 11 (API 30), arm64-v8a, páginas de memoria de 4 KB, SELinux apagado |
+| APK | `KiwiNXT-arm64-smalldownload.apk` de la r3 publicada, sin cambios |
+| SHA-256 del APK | `f6fa81640a6fdfbc66594808dcb418efb8ccdf9d13878d35426f866db7485271` |
+| Script | `scripts/11-probar-apk.sh`, con 45 segundos por apertura |
+
+**Qué pasó**
+
+- Android arrancó en 14 segundos. La corrida completa tardó 5 minutos y 12 segundos, casi todo en esperas puestas a propósito.
+- Kiwi NXT se instaló bien, pero **se cerró sola en las 3 aperturas**, menos de medio segundo después de empezar a cargar: `Fatal signal 5 (SIGTRAP)` dentro de `libchrome.so`.
+- Como no quedó abierta, no se pudo revisar la página de inicio, las páginas web, las extensiones, uBlock Origin, el menú ni los ajustes.
+
+**Por qué se cierra.** Es una diferencia de ese Android con el núcleo de GitHub, no una falla del APK:
+
+1. En las 3 aperturas, la última línea de Chromium antes del cierre es `SharedMemoryRegionGetProtectionFlags failed`.
+2. Chromium comparte memoria entre sus procesos. En un teléfono con Android 11 usa `/dev/ashmem`. El núcleo de GitHub ya no lo trae, así que redroid usa el reemplazo, `memfd`.
+3. Chromium 159 acepta `memfd` solo si viene sellado para que nadie le cambie el tamaño (`IsMemfdFd`, en `base/android/linker/ashmem.cc`).
+4. El Android de esa imagen no lo sella. Se revisó su `libcutils.so`: no tiene esa parte.
+
+En el código de Android, el sello no está en 11, 12, 13 ni en la primera 14, y sí en 15 y 16. **Las imágenes de redroid con Android 15 y 16 ya lo traen**: se bajaron y se revisó su `libcutils.so`, sin correrlas. Eso quita esta causa. No asegura que no aparezca otra.
+
+El cierre de Tinydroid con una dirección web (10.77) muestra el mismo mensaje, y también imita Android 11. Puede ser la misma causa, pero no se confirmó.
+
+**Para sacar capturas de las funciones**
+
+- Cada captura de 1080 x 2280 tarda unos 0.4 segundos y sale nítida. Las de esta corrida solo muestran el inicio de Android, porque Kiwi NXT ya se había cerrado.
+- Desde la nube no se pueden bajar los archivos adjuntos de Actions, pero sí el registro. Las capturas llegaron completas dentro del registro, y su SHA-256 coincidió.
+- Falta lo principal: que Kiwi NXT se quede abierta. Hasta entonces, las capturas siguen saliendo del emulador con Android 10 (10.74).
+
+**No sirve para aprobar** memoria, batería, velocidad ni aislamiento de procesos: esta imagen corre con SELinux apagado.
+
+**Sin probar:** redroid con Android 15 y 16. No cambió ningún parche ni script.
