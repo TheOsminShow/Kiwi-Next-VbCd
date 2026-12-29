@@ -1832,3 +1832,49 @@ El primer pull request de Dependabot (#75) salió en rojo por una prueba que no 
 - **Qué pasó:** la prueba suponía que `/lento`, que tarda 250 ms a propósito, siempre es la petición más lenta. Si otra tarda más, el DevKit la pone primero, que es lo correcto, y la prueba fallaba. Al retrasar otra petición a propósito salió ese mismo fallo y ningún otro. El registro de GitHub no dice cuál fue la lenta esa vez.
 - **Qué cambió:** la prueba compara el orden de la lista con lo que tardó de verdad cada petición, y revisa que sea distinto del orden de llegada. Si falla, dice los tiempos.
 - **Qué se comprobó:** pasa normal y con otra petición más lenta. Falla si se le quita el orden al DevKit o si se pone al revés. El DevKit no cambió.
+
+### 10.77 Tinydroid y zeroemu para probar APK: qué sirvió y qué no (29 dic 2026)
+
+Osmin pidió sumar dos herramientas para probar APK y parches: [Tinydroid](https://github.com/zhinea/tinydroid) (Windows y Linux) y [zeroemu](https://github.com/zeroemu/zeroemu) (Mac con Apple Silicon). Antes de escribir nada se probó si Kiwi NXT abre en Tinydroid.
+
+**Con qué se probó**
+
+| | |
+|---|---|
+| Herramienta | Tinydroid 0.11.4 para Linux, con `--no-stats` y un usuario sin privilegios |
+| Versión de Android | 11 (API 30), arm64-v8a, pantalla de 720 x 1280 |
+| APK | `KiwiNXT-arm64-smalldownload.apk` de la `v159.0.8154.112-r3` |
+| SHA-256 del APK | `f6fa81640a6fdfbc66594808dcb418efb8ccdf9d13878d35426f866db7485271` (el publicado) |
+| SHA-256 de Tinydroid | `728fbaa6ff1b8fdf5a82bddf26ec57c9b6358e8214aa1d19075c7893212dd1b7` (el de su `SHA256SUMS`) |
+
+**Kiwi NXT no abre en Tinydroid.** Se instala bien, pero se cierra en cerca de 1 segundo, antes de mostrar nada. Pasó en los 11 arranques que se revisaron en el registro de Tinydroid, con 2 errores según cómo se abra:
+
+- **Desde el icono (5 de 5):** `IllegalStateException: Trying to change the LibraryProcessType from 1 to 2`, al arrancar `SandboxedProcessService0`. Chromium carga cada página en un proceso aparte. Tinydroid tiene un solo proceso, así que arranca ese servicio dentro del navegador, y Chromium no lo permite.
+- **Con una dirección web (6 de 6):** llega un poco más lejos y se detiene dentro de `libchrome.so` (`SIGTRAP`), justo después de `SharedMemoryRegionGetProtectionFlags failed`. Lo más probable es que Tinydroid no conteste los permisos de la memoria compartida que Chromium usa entre procesos. No se confirmó.
+
+Los 2 errores apuntan a límites de Tinydroid, no a una falla del APK: el mismo archivo abrió en Android 10 emulado (10.74). Por eso no se pudieron revisar la página de inicio, una página web, las extensiones ni uBlock Origin. No se cambió el APK ni se usó `--no-sandbox` u otra opción parecida.
+
+**Una app mínima con código real sí funciona.** Se armó una app "debuggable" con `KiwiPlayerView.java` y los dibujos de `reproductor-con-gestos.patch`, sin cambios, y un video de mentira. Por adb respondieron pausa, saltar 10 segundos, deslizar para moverse, brillo, volumen, menú de velocidad, bloqueo, mantener para ir más rápido y doble toque. `uiautomator` leyó todos los botones. El doble toque necesita una pausa corta entre los 2 toques (`sleep 0.1`).
+
+**Qué quedó**
+
+- **`scripts/11-probar-apk.sh`:** instala un APK encima en el equipo que adb tenga conectado, lo abre, lo cierra y lo reabre 2 veces, busca cierres y guarda capturas, logcat e informe fuera del repositorio. Nunca desinstala ni borra datos.
+- **`pruebas/probar-apk.sh`:** 33 comprobaciones con un adb simulado. Corre en cada pull request.
+- **`tutoriales/PROBAR-APK.md`:** cómo usar cada herramienta y qué no demuestra.
+- **`AGENTS.md`, sección 5:** el orden para probar un parche o un APK.
+
+**Qué se comprobó del script**
+
+- En un Android 10 emulado (x86_64, emulador 37.4.5) con apps mínimas: una sana sale bien, y detecta un cierre de Java, uno nativo y uno que solo pasa al reabrir. Una app que no responde se comprobó con el registro de otra app del mismo Android, no con la nuestra.
+- En Tinydroid: la app sana sale bien, y la que se cierra y Kiwi NXT salen con error.
+- Con el bash 3.2 que traen las Mac, en Linux. No se corrió en una Mac.
+
+**Lo que se aprendió**
+
+- Tinydroid no manda a `adb logcat` los cierres de las apps, ni siquiera de las "debuggable". Solo salen en su propio registro. Un script que solo busque `FATAL EXCEPTION` diría que todo va bien, así que este también revisa que el proceso siga vivo y sea el mismo.
+- Tinydroid dejó de contestar varias veces después de cerrar Kiwi NXT por adb. Cada orden de adb lleva límite de tiempo.
+- adb encuentra solo a Tinydroid como `emulator-5554`. Si además se corre `adb connect localhost:5555`, el mismo equipo sale 2 veces.
+
+**Pruebas del repositorio:** las 604 de `pruebas/correr.sh` pasan, y los 194 enlaces locales funcionan. No se corrió `06-probar-version.sh` porque no cambió ningún parche.
+
+**Sin probar:** zeroemu, porque necesita una Mac con Apple Silicon. Tinydroid en Windows. El script con Kiwi NXT en un Android completo o en un teléfono.

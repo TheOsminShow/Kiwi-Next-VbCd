@@ -121,6 +121,7 @@ scripts/07-extensiones-incluidas.py  regenera el parche de las extensiones inclu
 scripts/08-actualizar-ublock.py    pone al día el uBlock Origin incluido con su última versión estable
 scripts/09-empacar-apks.sh         arma y firma los 2 APK (-smalldownload y -smallinstall)
 scripts/10-revisar-css.sh          pasa los CSS de los parches por el revisor de estilo de Chromium (lo usa 06)
+scripts/11-probar-apk.sh           instala un APK en el equipo conectado, lo abre 3 veces y busca cierres (PROBAR-APK.md)
 .github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
 pruebas/                           pruebas de los scripts y del DevKit (./pruebas/correr.sh)
 .github/workflows/revisar-cambios.yml  corre esas pruebas y revisa los parches en cada pull request
