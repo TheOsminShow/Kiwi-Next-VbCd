@@ -2043,7 +2043,7 @@ Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la
 
 ### 10.82 Las capturas también salen con la interfaz limpia, el tema oscuro y Negro puro (29 dic 2026)
 
-**Lo siguiente:** una corrida más, que lanza Osmin, para ver las 2 correcciones de abajo. Después, el pull request cuando él lo pida.
+**Lo siguiente:** el pull request, cuando Osmin lo pida. Ya funcionó completo en GitHub.
 
 Osmin quiere usar el flujo para mostrar cada función nueva y para renovar el README, con todos los aspectos de la app.
 
@@ -2055,16 +2055,16 @@ Osmin quiere usar el flujo para mostrar cada función nueva y para renovar el RE
 
 **Qué se probó**
 
-- **En GitHub, lanzado por Osmin** desde `claude/aportes`, con la r3 publicada y la casilla marcada: 38 capturas en 18 minutos y medio, sin faltar ninguna. Se revisaron una por una. Sin la casilla serían unos 13 minutos, restando lo que tardó cada pantalla.
+- **En GitHub, lanzado por Osmin** desde `claude/aportes`, con la r3 publicada y la casilla marcada: 38 capturas en 18 minutos y medio, sin faltar ninguna. Se revisaron una por una. - **Otra corrida de Osmin**, ya con las correcciones de abajo y sin la casilla: 26 capturas en 13 minutos, sin faltar ninguna. En todas las de la página de prueba están las fotos, y la barra dice `cafe.example`, con su candado en la captura del nombre del sitio al leer.
 - Ahí también se confirmaron las 2 correcciones de 10.81: la página de inicio sale sin el aviso encima, y Administrar extensiones, completa.
 - `pruebas/capturas.sh`: 36 comprobaciones, todas pasan. Se rompieron a propósito 6 partes del script y en los 6 casos falló la comprobación que tocaba.
 - `actionlint`, `shellcheck` y los enlaces, sin errores.
 
-**Qué se corrigió después de esa corrida** (sin probar en GitHub)
+**Qué se corrigió después de la primera corrida**
 
 - **Fotos que faltaban.** En 2 de las 38 capturas la página de prueba salió sin las fotos de los productos, y en la corrida de 10.81 pasó en 1 de 15. Ahora las fotos van dentro de la página y no hay que pedirlas. Lo que ven las capturas del DevKit no cambió.
 - **La dirección.** La barra decía `http://localhost:8099`. Ahora la página abre como `https://cafe.example/`, igual que en las capturas del README. `.github/scripts/kn-sitio.sh` le da ese nombre al Android de la corrida y le instala un certificado que se hace ahí mismo. Si Kiwi NXT no logra abrirla así, avisa y usa la dirección anterior.
 
 **Sin explicar:** por qué faltaron esas fotos. En Chrome 138 de escritorio con nuestro uBlock Origin no pasó en 6 arranques. Puede ser la conexión con el Android de GitHub, que la captura se tomó antes de tiempo, o Kiwi NXT al abrir una página recién arrancado. Vale la pena fijarse en un teléfono: con Kiwi NXT cerrado, abrir un enlace desde otra app y ver si salen todas las imágenes.
 
-No cambió ningún parche.
+**Sin probar:** los idiomas `es` y `en-US`, y bajar el APK de un run de Compilar. No cambió ningún parche.
