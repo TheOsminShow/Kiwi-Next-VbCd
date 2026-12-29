@@ -1,6 +1,7 @@
-/* Kiwi NXT DevKit: colores y medidas. Es el unico archivo con colores escritos a mano.
-   Cada color tiene su version clara y oscura con light-dark(). El tema lo elige tema.js
-   poniendo data-tema en <html>: sin el atributo sigue al sistema. */
+/* Kiwi NXT DevKit, Tienda y Proxy: colores y medidas. Es el mismo archivo en las 3 extensiones y
+   el unico con colores escritos a mano. Cada color tiene su version clara y oscura con
+   light-dark(). El tema lo elige tema.js poniendo data-tema en <html>: sin el atributo sigue al
+   navegador o al telefono. */
 :root { color-scheme: light dark;
   /* Superficies y texto */
   --fondo: light-dark(#ffffff, #15171a);
@@ -48,6 +49,15 @@
 @media (pointer: coarse) { :root { --alto: 44px; } }
 html[data-tema="claro"] { color-scheme: light; }
 html[data-tema="oscuro"] { color-scheme: dark; }
+
+/* Interruptor de tema: el sol a la izquierda y la luna a la derecha. Lo dibuja tema.js. */
+.cambio-tema { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 52px; min-height: var(--alto); margin: 0; padding: 0; border: 0; border-radius: var(--r-redondo); background: none; color: var(--texto-2); cursor: pointer; }
+.cambio-tema .pista { position: relative; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 52px; height: 28px; padding: 0 5px; border: 1px solid var(--texto-3); border-radius: var(--r-redondo); background: var(--superficie-2); }
+.cambio-tema .perilla { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--elegido); box-shadow: 0 1px 2px #0005; transition: transform .15s; }
+.cambio-tema svg { position: relative; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cambio-tema[aria-checked="true"] .perilla { transform: translateX(24px); }
+.cambio-tema[aria-checked="false"] .sol, .cambio-tema[aria-checked="true"] .luna { color: var(--texto); }
+@media (prefers-reduced-motion: reduce) { .cambio-tema .perilla { transition: none; } }
 
 /* Colores de sintaxis (claro / oscuro) */
 .s-co { color: light-dark(#5d666f, #8b949e); font-style: italic; }

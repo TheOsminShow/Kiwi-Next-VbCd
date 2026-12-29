@@ -22,7 +22,7 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   const ctx = await navegador(EXT, { userAgent: TELEFONO, viewport: { width: 412, height: 800 }, isMobile: true, hasTouch: true, acceptDownloads: true }, [`--user-agent=${TELEFONO}`]);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
   const m = JSON.parse(fs.readFileSync(EXT + '/manifest.json', 'utf8'));
-  ok(new URL(sw.url()).host === 'hcjdabmnhcdmbbbhgpengebklglfamnc' && m.version === '0.2.0', `1) ID fijo ${new URL(sw.url()).host}, versión ${m.version}`);
+  ok(new URL(sw.url()).host === 'hcjdabmnhcdmbbbhgpengebklglfamnc' && m.version === '0.2.5', `1) ID fijo ${new URL(sw.url()).host}, versión ${m.version}`);
 
   // Las respuestas tienen la forma de las reales (2026-12-23).
   await sw.evaluate(({ a, b, o }) => {
@@ -84,6 +84,12 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   // Opera
   let e = await abrir(`${OPERA}/mi-bloqueador/`);
   ok(e.nombre === 'Mi Bloqueador' && e.estado === 'Versión 1.78.0' && e.boton === 'Añadir a Kiwi NXT' && !e.apagado && !e.otra, `2) Opera: sale el botón con el nombre y la versión (${e.nombre}, ${e.estado})`);
+  const fondoBarra = () => page.evaluate(() => getComputedStyle(document.querySelector('kiwi-nxt-tienda').shadowRoot.querySelector('section')).backgroundColor);
+  const temas = [await fondoBarra()]; // sin elegir, luego Oscuro, y Sistema con el teléfono en oscuro
+  await sw.evaluate(() => chrome.storage.local.set({ tema: 'oscuro' })); await page.waitForTimeout(200); temas.push(await fondoBarra());
+  await sw.evaluate(() => chrome.storage.local.set({ tema: 'sistema' })); await page.waitForTimeout(200); temas.push(await fondoBarra());
+  await page.emulateMedia({ colorScheme: 'dark' }); temas.push(await fondoBarra()); await page.emulateMedia({ colorScheme: 'light' });
+  ok(temas.join('|') === 'rgb(255, 255, 255)|rgb(31, 35, 41)|rgb(255, 255, 255)|rgb(31, 35, 41)', `3) la barra usa el tema elegido en la extensión, y sin elegir sigue al navegador (${temas.join(' ')})`);
   ok(e.seVe, '3) la barra se ve entera aunque la página sea más ancha que el teléfono');
   await page.screenshot({ path: TMP + '/tienda.png' });
   let d = await bajar(); e = await leer();

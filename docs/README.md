@@ -29,6 +29,7 @@ _Most of these documents are in Spanish. For an overview in English, start with 
 | [Los parches de Helium](PARCHES-HELIUM.md) | Cuáles están en Kiwi NXT, cuáles no y por qué, y los 2 perfiles del ruido |
 | [Plan del modo ligero y los extras](PLAN-LIGERO-Y-EXTRAS.md) | Qué viene encendido, qué es opcional y por qué |
 | Planes del DevKit | [General](PLAN-DEVKIT.md), [0.2.0](PLAN-DEVKIT-0.2.0.md) y [0.2.1](PLAN-DEVKIT-0.2.1.md) |
+| [Plan de Kiwi NXT Proxy 0.0.5](PLAN-PROXY-0.0.5.md) | Qué bloquea la red, el ruido en la conexión, las guías para hacer un VPS y el interruptor de tema |
 | [Informe técnico](INFORME.md) | Historial completo: decisiones, fallas, arreglos y mediciones |
 
 Las carpetas `capturas/` e `iconos/`, y las imágenes `interfaz*`, `pilares*` y `proteccion*`, son del README. Se hacen con [`marca/repositorio.js`](../marca/repositorio.js).
