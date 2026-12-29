@@ -54,11 +54,11 @@ Sigue este orden. Los pasos están en `tutoriales/PROBAR-APK.md`.
 
 1. **Parche sin compilar:** `scripts/06-probar-version.sh` y las pruebas de `pruebas/` que toquen.
 2. **Parche de interfaz en Java:** además, su código real, sin cambios, en una app mínima "debuggable". Sirve en Tinydroid y se maneja por adb.
-3. **APK ya compilado:** `scripts/11-probar-apk.sh` en el Android emulado de siempre. En Tinydroid no: Kiwi NXT no abre ahí (INFORME 10.77). Si sale una versión nueva de Tinydroid, se puede repetir esa prueba.
+3. **APK ya compilado:** `scripts/11-probar-apk.sh` en el Android emulado de siempre. En Tinydroid no: Kiwi NXT no abre ahí (INFORME 10.77). Si sale una versión nueva de Tinydroid, se puede repetir esa prueba. winedroid tampoco sirve, ni para la app mínima. Antes de probar otra herramienta, lee INFORME 10.78: ahí está lo que pide cada una. Para ir más rápido y sacar capturas está el flujo **Capturas** (`tutoriales/CAPTURAS.md`), que usa redroid con Android 15. Lo lanza Osmin: no lo lances tú sin su permiso. Las imágenes también quedan en el registro de la corrida, en texto: `.github/scripts/kn-juntar-capturas.sh` dice cómo sacarlas.
 4. **Si hay una Mac con Apple Silicon:** el mismo script en zeroemu con Android 16, con páginas de 4 KB y de 16 KB. Todavía nadie lo ha corrido.
 5. **Antes de llamar estable a una versión:** teléfono real, con la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8.
 
-- Ni Tinydroid ni zeroemu sirven para aprobar memoria, batería, velocidad ni aislamiento de procesos.
+- Ni Tinydroid, ni zeroemu, ni redroid sirven para aprobar memoria, batería, velocidad ni aislamiento de procesos.
 - En cada informe anota la herramienta, su versión, la versión de Android y el SHA-256 del APK. El script deja todo eso en `informe.txt`; la herramienta y su versión van con `--herramienta`.
 - No metas Tinydroid ni zeroemu en el repositorio ni en GitHub Actions, y no copies código de Tinydroid: su licencia (PolyForm Noncommercial) no es compatible con la GPL-3.0.
 - No cambies el APK ni uses opciones como `--no-sandbox` para darlo por bueno. Si lo haces para entender una falla, dilo aparte.

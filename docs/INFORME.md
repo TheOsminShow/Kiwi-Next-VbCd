@@ -1878,3 +1878,165 @@ Los 2 errores apuntan a límites de Tinydroid, no a una falla del APK: el mismo 
 **Pruebas del repositorio:** las 604 de `pruebas/correr.sh` pasan, y los 194 enlaces locales funcionan. No se corrió `06-probar-version.sh` porque no cambió ningún parche.
 
 **Sin probar:** zeroemu, porque necesita una Mac con Apple Silicon. Tinydroid en Windows. El script con Kiwi NXT en un Android completo o en un teléfono.
+
+### 10.78 winedroid no sirve para probar Kiwi NXT, y qué otras opciones hay (29 dic 2026)
+
+Osmin propuso probar [winedroid](https://github.com/sohzm/winedroid), preguntó por [WSABuilds](https://github.com/MustardChef/WSABuilds) para Windows, y pidió buscar algo liviano para Linux que sí soporte varios procesos.
+
+**Con qué se probó winedroid**
+
+| | |
+|---|---|
+| Herramienta | winedroid 0.1.0, commit `c19b383cee2dc1686d8c929bc717cbb88441f7dc` (10 dic 2026). No publica versiones listas, así que se armó desde su código, sin sonido ni gráficos por GPU |
+| Cómo se corrió | En Linux x86_64, sin red y con un usuario sin privilegios |
+| Versión de Android | Ninguna: imita las funciones de Android una por una, no trae un Android |
+| APK | `KiwiNXT-arm64-smalldownload.apk` de la `v159.0.8154.112-r3` |
+| SHA-256 del APK | `f6fa81640a6fdfbc66594808dcb418efb8ccdf9d13878d35426f866db7485271` (el publicado) |
+
+**Kiwi NXT no abre en winedroid.** Se detiene en unos 2 segundos con `DEX method onCreate was not found in class ChromeTabbedActivity`. Aunque pasara de ahí, winedroid todavía no corre código nativo: su propio análisis del APK dice `unsupported until native code is reached`, y Kiwi NXT es casi todo `libchrome.so`. En su código, esa respuesta es la misma para cualquier app con código nativo, en Linux y en Mac.
+
+**La app mínima tampoco sirve ahí.** La del reproductor con gestos (10.77) no se cierra, pero la pantalla queda en blanco, con ventana y sin ella. Para saber por qué se armaron 2 apps de control con un texto y un botón:
+
+- Con la pantalla escrita en XML: se ve, y el botón responde.
+- Con la misma pantalla creada desde Java: en blanco. Los controles del reproductor se crean así.
+
+winedroid no tiene adb, así que `scripts/11-probar-apk.sh` no lo puede usar. Su autor dice que está en una etapa muy temprana. **No se agrega como herramienta.** Vale la pena volver a mirarlo cuando corra código nativo.
+
+**Opciones livianas para Linux con varios procesos.** Se encontraron 2 que no piden máquina virtual, y las 2 traducen apps de ARM64 en una PC común. En Ubuntu, AHL pide la contraseña de administrador una vez. Osmin autorizó correrlas. **Ninguna llegó a abrir Kiwi NXT, por la máquina de la nube y no por el APK:** su núcleo de Linux viene recortado y no deja agregar módulos.
+
+| Opción | Cómo separa los procesos | Qué pasó en la nube |
+|---|---|---|
+| [AHL](https://github.com/Jimbambuli/ahl) 1.0 Beta 1 | Android 16 de código abierto, con cada app en su propio espacio aislado y procesos `isolatedProcess` | No arranca: `no window can show: /dev/udmabuf is missing` |
+| [apklayer](https://github.com/erfanoabdi/apklayer) 0.5.28 | Servicios de Android sueltos, con las apps sobre la máquina de Java de la computadora. Firefox está en su lista de apps que funcionan | No arranca: `no render node for the host graphics HAL`. Pide una tarjeta gráfica, aunque sea simulada |
+
+- La firma del AppImage de AHL coincide con la clave que publica su repositorio, y los 2 archivos de apklayer con su `SHA256SUMS`. Se corrieron sin red, fuera del repositorio y con un usuario sin privilegios.
+- En una PC con Ubuntu 24.04 normal sí están esas piezas. AHL es la que más se acerca a lo que pide Chromium. apklayer le quita el aislamiento a su propio visor web, así que probaría menos.
+
+**Otras opciones, leídas y sin correr**
+
+| Opción | Dónde corre | Qué la frena |
+|---|---|---|
+| [redroid](https://github.com/remote-android/redroid-doc) y [Waydroid](https://github.com/waydroid/waydroid) | Linux con `binder` en el núcleo. Son un Android completo, con todos sus procesos | La máquina de la nube no tiene `binder`. Una PC con Ubuntu sí |
+| [WSABuilds](https://github.com/MustardChef/WSABuilds) 2407.40000.4.0 | Windows 10 22H2 y Windows 11. Es un Android 13 completo en una máquina virtual | La nube es Linux. Pide virtualización, 8 GB de memoria y 10 GB libres. Microsoft dejó de darle soporte el 5 de marzo de 2025 |
+
+- De WSABuilds, su autor avisa que las versiones con servicios de Google se cierran en Windows 11 desde junio de 2025. Si se prueba, conviene la que dice `NoGApps`: Kiwi NXT no necesita esos servicios.
+- **Cuidado con las que traducen ARM64.** En el Android 12 emulado de 10.38, que también traducía, hubo que apagar el aislamiento de procesos para que Kiwi NXT abriera. Puede pasar lo mismo con AHL, apklayer y WSABuilds. Una falla ahí no significa que el APK esté mal.
+
+**redroid en una máquina ARM64 de GitHub** era la opción más prometedora: Kiwi NXT corre ahí sin traducir nada, en un Android completo. Se probó el mismo día: con Android 11 se cierra (10.79) y con Android 15 abre (10.80).
+
+**Mientras tanto**, lo que ya funciona en la nube con varios procesos es el emulador oficial con Android 10 de ARM64: la r3 abrió ahí (10.74). Es lento, pero es un Android completo.
+
+**Sin probar:** Kiwi NXT en AHL, apklayer, Waydroid y WSABuilds. No cambió ningún parche ni script.
+
+### 10.79 redroid en GitHub: Android 11 arranca en 14 segundos, pero Kiwi NXT se cierra (29 dic 2026)
+
+**Se resolvió el mismo día usando Android 15 (10.80).** Con Android 11, 12 o 13 volvería a fallar igual.
+
+**Qué se probó.** Osmin autorizó una sola corrida en GitHub Actions y eligió Android 11. El flujo fue temporal: corrió una vez y se borró. No usó llaves, no compiló y no publicó nada.
+
+| Dato | Valor |
+|---|---|
+| Máquina | `ubuntu-24.04-arm` de GitHub, 4 núcleos ARM64 y 16 GB |
+| Imagen | `redroid/redroid:11.0.0-latest`, `sha256:60b0810684be4578733a847be3314c50b70f73bc92405b5a627ebe9b633ebb5e` |
+| Android | 11 (API 30), arm64-v8a, páginas de memoria de 4 KB, SELinux apagado |
+| APK | `KiwiNXT-arm64-smalldownload.apk` de la r3 publicada, sin cambios |
+| SHA-256 del APK | `f6fa81640a6fdfbc66594808dcb418efb8ccdf9d13878d35426f866db7485271` |
+| Script | `scripts/11-probar-apk.sh`, con 45 segundos por apertura |
+
+**Qué pasó**
+
+- Android arrancó en 14 segundos. La corrida completa tardó 5 minutos y 12 segundos, casi todo en esperas puestas a propósito.
+- Kiwi NXT se instaló bien, pero **se cerró sola en las 3 aperturas**, menos de medio segundo después de empezar a cargar: `Fatal signal 5 (SIGTRAP)` dentro de `libchrome.so`.
+- Como no quedó abierta, no se pudo revisar la página de inicio, las páginas web, las extensiones, uBlock Origin, el menú ni los ajustes.
+
+**Por qué se cierra.** Es una diferencia de ese Android con el núcleo de GitHub, no una falla del APK:
+
+1. En las 3 aperturas, la última línea de Chromium antes del cierre es `SharedMemoryRegionGetProtectionFlags failed`.
+2. Chromium comparte memoria entre sus procesos. En un teléfono con Android 11 usa `/dev/ashmem`. El núcleo de GitHub ya no lo trae, así que redroid usa el reemplazo, `memfd`.
+3. Chromium 159 acepta `memfd` solo si viene sellado para que nadie le cambie el tamaño (`IsMemfdFd`, en `base/android/linker/ashmem.cc`).
+4. El Android de esa imagen no lo sella. Se revisó su `libcutils.so`: no tiene esa parte.
+
+En el código de Android, el sello no está en 11, 12, 13 ni en la primera 14, y sí en 15 y 16. **Las imágenes de redroid con Android 15 y 16 ya lo traen**: se bajaron y se revisó su `libcutils.so`, sin correrlas. Eso quita esta causa. No asegura que no aparezca otra.
+
+El cierre de Tinydroid con una dirección web (10.77) muestra el mismo mensaje, y también imita Android 11. Puede ser la misma causa, pero no se confirmó.
+
+**Para sacar capturas de las funciones**
+
+- Cada captura de 1080 x 2280 tarda unos 0.4 segundos y sale nítida. Las de esta corrida solo muestran el inicio de Android, porque Kiwi NXT ya se había cerrado.
+- Desde la nube no se pueden bajar los archivos adjuntos de Actions, pero sí el registro. Las capturas llegaron completas dentro del registro, y su SHA-256 coincidió.
+- Faltaba lo principal: que Kiwi NXT se quedara abierta. Eso se logró en 10.80.
+
+**No sirve para aprobar** memoria, batería, velocidad ni aislamiento de procesos: esta imagen corre con SELinux apagado.
+
+No cambió ningún parche ni script.
+
+### 10.80 Kiwi NXT abre en redroid con Android 15, en una máquina de GitHub (29 dic 2026)
+
+**Lo que ya se puede usar:** `redroid/redroid:15.0.0-latest` en una máquina `ubuntu-24.04-arm` de GitHub. Es un Android completo, sin traducir el procesador, y sirve para revisar un APK y sacar capturas. Cada corrida necesita el permiso de Osmin.
+
+**Qué se probó.** Osmin autorizó una segunda corrida: Android 16 y, si no abría, Android 15 en la misma. El flujo fue temporal, corrió una vez y se borró. No usó llaves, no compiló y no publicó nada. El APK es el mismo de 10.79 (r3 publicada, SHA-256 `f6fa8164…`), sin cambios ni opciones como `--no-sandbox`.
+
+| Android | Imagen | Resultado |
+|---|---|---|
+| 16 | `redroid/redroid:16.0.0-latest` | **No arranca**, con 2 formas de darle `binder` |
+| 15 (API 35) | `redroid/redroid:15.0.0-latest`, `sha256:81889852444606824d33eb0232fa5813bce3f0993afe871785120af0d7c991ad` | **Arranca en 16 segundos y Kiwi NXT abre** |
+
+**Android 16.** Falla antes de llegar a la app: el programa que dibuja la pantalla (`surfaceflinger`) se cierra una y otra vez con `output buffer not gpu writeable`. Esa máquina no tiene tarjeta gráfica y dibuja con el procesador.
+
+**Kiwi NXT en Android 15**
+
+- **Abre y sigue viva.** `scripts/11-probar-apk.sh` terminó bien: se instaló, abrió, se cerró y se reabrió 2 veces, sin cierres. Confirma la causa de 10.79: con la memoria sellada ya no se cierra.
+- **Páginas web.** Cargó la página de prueba 3 veces y `example.com`.
+- **Extensiones.** Están las 4 incluidas: uBlock Origin 1.78.2, Kiwi NXT DevKit 0.2.1, Kiwi NXT Tienda 0.2.0 y Tamper Dev 2.1.0.
+- **uBlock Origin bloquea.** Cortó Criteo y AdNexus en las 3 cargas, y la máquina sí llega a esas direcciones por fuera del navegador. DoubleClick, Google Analytics y AdSense salieron como "pasa". En las listas incluidas, los 2 primeros tienen reglas que cambian esa petición por un archivo inofensivo, y la página no puede notar la diferencia. De AdSense no se confirmó.
+- **Procesos.** Hubo 6 procesos aislados a la vez, cada uno con su propio usuario y con el filtro `Seccomp` activo. SELinux está apagado en esa imagen, así que esto no aprueba el aislamiento.
+- Los únicos cierres del registro son del Bluetooth de Android, que en esa máquina no existe.
+
+**Capturas**
+
+- Cada una tarda unos 0.2 segundos, a 1080 x 2280 y nítida. En el emulador de la nube tardaban de 8 a 60 (10.74).
+- La app se pasó a español con `cmd locale set-app-locales`, sin tocar el resto del sistema.
+- Salieron bien el menú de extensiones en español y las páginas. El tema oscuro salió con un aviso encima. **Faltaron la página de inicio, el menú principal y los ajustes.** Fue un error de la prueba: buscaba `menu_button` y tocó `extensions_menu_button`. La próxima tiene que buscar el nombre completo, `:id/menu_button`.
+- En Android 13 o más nuevo tapan la pantalla 2 avisos: el de notificaciones al abrir y, más tarde, el de elegir navegador predeterminado. Hay que quitarlos antes de cada captura.
+- La corrida completa tardó 10 minutos. De ahí, 4 se fueron esperando a Android 16. Empezando con Android 15 serían unos 5.
+
+**Un detalle que apareció, sin arreglar.** En español de Latinoamérica, los lectores de pantalla leen el botón del menú como "Personalizar y controlar Google Kiwi NXT". Sobra "Google". El texto original trae un espacio especial (U+00A0) entre "Google" y "Chrome", y `scripts/kn-marca-textos.py` solo reconoce el espacio normal. Puede pasar en otros textos.
+
+**Sin probar:** el menú principal, los ajustes, las descargas, los videos y las extensiones de la Chrome Web Store en este Android. Nada de esto aprueba memoria, batería ni velocidad: eso sigue siendo del teléfono real. No cambió ningún parche ni script.
+
+### 10.81 Un flujo con botón para sacar capturas en GitHub (29 dic 2026)
+
+**Lo siguiente:** unirlo a `main`, cuando Osmin pida el pull request. GitHub solo muestra el botón **Run workflow** cuando el flujo está en esa rama.
+
+Osmin pidió dejar fijo lo de 10.80. Se lanza desde **Actions > Capturas**, y la guía es `tutoriales/CAPTURAS.md`.
+
+| Pieza | Qué hace |
+|---|---|
+| `.github/workflows/capturas.yml` | El botón, con 3 campos: qué APK, en qué idioma y qué pantallas extra |
+| `.github/scripts/kn-bajar-apk.sh` | Baja el APK de la última versión estable, de una etiqueta o de un run de Compilar sin publicar |
+| `.github/scripts/kn-redroid.sh` | Arranca Android 15 con la imagen fija por su `sha256` |
+| `scripts/12-capturas.py` | Recorre 8 pantallas y las rutas que se le pidan. Funciona con cualquier equipo conectado por adb |
+| `.github/scripts/kn-juntar-capturas.sh` | Junta todo en un archivo para bajar, y lo deja también en el registro para un agente en la nube |
+
+**Decisiones**
+
+- **Solo lo lanza una persona.** No corre con cada cambio ni por horario. No compila, no publica y solo tiene permiso de lectura.
+- **Las rutas se escriben como se ven en la app**, por ejemplo `Ajustes > Apariencia`. Así sirve para funciones nuevas sin tocar el script.
+- **Un mismo ajuste cambia de nombre con el idioma.** Lo que aquí llamamos Apariencia se lee "Diseño" en español de Latinoamérica y "Aspecto" en el de España. El script acepta cualquiera de los nombres.
+- **La página de fondo es la de prueba del proyecto** (`marca/capturar.js sitio`), igual que en las capturas del README.
+- Corrige lo que falló en 10.80: busca los botones por su nombre completo, y quita el aviso de notificaciones y el de navegador predeterminado.
+
+**Qué se probó**
+
+- **Completo en GitHub, una vez**, con la r3 publicada y permiso de Osmin. Tardó 6 minutos y 11 segundos y salieron las 15 capturas: página, inicio, menú, extensiones, administrar extensiones, pestañas, ajustes, tema oscuro, Apariencia y Rendimiento y batería. Llegaron también por el registro.
+- `pruebas/capturas.sh`: 24 comprobaciones con un Android simulado. Al volver a poner el error de 10.80 a propósito, fallan 8.
+- Contra un Android 10 emulado, con sus propios ajustes: encontró un texto bajando por la lista y sacó la captura larga en 3 partes, hasta el final.
+- `kn-bajar-apk.sh` bajó la r3 de verdad y su SHA-256 coincide. Las capturas de 10.80 pasaron por `kn-juntar-capturas.sh` y salieron iguales del registro.
+- `shellcheck`, `actionlint` y los enlaces, sin errores.
+
+**Qué se corrigió después de esa corrida**
+
+- En la página de prueba y en la de inicio, Chromium puso encima el aviso "El Tema oscuro está disponible para los sitios". Ahora el script lo quita con el dedo.
+- **Administrar extensiones** salió en blanco, a medio cargar. Ahora espera a que se vaya la barra de avance y a que la pantalla deje de cambiar.
+
+**Sin probar:** estas 2 correcciones en GitHub (solo pasaron con el Android simulado), bajar el APK de un run de Compilar y los otros 2 idiomas. No cambió ningún parche.

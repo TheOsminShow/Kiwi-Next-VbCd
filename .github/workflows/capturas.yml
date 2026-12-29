@@ -1,0 +1,106 @@
+# Toma capturas de Kiwi NXT en un Android 15 completo, en unos 7 minutos y sin telefono.
+# Lo lanzas tu: Actions > Capturas > Run workflow. Como se usa: tutoriales/CAPTURAS.md
+#
+# Baja un APK que ya existe (de Releases o de un run de "Compilar"), revisa que abra y se reabra
+# con scripts/11-probar-apk.sh, y recorre las pantallas con scripts/12-capturas.py. No compila,
+# no publica y no usa tus llaves. El Android es redroid y se borra al terminar.
+name: Capturas
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Que APK: vacio = la ultima version estable. O una etiqueta (v159.0.8154.112-r3), o el numero de un run de Compilar (22)'
+        required: false
+        default: ''
+        type: string
+      idioma:
+        description: 'Idioma de la app'
+        required: true
+        default: 'es-419'
+        type: choice
+        options: ['es-419', 'es', 'en-US']
+      rutas:
+        description: 'Pantallas extra: lo que tocarias desde el menu, separado con > y con ; entre una y otra'
+        required: false
+        default: 'Ajustes > Apariencia; Ajustes > Rendimiento y batería'
+        type: string
+
+concurrency:
+  group: capturas
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read   # para bajar el APK de un run de Compilar
+
+jobs:
+  capturas:
+    name: Abrir Kiwi NXT y tomar capturas
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      SERIE: localhost:5555
+      PAQUETE: org.kiwinext.browser
+      IDIOMA: ${{ inputs.idioma }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Bajar el APK
+        id: apk
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: bash .github/scripts/kn-bajar-apk.sh "$RUNNER_TEMP/apk"
+
+      - name: Arrancar Android 15
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq adb webp imagemagick >/dev/null
+          bash .github/scripts/kn-redroid.sh "$RUNNER_TEMP/herramienta"
+
+      - name: Instalar, abrir y reabrir 2 veces
+        id: abrir
+        shell: bash
+        env:
+          APK: ${{ steps.apk.outputs.apk }}
+        run: |
+          bash scripts/11-probar-apk.sh "$APK" --equipo "$SERIE" --espera 15 \
+            --salida "$RUNNER_TEMP/abrir" --herramienta "$(cat "$RUNNER_TEMP/herramienta")"
+
+      - name: Tomar las capturas
+        id: tomar
+        shell: bash
+        env:
+          RUTAS: ${{ inputs.rutas }}
+        run: |
+          # Con esto no salen los avisos de notificaciones y de navegador predeterminado.
+          adb -s "$SERIE" shell pm grant "$PAQUETE" android.permission.POST_NOTIFICATIONS || true
+          adb -s "$SERIE" shell cmd role add-role-holder android.app.role.BROWSER "$PAQUETE" || true
+          # La pagina de fondo es la de prueba del proyecto, la misma de las capturas del README.
+          (cd pruebas/devkit && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-fund --no-audit --silent)
+          NODE_PATH="$PWD/pruebas/devkit/node_modules" node marca/capturar.js sitio 8099 "${IDIOMA%%-*}" > "$RUNNER_TEMP/sitio.txt" 2>&1 &
+          for _ in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:8099/ 2>/dev/null && break; sleep 1; done
+          adb -s "$SERIE" reverse tcp:8099 tcp:8099
+          python3 scripts/12-capturas.py "$RUNNER_TEMP/capturas" --equipo "$SERIE" --idioma "$IDIOMA" \
+            --sitio http://localhost:8099/ --rutas "$RUTAS"
+
+      - name: Preparar los archivos
+        if: always() && steps.abrir.outcome != 'skipped'
+        shell: bash
+        env:
+          ORIGEN: ${{ steps.apk.outputs.origen }}
+        run: bash .github/scripts/kn-juntar-capturas.sh "$RUNNER_TEMP/abrir" "$RUNNER_TEMP/capturas" "$RUNNER_TEMP/salida"
+
+      - name: Guardar las capturas
+        if: always() && steps.abrir.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: capturas-${{ inputs.idioma }}
+          path: ${{ runner.temp }}/salida
+          retention-days: 14
