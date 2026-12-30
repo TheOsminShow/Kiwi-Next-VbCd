@@ -2181,7 +2181,7 @@ Osmin pidió que las extensiones de proxy y VPN funcionen bien, una extensión p
 
 ### 10.86 Kiwi NXT Proxy 0.0.5, y tema claro y oscuro en las 3 extensiones (29 y 30 dic 2026)
 
-**Lo siguiente:** que Osmin fusione `claude/aportes`, compilar el APK cuando quiera y pasar la lista del final en un teléfono.
+**Lo siguiente:** compilar el APK, cuando Osmin quiera, y pasar la lista del final en un teléfono. Ya está en `main` ([pull request 83](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/83)).
 
 Osmin entregó 2 investigaciones sobre cómo llegar a un proxy en redes que bloquean puertos, VPN o proxies (universidades, gobiernos, operadores). Pidió usarlas en Kiwi NXT Proxy: una prueba que diga qué bloquea, opciones avanzadas, guías para un VPS propio y ruido en la conexión. También un interruptor de tema en las 3 extensiones. El plan, con lo que se puede y lo que no: `docs/PLAN-PROXY-0.0.5.md`.
 
@@ -2231,3 +2231,29 @@ Osmin entregó 2 investigaciones sobre cómo llegar a un proxy en redes que bloq
 4. **Guías > VPS de puente**, de principio a fin, con un proxy comprado HTTP y uno SOCKS5.
 5. Con el puente puesto, ver en una página que la IP sea la del proxy comprado y no la del VPS.
 6. Encender el ruido un rato y ver que el gasto del día no pase del tope.
+
+### 10.87 La corrida 23 no pudo continuar, por un dominio que el árbol ya tenía cambiado (30 dic 2026)
+
+**Lo siguiente:** fusionar este arreglo y, con el permiso de Osmin, **Run workflow** en `main`, con `52351964199` en `continuar_run`. Osmin prefirió pasarlo antes a `main`: así el Release apunta a un commit de esa rama. Ese árbol vence el 31 de diciembre a las 12:23 de la tarde, hora de El Salvador. Después de esa hora solo queda compilar de cero, unas 13 horas.
+
+Osmin pidió compilar el APK con lo nuevo de 10.83 a 10.86. La corrida `52651530057` salió de `main`, continuando la `52351964199`, y se detuvo a los 17 minutos, antes de compilar: "La versión nueva de `kiwi-wifi-con-inicio-de-sesion.patch` no aplica en `CaptivePortalHelper.java`". El árbol guardado no se dañó y sirve igual.
+
+**Por qué falló**
+
+- Al compilar de cero, `build.sh` cambia los dominios de Google después de poner los parches, en los archivos de `domain_sub_2.list`. En el árbol guardado, `gstatic.com` ya dice `95tat1c.qjz9zk`.
+- Ese parche quita una línea que dice `gstatic.com`. Al compilar de cero entra bien. Al continuar, esa línea ya no está así. Es el primer parche al que le pasa.
+- **El ensayo de antes de lanzarla dijo que todo entraba, y estaba mal.** Esa lista escribe las rutas con `./` delante. El ensayo no las reconoció, se saltó la segunda sustitución y no avisó.
+
+**Qué se corrigió:** `scripts/kn-actualizar-arbol.sh` cambia los dominios en la parte del parche que toca uno de esos archivos, con las mismas reglas de ungoogled-chromium que van dentro del árbol. Si faltan las reglas, pide empezar de cero sin tocar nada.
+
+**Qué se aprendió**
+
+- Un ensayo solo vale si también repite la falla. Este ya lo hace: con el guion anterior se detiene en el mismo archivo y con el mismo mensaje que GitHub.
+- `scripts/06-probar-version.sh` tiene el mismo descuido con `./` en su aviso "OJO: pasa por la segunda sustitución de dominios", que por eso nunca ha salido. No afecta el resultado de esa prueba y no se tocó.
+
+**Qué se probó**
+
+- El ensayo, con los archivos de Chromium 159.0.8154.112 que tocan los parches y todos los textos: el guion corregido deja 0 diferencias con el árbol hecho de cero, y la misma huella. La huella del árbol de partida es la de la corrida 22.
+- `pruebas/arbol.sh`: 44 comprobaciones, 7 nuevas. Con el guion anterior fallan 5 de esas 7. También `servidor`, `base`, `tramo` y `errores`, y `shellcheck`.
+
+**Sin probar:** el árbol real de 20 GB, que no se puede bajar desde aquí, y la compilación de los 17 parches nuevos.

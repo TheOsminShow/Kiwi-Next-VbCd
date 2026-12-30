@@ -62,7 +62,7 @@ Al 30 de diciembre de 2026:
 
 - **En `main` desde el 29 de diciembre, sin compilar el APK todavía:** 14 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi, la zona horaria que ven los sitios, el aviso de la wifi que pide iniciar sesión y el ajuste avanzado para apagar ECH (INFORME 10.83 y 10.84).
 - **También en `main` desde el 29 de diciembre, sin compilar el APK todavía:** la extensión incluida **Kiwi NXT Proxy 0.0.1** y 3 parches para los proxies: SOCKS5 con contraseña, entrar por un proxy HTTPS para salir por otro, y partir el pedido a los proxies HTTP (INFORME 10.85).
-- **En `claude/aportes`, sin fusionar ni compilar todavía:** Kiwi NXT Proxy 0.0.5, que dice qué bloquea la red, agrega ruido y trae guías para un VPS de puente; y el interruptor de tema claro y oscuro en Kiwi NXT DevKit 0.2.5, Tienda 0.2.5 y Proxy (INFORME 10.86).
+- **También en `main` desde el 30 de diciembre, sin compilar el APK todavía:** Kiwi NXT Proxy 0.0.5, que dice qué bloquea la red, agrega ruido y trae guías para un VPS de puente; y el interruptor de tema claro y oscuro en Kiwi NXT DevKit 0.2.5, Tienda 0.2.5 y Proxy (INFORME 10.86).
 
 Lo que trae:
 
@@ -70,7 +70,7 @@ Lo que trae:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 812 comprobaciones.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 819 comprobaciones.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 
@@ -172,7 +172,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 7. Probar en el teléfono las listas de INFORME 10.65 (etapa 4), 10.66 (protección), 10.67 (el reproductor con gestos) y 10.68 (modo ligero, borrar al salir e interfaz de un toque). Medir la memoria en Ligero y en Completo con `tutoriales/MEDIR-MEMORIA.md`.
 8. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
 9. Los 14 parches de INFORME 10.83 y 10.84: compilarlos en la próxima versión, pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir lo que queda de su tabla "Los decide Osmin" (contenedores).
-10. Kiwi NXT Proxy 0.0.5 y sus 3 parches (INFORME 10.85 y 10.86): fusionar `claude/aportes`, compilarlos en la próxima versión y pasar sus 2 listas en un teléfono, también con un VPS de puente de verdad, con los proxies de Osmin y en las redes que bloquean. Al publicar esa versión, agregar la extensión a los 2 README, que hoy hablan de 4 incluidas, y sacar su captura.
+10. Kiwi NXT Proxy 0.0.5 y sus 3 parches (INFORME 10.85 y 10.86): compilarlos en la próxima versión y pasar sus 2 listas en un teléfono, también con un VPS de puente de verdad, con los proxies de Osmin y en las redes que bloquean. Al publicar esa versión, agregar la extensión a los 2 README, que hoy hablan de 4 incluidas, y sacar su captura.
 11. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
 
 ---

@@ -81,6 +81,28 @@ parte() {
   if [[ -n "$1" && -f "$1" ]]; then filterdiff -p1 -i "$2" "$1"; fi
 }
 
+# Al compilar de cero, despues de los parches build.sh cambia los dominios de Google en los
+# archivos de domain_sub_2.list (gstatic.com pasa a 95tat1c.qjz9zk). El arbol ya los tiene
+# cambiados: la pieza de un parche ($1) que toca uno de esos archivos ($2) se cambia igual,
+# para que se deje poner y quitar y el archivo quede como al compilar de cero.
+SEGUNDA="$(sed 's#^\./##' "${KN_UCA:-/dev/null}/domain_sub_2.list" 2>/dev/null || true)"
+REGLAS="$UGC_WORK/ungoogled-chromium/domain_regex.list"
+en_segunda() { [[ -n "$SEGUNDA" ]] && grep -qxF -- "$1" <<< "$SEGUNDA"; }
+cambiar_dominios() {
+  en_segunda "$2" || return 0
+  python3 - "$REGLAS" "$1" <<'PY'
+import re, sys
+reglas, pieza = sys.argv[1:3]
+with open(pieza, encoding="latin-1", newline="") as f:
+    cabecera, corte, cambios = f.read().partition("\n@@")  # la cabecera lleva la ruta: no se toca
+for linea in filter(None, open(reglas, encoding="utf-8").read().splitlines()):
+    patron, por = linea.split("#")
+    cambios = re.sub(patron, por, cambios)
+with open(pieza, "w", encoding="latin-1", newline="") as f:
+    f.write(cabecera + corte + cambios)
+PY
+}
+
 # filterdiff (paquete patchutils) separa un parche por archivo.
 hay_filterdiff() {
   command -v filterdiff > /dev/null 2>&1 && return 0
@@ -267,6 +289,12 @@ PY
       REHACER[$n]+="$f "
     done
   done
+  for f in "${!CAMBIA[@]}"; do
+    if en_segunda "$f" && [[ ! -s "$REGLAS" ]]; then
+      echo "::error title=Dominios::Falta $REGLAS para poner al dia $f. $DE_CERO"
+      exit 3
+    fi
+  done
   resumen=()
   for n in "${cambiados[@]}"; do resumen+=("$n (${DIF[$n]% })"); done
   echo "Cambian: ${resumen[*]:-nada}"
@@ -293,6 +321,7 @@ PY
       pieza="$trabajo/$k.patch"
       parte "${V[$n]}" "$f" > "$pieza"
       [[ -s "$pieza" ]] || continue
+      cambiar_dominios "$pieza" "$f"
       if ! "${P[@]}" -R --dry-run < "$pieza" > /dev/null; then
         deshacer
         echo "::error title=Arbol::No pude quitar la version anterior de $n en $f. $DE_CERO"
@@ -307,6 +336,7 @@ PY
       pieza="$trabajo/$k.patch"
       parte "${N[$n]}" "$f" > "$pieza"
       [[ -s "$pieza" ]] || continue
+      cambiar_dominios "$pieza" "$f"
       if ! "${P[@]}" --dry-run < "$pieza" > /dev/null; then
         deshacer
         echo "::error title=Arbol::La version nueva de $n no aplica en $f. $DE_CERO"
