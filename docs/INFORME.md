@@ -2181,7 +2181,7 @@ Osmin pidió que las extensiones de proxy y VPN funcionen bien, una extensión p
 
 ### 10.86 Kiwi NXT Proxy 0.0.5, y tema claro y oscuro en las 3 extensiones (29 y 30 dic 2026)
 
-**Lo siguiente:** que Osmin fusione `claude/aportes`, compilar el APK cuando quiera y pasar la lista del final en un teléfono.
+**Lo siguiente:** compilar el APK, cuando Osmin quiera, y pasar la lista del final en un teléfono. Ya está en `main` ([pull request 83](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/83)).
 
 Osmin entregó 2 investigaciones sobre cómo llegar a un proxy en redes que bloquean puertos, VPN o proxies (universidades, gobiernos, operadores). Pidió usarlas en Kiwi NXT Proxy: una prueba que diga qué bloquea, opciones avanzadas, guías para un VPS propio y ruido en la conexión. También un interruptor de tema en las 3 extensiones. El plan, con lo que se puede y lo que no: `docs/PLAN-PROXY-0.0.5.md`.
 
