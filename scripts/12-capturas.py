@@ -20,7 +20,8 @@ Los estilos se ponen con toques, en Ajustes > Apariencia, y al final quedan como
 interfaz limpia, con los botones abajo, y "negra" es Negro puro.
 
 Cierra y abre la app varias veces, y deja abiertas algunas pestanas. En tu telefono de diario, mejor no.
-Deja capturas.txt con lo que salio y lo que falto. Sale con 0 si salieron todas, 1 si falto alguna
+Deja capturas.txt con lo que salio y lo que falto. Si la app se cierra, deja tambien lo que Android anoto
+del primer cierre (cierre.txt), y al tercero seguido ya no intenta las demas pantallas. Sale con 0 si salieron todas, 1 si falto alguna
 y 2 si no se pudo empezar.
 """
 import argparse
@@ -56,6 +57,19 @@ class Falta(Exception):
     """Una pantalla que no se pudo abrir. El texto dice por que."""
 
 
+class SeCerro(Falta):
+    """La app se cerro sola."""
+
+
+class SinAndroid(SeCerro):
+    """Lo que se cayo fue Android, y con el la app."""
+
+
+# Quien escribe en el registro de Android cuando una app se cierra, y los renglones que dicen el motivo.
+DEL_CIERRE = re.compile(r'^\S+ \S+ +\d+ +\d+ [VDIWEF] (AndroidRuntime|DEBUG|libc|chromium|ActivityManager|Watchdog|Zygote|lmkd|cr_\S*) *: ')
+MOTIVO = re.compile(r'FATAL|Process: |Fatal signal|Abort message|Caused by: |: \s+at |#0[0-7] pc')
+
+
 def simple(texto):
     """Sin tildes, sin mayusculas y con espacios normales: 'Configuracion' encuentra 'Configuración'."""
     sin = ''.join(c for c in unicodedata.normalize('NFKD', texto) if not unicodedata.combining(c))
@@ -86,6 +100,22 @@ class Equipo:
 
     def viva(self):
         return bool(self.shell('pidof', self.paquete).strip())
+
+    def sistema(self):
+        """El proceso central de Android. Si cambia o no esta, Android se reinicio o dejo de funcionar."""
+        return self.shell('pidof', 'system_server').strip()
+
+    def ahora(self):
+        return self.shell("date '+%m-%d %H:%M:%S.000'").strip()
+
+    def cierre(self, desde, archivo):
+        """Guarda lo que Android anoto desde esa hora sobre el cierre. Devuelve los renglones con el motivo."""
+        registro = self.shell('logcat', '-d', '-v', 'threadtime', '-b', 'main', '-b', 'system', '-b', 'crash',
+                              '-T', shlex.quote(desde)).splitlines()
+        suyos = list(dict.fromkeys(r for r in registro if DEL_CIERRE.match(r)))[:1500]
+        equipo = self.shell('uptime; head -n 3 /proc/meminfo; df /data')     # por si se quedo sin memoria o sin espacio
+        archivo.write_text('\n'.join(suyos) + '\n\n' + equipo, encoding='utf-8')
+        return [r[:220] for r in suyos if MOTIVO.search(r)][:14]
 
     def nodos(self):
         """Lo que hay en la pantalla. Con algo en movimiento, uiautomator a veces no contesta."""
@@ -201,7 +231,12 @@ def encendido(eq, textos):
 class Capturas:
     def __init__(self, eq, carpeta, sitio):
         self.eq, self.carpeta, self.sitio, self.hechas = eq, carpeta, sitio, 0
-        self.estilo, self.antes = '', {}
+        self.estilo, self.antes, self.desde, self.sistema = '', {}, '', eq.sistema()
+
+    def cierre(self, texto):
+        if self.eq.sistema() != self.sistema:
+            return SinAndroid('Android se reinicio o dejo de funcionar, y no se sabe si por la app')
+        return SeCerro(texto)
 
     def foto(self, nombre):
         nombre = '-'.join(filter(None, (self.estilo, nombre)))
@@ -209,7 +244,7 @@ class Capturas:
         if not datos.startswith(b'\x89PNG'):
             raise Falta('Android no entrego la captura')
         if not self.eq.viva():
-            raise Falta('la app se cerro')
+            raise self.cierre('la app se cerro')
         (self.carpeta / (nombre + '.png')).write_bytes(datos)
         self.hechas += 1
 
@@ -241,19 +276,24 @@ class Capturas:
         eq = self.eq
         eq.shell('am', 'force-stop', eq.paquete)
         time.sleep(PAUSA)
+        self.desde = eq.ahora()
         # Con el nombre de la app, Chromium reusa la misma pestana en vez de abrir otra.
         eq.shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', shlex.quote(self.sitio),
                  '--es', 'com.android.browser.application_id', eq.paquete, eq.paquete)
+        sin_app = 0
         for _ in range(espera):
             time.sleep(PAUSA)
             nodos = quita_avisos(eq)
+            sin_app = 0 if eq.viva() else sin_app + 1
+            if sin_app == 5:                                # un equipo lento tarda en arrancarla, pero no tanto
+                break
             if por_id(nodos, 'menu_button'):
                 espera_carga(eq)
                 nodos = quita_avisos(eq)
                 if 'limpia' in self.estilo and not por_id(nodos, 'bottom_bar_container'):
                     raise Falta('no aparecio la barra de abajo')
                 return nodos
-        raise Falta('la barra del navegador no aparecio' if eq.viva() else 'la app se cerro al abrir')
+        raise self.cierre('la app se cerro al abrir') if sin_app else Falta('la barra del navegador no aparecio')
 
     def boton(self, nombre):
         nodo = por_id(self.abre(), nombre)
@@ -417,27 +457,38 @@ def main():
 
     for nota in notas:
         print(nota, flush=True)
-    c, faltan, tareas = Capturas(eq, o.carpeta, o.sitio), 0, 0
+    c, faltan, tareas, cierres, anotado, porque = Capturas(eq, o.carpeta, o.sitio), 0, 0, 0, False, ''
 
-    def hace(nombre, tarea):
+    def hace(nombre, tarea, siempre=False):
         """Corre una tarea y anota como salio. Si algo falta, sigue con lo demas."""
-        nonlocal faltan, tareas
+        nonlocal faltan, tareas, cierres, anotado, porque
         tareas += 1
-        antes, inicio = c.hechas, time.monotonic()
+        antes, inicio, motivo = c.hechas, time.monotonic(), []
         try:
+            if cierres >= 3 and not siempre:
+                raise Falta('no la intente, porque ' + porque)
             tarea()
+            cierres = 0
             cuantas = '%d en ' % (c.hechas - antes) if c.hechas > antes else ''
             linea = 'BIEN   %s: %s%.0f segundos' % (nombre, cuantas, time.monotonic() - inicio)
         except Falta as e:
             faltan += 1
             linea = 'FALTA  %s: %s' % (nombre, e)
             c.estilo = ''
+            if isinstance(e, SeCerro):
+                cierres += 3 if isinstance(e, SinAndroid) else 1
+                porque = 'Android dejo de funcionar' if isinstance(e, SinAndroid) else 'la app se cierra cada vez'
+                if not anotado:
+                    anotado = True
+                    time.sleep(2 * PAUSA)                   # lo que Android tarda en escribirlo
+                    motivo = eq.cierre(c.desde, o.carpeta / 'cierre.txt') or ['Android no anoto el motivo.']
             try:                                            # lo que habia en la pantalla, para entenderlo
                 c.foto('falta-' + archivo(nombre))
             except Falta:
                 pass
-        notas.append(linea)
-        print(linea, flush=True)
+        for nota in (linea, *('       ' + m for m in motivo)):
+            notas.append(nota)
+            print(nota, flush=True)
         return linea.startswith('BIEN')
 
     def recorre(nombres, con_rutas, antes=''):
@@ -455,7 +506,7 @@ def main():
                 recorre(ESTILOS[estilo][1], o.rutas_con_estilos, estilo)
     finally:
         if c.antes:
-            hace('dejar el estilo como estaba', lambda: c.pon(''))
+            hace('dejar el estilo como estaba', lambda: c.pon(''), siempre=True)
     notas.append('RESULTADO: %d capturas, %s' % (c.hechas, 'faltaron %d pantallas' % faltan if faltan else 'no falto ninguna pantalla'))
     print(notas[-1])
     (o.carpeta / 'capturas.txt').write_text('\n'.join(notas) + '\n', encoding='utf-8')

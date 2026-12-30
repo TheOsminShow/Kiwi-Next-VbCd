@@ -1,0 +1,10 @@
+12-30 18:25:10.101   512   640 I wifi    : red de la casa, contrasena guardada
+12-30 18:25:10.120   512   640 I ActivityManager: Start proc 2500:org.kiwinext.browser/u0a77 for top-activity
+12-30 18:25:11.300  2500  2500 E chromium: [2500:2500:1230/182511.300:FATAL:un_archivo.cc:42] Check failed: algo.
+12-30 18:25:11.301  2500  2500 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 2500 (iwinext.browser), pid 2500 (iwinext.browser)
+12-30 18:25:11.600  2600  2600 F DEBUG   : pid: 2500, tid: 2500, name: iwinext.browser  >>> org.kiwinext.browser <<<
+12-30 18:25:11.600  2600  2600 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000000
+12-30 18:25:11.601  2600  2600 F DEBUG   :       #00 pc 0000000005a1b2c0  /data/app/base.apk!libchrome.so (BuildId: 0011223344556677)
+12-30 18:25:11.601  2600  2600 F DEBUG   :       #01 pc 0000000005a1b2d4  /data/app/base.apk!libchrome.so (BuildId: 0011223344556677)
+12-30 18:25:11.700   512   640 I ActivityManager: Process org.kiwinext.browser (pid 2500) has died: fg  TOP
+12-30 18:25:11.900   512   700 I wifi    : otra linea que no es del cierre
