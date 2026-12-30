@@ -1,0 +1,455 @@
+description: Kiwi NXT - interruptor "Seguir activo en segundo plano" en Ajustes, "Video y audio", "Ajustes avanzados del reproductor", desactivado de fabrica. Cuando una cancion o un video termina por si solo con la pantalla apagada o con otra app abierta, el telefono duerme la pagina antes de que empiece lo siguiente, y la lista se corta. Con el, la pagina sigue despierta hasta 5 minutos: conserva la notificacion de reproduccion que ya tenia, la prioridad de su proceso y el procesador. Todo eso se suelta al empezar algo nuevo, al quitar la notificacion, al volver a la pagina o a los 5 minutos. Si la persona pausa, el telefono puede dormir como siempre: solo la pagina espera 5 minutos para dormirse, en vez de 30 segundos. No agrega servicios, permisos ni notificaciones. Se aplica al abrir el navegador. La idea es de duchuAz (https://github.com/duchuAz/Kiwi-Next-VbCd); el codigo es propio
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/xml/kiwi_media_preferences.xml
++++ b/chrome/android/java/res/xml/kiwi_media_preferences.xml
+@@ -18,4 +18,14 @@ found in the LICENSE file.
+         android:summary="@string/kiwi_player_summary"
+         android:persistent="false" />
+ 
++    <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
++        android:key="kiwi_player_advanced"
++        android:title="@string/kiwi_player_advanced_title" />
++
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_keep_active"
++        android:title="@string/kiwi_keep_active_title"
++        android:summary="@string/kiwi_keep_active_summary"
++        android:persistent="false" />
++
+ </PreferenceScreen>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/media/KiwiBackgroundAudio.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/media/KiwiBackgroundAudio.java
+@@ -11,17 +11,21 @@ import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
+ import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ 
+ /**
+- * Kiwi NXT: the sound of videos goes on with the screen off, in another app or in another tab. The
+- * pages read it from a command line switch when their process starts, so a change needs the browser
+- * to be reopened.
++ * Kiwi NXT: the sound of videos goes on with the screen off, in another app or in another tab, and
++ * the page can stay active for a while after it ends, to start the next one. The pages read both
++ * options from command line switches when their process starts, so a change needs the browser to be
++ * reopened.
+  */
+ @NullMarked
+ public class KiwiBackgroundAudio {
+     // Same as blink::switches::kKiwiBackgroundAudio.
+     private static final String BACKGROUND_AUDIO_SWITCH = "kiwi-background-audio";
++    // Same as blink::switches::kKiwiKeepActive.
++    private static final String KEEP_ACTIVE_SWITCH = "kiwi-keep-active";
+ 
+     // What the browser started with.
+     private static @Nullable Boolean sEnabledInUse;
++    private static boolean sKeepActiveInUse;
+ 
+     private KiwiBackgroundAudio() {}
+ 
+@@ -30,16 +34,24 @@ public class KiwiBackgroundAudio {
+         return KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_BACKGROUND_AUDIO);
+     }
+ 
+-    /** Tells the pages about the chosen option. Must run before the native library starts. */
++    /** Whether the user chose that the page stays active for a while after the sound ends. */
++    public static boolean isKeepActiveEnabled() {
++        return KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_KEEP_ACTIVE);
++    }
++
++    /** Tells the pages about the chosen options. Must run before the native library starts. */
+     public static void applyToCommandLine() {
+         if (sEnabledInUse != null) return;
+ 
+         sEnabledInUse = isEnabled();
+         if (sEnabledInUse) CommandLine.getInstance().appendSwitch(BACKGROUND_AUDIO_SWITCH);
++        sKeepActiveInUse = isKeepActiveEnabled();
++        if (sKeepActiveInUse) CommandLine.getInstance().appendSwitch(KEEP_ACTIVE_SWITCH);
+     }
+ 
+-    /** Whether the browser has to be opened again to apply the chosen option. */
++    /** Whether the browser has to be opened again to apply the chosen options. */
+     public static boolean isChangePending() {
+-        return sEnabledInUse != null && sEnabledInUse != isEnabled();
++        return sEnabledInUse != null
++                && (sEnabledInUse != isEnabled() || sKeepActiveInUse != isKeepActiveEnabled());
+     }
+ }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/media/KiwiMediaSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/media/KiwiMediaSettingsFragment.java
+@@ -25,6 +25,7 @@ import org.chromium.components.browser_ui.settings.SettingsUtils;
+ public class KiwiMediaSettingsFragment extends ChromeBaseSettingsFragment {
+     private static final String PREF_BACKGROUND_AUDIO = "kiwi_background_audio";
+     private static final String PREF_PLAYER = "kiwi_player";
++    private static final String PREF_KEEP_ACTIVE = "kiwi_keep_active";
+ 
+     private final SettableMonotonicObservableSupplier<String> mPageTitle =
+             ObservableSuppliers.createMonotonic();
+@@ -51,6 +52,16 @@ public class KiwiMediaSettingsFragment extends ChromeBaseSettingsFragment {
+                     KiwiPreferences.setEnabled(ChromePreferenceKeys.KIWI_PLAYER, (boolean) newValue);
+                     return true;
+                 });
++
++        ChromeSwitchPreference keepActive =
++                (ChromeSwitchPreference) findPreference(PREF_KEEP_ACTIVE);
++        keepActive.setChecked(KiwiBackgroundAudio.isKeepActiveEnabled());
++        keepActive.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    KiwiPreferences.setEnabled(
++                            ChromePreferenceKeys.KIWI_KEEP_ACTIVE, (boolean) newValue);
++                    return true;
++                });
+     }
+ 
+     @Override
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -544,6 +544,7 @@ public final class ChromePreferenceKeys {
+     public static final String KIWI_EDGE_SWIPE_NAVIGATION = "Chrome.Kiwi.EdgeSwipeNavigation";
+     public static final String KIWI_FRAME_LIMIT = "Chrome.Kiwi.FrameLimit";
+     public static final String KIWI_KEEP_BAR_TEXT = "Chrome.Kiwi.KeepBarText";
++    public static final String KIWI_KEEP_ACTIVE = "Chrome.Kiwi.KeepActive";
+     public static final String KIWI_MENU_EXTENSIONS_FIRST = "Chrome.Kiwi.MenuExtensionsFirst";
+     public static final String KIWI_MENU_SHEET = "Chrome.Kiwi.MenuSheet";
+     public static final String KIWI_NIGHT_CONTRAST = "Chrome.Kiwi.NightContrast";
+@@ -1347,6 +1348,7 @@ public final class ChromePreferenceKeys {
+                 KIWI_EDGE_SWIPE_NAVIGATION,
+                 KIWI_FRAME_LIMIT,
+                 KIWI_KEEP_BAR_TEXT,
++                KIWI_KEEP_ACTIVE,
+                 KIWI_MENU_EXTENSIONS_FIRST,
+                 KIWI_MENU_SHEET,
+                 KIWI_NIGHT_CONTRAST,
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -2552,6 +2552,15 @@ Your Google account may have other forms of browsing history like searches and a
+       <message name="IDS_KIWI_PLAYER_SUMMARY" desc="Summary of the switch that puts controls with gestures over the videos in full screen.">
+         Puts its own controls over the videos in full screen. Slide sideways to move through the video, and up or down for the brightness (on the left) and the volume (on the right). Tap twice on a side to skip 10 seconds, or hold to play faster. A button brings back the player of the website.
+       </message>
++      <message name="IDS_KIWI_PLAYER_ADVANCED_TITLE" desc="Title of the group of advanced options of the player, in the settings for video and audio.">
++        Advanced player settings
++      </message>
++      <message name="IDS_KIWI_KEEP_ACTIVE_TITLE" desc="Title of the switch that keeps a page active for a while after its song or video ends, with the screen off or in another app.">
++        Stay active in the background
++      </message>
++      <message name="IDS_KIWI_KEEP_ACTIVE_SUMMARY" desc="Summary of the switch that keeps a page active for a while after its song or video ends, with the screen off or in another app.">
++        When a song or a video ends with the screen off or while you use another app, the page stays awake for up to 5 minutes so that the next one can start. It uses a little more battery. For videos, also turn on the first option.
++      </message>
+       <message name="IDS_KIWI_PLAYER_SITE_PLAYER" desc="Button that closes the controls of the browser and goes back to the ones of the website, in the same video.">
+         Use the player of the website
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -57,6 +57,9 @@
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
+ <translation id="1975924192434674726">El sonido de un video sigue al apagar la pantalla o al abrir otra app u otra pestaña. La imagen se detiene, para ahorrar batería. Puedes pausarlo desde la notificación.</translation>
++<translation id="4864355004891785667">Ajustes avanzados del reproductor</translation>
++<translation id="9170847477580078122">Seguir activo en segundo plano</translation>
++<translation id="4506963738005018209">Cuando una canción o un video termina con la pantalla apagada o mientras usas otra app, la página sigue despierta hasta 5 minutos para que empiece lo siguiente. Gasta un poco más de batería. Para los videos, enciende también la primera opción.</translation>
+ <translation id="5847935525875924729">Seguir sonando con la pantalla apagada</translation>
+ <translation id="203829566065470245">Video y audio</translation>
+ <translation id="4395046225063499646">No se pudo abrir la app. El archivo se descargará aquí.</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -57,6 +57,9 @@
+ <translation id="945627072562201835">Ruido contra las huellas y lo que ven las llamadas</translation>
+ <translation id="9217038771990319305">Protección contra el rastreo</translation>
+ <translation id="1975924192434674726">El sonido de un video sigue al apagar la pantalla o al abrir otra app u otra pestaña. La imagen se detiene, para ahorrar batería. Puedes pausarlo desde la notificación.</translation>
++<translation id="4864355004891785667">Ajustes avanzados del reproductor</translation>
++<translation id="9170847477580078122">Seguir activo en segundo plano</translation>
++<translation id="4506963738005018209">Cuando una canción o un video termina con la pantalla apagada o mientras usas otra app, la página sigue despierta hasta 5 minutos para que empiece lo siguiente. Gasta un poco más de batería. Para los videos, enciende también la primera opción.</translation>
+ <translation id="5847935525875924729">Seguir sonando con la pantalla apagada</translation>
+ <translation id="203829566065470245">Video y audio</translation>
+ <translation id="4395046225063499646">No se pudo abrir la app. El archivo se descargará aquí.</translation>
+--- a/components/browser_ui/media/android/java/src/org/chromium/components/browser_ui/media/MediaSessionHelper.java
++++ b/components/browser_ui/media/android/java/src/org/chromium/components/browser_ui/media/MediaSessionHelper.java
+@@ -14,11 +14,14 @@ import android.graphics.Bitmap;
+ import android.media.AudioManager;
+ import android.os.Build;
+ import android.os.Handler;
++import android.os.PowerManager;
+ import android.os.SystemClock;
+ import android.text.TextUtils;
+ 
+ import androidx.annotation.VisibleForTesting;
+ 
++import org.chromium.base.ApplicationStatus;
++import org.chromium.base.CommandLine;
+ import org.chromium.base.ContextUtils;
+ import org.chromium.base.DeviceInfo;
+ import org.chromium.base.ResettersForTesting;
+@@ -61,6 +64,11 @@ public class MediaSessionHelper implements MediaImageCallback {
+     private static final long SYSTEM_SLEEP_THRESHOLD_MS = 1000L;
+     private static final long INVALID_DEEP_SLEEP_TIME = -1L;
+ 
++    // Kiwi NXT: same as blink::switches::kKiwiKeepActive.
++    private static final String KIWI_KEEP_ACTIVE_SWITCH = "kiwi-keep-active";
++    // Kiwi NXT: the same time is in page_scheduler_impl.cc and in render_process_host_impl.cc.
++    @VisibleForTesting static final int KIWI_KEEP_ACTIVE_MILLIS = 5 * 60 * 1000;
++
+     private final Delegate mDelegate;
+     private @Nullable WebContents mWebContents;
+     @VisibleForTesting public @Nullable WebContentsObserver mWebContentsObserver;
+@@ -89,6 +97,8 @@ public class MediaSessionHelper implements MediaImageCallback {
+     // Delayed hiding will schedule this delayed task to |mHandler|. The task will be canceled when
+     // showing or immediate hiding.
+     private @Nullable Runnable mHideNotificationDelayedTask;
++    // Kiwi NXT: set while the page has time to start the next song or video.
++    private PowerManager.@Nullable WakeLock mKiwiWaitingForNext;
+     @VisibleForTesting public @Nullable LargeIconBridge mLargeIconBridge;
+ 
+     // Used to override the MediaSession object get from WebContents. This is to work around the
+@@ -126,7 +136,8 @@ public class MediaSessionHelper implements MediaImageCallback {
+                     // (e.g. because the media became uncontrollable). This is safe because
+                     // `mHideNotificationDelayedTask` is cleared when media becomes controllable
+                     // again.
+-                    if (mHideNotificationDelayedTask != null) {
++                    // Kiwi NXT: not if the page has time to start the next song or video.
++                    if (mHideNotificationDelayedTask != null && mKiwiWaitingForNext == null) {
+                         hideNotificationImmediately();
+                     }
+ 
+@@ -209,6 +220,7 @@ public class MediaSessionHelper implements MediaImageCallback {
+ 
+                 @Override
+                 public void onPause(int actionSource) {
++                    if (kiwiStopWaitingForNext()) return;
+                     if (isNotificationHidingOrHidden()) return;
+ 
+                     MediaSessionUma.recordPause(
+@@ -227,6 +239,7 @@ public class MediaSessionHelper implements MediaImageCallback {
+ 
+                 @Override
+                 public void onStop(int actionSource) {
++                    if (kiwiStopWaitingForNext()) return;
+                     if (isNotificationHidingOrHidden()) return;
+ 
+                     if (mMediaSessionObserver.getMediaSession() != null) {
+@@ -250,7 +263,45 @@ public class MediaSessionHelper implements MediaImageCallback {
+                 }
+             };
+ 
+-    private void hideNotificationDelayed() {
++    /**
++     * Kiwi NXT: what was playing ended by itself while the user is not looking. If they chose it,
++     * the notification stays for a while, and with it the service that keeps the browser running.
++     * The processor stays awake too, because there is no sound to keep it so. This way the page can
++     * start the next song or video.
++     */
++    private boolean kiwiWaitForNext(boolean wasPlaying) {
++        if (mKiwiWaitingForNext != null) return true;
++        if (!wasPlaying
++                || ApplicationStatus.hasVisibleActivities()
++                || !CommandLine.getInstance().hasSwitch(KIWI_KEEP_ACTIVE_SWITCH)) {
++            return false;
++        }
++        PowerManager powerManager =
++                (PowerManager)
++                        ContextUtils.getApplicationContext()
++                                .getSystemService(Context.POWER_SERVICE);
++        mKiwiWaitingForNext =
++                powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KiwiNXT:nextMedia");
++        // A bit longer than the wait, so that the notification is gone before the phone sleeps.
++        mKiwiWaitingForNext.acquire(KIWI_KEEP_ACTIVE_MILLIS + 5000);
++        hideNotificationDelayed(KIWI_KEEP_ACTIVE_MILLIS);
++        return true;
++    }
++
++    /** Kiwi NXT: the user pressed pause or stop while the page had time to start the next one. */
++    private boolean kiwiStopWaitingForNext() {
++        if (mKiwiWaitingForNext == null) return false;
++        hideNotificationImmediately();
++        return true;
++    }
++
++    private void kiwiLetSleep() {
++        if (mKiwiWaitingForNext == null) return;
++        if (mKiwiWaitingForNext.isHeld()) mKiwiWaitingForNext.release();
++        mKiwiWaitingForNext = null;
++    }
++
++    private void hideNotificationDelayed(int delayMillis) {
+         if (mWebContentsObserver == null) return;
+         if (mHideNotificationDelayedTask != null) return;
+ 
+@@ -259,7 +310,7 @@ public class MediaSessionHelper implements MediaImageCallback {
+                     mHideNotificationDelayedTask = null;
+                     hideNotificationInternal();
+                 };
+-        mHandler.postDelayed(mHideNotificationDelayedTask, HIDE_NOTIFICATION_DELAY_MILLIS);
++        mHandler.postDelayed(mHideNotificationDelayedTask, delayMillis);
+ 
+         mNotificationInfoBuilder = null;
+         mFavicon = null;
+@@ -278,9 +329,10 @@ public class MediaSessionHelper implements MediaImageCallback {
+ 
+     /**
+      * This method performs the common steps for hiding the notification. It should only be called
+-     * by {@link #hideNotificationDelayed()} and {@link #hideNotificationImmediately()}.
++     * by {@link #hideNotificationDelayed(int)} and {@link #hideNotificationImmediately()}.
+      */
+     private void hideNotificationInternal() {
++        kiwiLetSleep();
+         mDelegate.hideMediaNotification();
+         Activity activity = getActivity();
+         if (activity != null) {
+@@ -290,6 +342,7 @@ public class MediaSessionHelper implements MediaImageCallback {
+ 
+     private void showNotification() {
+         assert mNotificationInfoBuilder != null;
++        kiwiLetSleep();
+         if (mHideNotificationDelayedTask != null) {
+             mHandler.removeCallbacks(mHideNotificationDelayedTask);
+             mHideNotificationDelayedTask = null;
+@@ -307,6 +360,8 @@ public class MediaSessionHelper implements MediaImageCallback {
+ 
+             @Override
+             public void mediaSessionStateChanged(boolean isControllable, boolean isPaused) {
++                // Kiwi NXT: if the user paused, there is nothing to wait for.
++                boolean wasPlaying = !isNotificationHidingOrHidden() && !mIsPaused;
+                 mIsPaused = isPaused;
+                 if (mTimeOfLastUnplugPauseMs > 0 && !isPaused) {
+                     long delta = TimeUtils.elapsedRealtimeMillis() - mTimeOfLastUnplugPauseMs;
+@@ -316,10 +371,11 @@ public class MediaSessionHelper implements MediaImageCallback {
+                 }
+                 if (!isControllable) {
+                     mTimeOfLastUnplugPauseMs = 0;
++                    if (kiwiWaitForNext(wasPlaying)) return;
+                     if (isDeviceLocked()) {
+                         hideNotificationImmediately();
+                     } else {
+-                        hideNotificationDelayed();
++                        hideNotificationDelayed(HIDE_NOTIFICATION_DELAY_MILLIS);
+                     }
+                     return;
+                 }
+@@ -487,6 +543,8 @@ public class MediaSessionHelper implements MediaImageCallback {
+                         // activated MediaSession. However, we shouldn't attempt to activate a
+                         // session that isn't actually active as it needlessly triggers the entire
+                         // internal MediaSession machinery.
++                        // Kiwi NXT: the user is back; it is up to them what plays next.
++                        if (visibility == Visibility.VISIBLE && kiwiStopWaitingForNext()) return;
+                         if (visibility == Visibility.VISIBLE && !isNotificationHidingOrHidden()) {
+                             mDelegate.activateAndroidMediaSession();
+                         }
+--- a/content/browser/renderer_host/render_process_host_impl.cc
++++ b/content/browser/renderer_host/render_process_host_impl.cc
+@@ -3442,6 +3442,7 @@ void RenderProcessHostImpl::OnMediaStreamAdded() {
+   ++media_stream_count_;
+ 
+   if (media_stream_count_ == 1) {
++    kiwi_media_ended_timer_.Stop();
+     UpdateProcessPriority();
+   }
+ }
+@@ -3451,6 +3452,16 @@ void RenderProcessHostImpl::OnMediaStreamRemoved() {
+   --media_stream_count_;
+ 
+   if (media_stream_count_ == 0) {
++    // Kiwi NXT: Android stops the processes that are not in use. If the user
++    // chose it, this one keeps its priority for a while, so that the page can
++    // start the next song or video. The same time is in page_scheduler_impl.cc
++    // and in MediaSessionHelper.java.
++    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
++            blink::switches::kKiwiKeepActive)) {
++      kiwi_media_ended_timer_.Start(
++          FROM_HERE, base::Minutes(5), this,
++          &RenderProcessHostImpl::UpdateProcessPriority);
++    }
+     UpdateProcessPriority();
+   }
+ }
+@@ -4057,6 +4068,7 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
+       blink::switches::kAllowPreCommitInput,
+       blink::switches::kAsyncTouchMoveThrottleTimeMs,
+       blink::switches::kDisableBackForwardCacheForWebSockets,
++      blink::switches::kKiwiKeepActive,
+       blink::switches::kBlinkSettings,
+       blink::switches::kDarkModeSettings,
+       blink::switches::kKiwiBackgroundAudio,
+@@ -6120,7 +6132,9 @@ void RenderProcessHostImpl::UpdateProcessPriority() {
+ 
+   const RenderProcessPriority previous_priority = priority_;
+   priority_ = RenderProcessPriority(
+-      visible_clients_ > 0, media_stream_count_ > 0, has_immersive_xr_session_,
++      visible_clients_ > 0,
++      media_stream_count_ > 0 || kiwi_media_ended_timer_.IsRunning(),
++      has_immersive_xr_session_,
+       foreground_service_worker_count_ > 0, frame_depth_, intersects_viewport_,
+       pending_views_ > 0, /* boost_for_pending_views */
+       boost_for_loading_count_ > 0, is_discarding_,
+--- a/content/browser/renderer_host/render_process_host_impl.h
++++ b/content/browser/renderer_host/render_process_host_impl.h
+@@ -1641,6 +1641,10 @@ class CONTENT_EXPORT RenderProcessHostImpl
+   // determine if if a process should be backgrounded.
+   int media_stream_count_ = 0;
+ 
++  // Kiwi NXT: runs for a while after the last stream ends, if the user chose
++  // that the pages stay active (see OnMediaStreamRemoved()).
++  base::OneShotTimer kiwi_media_ended_timer_;
++
+   // Tracks service workers that may need to respond to events from other
+   // processes in a timely manner.  Used to determine if a process should
+   // not be backgrounded.
+--- a/third_party/blink/common/switches.cc
++++ b/third_party/blink/common/switches.cc
+@@ -180,6 +180,11 @@ const char kDisableStandardizedBrowserZoom[] =
+ // Specifies the flags passed to JS engine.
+ const char kJavaScriptFlags[] = "js-flags";
+ 
++// Kiwi NXT: when what a page was playing ends, the page stays active for a
++// while, so that the next song or video can start by itself with the screen off
++// or in another app (see KiwiBackgroundAudio.java).
++const char kKiwiKeepActive[] = "kiwi-keep-active";
++
+ // Kiwi NXT: the sound of videos goes on when the page is not visible: with the
+ // screen off, in another app or in another tab (see KiwiBackgroundAudio.java).
+ const char kKiwiBackgroundAudio[] = "kiwi-background-audio";
+--- a/third_party/blink/public/common/switches.h
++++ b/third_party/blink/public/common/switches.h
+@@ -50,6 +50,7 @@ BLINK_COMMON_EXPORT extern const char
+ BLINK_COMMON_EXPORT extern const char
+     kIntensiveWakeUpThrottlingPolicy_ForceEnable[];
+ BLINK_COMMON_EXPORT extern const char kIntensiveWakeUpThrottlingPolicy[];
++BLINK_COMMON_EXPORT extern const char kKiwiKeepActive[];
+ BLINK_COMMON_EXPORT extern const char kLegacyTechReportPolicyEnabled[];
+ BLINK_COMMON_EXPORT extern const char kJavaScriptFlags[];
+ BLINK_COMMON_EXPORT extern const char kKiwiBackgroundAudio[];
+--- a/third_party/blink/renderer/platform/scheduler/main_thread/page_scheduler_impl.cc
++++ b/third_party/blink/renderer/platform/scheduler/main_thread/page_scheduler_impl.cc
+@@ -9,6 +9,7 @@
+ #include <optional>
+ 
+ #include "base/check_op.h"
++#include "base/command_line.h"
+ #include "base/functional/bind.h"
+ #include "base/memory/post_delayed_memory_reduction_task.h"
+ #include "base/metrics/field_trial_params.h"
+@@ -55,6 +56,11 @@ constexpr base::TimeDelta kThrottlingDelayAfterBackgrounding =
+ constexpr base::TimeDelta kDefaultDelayForBackgroundTabFreezing =
+     base::Minutes(1);
+ 
++// Kiwi NXT: how long a page that stopped sounding is treated as if it still did,
++// if the user chose it. The same time is in render_process_host_impl.cc and in
++// MediaSessionHelper.java.
++constexpr base::TimeDelta kKiwiKeepActiveTime = base::Minutes(5);
++
+ // Duration of a throttled wake up.
+ constexpr base::TimeDelta kThrottledWakeUpDuration = base::Milliseconds(3);
+ 
+@@ -385,8 +391,14 @@ void PageSchedulerImpl::AudioStateChanged(bool is_audio_playing) {
+       // recently audible mechanism since the page is already frozen.
+       OnAudioSilent();
+     } else {
++      // Kiwi NXT: with more time, the scripts of the page can start the next
++      // song or video before they are throttled and frozen.
+       main_thread_scheduler_->ControlTaskRunner()->PostDelayedTask(
+-          FROM_HERE, on_audio_silent_closure_.GetCallback(), kRecentAudioDelay);
++          FROM_HERE, on_audio_silent_closure_.GetCallback(),
++          base::CommandLine::ForCurrentProcess()->HasSwitch(
++              switches::kKiwiKeepActive)
++              ? kKiwiKeepActiveTime
++              : kRecentAudioDelay);
+       // No need to call UpdatePagePolicy or
+       // MainThreadScheduler::OnAudioStateChanged here, as for outside world
+       // kAudible and kRecentlyAudible are the same thing.
