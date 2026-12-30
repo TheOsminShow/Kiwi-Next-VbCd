@@ -2303,7 +2303,7 @@ La idea sirve si se hace de nuevo: apagada de fábrica, solo para las pestañas 
 
 ### 10.89 La Consola sin fallas, y seguir activo en segundo plano (30 dic 2026)
 
-**Lo siguiente:** pasar esto a `main` cuando Osmin lo pida. Las 2 cosas necesitan una prueba en un teléfono con el próximo APK.
+**Lo siguiente:** ya está en `main` (PR 86) y compilado: 10.90. Falta probar las 2 cosas en un teléfono.
 
 Osmin pidió 3 cosas: que la Consola no tenga errores, un **Seguir activo en segundo plano** en los ajustes avanzados del reproductor y apagado de fábrica, y saber cómo se comprobó que el bloqueo de la Tienda no existe. Después pidió que el DevKit se llame 0.2.5b.
 
@@ -2378,3 +2378,21 @@ Falta verlo en un teléfono: basta abrir la ficha de una extensión en `chromewe
 - `scripts/06-probar-version.sh`: todos entran, menos `proteccion-5`, que aquí no se puede revisar por lo mismo de 10.83. En GitHub sí se revisa.
 
 **Sin probar:** el C++ de los 2 archivos que cambian no se compiló, porque aquí no se puede bajar todo lo que pide. Tampoco hay APK, ni prueba en un teléfono, ni medida de la batería.
+
+### 10.90 Compilado con la Consola y el segundo plano (30 dic 2026)
+
+**Lo siguiente:** probar el APK de la corrida 52734248623 en un teléfono, y decidir si se publica.
+
+| Corrida | Código | Resultado | Qué trae |
+|---|---|---|---|
+| 52659334730 | `65d6fa6` | 2 tramos, bien | Los 14 parches de Helium, Kiwi NXT Proxy con sus parches y DevKit 0.2.5. Sin Consola ni segundo plano |
+| 52734248623 | `792410e` | 1 tramo de 62 minutos, bien | Todo lo anterior, DevKit 0.2.5b con la Consola, y **Seguir activo en segundo plano** |
+
+La segunda siguió desde el árbol terminado de la primera, con `continuar_run`. `kn-actualizar-arbol.sh` cambió solo los 2 parches distintos y `ninja` hizo 1030 pasos.
+
+- El C++ del segundo plano compiló a la primera: `page_scheduler_impl.cc` y `render_process_host_impl.cc`.
+- La firma es la de siempre (`e1f8e92f...`), así que se instala encima de la r3.
+
+**Qué se aprendió:** si una corrida va en marcha y se fusiona algo nuevo, no hace falta cancelarla. Al terminar deja el árbol completo, y agregar un parche chico desde ahí toma cerca de una hora.
+
+**Sin probar:** el APK. Desde esta máquina no se puede bajar, porque su red bloquea el lugar donde GitHub guarda los artefactos.

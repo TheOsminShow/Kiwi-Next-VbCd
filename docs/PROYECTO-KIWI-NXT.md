@@ -60,11 +60,12 @@ Al 30 de diciembre de 2026:
 - **Commits fijos:** `config.env` anota el commit exacto de la base y de ungoogled-chromium. Si su etiqueta se mueve a otro código, no se compila (INFORME 10.75).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
-- **En `main` desde el 29 de diciembre, sin compilar el APK todavía:** 14 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi, la zona horaria que ven los sitios, el aviso de la wifi que pide iniciar sesión y el ajuste avanzado para apagar ECH (INFORME 10.83 y 10.84).
-- **También en `main` desde el 29 de diciembre, sin compilar el APK todavía:** la extensión incluida **Kiwi NXT Proxy 0.0.1** y 3 parches para los proxies: SOCKS5 con contraseña, entrar por un proxy HTTPS para salir por otro, y partir el pedido a los proxies HTTP (INFORME 10.85).
-- **También en `main` desde el 30 de diciembre, sin compilar el APK todavía:** Kiwi NXT Proxy 0.0.5, que dice qué bloquea la red, agrega ruido y trae guías para un VPS de puente; y el interruptor de tema claro y oscuro en Kiwi NXT DevKit 0.2.5, Tienda 0.2.5 y Proxy (INFORME 10.86).
-- **También en `main` desde el 30 de diciembre, sin compilar el APK todavía:** la pestaña **Consola** del DevKit, que hizo duchuAz en su fork, con 4 correcciones nuestras (INFORME 10.88). La corrida 52659334730 empezó antes, con `65d6fa6`, y no la trae.
-- **En `claude/aportes` desde el 30 de diciembre, falta pasarlo a `main`:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
+- **Compilado el 30 de diciembre, sin publicar ni probar en un teléfono:** la corrida 52734248623 tiene los 2 APK de `main` (`792410e`), con todo lo de esta lista (INFORME 10.90). Se borran el 29 de enero.
+- **En `main` desde el 29 de diciembre:** 14 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi, la zona horaria que ven los sitios, el aviso de la wifi que pide iniciar sesión y el ajuste avanzado para apagar ECH (INFORME 10.83 y 10.84).
+- **También en `main` desde el 29 de diciembre:** la extensión incluida **Kiwi NXT Proxy 0.0.1** y 3 parches para los proxies: SOCKS5 con contraseña, entrar por un proxy HTTPS para salir por otro, y partir el pedido a los proxies HTTP (INFORME 10.85).
+- **También en `main` desde el 30 de diciembre:** Kiwi NXT Proxy 0.0.5, que dice qué bloquea la red, agrega ruido y trae guías para un VPS de puente; y el interruptor de tema claro y oscuro en Kiwi NXT DevKit 0.2.5, Tienda 0.2.5 y Proxy (INFORME 10.86).
+- **También en `main` desde el 30 de diciembre:** la pestaña **Consola** del DevKit, que hizo duchuAz en su fork, con 4 correcciones nuestras (INFORME 10.88).
+- **También en `main` desde el 30 de diciembre:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
 
 Lo que trae:
 
@@ -174,9 +175,9 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 6. Subir a mano la imagen para compartir (`marca/kiwi-nxt-social.png`) en **Settings > General > Social preview**. La que está puesta es una anterior.
 7. Probar en el teléfono las listas de INFORME 10.65 (etapa 4), 10.66 (protección), 10.67 (el reproductor con gestos) y 10.68 (modo ligero, borrar al salir e interfaz de un toque). Medir la memoria en Ligero y en Completo con `tutoriales/MEDIR-MEMORIA.md`.
 8. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
-9. Los 14 parches de INFORME 10.83 y 10.84: compilarlos en la próxima versión, pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir lo que queda de su tabla "Los decide Osmin" (contenedores).
-10. Kiwi NXT Proxy 0.0.5 y sus 3 parches (INFORME 10.85 y 10.86): compilarlos en la próxima versión y pasar sus 2 listas en un teléfono, también con un VPS de puente de verdad, con los proxies de Osmin y en las redes que bloquean. Al publicar esa versión, agregar la extensión a los 2 README, que hoy hablan de 4 incluidas, y sacar su captura.
-11. La Consola del DevKit 0.2.5b y **Seguir activo en segundo plano** (INFORME 10.88 y 10.89): pasar a `main` lo que falta, compilarlo en la próxima versión y probarlo en un teléfono. La Consola, con el teclado abierto. Lo otro, con una lista de canciones y otra de videos, con la pantalla apagada y con otra app abierta, y mirando la batería.
+9. Los 14 parches de INFORME 10.83 y 10.84, ya compilados: pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir lo que queda de su tabla "Los decide Osmin" (contenedores).
+10. Kiwi NXT Proxy 0.0.5 y sus 3 parches (INFORME 10.85 y 10.86), ya compilados: pasar sus 2 listas en un teléfono, también con un VPS de puente de verdad, con los proxies de Osmin y en las redes que bloquean. Al publicar esa versión, agregar la extensión a los 2 README, que hoy hablan de 4 incluidas, y sacar su captura.
+11. La Consola del DevKit 0.2.5b y **Seguir activo en segundo plano** (INFORME 10.88 y 10.89), ya compilados: probarlos en un teléfono. La Consola, con el teclado abierto. Lo otro, con una lista de canciones y otra de videos, con la pantalla apagada y con otra app abierta, y mirando la batería.
 12. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
 
 ---
