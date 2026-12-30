@@ -21,7 +21,7 @@ The code in this repository is released under [GPL-3.0](LICENSE). It builds on t
 |---|---|---|
 | [uBlock Origin](https://github.com/gorhill/uBlock), by Raymond Hill and contributors | GPL-3.0 | Its author's own release, with a fixed `key`, the `dns` permission and 2 small changes from Helium ([details](extensiones/README.md), in Spanish) |
 | Tamper Dev, based on Tamper Chrome by Google LLC | Apache 2.0 ([text and notice](extensiones/licencias/)) | Ported to Manifest V3 |
-| Kiwi NXT DevKit, Kiwi NXT Tienda and Kiwi NXT Proxy | GPL-3.0 | Made for this project. The DevKit's Console tab is by [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd) |
+| Kiwi NXT DevKit, Kiwi NXT Tienda and Kiwi NXT Proxy | GPL-3.0 | Made for this project. The DevKit's Console tab is by [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd), and so is the idea of the player's "Stay active in the background" option (own code) |
 
 Most of the tracking codes that Kiwi NXT can remove from the links you share come from uBlock Origin's ["Privacy" list](https://github.com/uBlockOrigin/uAssets) (GPL-3.0).
 
@@ -87,7 +87,7 @@ El código de este repositorio se publica bajo [GPL-3.0](LICENSE) y se apoya en 
 |---|---|---|
 | [uBlock Origin](https://github.com/gorhill/uBlock), de Raymond Hill y colaboradores | GPL-3.0 | La versión que publica su autor, con una `key` fija, el permiso `dns` y 2 cambios pequeños de Helium ([cuáles](extensiones/README.md)) |
 | Tamper Dev, basado en Tamper Chrome de Google LLC | Apache 2.0 ([texto y aviso](extensiones/licencias/)) | Llevado a Manifest V3 |
-| Kiwi NXT DevKit, Kiwi NXT Tienda y Kiwi NXT Proxy | GPL-3.0 | Hechas para este proyecto. La pestaña Consola del DevKit es de [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd) |
+| Kiwi NXT DevKit, Kiwi NXT Tienda y Kiwi NXT Proxy | GPL-3.0 | Hechas para este proyecto. La pestaña Consola del DevKit es de [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd), y también la idea de la opción "Seguir activo en segundo plano" del reproductor (código propio) |
 
 La mayoría de los códigos de rastreo que Kiwi NXT puede quitar de los enlaces que compartes sale de la [lista "Privacy"](https://github.com/uBlockOrigin/uAssets) de uBlock Origin (GPL-3.0).
 

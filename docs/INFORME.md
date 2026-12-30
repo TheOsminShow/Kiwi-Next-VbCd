@@ -2260,7 +2260,7 @@ Osmin pidió compilar el APK con lo nuevo de 10.83 a 10.86. La corrida `52651530
 
 ### 10.88 La Consola del DevKit, del fork de duchuAz (30 dic 2026)
 
-**Lo siguiente:** pasar esto a `main` cuando Osmin lo pida, y probar la Consola en un teléfono con el próximo APK.
+**Lo siguiente:** ya está en `main` (PR 85). El DevKit quedó con el número 0.2.5b y con más correcciones: 10.89.
 
 Osmin pidió comparar el [fork de duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd) con este repositorio y ver si convenía traer algo. El fork es nuestro `main` (`65d6fa6`) más 4 commits, con 3 cambios. Osmin aprobó traer uno.
 
@@ -2300,3 +2300,81 @@ La idea sirve si se hace de nuevo: apagada de fábrica, solo para las pestañas 
 - `scripts/06-probar-version.sh`: todos entran, menos `proteccion-5`, que aquí no se puede revisar por lo mismo de 10.83. `shellcheck` y los enlaces de los documentos.
 
 **Sin probar:** el APK y un teléfono. Tampoco se corrió `consola2.js` contra el código original del fork, para ver que ahí falla. De la corrección 4 sí se vio la falla antes de arreglarla.
+
+### 10.89 La Consola sin fallas, y seguir activo en segundo plano (30 dic 2026)
+
+**Lo siguiente:** pasar esto a `main` cuando Osmin lo pida. Las 2 cosas necesitan una prueba en un teléfono con el próximo APK.
+
+Osmin pidió 3 cosas: que la Consola no tenga errores, un **Seguir activo en segundo plano** en los ajustes avanzados del reproductor y apagado de fábrica, y saber cómo se comprobó que el bloqueo de la Tienda no existe. Después pidió que el DevKit se llame 0.2.5b.
+
+#### La Consola
+
+Se buscaron fallas a propósito en la versión que ya estaba en `main`, y se arreglaron 13:
+
+| Qué pasaba | Cómo quedó |
+|---|---|
+| Una promesa que nunca termina trababa **Ejecutar** | Se puede seguir ejecutando. Avisa qué está esperando, y si terminó o se perdió al recargar |
+| `Map` y `Set` se veían sin contenido | Se ve en el resumen y al desplegar |
+| La sangría de `console.group` de un `iframe` movía los registros de la página | Cada uno lleva la suya |
+| Al filtrar, la lista saltaba a lo más viejo | Se queda donde estaba |
+| `throw 'texto'` y `Promise.reject('motivo')` no decían el motivo | Lo dicen, también si es un objeto o tiene varias líneas |
+| Un `Error` mostraba su pila 2 veces | Una |
+| La sangría seguía después de navegar con Conservar | Vuelve a cero |
+| Al volver a conectar se repetían los registros | No se repiten |
+| Lo borrado con Limpiar volvía al abrir otra vez | Se borra también en Chromium |
+| Una promesa atendida después seguía como error | Se quita |
+| Desplegar una lista de 50 000 pintaba 50 001 filas, en 2463 ms | De 100 en 100, con **Ver más**: 64 ms |
+| Al abrir el teclado, lo nuevo quedaba tapado | La lista sigue al final |
+| 4000 registros seguidos tardaban más de 45 s con un procesador 4 veces más lento | 2.3 s: se pinta una vez por cuadro |
+
+Además, `console.clear()` con Conservar puesto ya no borra: avisa, como en DevTools.
+
+**El número.** Chromium solo acepta números en `version`. El DevKit lleva `version` 0.2.5.1 y `version_name` 0.2.5b, y todas sus pantallas muestran esta última. Por dentro no puede decir 0.2.5: la corrida 52659334730 ya lleva esa, y el navegador solo cambia una extensión incluida si el número es otro. Quien instalara ese APK se quedaría sin la Consola.
+
+#### Seguir activo en segundo plano
+
+Parche nuevo: `video-seguir-activo-en-segundo-plano.patch`. La opción está en **Configuración > Video y audio > Ajustes avanzados del reproductor**, apagada de fábrica. Se aplica al volver a abrir el navegador.
+
+**El problema.** Mientras algo suena, Chromium y Android no duermen la página. Cuando la canción se acaba, Chromium quita la notificación de reproducción: a los 500 ms, o al instante si el teléfono está bloqueado. Sin ella, Android puede dormir el navegador antes de que la página ponga la siguiente, y la lista se corta. Por su lado, la página se frena a los 30 segundos de silencio.
+
+**Lo que hace.** Si algo termina por sí solo con el navegador fuera de la vista, conserva hasta 5 minutos 3 cosas: la notificación que ya estaba, la prioridad del proceso de la página y el procesador despierto. Se suelta todo al empezar lo siguiente, al quitar la notificación, al volver a la página o a los 5 minutos.
+
+**En qué se diferencia del de duchuAz.** La idea es suya y el código es propio. No usa un servicio nuevo, así que no le toca el límite de 6 horas de Android 15. No agrega notificaciones ni permisos. No mantiene el procesador despierto si nada sonó, y viene apagado.
+
+**Lo que no cubre**
+
+- Una canción que se corta a la mitad porque se fue la red.
+- Los sitios que se pausan solos al dejar de verse. Para eso está **Seguir sonando con la pantalla apagada**, y para los videos hacen falta las 2.
+- Los teléfonos que cierran apps para ahorrar batería, aunque tengan notificación.
+
+#### Cómo se sabe que el bloqueo de la Tienda no existe
+
+Se comprobó de 3 formas:
+
+1. **En el código.** `ChromeExtensionsClient::IsScriptableURL` le pregunta a `extension_urls::IsWebstoreDomain`, que compara con las direcciones de `extension_urls.cc`. Ese archivo está en `domain_substitution.list`.
+2. **En el APK publicado.** El `libchrome.so` de la r3 (SHA-256 `f6fa8164…5271`, el mismo del Release) trae `https://chromewebstore.9oo91e.qjz9zk/` y `chrome.9oo91e.qjz9zk/webstore`. Queda una dirección real, `https://chromewebstore.google.com`, pero la puso la base y solo sirve para pedir el sitio de escritorio.
+3. **En Chromium 159, con una tienda simulada:** con la dirección original la barra no sale, y con la cambiada sí (10.88).
+
+Falta verlo en un teléfono: basta abrir la ficha de una extensión en `chromewebstore.google.com` con la r3.
+
+**Qué falló en el camino**
+
+- El parche nuevo no entraba. Se había escrito sobre el árbol ya terminado, y los de `helium/` van después de los sueltos y tocan los mismos renglones. Se rehízo en su lugar, sin tocar los renglones que ellos buscan.
+- El texto de la opción decía que al pausar no hacía nada. No era exacto: la página también espera 5 minutos para dormirse, aunque el teléfono sí puede dormir. Se quitó.
+- Se había dicho que Chromium espera 5 segundos después del último sonido. Son 30.
+
+**Qué se aprendió**
+
+- Al acabarse algo, Chromium avisa "no se puede controlar y en pausa" de un solo golpe. Si una persona pausa, avisa primero "en pausa" y sigue siendo controlable. Con eso se distinguen los 2 casos.
+- Un parche suelto se escribe sobre el árbol que hay en su turno, no sobre el final.
+- `MediaSessionHelper.java` corre en Java normal con unas piezas simuladas de Android. Así se probó en 5 segundos lo que en un teléfono pide esperar 5 minutos por caso.
+
+**Qué se probó**
+
+- `pruebas/devkit/consola3.js`: 27 comprobaciones nuevas. Con el código que estaba en `main` fallan 10 y se detiene.
+- `pruebas/segundo-plano.sh`: 25 comprobaciones nuevas, con el archivo real de Chromium. Con 5 errores puestos a propósito, falla en los 5.
+- `MediaSessionHelper.java` compila con las clases reales de Android 15. Los 2 archivos de ajustes compilan con piezas simuladas, y el interruptor sale apagado de fábrica.
+- `pruebas/correr.sh` completo: 915 comprobaciones. También `shellcheck` y los enlaces de los documentos.
+- `scripts/06-probar-version.sh`: todos entran, menos `proteccion-5`, que aquí no se puede revisar por lo mismo de 10.83. En GitHub sí se revisa.
+
+**Sin probar:** el C++ de los 2 archivos que cambian no se compiló, porque aquí no se puede bajar todo lo que pide. Tampoco hay APK, ni prueba en un teléfono, ni medida de la batería.

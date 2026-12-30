@@ -63,7 +63,8 @@ Al 30 de diciembre de 2026:
 - **En `main` desde el 29 de diciembre, sin compilar el APK todavía:** 14 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi, la zona horaria que ven los sitios, el aviso de la wifi que pide iniciar sesión y el ajuste avanzado para apagar ECH (INFORME 10.83 y 10.84).
 - **También en `main` desde el 29 de diciembre, sin compilar el APK todavía:** la extensión incluida **Kiwi NXT Proxy 0.0.1** y 3 parches para los proxies: SOCKS5 con contraseña, entrar por un proxy HTTPS para salir por otro, y partir el pedido a los proxies HTTP (INFORME 10.85).
 - **También en `main` desde el 30 de diciembre, sin compilar el APK todavía:** Kiwi NXT Proxy 0.0.5, que dice qué bloquea la red, agrega ruido y trae guías para un VPS de puente; y el interruptor de tema claro y oscuro en Kiwi NXT DevKit 0.2.5, Tienda 0.2.5 y Proxy (INFORME 10.86).
-- **En `claude/aportes` desde el 30 de diciembre, falta pasarlo a `main`:** Kiwi NXT DevKit 0.3.0, con la pestaña **Consola** que hizo duchuAz en su fork y 4 correcciones nuestras (INFORME 10.88).
+- **También en `main` desde el 30 de diciembre, sin compilar el APK todavía:** la pestaña **Consola** del DevKit, que hizo duchuAz en su fork, con 4 correcciones nuestras (INFORME 10.88). La corrida 52659334730 empezó antes, con `65d6fa6`, y no la trae.
+- **En `claude/aportes` desde el 30 de diciembre, falta pasarlo a `main`:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
 
 Lo que trae:
 
@@ -71,7 +72,7 @@ Lo que trae:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 819 comprobaciones, más 41 de la Consola del DevKit.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 915 comprobaciones.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 
@@ -84,11 +85,11 @@ Lo que trae:
 
 ---
 
-## 4. El Kiwi NXT DevKit 0.3.0
+## 4. El Kiwi NXT DevKit 0.2.5b
 
 Es una extensión MV3 propia que usa `chrome.debugger` para dar herramientas tipo F12 dentro del navegador Android, donde no hay DevTools cómodo. Se puede probar sin compilar el APK: se carga el `.zip` en Chrome de escritorio. ID fijo `daeaildgcdpanmpafgjopdcddbljnclm`.
 
-Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red. La 0.1.7 solo cambia el número: es la que acompaña a las correcciones de INFORME 10.46. La 0.2.0 trae tema oscuro, interfaz formal y tamaños por pantalla (`docs/PLAN-DEVKIT-0.2.0.md`). La 0.2.1 reordena los paneles: todo empieza más arriba y con menos cajas (`docs/PLAN-DEVKIT-0.2.1.md`). La 0.2.5 trae el interruptor de tema claro y oscuro, y se numeró igual que la Tienda porque Osmin así lo pidió. La 0.3.0 trae la pestaña Consola, de duchuAz (INFORME 10.88).
+Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red. La 0.1.7 solo cambia el número: es la que acompaña a las correcciones de INFORME 10.46. La 0.2.0 trae tema oscuro, interfaz formal y tamaños por pantalla (`docs/PLAN-DEVKIT-0.2.0.md`). La 0.2.1 reordena los paneles: todo empieza más arriba y con menos cajas (`docs/PLAN-DEVKIT-0.2.1.md`). La 0.2.5 trae el interruptor de tema claro y oscuro, y se numeró igual que la Tienda porque Osmin así lo pidió. La 0.2.5b trae la pestaña Consola, de duchuAz, corregida (INFORME 10.88 y 10.89). Unas horas se llamó 0.3.0, y Osmin pidió este número porque todavía no se había compilado. Chromium no acepta letras en la versión: por dentro es la 0.2.5.1, y así la recibe también quien ya tenga la 0.2.5.
 
 **Paneles (todos probados en Chromium 158):**
 
@@ -175,7 +176,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 8. Más adelante: Chromium 160 cuando sea estable, y las mejoras de seguridad y privacidad que quedaron para después en `docs/PLAN-CHROMIUM-159.md`.
 9. Los 14 parches de INFORME 10.83 y 10.84: compilarlos en la próxima versión, pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir lo que queda de su tabla "Los decide Osmin" (contenedores).
 10. Kiwi NXT Proxy 0.0.5 y sus 3 parches (INFORME 10.85 y 10.86): compilarlos en la próxima versión y pasar sus 2 listas en un teléfono, también con un VPS de puente de verdad, con los proxies de Osmin y en las redes que bloquean. Al publicar esa versión, agregar la extensión a los 2 README, que hoy hablan de 4 incluidas, y sacar su captura.
-11. La Consola del DevKit 0.3.0 (INFORME 10.88): pasarla a `main`, compilarla en la próxima versión y probarla en un teléfono con el teclado abierto.
+11. La Consola del DevKit 0.2.5b y **Seguir activo en segundo plano** (INFORME 10.88 y 10.89): pasar a `main` lo que falta, compilarlo en la próxima versión y probarlo en un teléfono. La Consola, con el teclado abierto. Lo otro, con una lista de canciones y otra de videos, con la pantalla apagada y con otra app abierta, y mirando la batería.
 12. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
 
 ---

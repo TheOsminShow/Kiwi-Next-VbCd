@@ -6,7 +6,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 0.3.0 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 0.2.5b (por dentro, 0.2.5.1) | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.5 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
 | Kiwi NXT Proxy | 0.0.5 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
@@ -268,7 +268,7 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 - **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo).
 - **HAR 1.2** válido, sin cookies ni claves salvo que se pidan. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
 
-**Consola probada** en Chromium 159.0.8154.112, 41 de 41 comprobaciones: cada nivel, formatos como `%s` y `%d`, objetos y listas de la página y de un `iframe` de otro sitio, promesas, excepciones, filtros, historial y 1050 registros seguidos. Un `iframe` que se recarga, o que llama a `console.clear()`, no borra lo demás. Al cerrar el DevKit con una velocidad activa, la Consola se apaga y la velocidad sigue. La pestaña Consola la hizo [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd).
+**Consola probada** en Chromium 159.0.8154.112, 68 de 68 comprobaciones: cada nivel, formatos como `%s` y `%d`, objetos y listas de la página y de un `iframe` de otro sitio, promesas, excepciones, filtros, historial y 1050 registros seguidos. También `Map`, `Set`, listas de 50 000, una promesa que nunca termina, ráfagas de 4000 registros, filtrar, navegar con Conservar y volver a conectar (INFORME 10.89). Un `iframe` que se recarga, o que llama a `console.clear()`, no borra lo demás. Al cerrar el DevKit con una velocidad activa, la Consola se apaga y la velocidad sigue. La pestaña Consola la hizo [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd).
 
 ### Pasar sesión a otro Kiwi NXT
 
@@ -335,7 +335,7 @@ Red (16 de 16), Aplicación (21 de 21) y Fuentes (29 de 29) se repitieron despu�
 
 **Fase 5 (incluidas en el navegador):** ver la sección del principio y `docs/PLAN-DEVKIT.md`.
 
-Después de cambiar el código del DevKit: sube la versión en `kiwi-devkit/manifest.json` y corre `./scripts/07-extensiones-incluidas.py` (regenera el parche de las incluidas desde la carpeta). Para volver a crear el `.zip` que se carga a mano y probarlo en Chrome o en Kiwi:
+Después de cambiar el código del DevKit: sube la versión en `kiwi-devkit/manifest.json` (`version` solo acepta números y tiene que subir siempre; `version_name` es la que se ve, y puede llevar letras) y corre `./scripts/07-extensiones-incluidas.py` (regenera el parche de las incluidas desde la carpeta). Para volver a crear el `.zip` que se carga a mano y probarlo en Chrome o en Kiwi:
 ```bash
 cd extensiones/kiwi-devkit && rm -f ../kiwi-devkit.zip && zip -q -r -X ../kiwi-devkit.zip manifest.json *.js *.html *.css iconos
 ```
