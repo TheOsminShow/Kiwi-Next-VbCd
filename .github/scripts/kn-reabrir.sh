@@ -6,7 +6,8 @@
 # Si se cierra, guarda lo que anoto Android en cierre-<vuelta>.txt y la abre 2 veces mas. Si se sigue
 # cerrando, es por algo que quedo guardado: lo busca quitando un archivo o carpeta a la vez.
 # BORRA LOS DATOS de la app: solo corre en el Android de kn-redroid.sh, que se borra al terminar.
-# Sale con 0 si nunca se cerro, 1 si se cerro alguna vez y 2 si no se pudo hacer la prueba.
+# Sale con 0 si nunca se cerro, 1 si se cerro alguna vez y 2 si no se pudo hacer la prueba, o si lo que
+# se cayo fue Android.
 set -uo pipefail
 DIR="${1:?Falta la carpeta}"; SITIO="${2:?Falta la pagina}"; VUELTAS="${3:?Faltan las vueltas}"
 SERIE="${SERIE:-localhost:5555}"; PAQUETE="${PAQUETE:-org.kiwinext.browser}"
@@ -19,6 +20,7 @@ raiz() { timeout 120 sudo docker exec redroid sh -c "$1" 2>/dev/null < /dev/null
 mkdir -p "$DIR"; : > "$DIR/reaperturas.txt"
 di() { echo "$*" | tee -a "$DIR/reaperturas.txt"; }
 proceso() { s pidof "$PAQUETE" | awk '{print $1; exit}'; }
+SISTEMA="$(s pidof system_server)"                                  # si cambia o no esta, se cayo Android
 
 ABIERTAS=0; DESDE=""
 abre() {  # inicio o pagina, segundos: la cierra, la abre y sale con 0 si a los tantos segundos sigue viva y sin cierres
@@ -40,7 +42,8 @@ anota() {  # vuelta, historia: lo que dejo Android del ultimo cierre
     s logcat -d -v threadtime -b crash -T "'$DESDE'"
     echo; echo "--- main y system ---"
     s logcat -d -v threadtime -b main -b system -b events -T "'$DESDE'" \
-      | grep -E ' (AndroidRuntime|DEBUG|libc|chromium|ActivityManager|ActivityTaskManager|lowmemorykiller|lmkd|am_[a-z_]+|cr_[^ ]*) *: ' | tail -n 1500
+      | grep -E ' (AndroidRuntime|DEBUG|libc|chromium|ActivityManager|ActivityTaskManager|Watchdog|Zygote|lowmemorykiller|lmkd|am_[a-z_]+|cr_[^ ]*) *: ' | tail -n 1500
+    echo; echo "--- memoria y espacio ---"; s 'uptime; head -n 3 /proc/meminfo; df /data'
     echo; echo "--- tombstone ---"
     # shellcheck disable=SC2016
     raiz 'f="$(ls -t /data/tombstones/tombstone_* | grep -v "\.pb$" | head -n 1)"; [ -z "$f" ] || head -n 300 "$f"'
@@ -78,6 +81,9 @@ for (( n = 1; n <= VUELTAS; n++ )); do
   CIERRES=$((CIERRES + 1))
   di "FALLA  Vuelta $n:${historia%,}: se cerro en la ultima"
   anota "$n" "${historia%,}"
+  if [[ "$(s pidof system_server)" != "$SISTEMA" ]]; then
+    di "RESULTADO: Android se reinicio o dejo de funcionar en la vuelta $n, y no se sabe si por la app. Repite la prueba."; exit 2
+  fi
   sigue=0; for _ in 1 2; do abre pagina 5 || sigue=$((sigue + 1)); done
   di "       Al abrirla 2 veces mas se cerro $sigue."
   if (( sigue == 2 )) && [[ -z "$BUSCADO" ]]; then BUSCADO=si; culpable; fi

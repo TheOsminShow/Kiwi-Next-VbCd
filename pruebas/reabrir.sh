@@ -26,8 +26,10 @@ case "$*" in
   "am start "*)
     n=$(( $(cat "$ESTADO/n") + 1 )); echo "$n" > "$ESTADO/n"; touch "$ESTADO/viva"
     [[ "$CASO:$V:$n" != se-queda:2:5 ]] || echo malo > "$D/app_chrome/Local State"
-    if [[ "$CASO:$V:$n" == una-vez:1:4 ]] || grep -qs malo "$D/app_chrome/Local State"; then rm "$ESTADO/viva"; echo "$REGISTRO" > "$ESTADO/cierre"; fi
+    if [[ "$CASO:$V:$n" == @(una-vez|sin-android):1:4 ]] || grep -qs malo "$D/app_chrome/Local State"; then rm "$ESTADO/viva"; echo "$REGISTRO" > "$ESTADO/cierre"; fi
     [[ "$CASO:$V:$n" != pagina:1:3 ]] || { echo "x F DEBUG : >>> $P:sandboxed_process0 <<<" > "$ESTADO/p"; echo "$ESTADO/p" > "$ESTADO/cierre"; } ;;
+  "pidof system_server") [[ "$CASO:$V:$(cat "$ESTADO/n" 2>/dev/null)" == sin-android:1:4 ]] || echo 600 ;;
+  "uptime; "*) echo "MemFree: 1 kB" ;;
   "pidof $P") [[ -f "$ESTADO/viva" ]] && echo 2500 ;;
   "logcat -d "*) [[ ! -f "$ESTADO/cierre" ]] || cat "$(cat "$ESTADO/cierre")" ;;
   *) echo "$*" >> "$ESTADO/raras" ;;
@@ -42,7 +44,7 @@ lanzar() {  # caso, vueltas
     PATH="$T/bin:$PATH" bash "$RAIZ/.github/scripts/kn-reabrir.sh" "$d/s" https://cafe.example/ "$2" > "$d/log" 2>&1
     echo $? > "$d/codigo" ) &
 }
-lanzar bien 3; lanzar se-queda 3; lanzar una-vez 2; lanzar pagina 1; lanzar telefono 1; lanzar mal-pedido "muchas"
+lanzar bien 3; lanzar se-queda 3; lanzar una-vez 2; lanzar pagina 1; lanzar sin-android 3; lanzar telefono 1; lanzar mal-pedido "muchas"
 wait
 sale() { [[ "$(cat "$T/$1/codigo")" == "$2" ]]; }                 # caso, codigo
 dice() { tiene "$T/$1/log" "$2"; }                                # caso, texto
@@ -55,6 +57,7 @@ ok "si se queda cerrandose: dice que archivo lo causa, y solo ese" eval 'dice se
 ok "despues de un cierre sigue con las demas vueltas" dice se-queda "RESULTADO: 3 vueltas"
 ok "si se cierra una sola vez: lo dice y no busca el archivo" eval 'sale una-vez 1 && dice una-vez "se cerro 0." && ! dice una-vez "Sin app_"'
 ok "si se cae solo la pagina, tambien cuenta" eval 'sale pagina 1 && dice pagina "FALLA  Vuelta 1"'
+ok "si lo que se cayo fue Android: sale con 2, lo dice y no sigue" eval 'sale sin-android 2 && dice sin-android "RESULTADO: Android se reinicio" && ! dice sin-android "Vuelta 2" && tiene "$T/sin-android/s/cierre-1.txt" MemFree'
 ok "en un telefono de verdad no corre ni borra nada" eval 'sale telefono 2 && [[ "$(cat "$T/telefono/ordenes")" == "getprop ro.product.model" ]]'
 ok "vueltas mal escritas: sale con 2 y no toca nada" eval 'sale mal-pedido 2 && [[ ! -e "$T/mal-pedido/ordenes" ]]'
 ok "el adb simulado conocia todas las ordenes" eval '! ls "$T"/*/raras'

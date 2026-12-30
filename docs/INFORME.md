@@ -2381,7 +2381,7 @@ Falta verlo en un teléfono: basta abrir la ficha de una extensión en `chromewe
 
 ### 10.90 La corrida 24 terminó: primer APK con lo de 10.83 a 10.86 (30 dic 2026)
 
-**Lo siguiente:** la corrida 25, que trae todo esto y más, a veces se queda cerrándose (10.92). Falta saber si esta también. No está en Releases.
+**Lo siguiente:** probar la corrida 25, que trae todo esto y más (10.91 y 10.92). Esta pasó Capturas completa, sin cierres. No está en Releases.
 
 Con el permiso de Osmin, la corrida `52659334730` salió de `main` (commit `65d6fa6`) y continuó la `52351964199`. Terminó bien en 5 horas y 46 minutos.
 
@@ -2412,7 +2412,7 @@ El árbol terminado quedó guardado en esa corrida hasta el 2 de enero a la 1:45
 
 ### 10.91 La corrida 25: el APK con la Consola y el segundo plano (30 dic 2026)
 
-**Lo siguiente:** no instalarlo en el teléfono de diario ni publicarlo hasta aclarar 10.92: a veces se queda cerrándose.
+**Lo siguiente:** probar este APK en un teléfono, y decidir si se publica. Cómo salió en Capturas está en 10.92.
 
 Con el permiso de Osmin, la corrida `52734248623` salió de `main` (commit `792410e`) y siguió desde el árbol terminado de la 24, con `continuar_run`. Terminó bien en 1 tramo de 62 minutos.
 
@@ -2424,40 +2424,45 @@ Con el permiso de Osmin, la corrida `52734248623` salió de `main` (commit `7924
 
 **Qué se aprendió:** si se fusiona algo mientras una corrida va en marcha, no hace falta cancelarla. Al terminar deja el árbol completo, y sumar un parche chico desde ahí toma cerca de una hora.
 
-**Cómo salió al probarla:** 10.92. Aquí tampoco se pudo bajar, por lo mismo de 10.90. Lo de arriba sale del registro de la corrida.
+**Cómo salió en Capturas:** 10.92. Aquí tampoco se pudo bajar, por lo mismo de 10.90. Lo de arriba sale del registro de la corrida.
 
-### 10.92 El APK de la corrida 25 a veces se queda cerrándose (30 dic 2026)
+### 10.92 La falla de Capturas con la 25: lo más probable es que se cayó el Android de la prueba (30 dic 2026)
 
-**Lo siguiente:** lanzar **Capturas** desde `claude/aportes`, si Osmin da permiso, con `25` en `version` y `20` en **Buscar un cierre**. Repite el caso unas 120 veces para que salga la falla con su motivo. Mientras tanto, este APK no se publica ni se instala en el teléfono de diario.
+**Lo siguiente:** probar el APK de la 25 en un teléfono, con las listas de 10.85, 10.86, 10.88, 10.89 y `docs/PARCHES-HELIUM.md`, sección 7. No hay pruebas de que la app se cierre.
 
-Con el permiso de Osmin se lanzó **Capturas** varias veces. Todas con la misma imagen de Android 15 (`redroid/redroid:15.0.0-latest`, la de 10.80), la misma página de prueba y los mismos pasos.
+Con el permiso de Osmin se lanzó **Capturas** varias veces. Todas con la misma imagen de Android 15 (`redroid/redroid:15.0.0-latest`, la de 10.80) y la misma página de prueba.
 
 | Corrida de Capturas | APK | Resultado |
 |---|---|---|
-| `52812166978` | 25 | La primera vez abrió la página bien. Después se cerró en los 14 intentos siguientes |
+| `52812166978` | 25 | La primera vez abrió la página bien. Después falló en los 14 intentos siguientes |
 | `52819420870` | 25, el mismo archivo | 27 capturas, ningún cierre |
-| `52819442215` | 24 | En marcha al escribir esto |
+| `52819442215` | 24 | 27 capturas, ningún cierre |
+| `52823506430` | 25, el mismo archivo | **Buscar un cierre:** 20 vueltas como recién instalada, 120 aperturas, ningún cierre |
+| `52824302463` | r3 | **Buscar un cierre**, para comparar. En marcha al escribir esto |
 
-El APK de la 25 es `KiwiNXT-arm64-smalldownload.apk`, con SHA-256 `496d5fe2040e14672cc3f73ffa06feca7e06bf2d0353c9275d44b588c94a7feb`.
+El APK de la 25 es `KiwiNXT-arm64-smalldownload.apk`, con SHA-256 `496d5fe2040e14672cc3f73ffa06feca7e06bf2d0353c9275d44b588c94a7feb`. El de la 24, con el mismo nombre, `68e2dcd26019af549f05b560e18ba475aca885419c4391c45ad10e2527fedc5c`.
 
-**Qué se sabe y qué no**
+**Por qué parece culpa del Android de la prueba y no de la app**
 
-- **No pasa siempre.** Al principio se anotó aquí que se cerraba cada vez que se volvía a abrir una página ya visitada. La segunda corrida lo desmiente.
-- **Cuando pasa, se queda así.** Fueron 14 aperturas seguidas. Puede ser algo que quedó mal guardado cuando el script cerró la app a la fuerza, pero nadie lo ha comprobado. En un teléfono, eso sería grave: solo se arreglaría borrando los datos.
-- **No se sabe si es nuevo.** Con la r3 hubo 3 corridas sin cierres, y son muy pocas para descartar que también le pase.
-- **La causa no se sabe.** La corrida que falló no guardó el registro de Android.
-- **Falta verlo en un teléfono.** Redroid no es un teléfono, y también podría ser cosa de esa máquina.
+- El script dijo "la app se cerro" porque no encontró su proceso. Pero tampoco le funcionaba lo demás.
+- Los 14 intentos duraron casi lo mismo, entre 118.2 y 118.9 segundos. Las esperas fijas del script suman 101 segundos solo si Android nunca le pudo leer la pantalla. Con la app cerrada y Android sano, cada lectura tarda poco más de 2 segundos y el intento habría durado unos 70.
+- La orden que cambia el tema de Android, que no pasa por la app, contestó en 41 milésimas de segundo. En las corridas buenas tarda entre 66 y 68.
+
+**Lo que no se sabe:** es una deducción por los tiempos, porque esa corrida no guardó el registro. Tampoco se sabe por qué se cayó Android, ni si la app tuvo algo que ver. Y 20 vueltas sin cierres no descartan una falla muy rara: si saliera en 1 de cada 7 instalaciones, se habría visto casi seguro; si sale en 1 de cada 50, pudo no verse.
+
+**Lo que se dijo mal.** Aquí se escribió primero que el APK se cerraba siempre al volver a abrir una página, y después que a veces se quedaba cerrándose. Las dos cosas salieron de creerle al mensaje del script sin revisar los tiempos.
 
 **Lo que sí quedó visto en el APK de la 25:** las 5 extensiones incluidas están, con el DevKit en 0.2.5b y el Proxy en 0.0.5. **Seguir activo en segundo plano** sale en **Video y audio**, en los ajustes avanzados del reproductor, apagado de fábrica. La interfaz limpia, el tema oscuro y Negro puro se ven bien.
 
-**Qué se revisó en el código, sin encontrar la causa:** en Chromium 159, quién usa los servicios que los parches nuevos dejan apagados (la precarga, la búsqueda por adelantado y la ubicación en las búsquedas). Todos comprueban antes si existen, así que no es lo mismo que pasó en la r2 (10.72). También los avisos de wifi y de ECH, las cabeceras del perfil de ruido, las estadísticas de las páginas, el cambio del segundo plano y que `ninja` haya rehecho lo que tocaba.
-
 **Qué cambió en Capturas**
 
-- Si la app se cierra, `capturas.txt` dice el motivo y `cierre.txt` trae lo que anotó Android. Los dos salen también en el registro de la corrida.
-- A los 3 cierres seguidos ya no intenta las demás pantallas. La corrida que falló gastó 2 minutos en cada una y llegó al límite de 30.
-- **Buscar un cierre** es una opción nueva. En cada vuelta deja la app como recién instalada, la abre 6 veces y la cierra a la fuerza en momentos distintos. Si se queda cerrándose, quita un archivo guardado a la vez hasta dar con el que lo causa. Lo hace `.github/scripts/kn-reabrir.sh`, y solo corre en redroid, porque borra los datos de la app.
+- **Distingue quién se cayó.** Si fue Android, lo dice, no culpa a la app y no sigue. Lo sabe por `system_server`, el proceso central de Android.
+- **Guarda el motivo.** `capturas.txt` lo dice y `cierre.txt` trae lo que anotó Android, con la memoria y el espacio libres. Salen también en el registro de la corrida.
+- **No insiste.** A los 3 cierres seguidos ya no intenta las demás pantallas. La corrida que falló gastó 2 minutos en cada una y llegó al límite de 30.
+- **Buscar un cierre** es una opción nueva. En cada vuelta deja la app como recién instalada, la abre 6 veces y la cierra a la fuerza en momentos distintos. Si se queda cerrándose, quita un archivo guardado a la vez hasta dar con el que lo causa. Lo hace `.github/scripts/kn-reabrir.sh`, y solo corre en redroid, porque borra los datos de la app. 20 vueltas tardan unos 17 minutos.
 
-**Qué se aprendió:** una pasada buena no prueba que no haya cierres, y una mala no prueba que pase siempre. Para una falla así hay que repetir el caso muchas veces y contar.
+**La corrida 26 de Compilar** (`52816520465`) la lanzó Osmin desde el árbol de la 25, con el mismo código, y terminó bien. No trae cambios. Su árbol guardado sirve hasta el 2 de enero a la 1:24 de la tarde, hora de El Salvador.
 
-**Qué se probó:** `pruebas/correr.sh capturas probar-apk reabrir`, 85 comprobaciones, 16 de ellas nuevas. También `shellcheck` y los enlaces. No cambió ningún parche, así que no se corrió `06-probar-version.sh`. La opción nueva todavía no ha corrido en un Android de verdad.
+**Qué se aprendió:** antes de culpar al APK hay que ver si el Android de la prueba seguía sano. Y una sola pasada no alcanza, ni para condenar un APK ni para aprobarlo.
+
+**Qué se probó:** `pruebas/correr.sh capturas probar-apk reabrir`, 87 comprobaciones, 18 de ellas nuevas. También `shellcheck` y los enlaces. **Buscar un cierre** ya corrió completo en un Android 15 de verdad, pero sin encontrar ninguno: la parte que busca el archivo culpable solo se probó simulada. No cambió ningún parche, así que no se corrió `06-probar-version.sh`.

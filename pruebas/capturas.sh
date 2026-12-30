@@ -70,13 +70,15 @@ elif s == 'shell pm path ' + P: print('' if CASO == 'sin-app' else 'package:/dat
 elif s == 'shell pidof ' + P: print('' if e['en'] == 'cerrada' else 2500)
 elif s == 'shell getprop ro.build.version.sdk': print(29 if CASO == 'viejo' else 35)
 elif s.startswith('shell cmd locale set-app-locales '): pass
+elif s == 'shell pidof system_server': print('' if CASO == 'sin-android' and e.get('veces') else 600)
+elif s.startswith('shell uptime; '): print('MemFree: 1 kB')
 elif s == "shell date '+%m-%d %H:%M:%S.000'": print('12-30 18:25:09.000')
 elif s.startswith('shell logcat -d '):
     if CASO == 'se-cierra': print(open(os.environ['DATOS'] + '/registro-de-un-cierre.txt').read(), end='')
 elif s == 'shell am force-stop ' + P: e.update(en='cerrada', baja=0)
 elif s.startswith('shell am start '):
     e['veces'] = e.get('veces', 0) + 1
-    e.update(en='cerrada' if CASO in ('se-cierra', 'sin-registro') or CASO == 'una-vez' and e['veces'] == 1 else 'pagina', baja=0, carga=2, pinta=2)
+    e.update(en='cerrada' if CASO in ('se-cierra', 'sin-registro', 'sin-android') or CASO == 'una-vez' and e['veces'] == 1 else 'pagina', baja=0, carga=2, pinta=2)
 elif s == 'shell cmd uimode night': print('Night mode: ' + e['noche'])
 elif s.startswith('shell cmd uimode night '): e['noche'] = o[-1]
 elif s.startswith('shell uiautomator dump '):
@@ -122,6 +124,7 @@ lanzar sin-ajustes --solo ajustes,pestanas
 lanzar viejo --solo pagina --idioma es
 lanzar video --solo pagina
 lanzar se-cierra --idioma es-419
+lanzar sin-android
 for c in sin-registro sin-captura; do lanzar "$c" --solo pagina; done
 lanzar una-vez --solo pagina,menu
 for c in ninguno sin-app mudo; do lanzar "$c"; done
@@ -187,6 +190,7 @@ ok "si se cierra, dice el motivo y guarda lo que anoto Android" eval 'dice se-ci
 ok "de ese registro guarda solo lo del cierre" eval '! grep -qE "wifi|contrasena" "$T/se-cierra/s/cierre.txt"'
 ok "si se cierra 3 veces seguidas, no intenta las demas" eval '[[ "$(grep -c "am start" "$T/se-cierra/ordenes")" == 3 ]] && dice se-cierra "FALTA  ajustes: no la intente" && [[ "$(grep -c "logcat -d" "$T/se-cierra/ordenes")" == 1 ]]'
 ok "si se cierra una sola vez, sigue con las demas" eval 'sale una-vez 1 && muestra una-vez menu menu0no0'
+ok "si lo que se cayo fue Android: no culpa a la app y no sigue" eval 'sale sin-android 1 && dice sin-android "FALTA  pagina: Android se reinicio" && dice sin-android "FALTA  inicio: no la intente, porque Android" && ! dice sin-android "la app se cerro" && tiene "$T/sin-android/s/cierre.txt" MemFree'
 ok "si Android no anoto nada del cierre, lo dice" eval 'sale sin-registro 1 && dice sin-registro "no anoto el motivo"'
 ok "Android no entrega la captura: sale con 1 y no deja un PNG malo" eval 'sale sin-captura 1 && ! ls "$T"/sin-captura/s/*.png'
 ok "ningun equipo: sale con 2" eval 'sale ninguno 2 && dice ninguno "Ningun equipo contesta"'
