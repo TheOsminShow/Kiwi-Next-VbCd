@@ -2467,3 +2467,14 @@ El APK de la 25 es `KiwiNXT-arm64-smalldownload.apk`, con SHA-256 `496d5fe2040e1
 **Qué se aprendió:** antes de culpar al APK hay que ver si el Android de la prueba seguía sano. Y una sola pasada no alcanza, ni para condenar un APK ni para aprobarlo.
 
 **Qué se probó:** `pruebas/correr.sh capturas probar-apk reabrir`, 87 comprobaciones, 18 de ellas nuevas. También `shellcheck` y los enlaces. **Buscar un cierre** ya corrió completo en un Android 15 de verdad, pero sin encontrar ninguno: la parte que busca el archivo culpable solo se probó simulada. No cambió ningún parche, así que no se corrió `06-probar-version.sh`.
+
+### 10.93 Ajuste para que Claude Security pueda escanear el repositorio (30 dic 2026)
+
+**Lo siguiente:** fusionar este cambio en `main`, abrir una sesión nueva de Claude Code y pedir ahí el escaneo.
+
+Osmin pidió un escaneo de seguridad del repositorio y de los commits de los últimos días. No se hizo: Claude Security trabaja con la herramienta Workflow, y esa sesión en la nube no la tenía.
+
+- **Qué se agregó:** `.claude/settings.json`, con `enableWorkflows` en `true`. Es un ajuste de Claude Code. No cambia el navegador, los parches ni las compilaciones.
+- **Lo que no se sabe:** si con esto basta. Se sabrá en la sesión nueva. Si la herramienta sigue sin aparecer, el plan o la organización no la permite.
+
+**Qué se probó:** que el archivo es JSON válido, que esta versión de Claude Code (2.1.358) conoce la opción, y los enlaces. No cambió ningún parche, así que no se corrió `06-probar-version.sh`.
