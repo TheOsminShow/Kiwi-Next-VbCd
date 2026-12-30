@@ -60,7 +60,7 @@ Al 30 de diciembre de 2026:
 - **Commits fijos:** `config.env` anota el commit exacto de la base y de ungoogled-chromium. Si su etiqueta se mueve a otro código, no se compila (INFORME 10.75).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
-- **Compilado el 30 de diciembre, sin probar ni publicar:** la corrida 25 (`52734248623`) hizo el APK con los 5 puntos que siguen. Está firmado con la llave de siempre y se baja de la corrida, no de Releases (INFORME 10.91). La 24 (`52659334730`) trae solo los 3 primeros (INFORME 10.90).
+- **Compilado el 30 de diciembre, con una falla grave y sin publicar:** la corrida 25 (`52734248623`) hizo el APK con los 5 puntos que siguen. Abre bien, pero en Capturas se cerró cada vez que se volvió a abrir con una página ya visitada. La causa no se sabe todavía: no se publica ni se instala en el teléfono de diario (INFORME 10.92). Está firmado con la llave de siempre y se baja de la corrida, no de Releases (INFORME 10.91). La 24 (`52659334730`) trae solo los 3 primeros (INFORME 10.90).
 - **En `main` desde el 29 de diciembre y en ese APK:** 14 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi, la zona horaria que ven los sitios, el aviso de la wifi que pide iniciar sesión y el ajuste avanzado para apagar ECH (INFORME 10.83 y 10.84).
 - **También en `main` desde el 29 de diciembre y en ese APK:** la extensión incluida **Kiwi NXT Proxy 0.0.1** y 3 parches para los proxies: SOCKS5 con contraseña, entrar por un proxy HTTPS para salir por otro, y partir el pedido a los proxies HTTP (INFORME 10.85).
 - **También en `main` desde el 30 de diciembre y en ese APK:** Kiwi NXT Proxy 0.0.5, que dice qué bloquea la red, agrega ruido y trae guías para un VPS de puente; y el interruptor de tema claro y oscuro en Kiwi NXT DevKit 0.2.5, Tienda 0.2.5 y Proxy (INFORME 10.86).
@@ -166,6 +166,8 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 ---
 
 ## 8. Qué sigue
+
+**Primero:** saber por qué se cierra el APK de la corrida 25 al volver a abrir una página, y corregirlo (INFORME 10.92). Los puntos 9 a 11 esperan a un APK que no se cierre.
 
 1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
 2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.

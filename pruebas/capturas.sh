@@ -4,7 +4,7 @@
 # Los casos corren a la vez, cada uno en su carpeta ($T/<caso>), y al final se revisan.
 source "$(dirname "$0")/util.sh"
 mkdir -p "$T/bin"
-export KN_LIMITE_ADB=5 KN_PAUSA=0
+export KN_LIMITE_ADB=5 KN_PAUSA=0 DATOS="$RAIZ/pruebas/datos"
 unset ANDROID_SERIAL ADB
 
 # Guarda en $ESTADO en que pantalla va y anota cada orden. CASO dice como se porta el equipo.
@@ -70,8 +70,13 @@ elif s == 'shell pm path ' + P: print('' if CASO == 'sin-app' else 'package:/dat
 elif s == 'shell pidof ' + P: print('' if e['en'] == 'cerrada' else 2500)
 elif s == 'shell getprop ro.build.version.sdk': print(29 if CASO == 'viejo' else 35)
 elif s.startswith('shell cmd locale set-app-locales '): pass
+elif s == "shell date '+%m-%d %H:%M:%S.000'": print('12-30 18:25:09.000')
+elif s.startswith('shell logcat -d '):
+    if CASO == 'se-cierra': print(open(os.environ['DATOS'] + '/registro-de-un-cierre.txt').read(), end='')
 elif s == 'shell am force-stop ' + P: e.update(en='cerrada', baja=0)
-elif s.startswith('shell am start '): e.update(en='cerrada' if CASO == 'se-cierra' else 'pagina', baja=0, carga=2, pinta=2)
+elif s.startswith('shell am start '):
+    e['veces'] = e.get('veces', 0) + 1
+    e.update(en='cerrada' if CASO in ('se-cierra', 'sin-registro') or CASO == 'una-vez' and e['veces'] == 1 else 'pagina', baja=0, carga=2, pinta=2)
 elif s == 'shell cmd uimode night': print('Night mode: ' + e['noche'])
 elif s.startswith('shell cmd uimode night '): e['noche'] = o[-1]
 elif s.startswith('shell uiautomator dump '):
@@ -116,7 +121,9 @@ lanzar sin-mas --solo inicio
 lanzar sin-ajustes --solo ajustes,pestanas
 lanzar viejo --solo pagina --idioma es
 lanzar video --solo pagina
-for c in se-cierra sin-captura; do lanzar "$c" --solo pagina; done
+lanzar se-cierra --idioma es-419
+for c in sin-registro sin-captura; do lanzar "$c" --solo pagina; done
+lanzar una-vez --solo pagina,menu
 for c in ninguno sin-app mudo; do lanzar "$c"; done
 lanzar mal-pedido --solo inicio,nada
 wait
@@ -176,6 +183,11 @@ ok "sin el boton + en la barra: abre la pestana desde el menu" eval 'sale sin-ma
 ok "una pantalla que no esta: sale con 1, lo dice y sigue con las demas" eval 'sale sin-ajustes 1 && dice sin-ajustes "FALTA  ajustes: no encontre" && muestra sin-ajustes falta-ajustes menu1no0 && muestra sin-ajustes pestanas pestanas0no0'
 ok "Android viejo: avisa que el idioma no cambio" eval 'sale viejo 0 && dice viejo "Android 13" && ! ordeno viejo set-app-locales'
 ok "la app se cierra al abrir: sale con 1 y lo dice" eval 'sale se-cierra 1 && dice se-cierra "se cerro al abrir"'
+ok "si se cierra, dice el motivo y guarda lo que anoto Android" eval 'dice se-cierra "Fatal signal 11 (SIGSEGV)" && dice se-cierra "#00 pc 0000000005a1b2c0" && tiene "$T/se-cierra/s/cierre.txt" "Check failed: algo" && ordeno se-cierra "18:25:09.000"'
+ok "de ese registro guarda solo lo del cierre" eval '! grep -qE "wifi|contrasena" "$T/se-cierra/s/cierre.txt"'
+ok "si se cierra 3 veces seguidas, no intenta las demas" eval '[[ "$(grep -c "am start" "$T/se-cierra/ordenes")" == 3 ]] && dice se-cierra "FALTA  ajustes: no la intente" && [[ "$(grep -c "logcat -d" "$T/se-cierra/ordenes")" == 1 ]]'
+ok "si se cierra una sola vez, sigue con las demas" eval 'sale una-vez 1 && muestra una-vez menu menu0no0'
+ok "si Android no anoto nada del cierre, lo dice" eval 'sale sin-registro 1 && dice sin-registro "no anoto el motivo"'
 ok "Android no entrega la captura: sale con 1 y no deja un PNG malo" eval 'sale sin-captura 1 && ! ls "$T"/sin-captura/s/*.png'
 ok "ningun equipo: sale con 2" eval 'sale ninguno 2 && dice ninguno "Ningun equipo contesta"'
 ok "equipo que no contesta: no se queda esperando" sale mudo 2
@@ -184,6 +196,6 @@ ok "pantalla que no existe: sale con 2 y dice cuales hay" eval 'sale mal-pedido 
 ok "pagina de prueba: abre como cafe.example con su certificado, y con las fotos dentro" eval '[[ "$(cat "$T/con-nombre/direccion")" == https://cafe.example/ ]] && tiene "$T/con-nombre/pagina.html" "Café Kiwi" && grep -q "id=\"portada\" src=\"data:image/svg" "$T/con-nombre/pagina.html" && tiene "$T/con-nombre/instala" "127.0.0.1 cafe.example"'
 ok "pagina de prueba: la llave que firma se borra" eval '[[ -s "$T/con-nombre/s/ca.pem" && ! -e "$T/con-nombre/s/ca-k.pem" ]]'
 ok "si Android no acepta el certificado: avisa y usa localhost" eval '[[ "$(cat "$T/sin-nombre/direccion")" == http://localhost:18220/ ]] && tiene "$T/sin-nombre/log" "::warning"'
-ok "en ningun caso instala, desinstala ni borra datos" eval '! grep -hE "install|pm clear|logcat" "$T"/*/ordenes'
+ok "en ningun caso instala, desinstala ni borra datos" eval '! grep -hE "install|pm clear|logcat .*(-c|--clear)( |$)" "$T"/*/ordenes'
 ok "el adb simulado conocia todas las ordenes" eval '! ls "$T"/*/raras'
 fin

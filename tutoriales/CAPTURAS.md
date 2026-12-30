@@ -49,6 +49,7 @@ Siempre salen estas:
 |---|---|
 | Falla **Instalar, abrir y reabrir** | Kiwi NXT se cerró. Ese APK tiene un problema: el ZIP trae el registro |
 | Falla **Tomar las capturas** | Faltó alguna pantalla. `capturas.txt` dice cuál, y `falta-….webp` muestra lo que había. Las demás sí salieron |
+| `capturas.txt` dice **la app se cerro al abrir** | Ese APK tiene un problema: no lo publiques. Debajo sale el motivo, y `cierre.txt` trae lo que anotó Android. Con 3 cierres seguidos ya no intenta las demás pantallas |
 | La barra dice `localhost:8099` en vez de `cafe.example` | La página de prueba no se pudo abrir con su nombre. Las capturas sirven para revisar, pero no para el README. Vuelve a lanzarlo |
 | Falla **Arrancar Android 15** | Fue la máquina de GitHub, no tu APK. Vuelve a lanzarlo |
 

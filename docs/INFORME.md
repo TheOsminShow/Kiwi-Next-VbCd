@@ -2381,7 +2381,7 @@ Falta verlo en un teléfono: basta abrir la ficha de una extensión en `chromewe
 
 ### 10.90 La corrida 24 terminó: primer APK con lo de 10.83 a 10.86 (30 dic 2026)
 
-**Lo siguiente:** la corrida 25 trae todo esto y además la Consola y el segundo plano (10.91), así que conviene probar esa. Primero que abra y se reabra (flujo **Capturas**, con `25` en `version`, si Osmin da permiso) y después las listas de 10.85, 10.86 y `docs/PARCHES-HELIUM.md`, sección 7, en un teléfono. No está en Releases.
+**Lo siguiente:** la corrida 25, que trae todo esto y más, se cierra al volver a abrir una página (10.92). Falta saber si esta también. No está en Releases.
 
 Con el permiso de Osmin, la corrida `52659334730` salió de `main` (commit `65d6fa6`) y continuó la `52351964199`. Terminó bien en 5 horas y 46 minutos.
 
@@ -2412,7 +2412,7 @@ El árbol terminado quedó guardado en esa corrida hasta el 2 de enero a la 1:45
 
 ### 10.91 La corrida 25: el APK con la Consola y el segundo plano (30 dic 2026)
 
-**Lo siguiente:** probar este APK en un teléfono, y decidir si se publica.
+**Lo siguiente:** no instalarlo en el teléfono de diario ni publicarlo hasta aclarar 10.92: se cierra al volver a abrir una página.
 
 Con el permiso de Osmin, la corrida `52734248623` salió de `main` (commit `792410e`) y siguió desde el árbol terminado de la 24, con `continuar_run`. Terminó bien en 1 tramo de 62 minutos.
 
@@ -2424,4 +2424,43 @@ Con el permiso de Osmin, la corrida `52734248623` salió de `main` (commit `7924
 
 **Qué se aprendió:** si se fusiona algo mientras una corrida va en marcha, no hace falta cancelarla. Al terminar deja el árbol completo, y sumar un parche chico desde ahí toma cerca de una hora.
 
-**Sin probar:** que abra. Aquí tampoco se pudo bajar, por lo mismo de 10.90. Lo de arriba sale del registro de la corrida.
+**Cómo salió al probarla:** 10.92. Aquí tampoco se pudo bajar, por lo mismo de 10.90. Lo de arriba sale del registro de la corrida.
+
+### 10.92 El APK de la corrida 25 se cierra al volver a abrir una página (30 dic 2026)
+
+**Lo siguiente:** repetir **Capturas**, si Osmin da permiso, con `25` y con `24` en `version`, desde `claude/aportes`. Ahora guarda el motivo del cierre. Mientras tanto, este APK no se publica ni se instala en el teléfono de diario.
+
+Con el permiso de Osmin se lanzó **Capturas** con el APK de la corrida 25 (corrida `52812166978`).
+
+| Dato | Valor |
+|---|---|
+| Herramienta | redroid, imagen `redroid/redroid:15.0.0-latest@sha256:81889852…91ad`, la misma de 10.80 |
+| Android | 15, ARM64 |
+| APK | `KiwiNXT-arm64-smalldownload.apk`, SHA-256 `496d5fe2040e14672cc3f73ffa06feca7e06bf2d0353c9275d44b588c94a7feb` |
+
+**Qué se vio**
+
+| Paso | Resultado |
+|---|---|
+| Instalar, abrir y reabrir 2 veces, con la página de inicio | Bien, sin cierres |
+| Abrir la página de prueba por primera vez y tomar su captura | Bien |
+| Volver a abrir la app con esa página ya visitada | Se cierra. Pasó en los 14 intentos, uno detrás de otro |
+
+**Qué se sabe y qué no**
+
+- **Todo apunta a algo de lo nuevo.** La última corrida de Capturas con la r3 (`52463948780`) usó el mismo Android, la misma página y el mismo script, y tomó sus 26 capturas sin cierres.
+- **Depende de algo que queda guardado,** como la pestaña, el historial o los archivos de la página: se cierra cada vez, y solo después de haber estado un rato en una página.
+- **La causa no se sabe.** Capturas no guardaba el registro de Android cuando el cierre pasaba después de reabrir.
+- **No se sabe si la 24 falla igual.** Nunca se probó. Si falla, el problema viene de 10.83 a 10.86. Si no, de la Consola o del segundo plano.
+- **Falta verlo en un teléfono.** Redroid no es un teléfono, pero con la r3 no pasó.
+
+**Qué se revisó en el código, sin encontrar la causa:** en Chromium 159, quién usa los servicios que los parches nuevos dejan apagados (la precarga, la búsqueda por adelantado y la ubicación en las búsquedas). Todos comprueban antes si existen, así que no es lo mismo que pasó en la r2 (10.72). También los avisos de wifi y de ECH, las cabeceras del perfil de ruido, las estadísticas de las páginas, el cambio del segundo plano y que `ninja` haya rehecho lo que tocaba.
+
+**Qué cambió en Capturas**
+
+- Si la app se cierra, `capturas.txt` dice el motivo y `cierre.txt` trae lo que anotó Android. Los dos salen también en el registro de la corrida.
+- A los 3 cierres seguidos ya no intenta las demás pantallas. Esta vez gastó 2 minutos en cada una y llegó al límite de 30.
+
+**Qué se aprendió:** abrir y reabrir con la página de inicio no basta. También hay que reabrir con una página web que ya se visitó. Es lo contrario de lo que pasó en la r2.
+
+**Qué se probó:** `pruebas/correr.sh capturas`, 41 comprobaciones, 5 de ellas nuevas. También `shellcheck` y los enlaces. No cambió ningún parche, así que no se corrió `06-probar-version.sh`.
