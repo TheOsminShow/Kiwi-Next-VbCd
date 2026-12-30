@@ -1,6 +1,6 @@
 // Panel Consola (como la pestana Console de DevTools): registros de la pagina,
 // errores, excepciones y un REPL para ejecutar JavaScript en la pagina.
-import { enviar } from './cdp.js';
+import { enviar, enviarA } from './cdp.js';
 import { el, botonIcono, ponerPestanas } from './ui.js';
 
 const MAX = 1000;          // registros guardados
@@ -64,14 +64,15 @@ function previaTexto(a) {
   return recortar(prefijo + abre + dentro + (p.overflow ? ', …' : '') + cierra);
 }
 
-export function crearPanelConsola({ tabId, contenedor, avisar }) {
+// marcos(): sesiones de los iframes de otros sitios. Cada uno guarda sus propios objetos y avisa por su lado.
+export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => [] }) {
   let entradas = [];
   let secuencia = 0;
   let filtro = 'todo';
   let buscado = '';
   let conservar = false;
   let profundidad = 0;
-  let habilitada = false;
+  let activa = false; // se enciende la primera vez que se abre la pestana
 
   // ---------- Estructura ----------
   const chips = el('div', { clase: 'chips', id: 'consola-filtros', role: 'tablist', 'aria-label': 'Nivel de los registros' });
@@ -94,7 +95,6 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
   const formulario = el('form', { clase: 'consola-repl', id: 'consola-form' }, teclas, el('div', { clase: 'consola-linea' }, entrada, ejecutarBtn));
 
   contenedor.replaceChildren(el('div', { clase: 'consola-panel' }, herramientas, registros, vacio, formulario));
-  contenedor.hidden = false;
 
   // ---------- Filtros y pintado ----------
   function cuenta() {
@@ -124,10 +124,10 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
     return el('span', { clase: 'consola-prim ' + claseDeArg(a), texto: recortar(textoDeArg(a)) });
   }
 
-  function nodoObjeto(a, prefijo = '') {
+  function nodoObjeto(a, sesion) {
     const boton = el('button', { type: 'button', clase: 'consola-obj', 'aria-expanded': 'false', title: 'Toca para ver su contenido' });
     const resumen = previaTexto(a);
-    boton.textContent = prefijo + (resumen !== null ? resumen : recortar(textoDeArg(a) || 'Objeto'));
+    boton.textContent = resumen !== null ? resumen : recortar(textoDeArg(a) || 'Objeto');
     const hijos = el('span', { clase: 'consola-hijos', hidden: true });
     boton.addEventListener('click', async () => {
       const abierto = boton.getAttribute('aria-expanded') === 'true';
@@ -136,7 +136,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
       if (abierto || hijos.dataset.cargado) return;
       hijos.dataset.cargado = '1';
       try {
-        const r = await enviar(tabId, 'Runtime.getProperties', { objectId: a.objectId, ownProperties: true, generatePreview: true });
+        const r = await enviarA(tabId, sesion, 'Runtime.getProperties', { objectId: a.objectId, ownProperties: true, generatePreview: true });
         const propiedades = r && (r.result || r.properties) ? (r.result || r.properties) : [];
         if (!propiedades.length) {
           hijos.append(el('span', { clase: 'consola-vacio', texto: '(sin propiedades)' }));
@@ -144,7 +144,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
         }
         for (const p of propiedades) {
           const clave = el('span', { clase: 'consola-clave', texto: p.name + ': ' });
-          hijos.append(el('span', { clase: 'consola-prop' }, clave, nodoDeValor(p.value || (p.get ? { type: 'string', value: '(...)' } : null))));
+          hijos.append(el('span', { clase: 'consola-prop' }, clave, nodoDeValor(p.value || (p.get ? { type: 'string', value: '(...)' } : null), sesion)));
         }
       } catch (e) {
         hijos.append(el('span', { clase: 'consola-vacio', texto: '(no se pudo leer: el objeto ya no está disponible)' }));
@@ -153,15 +153,14 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
     return el('span', { clase: 'consola-valor' }, boton, hijos);
   }
 
-  function nodoDeValor(a) {
+  function nodoDeValor(a, sesion) {
     if (!a) return el('span', { clase: 'consola-vacio', texto: 'undefined' });
-    if (a.objectId && a.type === 'object') return nodoObjeto(a);
-    if (a.type === 'function' && a.objectId) return nodoObjeto(a);
+    if (a.objectId && (a.type === 'object' || a.type === 'function')) return nodoObjeto(a, sesion);
     return nodoPrimitivo(a);
   }
 
   // console.log('%s %d', 'hola', 3): aplica los comodines como DevTools.
-  function nodosDeArgs(args) {
+  function nodosDeArgs(args, sesion) {
     const nodos = [];
     let resto = args || [];
     const primero = resto[0];
@@ -187,7 +186,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
         } else if (t === 's') {
           nodos.push(nodoPrimitivo({ type: 'string', value: textoDeArg(a) }));
         } else {
-          nodos.push(nodoDeValor(a));
+          nodos.push(nodoDeValor(a, sesion));
         }
       }
       buf += fmt.slice(ultimo);
@@ -197,7 +196,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
     }
     resto.forEach((a, idx) => {
       if (idx > 0) nodos.push(nodoPrimitivo({ type: 'string', value: ' ' }));
-      nodos.push(nodoDeValor(a));
+      nodos.push(nodoDeValor(a, sesion));
     });
     return nodos;
   }
@@ -224,7 +223,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
     } else if (!e.args || !e.args.length) {
       cuerpo.append(el('span', { clase: 'consola-prim', texto: recortar(e.texto || '') }));
     } else {
-      cuerpo.append(...nodosDeArgs(e.args));
+      cuerpo.append(...nodosDeArgs(e.args, e.sesion));
     }
     if (e.url && e.nivel !== 'sistema') {
       cuerpo.append(el('span', { clase: 'consola-fuente', texto: e.url + (e.linea !== undefined && e.linea !== null ? ':' + (e.linea + 1) : '') }));
@@ -348,23 +347,25 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
   }
 
   // ---------- Eventos del protocolo ----------
-  function evento(metodo, p) {
+  // sesion: la del iframe de otro sitio que avisa, o nada si es la pagina. Un iframe agrega sus registros,
+  // pero no vacia la lista: un anuncio que se recarga o llama a console.clear() borraria lo de la pagina.
+  function evento(metodo, p, sesion) {
     if (metodo === 'Runtime.consoleAPICalled') {
       const tipo = p.type || 'log';
-      if (tipo === 'clear') { limpiar(); return; }
+      if (tipo === 'clear') { if (!sesion) limpiar(); return; }
       if (tipo === 'endGroup') { profundidad = Math.max(0, profundidad - 1); return; }
       const nivel = tipo === 'warning' ? 'aviso' : (tipo === 'error' || tipo === 'assert') ? 'error'
         : (tipo === 'info' || tipo === 'debug') ? 'log' : 'log';
       if (tipo === 'startGroup' || tipo === 'startGroupCollapsed') {
-        agregar({ nivel, tipo, args: p.args || [], pila: p.stackTrace });
+        agregar({ nivel, tipo, args: p.args || [], pila: p.stackTrace, sesion });
         profundidad++;
         return;
       }
       if (tipo === 'assert') {
-        agregar({ nivel: 'error', tipo, args: p.args || [], pila: p.stackTrace, texto: (p.args && p.args.length) ? '' : 'console.assert falló' });
+        agregar({ nivel: 'error', tipo, args: p.args || [], pila: p.stackTrace, sesion, texto: (p.args && p.args.length) ? '' : 'console.assert falló' });
         return;
       }
-      agregar({ nivel, tipo, args: p.args || [], pila: p.stackTrace });
+      agregar({ nivel, tipo, args: p.args || [], pila: p.stackTrace, sesion });
       return;
     }
     if (metodo === 'Runtime.exceptionThrown') {
@@ -379,7 +380,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
       return;
     }
     if (metodo === 'Runtime.executionContextsCleared') {
-      if (!conservar) limpiar();
+      if (!conservar && !sesion) limpiar();
       return;
     }
     if (metodo === 'Page.frameNavigated') {
@@ -505,19 +506,40 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
   checkConservar.addEventListener('change', () => { conservar = checkConservar.checked; });
 
   // ---------- API ----------
-  async function habilitar() {
-    await enviar(tabId, 'Runtime.enable', {});
-    try { await enviar(tabId, 'Log.enable', {}); } catch (e) { /* sin Log.enable igual hay registros de consola */ }
-    habilitada = true;
+  // Encenderla cuesta: Chromium prepara cada registro para mandarlo, y una pagina que escribe mucho tarda
+  // de 3 a 4 veces mas en hacerlo. Por eso no se enciende con el DevKit, sino al abrir su pestana. No se
+  // pierde nada: Chromium guarda los ultimos registros de la pagina y los manda al encenderla.
+  async function encenderEn(sesion) {
+    await enviarA(tabId, sesion, 'Runtime.enable');
+    try { await enviarA(tabId, sesion, 'Log.enable'); } catch (e) { /* sin Log.enable igual hay registros de consola */ }
   }
 
-  function mostrar() {
+  // Tambien se llama al volver a conectar. Si la pestana no se ha abierto, no hace nada.
+  async function encender() {
+    if (!activa) return;
+    await encenderEn();
+    await Promise.all(marcos().map((s) => encenderMarco(s)));
+  }
+
+  async function encenderMarco(sesion) {
+    if (!activa) return;
+    try { await encenderEn(sesion); } catch (e) { /* el iframe se cerro antes de tiempo */ }
+  }
+
+  async function mostrar() {
     registros.scrollTop = registros.scrollHeight;
+    if (activa) return;
+    activa = true;
+    try {
+      await encender();
+    } catch (e) {
+      avisar('No se pudo leer la consola: ' + e.message, true);
+    }
   }
 
   function estado() {
     return {
-      total: entradas.length, filtro, texto: buscado, conservar, habilitada,
+      total: entradas.length, filtro, texto: buscado, conservar, activa,
       visibles: registros.children.length,
       entradas: entradas.map((e) => ({ nivel: e.nivel, tipo: e.tipo, texto: textoDeEntrada(e), profundidad: e.profundidad })),
     };
@@ -526,5 +548,5 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
   pintarChips();
   vacio.hidden = false;
 
-  return { evento, habilitar, mostrar, limpiar, evaluar, estado, contenedor: registros, entrada };
+  return { evento, encender, encenderMarco, mostrar, limpiar, evaluar, estado, contenedor: registros, entrada };
 }

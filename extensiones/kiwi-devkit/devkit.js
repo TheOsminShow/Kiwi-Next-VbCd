@@ -27,7 +27,7 @@ cerrarMenusAfuera();
 
 const panelRed = crearPanelRed({ tabId, contenedor: $('red'), avisar, alRecargar: recargar,
   pagina: () => ({ titulo: $('titulo').textContent, url: $('url').textContent }) });
-const panelConsola = crearPanelConsola({ tabId, contenedor: $('panel-consola'), avisar });
+const panelConsola = crearPanelConsola({ tabId, contenedor: $('panel-consola'), avisar, marcos: () => [...marcos.keys()] });
 
 chrome.debugger.onEvent.addListener((fuente, metodo, p) => {
   if (fuente.tabId !== tabId) return;
@@ -37,7 +37,7 @@ chrome.debugger.onEvent.addListener((fuente, metodo, p) => {
   if (fuente.sessionId) {
     if (!marcos.has(fuente.sessionId)) return;
     if (metodo.startsWith('Network.')) panelRed.evento(metodo, p, fuente.sessionId);
-    else if (metodo.startsWith('Runtime.') || metodo === 'Log.entryAdded') panelConsola.evento(metodo, p);
+    else if (metodo.startsWith('Runtime.') || metodo === 'Log.entryAdded') panelConsola.evento(metodo, p, fuente.sessionId);
     return;
   }
   panelRed.evento(metodo, p);
@@ -58,7 +58,7 @@ async function seguirMarco(sesion, info) {
   marcos.set(sesion, { id: info.targetId, url: info.url });
   try {
     await enviarA(tabId, sesion, 'Network.enable');
-    await enviarA(tabId, sesion, 'Runtime.enable');
+    await panelConsola.encenderMarco(sesion);
     if ($('sin-cache').checked) await enviarA(tabId, sesion, 'Network.setCacheDisabled', { cacheDisabled: true });
     await cerrarDocumento(sesion, info.targetId);
   } catch (e) {
@@ -79,7 +79,7 @@ async function prepararConexion() {
   await conectar(tabId);
   await enviar(tabId, 'Network.enable');
   await enviar(tabId, 'Page.enable');
-  await panelConsola.habilitar();
+  await panelConsola.encender();
   const { frameTree } = await enviar(tabId, 'Page.getFrameTree');
   panelRed.ponerMarco(frameTree.frame.id);
   await panelRed.reconectar();
@@ -150,7 +150,7 @@ async function recargar() {
   }
 }
 
-// Secciones (Red, Aplicacion, Fuentes, Rendimiento)
+// Secciones (Red, Consola, Aplicacion, Fuentes, Rendimiento)
 let panelAplicacion = null;
 let panelFuentes = null;
 let panelRendimiento = null;
