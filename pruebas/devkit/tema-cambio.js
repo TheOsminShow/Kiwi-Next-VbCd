@@ -3,7 +3,7 @@
 const { RAIZ, ok, navegador, terminar, romper } = require('./util.js');
 const fs = require('fs');
 const CARPETAS = ['kiwi-devkit', 'kiwi-tienda', 'kiwi-proxy'].map((n) => `${RAIZ}/extensiones/${n}`);
-const VERSIONES = { 'Kiwi NXT DevKit': '0.3.0', 'Kiwi NXT Tienda': '0.2.5', 'Kiwi NXT Proxy': '0.0.5' };
+const VERSIONES = { 'Kiwi NXT DevKit': '0.2.5b', 'Kiwi NXT Tienda': '0.2.5', 'Kiwi NXT Proxy': '0.0.5' };
 const PAGINAS = { 'Kiwi NXT DevKit': ['popup.html', 'devkit.html'], 'Kiwi NXT Tienda': ['popup.html'], 'Kiwi NXT Proxy': ['popup.html', 'pagina.html'] };
 const CLARO = 'rgb(255, 255, 255)'; const OSCURO = 'rgb(21, 23, 26)';
 
@@ -14,8 +14,8 @@ const CLARO = 'rgb(255, 255, 255)'; const OSCURO = 'rgb(21, 23, 26)';
   ok(ctx.serviceWorkers().length === 3, '0) las 3 extensiones cargan juntas');
   const errores = [];
   for (const sw of ctx.serviceWorkers()) {
-    const { name, version } = await sw.evaluate(() => chrome.runtime.getManifest()); const id = new URL(sw.url()).host;
-    ok(version === VERSIONES[name], `1) ${name} ${version}`);
+    const { name, version, version_name: nombre } = await sw.evaluate(() => chrome.runtime.getManifest()); const id = new URL(sw.url()).host;
+    ok((nombre || version) === VERSIONES[name], `1) ${name} ${nombre || version}`);
     const paginas = [];
     for (const p of PAGINAS[name]) { const pg = await ctx.newPage(); pg.on('pageerror', (e) => errores.push(`${name} ${p}: ${e}`)); await pg.goto(`chrome-extension://${id}/${p}`); await pg.waitForSelector('.cambio-tema svg'); paginas.push(pg); }
     const como = (pg) => pg.evaluate(() => ({ fondo: getComputedStyle(document.documentElement).backgroundColor, si: document.querySelector('.cambio-tema').getAttribute('aria-checked') }));
@@ -25,6 +25,8 @@ const CLARO = 'rgb(255, 255, 255)'; const OSCURO = 'rgb(21, 23, 26)';
     const guardado = () => sw.evaluate(async () => (await chrome.storage.local.get('tema')).tema);
     const tocar = async (pg) => { await pg.bringToFront(); await pg.locator('.cambio-tema').tap(); };
     const [una] = paginas; const otra = paginas.at(-1);
+    const dicen = await Promise.all(paginas.map((pg) => pg.locator('[data-version]').first().textContent()));
+    ok(dicen.every((v) => v === VERSIONES[name]), `1) ${name}: sus páginas dicen la misma versión`);
 
     await sistema('light'); const empieza = await todas(CLARO); await sistema('dark');
     ok(empieza && await todas(OSCURO) && await guardado() === undefined, `2) ${name}: sin tocar nada sigue al teléfono, y cambia sola con la página abierta`);

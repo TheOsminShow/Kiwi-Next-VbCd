@@ -10,8 +10,8 @@
 # Ninguna toca GitHub, tu llave ni un servidor. Que necesita cada una: pruebas/README.md
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SCRIPTS=(publicar firma base apks servidor errores arbol tramo ublock extensiones actualizaciones probar-apk capturas ublock-navegador)
-DEVKIT=(peticiones consola consola2 aplicacion aplicacion2 sesion fuentes incluidas tienda proxy proxy2 red-bloqueada disfraz vps tema tema-cambio diseno)
+SCRIPTS=(publicar firma base apks servidor errores arbol tramo ublock extensiones actualizaciones probar-apk capturas segundo-plano ublock-navegador)
+DEVKIT=(peticiones consola consola2 consola3 aplicacion aplicacion2 sesion fuentes incluidas tienda proxy proxy2 red-bloqueada disfraz vps tema tema-cambio diseno)
 DEVKIT_TIEMPOS=(red rendimiento)
 PEDIDAS=("$@")
 (( $# )) || PEDIDAS=("${SCRIPTS[@]}" devkit)

@@ -20,7 +20,7 @@ const errores = [];
   const elegir = async (t) => { await dk.bringToFront(); if (!await dk.$('.ajustes[open]')) await dk.click('.ajustes > summary'); await dk.click(`[data-tema-opcion="${t}"]`); await dk.click('.ajustes > summary'); };
 
   // 1) Sin elegir nada sigue al sistema
-  const version = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).version;
+  const manifest = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const version = manifest.version_name || manifest.version;
   ok(await dk.textContent('[data-version]') === version && await menu.textContent('[data-version]') === version, '1) el menú y la pestaña muestran la versión ' + version);
   ok(await marcada(dk) === 'sistema' && await fondo(dk) === CLARO, '1) empieza en Sistema, claro si el teléfono está en claro');
   await dk.emulateMedia({ colorScheme: 'dark' }); ok(await fondo(dk) === OSCURO, '1) pasa a oscuro cuando el teléfono pasa a oscuro');

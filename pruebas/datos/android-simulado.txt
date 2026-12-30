@@ -1,0 +1,100 @@
+# Piezas simuladas de Android y de Chromium para pruebas/segundo-plano.sh: lo justo para que
+# MediaSessionHelper.java, que es el archivo real, compile y corra con un reloj propio.
+# Cada bloque es una clase: "=== paquete.Clase" y su codigo.
+=== org.chromium.base.ApplicationStatus
+public class ApplicationStatus { public static boolean visible; public static boolean hasVisibleActivities(){return visible;} }
+=== org.chromium.base.CommandLine
+public class CommandLine { public static java.util.Set<String> s=new java.util.HashSet<>(); static CommandLine i=new CommandLine(); public static CommandLine getInstance(){return i;} public boolean hasSwitch(String x){return s.contains(x);} }
+=== org.chromium.base.ContextUtils
+public class ContextUtils { public static android.content.Context c; public static android.content.Context getApplicationContext(){return c;} }
+=== org.chromium.base.DeviceInfo
+public class DeviceInfo { public static boolean isDesktop(){return false;} public static boolean isDesktopFalse(){return false;} }
+=== org.chromium.base.ResettersForTesting
+public class ResettersForTesting { public static void register(Runnable r){} }
+=== org.chromium.base.ScreenStateReceiver
+public class ScreenStateReceiver { public interface ScreenStateObserver { void onScreenOff(android.content.Context c, android.content.Intent i); void onScreenOn(android.content.Context c, android.content.Intent i);} public static void addObserver(ScreenStateObserver o){} public static void removeObserver(ScreenStateObserver o){} }
+=== org.chromium.base.SysUtils
+public class SysUtils { public static boolean isLowEndDevice(){return false;} }
+=== org.chromium.base.TimeUtils
+public class TimeUtils { public static long elapsedRealtimeMillis(){return android.os.SystemClock.elapsedRealtime();} public static long uptimeMillis(){return android.os.SystemClock.uptimeMillis();} }
+=== org.chromium.base.metrics.RecordHistogram
+public class RecordHistogram { public static void recordBooleanHistogram(String n,boolean b){} public static void recordLongTimesHistogram(String n,long l){} }
+=== org.chromium.build.NullUtil
+public class NullUtil { public static <T> T assumeNonNull(T t){return t;} }
+=== org.chromium.build.annotations.EnsuresNonNullIf
+public @interface EnsuresNonNullIf { String[] value(); boolean result() default true; }
+=== org.chromium.build.annotations.NullMarked
+import java.lang.annotation.*;
+@Target({ElementType.TYPE_USE,ElementType.TYPE}) public @interface NullMarked {}
+=== org.chromium.build.annotations.Nullable
+import java.lang.annotation.*;
+@Target({ElementType.TYPE_USE,ElementType.TYPE}) public @interface Nullable {}
+=== org.chromium.build.annotations.RequiresNonNull
+public @interface RequiresNonNull { String[] value(); }
+=== org.chromium.components.browser_ui.media.AudioBecomingNoisyReceiver
+public class AudioBecomingNoisyReceiver { public interface AudioBecomingNoisyObserver { void onAudioBecomingNoisy(); } public static void addObserver(AudioBecomingNoisyObserver o){} public static void removeObserver(AudioBecomingNoisyObserver o){} }
+=== org.chromium.components.browser_ui.media.MediaImageManager
+public class MediaImageManager { public MediaImageManager(int a,int b){} public void setMediaSession(org.chromium.content_public.browser.MediaSession m){} public void downloadImage(java.util.List<org.chromium.services.media_session.MediaImage> l, MediaImageCallback c){} public void clearRequests(){} }
+=== org.chromium.components.browser_ui.media.MediaNotificationImageUtils
+public class MediaNotificationImageUtils { public static final int MINIMAL_MEDIA_IMAGE_SIZE_PX=114; public static int getIdealMediaImageSize(){return 256;} public static boolean isBitmapSuitableAsMediaImage(android.graphics.Bitmap b){return true;} public static android.graphics.Bitmap downscaleIconToIdealSize(android.graphics.Bitmap b){return b;} }
+=== org.chromium.components.browser_ui.media.MediaSessionUma
+public class MediaSessionUma { public @interface MediaSessionActionSource { int SYSTEM_SLEEP=5; int HEADSET_UNPLUG=2; int MEDIA_NOTIFICATION=0; int MEDIA_SESSION=1; } public static void recordPause(int a){} public static void recordPlay(int a){} }
+=== org.chromium.components.favicon.LargeIconBridge
+public class LargeIconBridge { public interface LargeIconCallback { void onLargeIconAvailable(android.graphics.Bitmap b,int c,boolean d,int t);} public boolean getLargeIconForUrl(org.chromium.url.GURL u,int a,LargeIconCallback c){return false;} public boolean getLargeIconForUrl(org.chromium.url.GURL u,int a,int b,LargeIconCallback c){return false;} public void destroy(){} }
+=== org.chromium.content_public.browser.MediaSession
+public class MediaSession { public int suspendido=-1; public static MediaSession fromWebContents(WebContents w){return null;} public void resume(int t){} public void suspend(int t){suspendido=t;} public void stop(){} public void seekTo(long p){} public void didReceiveAction(int a){} public MediaSessionObserver o; }
+=== org.chromium.content_public.browser.MediaSessionObserver
+public abstract class MediaSessionObserver { MediaSession m; protected MediaSessionObserver(MediaSession m){this.m=m; m.o=this;} public MediaSession getMediaSession(){return m;} public void stopObserving(){} public void mediaSessionDestroyed(){} public void mediaSessionStateChanged(boolean c,boolean p){}
+ public void mediaSessionMetadataChanged(org.chromium.services.media_session.MediaMetadata m){} public void mediaSessionActionsChanged(java.util.Set<Integer> a){} public void mediaSessionArtworkChanged(java.util.List<org.chromium.services.media_session.MediaImage> l){} public void mediaSessionPositionChanged(org.chromium.services.media_session.MediaPosition p){} }
+=== org.chromium.content_public.browser.NavigationHandle
+public class NavigationHandle { public boolean hasCommitted(){return true;} public boolean isSameDocument(){return false;} }
+=== org.chromium.content_public.browser.Visibility
+public @interface Visibility { int HIDDEN=0; int OCCLUDED=1; int VISIBLE=2; }
+=== org.chromium.content_public.browser.WebContents
+public class WebContents { public WebContentsObserver ob; public String getTitle(){return "t";} public boolean isIncognito(){return false;} public org.chromium.ui.base.WindowAndroid getTopLevelNativeWindow(){return null;} public org.chromium.url.GURL getLastCommittedUrl(){return new org.chromium.url.GURL();} public org.chromium.url.GURL getVisibleUrl(){return new org.chromium.url.GURL();} public int getVisibility(){return 0;} public boolean isDestroyed(){return false;} }
+=== org.chromium.content_public.browser.WebContentsObserver
+public class WebContentsObserver { public WebContentsObserver(WebContents w){ if(w!=null) w.ob=this; } public void observe(WebContents w){} public void didFinishNavigationInPrimaryMainFrame(NavigationHandle n){} public void titleWasSet(String t){} public void wasShown(){} public void onVisibilityChanged(int v){} public void mediaSessionCreated(MediaSession m){} public WebContents getWebContents(){return null;} }
+=== org.chromium.media_session.mojom.MediaSession
+public class MediaSession { public @interface SuspendType { int SYSTEM=0; int UI=1; int CONTENT=2; } }
+=== org.chromium.media_session.mojom.MediaSessionAction
+public class MediaSessionAction { public static final int SEEK_TO=8; public static boolean isKnownValue(int v){return true;} }
+=== org.chromium.services.media_session.MediaImage
+public class MediaImage {}
+=== org.chromium.services.media_session.MediaMetadata
+public class MediaMetadata { String t; public MediaMetadata(String a,String b,String c){t=a;} public MediaMetadata(String a,String b,String c,String d){t=a;} public String getTitle(){return t;} public String getArtist(){return "";} public String getAlbum(){return "";} public String getSourceTitle(){return "";} }
+=== org.chromium.services.media_session.MediaPosition
+public class MediaPosition { public MediaPosition(long a,long b,float c,long d){} public Long getDuration(){return 0L;} public Long getPosition(){return 0L;} public Float getPlaybackRate(){return 1f;} public Long getLastUpdatedTime(){return 0L;} }
+=== org.chromium.ui.base.WindowAndroid
+public class WindowAndroid { public java.lang.ref.WeakReference<android.app.Activity> getActivity(){return new java.lang.ref.WeakReference<>(null);} }
+=== org.chromium.url.GURL
+public class GURL { public String getSpec(){return "https://x/";} public String getHost(){return "x";} public GURL getOrigin(){return this;} }
+=== androidx.annotation.IntDef
+public @interface IntDef { int[] value() default {}; int otherwise() default 0; int NONE=5; int PRIVATE=2; int PACKAGE_PRIVATE=3; boolean flag() default false; }
+=== androidx.annotation.VisibleForTesting
+public @interface VisibleForTesting { int[] value() default {}; int otherwise() default 0; int NONE=5; int PRIVATE=2; int PACKAGE_PRIVATE=3; boolean flag() default false; }
+=== android.app.Activity
+public class Activity extends android.content.Context { public void setVolumeControlStream(int s){} public int getVolumeControlStream(){return 0;} }
+=== android.app.KeyguardManager
+public class KeyguardManager { public static boolean bloqueado; public boolean isKeyguardLocked(){return bloqueado;} }
+=== android.content.Context
+public class Context { public static final String KEYGUARD_SERVICE="k", POWER_SERVICE="p"; public Object getSystemService(String s){ return s.equals("k")?new android.app.KeyguardManager():new android.os.PowerManager(); } }
+=== android.content.Intent
+public class Intent {}
+=== android.graphics.Bitmap
+public class Bitmap { public int getWidth(){return 1;} public int getHeight(){return 1;} public boolean sameAs(Bitmap b){return b==this;} }
+=== android.media.AudioManager
+public class AudioManager { public static final int USE_DEFAULT_STREAM_TYPE=-1, STREAM_MUSIC=3; }
+=== android.os.Build
+public class Build { public static class VERSION { public static int SDK_INT=35; } public static class VERSION_CODES { public static final int O=26; } }
+=== android.os.Handler
+import java.util.*; public class Handler { static TreeMap<Long,List<Runnable>> q=new TreeMap<>();
+ public boolean postDelayed(Runnable r,long d){ q.computeIfAbsent(SystemClock.t+d,k->new ArrayList<>()).add(r); return true; } public boolean post(Runnable r){return postDelayed(r,0);} public void removeCallbacks(Runnable r){ for(var l:q.values()) l.remove(r); }
+ public static void avanzar(long ms){ long fin=SystemClock.t+ms; while(!q.isEmpty()&&q.firstKey()<=fin){ var e=q.pollFirstEntry(); SystemClock.t=Math.max(SystemClock.t,e.getKey()); for(var r:new ArrayList<>(e.getValue())) r.run(); } SystemClock.t=fin; } public static void limpiar(){q.clear();} }
+=== android.os.PowerManager
+public class PowerManager { public static final int PARTIAL_WAKE_LOCK=1; public static int pedidos; public static WakeLock ultimo; public WakeLock newWakeLock(int f,String t){ return ultimo=new WakeLock(); }
+ public static boolean despierto(){ return ultimo!=null&&ultimo.isHeld(); }
+ public final class WakeLock { long hasta=-1; public void acquire(long ms){ pedidos++; hasta=SystemClock.t+ms; } public boolean isHeld(){ return hasta>SystemClock.t; } public void release(){ if(!isHeld()) throw new RuntimeException("WakeLock under-locked"); hasta=-1; } } }
+=== android.os.SystemClock
+public class SystemClock { public static long t=1000; public static long elapsedRealtime(){return t;} public static long uptimeMillis(){return t;} }
+=== android.text.TextUtils
+public class TextUtils { public static boolean isEmpty(CharSequence s){return s==null||s.length()==0;} public static boolean equals(CharSequence a,CharSequence b){return java.util.Objects.equals(a,b);} }

@@ -121,7 +121,8 @@ export function aHAR(lista, { titulo, url, dcl, carga, conSecretos }) {
       timings: { blocked: ms('cola'), dns: ms('dns'), connect: ms('conexion'), ssl: ms('tls'), send: Math.max(0, ms('envio')), wait: Math.max(0, ms('espera')), receive: Math.max(0, ms('descarga')) },
     };
   });
-  return { log: { version: '1.2', creator: { name: 'Kiwi NXT DevKit', version: globalThis.chrome && chrome.runtime ? chrome.runtime.getManifest().version : '' },
+  const m = globalThis.chrome && chrome.runtime ? chrome.runtime.getManifest() : { version: '' };
+  return { log: { version: '1.2', creator: { name: 'Kiwi NXT DevKit', version: m.version_name || m.version },
     pages: [{ id: 'page_1', startedDateTime: entradas.length ? entradas[0].startedDateTime : new Date().toISOString(), title: titulo || url || '',
       pageTimings: { onContentLoad: dcl === null ? -1 : dcl * 1000, onLoad: carga === null ? -1 : carga * 1000 } }], entries: entradas } };
 }

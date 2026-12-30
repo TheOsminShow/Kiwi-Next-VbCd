@@ -1,10 +1,14 @@
 // Panel Consola (como la pestana Console de DevTools): registros de la pagina,
 // errores, excepciones y un REPL para ejecutar JavaScript en la pagina.
 import { enviar, enviarA } from './cdp.js';
-import { el, botonIcono, ponerPestanas } from './ui.js';
+import { el, botonIcono, enfocarPestana } from './ui.js';
 
 const MAX = 1000;          // registros guardados
 const MAX_TEXTO = 4000;    // lo que se pinta de un texto larguisimo
+const TROZO = 100;         // propiedades que se pintan de una vez al abrir un objeto
+const ESPERA = 1000;       // ms antes de avisar que lo ejecutado sigue en espera
+// Lo que Chromium guarda por dentro de cada objeto y aqui solo estorba.
+const INTERNAS_SIN_USO = ['[[Prototype]]', '[[Scopes]]', '[[FunctionLocation]]'];
 const FILTROS = [['todo', 'Todo'], ['log', 'Registro'], ['aviso', 'Avisos'], ['error', 'Errores']];
 const TIPOS_TECLAS = ['(', ')', '[', ']', '{', '}', "'", '"', '`', '.', ';', '=>', '?.'];
 
@@ -33,35 +37,64 @@ function recortar(s) {
   return s.length > MAX_TEXTO ? s.slice(0, MAX_TEXTO) + `… (${s.length - MAX_TEXTO} más)` : s;
 }
 
+// Un valor dentro del resumen. Las propiedades traen "value"; las entradas de Map y Set, "description".
+function valorPrevio(x) {
+  if (!x) return '';
+  const v = x.value !== undefined ? x.value : x.description;
+  if (x.type === 'string') return "'" + v + "'";
+  if (x.type === 'function') return 'ƒ';
+  if (x.type === 'accessor') return '(...)';
+  if (x.subtype === 'null') return 'null';
+  if (x.type === 'object') return (Array.isArray(x.properties) && cuerpoPrevio(x)) || v || 'Object';
+  return v !== undefined ? String(v) : x.type;
+}
+
+// Lo de adentro del resumen, ya con sus llaves: "{a: 1}", "[1, 2]", "{'clave' => 5}". Nada si no hay que mostrar.
+function cuerpoPrevio(p) {
+  const lista = p.subtype === 'array' || p.subtype === 'typedarray';
+  const partes = [];
+  if (Array.isArray(p.entries)) {
+    for (const x of p.entries) partes.push(x.key ? valorPrevio(x.key) + ' => ' + valorPrevio(x.value) : valorPrevio(x.value));
+  } else {
+    let sigue = 0;
+    for (const x of p.properties || []) {
+      const indice = lista && /^\d+$/.test(x.name);
+      if (indice) {
+        const huecos = Number(x.name) - sigue;
+        if (huecos > 0) partes.push(huecos === 1 ? 'vacío' : 'vacío × ' + huecos);
+        sigue = Number(x.name) + 1;
+      } else if (p.subtype === 'typedarray' || p.subtype === 'map' || p.subtype === 'set'
+        || (p.subtype === 'error' && (x.name === 'stack' || x.name === 'message'))) {
+        continue; // ya lo dice su nombre: "Map(2)", "Uint8Array(3)", "Error: ..."
+      }
+      partes.push((indice ? '' : x.name + ': ') + valorPrevio(x));
+    }
+  }
+  if (!partes.length) return null;
+  const dentro = partes.join(', ') + (p.overflow && partes[partes.length - 1] !== '…' ? ', …' : '');
+  return lista ? '[' + dentro + ']' : '{' + dentro + '}';
+}
+
 // Resumen corto de un objeto usando su preview (lo que DevTools pinta antes de desplegarlo).
 function previaTexto(a) {
-  const p = a.preview;
-  if (!p) return null;
-  const valor = (x) => {
-    if (!x) return '';
-    if (x.type === 'string') return "'" + x.value + "'";
-    if (x.type === 'object') return x.subtype === 'null' ? 'null' : (x.description || x.value || 'Object');
-    if (x.type === 'undefined') return 'undefined';
-    if (x.type === 'function') return 'ƒ';
-    if ('value' in x && x.value !== undefined) return String(x.value);
-    return x.unserializableValue !== undefined ? String(x.unserializableValue) : x.type;
-  };
-  let dentro = '';
-  if (Array.isArray(p.properties)) {
-    dentro = p.properties
-      .filter((x) => !(p.subtype === 'array' && x.name === 'length'))
-      .map((x) => (p.subtype === 'array' || /^\d+$/.test(x.name) ? '' : x.name + ': ') + valor(x))
-      .join(', ');
-  } else if (Array.isArray(p.entries)) {
-    dentro = p.entries
-      .map((x) => (p.subtype === 'map' ? valor(x.key) + ' => ' + valor(x.value) : valor(x.value)))
-      .join(', ');
-  }
-  if (!dentro && !p.overflow) return a.description || null;
-  const abre = { array: '[', map: 'Map {', set: 'Set {', weakmap: 'WeakMap {', weakset: 'WeakSet {' }[p.subtype] || '{';
-  const cierra = { array: ']', map: '}', set: '}', weakmap: '}', weakset: '}' }[p.subtype] || '}';
-  const prefijo = p.subtype === 'array' ? (a.description || 'Array') + ' ' : (a.description ? a.description + ' ' : '');
-  return recortar(prefijo + abre + dentro + (p.overflow ? ', …' : '') + cierra);
+  if (!a.preview) return null;
+  if (a.subtype === 'internal#entry') return a.description; // la entrada de un Map: {"clave" => 5}
+  const cuerpo = cuerpoPrevio(a.preview);
+  if (!cuerpo) return a.description || null;
+  return recortar((a.description ? a.description + ' ' : '') + cuerpo);
+}
+
+// El mensaje de un error, con todas sus lineas y sin la pila que Chromium le pega debajo.
+function mensajeDeError(descripcion) {
+  const lineas = String(descripcion || '').split('\n');
+  const pila = lineas.findIndex((l) => /^\s+at /.test(l));
+  return (pila < 0 ? lineas : lineas.slice(0, pila)).join('\n').trim();
+}
+
+// chrome.debugger manda sus errores como JSON: {"code":-32000,"message":"..."}.
+function motivoDe(e) {
+  const m = e && e.message ? e.message : String(e);
+  try { return JSON.parse(m).message || m; } catch (x) { return m; }
 }
 
 // marcos(): sesiones de los iframes de otros sitios. Cada uno guarda sus propios objetos y avisa por su lado.
@@ -71,14 +104,19 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
   let filtro = 'todo';
   let buscado = '';
   let conservar = false;
-  let profundidad = 0;
-  let activa = false; // se enciende la primera vez que se abre la pestana
+  const cuentas = { log: 0, aviso: 0, error: 0, sistema: 0 };
+  const grupos = new Map(); // sesion -> console.group abiertos. La pagina y cada iframe llevan los suyos.
+  let pintadas = 0;      // id de la ultima entrada que ya se miro para pintar
+  let turno = 0;         // pintada pendiente
+  let pegado = true;     // la lista sigue a lo mas nuevo
+  let activa = false;    // se enciende la primera vez que se abre la pestana
+  const conocidas = new Map(); // sesion que se esta encendiendo -> lo que ya esta en la lista, para no repetirlo
 
   // ---------- Estructura ----------
   const chips = el('div', { clase: 'chips', id: 'consola-filtros', role: 'tablist', 'aria-label': 'Nivel de los registros' });
   const buscar = el('input', { type: 'search', clase: 'campo', id: 'consola-buscar', placeholder: 'Filtrar registros', 'aria-label': 'Filtrar registros' });
   const checkConservar = el('input', { type: 'checkbox', id: 'consola-conservar' });
-  const botonLimpiar = botonIcono('borrar', 'Limpiar', { id: 'consola-limpiar', onclick: () => limpiar() });
+  const botonLimpiar = botonIcono('borrar', 'Limpiar', { id: 'consola-limpiar', onclick: () => borrar() });
   const barra = el('div', { clase: 'consola-buscar-fila' }, buscar,
     el('label', { clase: 'opcion consola-conservar', title: 'Conservar los registros al cambiar de página' }, checkConservar, el('span', { texto: 'Conservar' })),
     botonLimpiar);
@@ -97,21 +135,18 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
   contenedor.replaceChildren(el('div', { clase: 'consola-panel' }, herramientas, registros, vacio, formulario));
 
   // ---------- Filtros y pintado ----------
-  function cuenta() {
-    const c = { todo: entradas.length, log: 0, aviso: 0, error: 0 };
-    for (const e of entradas) {
-      if (e.nivel === 'log' || e.nivel === 'resultado') c.log++;
-      else if (c[e.nivel] !== undefined) c[e.nivel]++;
-    }
-    return c;
-  }
+  const grupoDe = (e) => (e.nivel === 'resultado' ? 'log' : e.nivel);
 
+  // Los botones se hacen una sola vez: si cambiaran con cada registro, en una pagina que no para de escribir
+  // el dedo bajaria en uno y subiria en otro, y el toque se perderia.
+  const botonesFiltro = FILTROS.map(([id]) => el('button', { type: 'button', clase: 'chip', role: 'tab', 'data-filtro-consola': id,
+    onclick: () => { filtro = id; repintar(); enfocarPestana(chips, chips.scrollLeft); } }));
+  chips.append(...botonesFiltro);
   function pintarChips() {
-    const c = cuenta();
-    ponerPestanas(chips, ...FILTROS.map(([id, nombre]) => el('button', {
-      type: 'button', clase: 'chip', role: 'tab', 'aria-selected': String(id === filtro), 'data-filtro-consola': id,
-      texto: `${nombre} ${c[id] || 0}`, onclick: () => { filtro = id; repintar(); },
-    })));
+    FILTROS.forEach(([id, nombre], i) => {
+      botonesFiltro[i].textContent = `${nombre} ${id === 'todo' ? entradas.length : cuentas[id]}`;
+      botonesFiltro[i].setAttribute('aria-selected', String(id === filtro));
+    });
   }
 
   function coincide(e) {
@@ -133,24 +168,62 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
       const abierto = boton.getAttribute('aria-expanded') === 'true';
       boton.setAttribute('aria-expanded', String(!abierto));
       hijos.hidden = abierto;
-      if (abierto || hijos.dataset.cargado) return;
-      hijos.dataset.cargado = '1';
-      try {
-        const r = await enviarA(tabId, sesion, 'Runtime.getProperties', { objectId: a.objectId, ownProperties: true, generatePreview: true });
-        const propiedades = r && (r.result || r.properties) ? (r.result || r.properties) : [];
-        if (!propiedades.length) {
-          hijos.append(el('span', { clase: 'consola-vacio', texto: '(sin propiedades)' }));
-          return;
+      if (!abierto && !hijos.dataset.cargado) {
+        hijos.dataset.cargado = '1';
+        try {
+          await ponerPropiedades(hijos, a, sesion);
+        } catch (e) {
+          hijos.append(el('span', { clase: 'consola-vacio', texto: '(no se pudo leer: el objeto ya no está disponible)' }));
         }
-        for (const p of propiedades) {
-          const clave = el('span', { clase: 'consola-clave', texto: p.name + ': ' });
-          hijos.append(el('span', { clase: 'consola-prop' }, clave, nodoDeValor(p.value || (p.get ? { type: 'string', value: '(...)' } : null), sesion)));
-        }
-      } catch (e) {
-        hijos.append(el('span', { clase: 'consola-vacio', texto: '(no se pudo leer: el objeto ya no está disponible)' }));
       }
+      medir(); // al abrirlo creció la lista: que un registro nuevo no la mueva mientras se lee
     });
     return el('span', { clase: 'consola-valor' }, boton, hijos);
+  }
+
+  function filaPropiedad(p, sesion) {
+    const valor = p.value || (p.get && p.get.type === 'function' ? { type: 'accessor', description: '(...)' } : null);
+    return el('span', { clase: 'consola-prop' }, el('span', { clase: 'consola-clave', texto: p.name + ': ' }), nodoDeValor(valor, sesion));
+  }
+
+  const propiedadesDe = (objectId, sesion) =>
+    enviarA(tabId, sesion, 'Runtime.getProperties', { objectId, ownProperties: true, generatePreview: true });
+
+  // Una lista larga se pide por trozos, y un objeto con muchas propiedades se pinta por trozos: abrir una
+  // lista de 50 000 elementos de una vez deja trabado un telefono.
+  async function ponerPropiedades(hijos, a, sesion) {
+    const largo = a.subtype === 'array' || a.subtype === 'typedarray' ? Number((/\((\d+)\)$/.exec(a.description || '') || [])[1] || 0) : 0;
+    let leer, total;
+    if (largo > TROZO) {
+      total = largo;
+      leer = async (desde) => {
+        const r = await enviarA(tabId, sesion, 'Runtime.callFunctionOn', { objectId: a.objectId, objectGroup: 'consola',
+          arguments: [{ value: desde }, { value: desde + TROZO }],
+          functionDeclaration: 'function (a, b) { const r = {}; for (let i = a; i < b && i < this.length; i++) if (i in this) r[i] = this[i]; return r; }' });
+        return (await propiedadesDe(r.result.objectId, sesion)).result;
+      };
+    } else {
+      const r = await propiedadesDe(a.objectId, sesion);
+      const todas = [...r.result, ...(r.internalProperties || []).filter((p) => p.value && !INTERNAS_SIN_USO.includes(p.name))];
+      total = todas.length;
+      leer = async (desde) => todas.slice(desde, desde + TROZO);
+    }
+    if (!total) { hijos.append(el('span', { clase: 'consola-vacio', texto: '(sin propiedades)' })); return; }
+    let vistas = 0;
+    const seguir = async () => {
+      const nuevas = await leer(vistas);
+      vistas += TROZO;
+      hijos.append(...nuevas.map((p) => filaPropiedad(p, sesion)));
+      if (vistas >= total) return;
+      const mas = el('button', { type: 'button', clase: 'consola-obj consola-mas', texto: `Ver más (faltan ${total - vistas})` });
+      mas.addEventListener('click', async () => {
+        mas.disabled = true;
+        try { await seguir(); mas.remove(); } catch (e) { mas.textContent = '(no se pudo leer: el objeto ya no está disponible)'; }
+        medir();
+      });
+      hijos.append(mas);
+    };
+    await seguir();
   }
 
   function nodoDeValor(a, sesion) {
@@ -278,72 +351,106 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
     return textoPlanoArgs(e.args || []);
   }
 
-  function repintar() {
-    pintarChips();
-    const trozo = document.createDocumentFragment();
-    let n = 0;
-    for (const e of entradas) {
-      if (!coincide(e)) continue;
-      trozo.append(filaEntrada(e));
-      n++;
-    }
-    registros.replaceChildren(trozo);
-    vacio.hidden = n > 0;
-    vacio.textContent = entradas.length ? 'Ningún registro coincide.' : 'Todavía no hay registros.';
-    registros.scrollTop = 0;
-  }
-
   function actualizarVacio() {
     vacio.hidden = registros.children.length > 0;
     vacio.textContent = entradas.length ? 'Ningún registro coincide.' : 'Todavía no hay registros.';
   }
 
-  function quitarFila(id) {
-    const fila = registros.querySelector(`[data-id="${id}"]`);
-    if (fila) fila.remove();
+  function alFinal() { registros.scrollTop = registros.scrollHeight; pegado = true; }
+
+  // Si la lista esta en lo mas nuevo, lo sigue. Con el panel escondido no hay nada que medir.
+  function medir() {
+    if (registros.clientHeight) pegado = registros.scrollHeight - registros.scrollTop - registros.clientHeight < 64;
   }
+  registros.addEventListener('scroll', medir);
+  registros.addEventListener('toggle', medir, true); // la pila de un error, al abrirla
+  // El teclado del telefono achica la lista: sin esto tapa lo mas nuevo.
+  new ResizeObserver(() => { if (pegado) alFinal(); }).observe(registros);
+
+  function repintar() {
+    const trozo = document.createDocumentFragment();
+    for (const e of entradas) if (coincide(e)) trozo.append(filaEntrada(e));
+    registros.replaceChildren(trozo);
+    pintadas = secuencia;
+    pintarChips();
+    actualizarVacio();
+    alFinal();
+  }
+
+  // Se pinta una vez por cuadro, no una por registro: medir y pintar en cada uno deja trabado el DevKit con
+  // una pagina que escribe miles.
+  function pintar() {
+    cancelAnimationFrame(turno);
+    turno = 0;
+    const primera = entradas.length ? entradas[0].id : Infinity;
+    while (registros.firstElementChild && Number(registros.firstElementChild.dataset.id) < primera) registros.firstElementChild.remove();
+    const trozo = document.createDocumentFragment();
+    let i = entradas.length;
+    while (i > 0 && entradas[i - 1].id > pintadas) i--;
+    for (; i < entradas.length; i++) if (coincide(entradas[i])) trozo.append(filaEntrada(entradas[i]));
+    pintadas = secuencia;
+    registros.append(trozo);
+    pintarChips();
+    actualizarVacio();
+    if (pegado) alFinal();
+  }
+  function pedirPintada() { if (!turno) turno = requestAnimationFrame(pintar); }
+
+  const filaDe = (e) => registros.querySelector(`[data-id="${e.id}"]`);
 
   function agregar(datos) {
-    const e = { id: ++secuencia, profundidad, ...datos };
-    e.nivel = e.nivel || 'log';
+    const e = { id: ++secuencia, nivel: 'log', profundidad: grupos.get(datos.sesion) || 0, ...datos };
     e.buscar = textoDeEntrada(e).toLowerCase();
     entradas.push(e);
-    if (entradas.length > MAX) {
-      for (let i = 0; i < 100 && entradas.length > MAX; i++) quitarFila(entradas.shift().id);
-    }
-    pintarChips();
-    if (coincide(e)) {
-      const abajo = registros.scrollHeight - registros.scrollTop - registros.clientHeight < 64;
-      registros.append(filaEntrada(e));
-      if (abajo) registros.scrollTop = registros.scrollHeight;
-      actualizarVacio();
-    } else if (!vacio.hidden) {
-      vacio.hidden = registros.children.length > 0;
-    }
+    cuentas[grupoDe(e)]++;
+    while (entradas.length > MAX) cuentas[grupoDe(entradas.shift())]--;
+    pedirPintada();
+    return e;
   }
 
-  function limpiar(avisarCambio = true) {
+  function quitar(e) {
+    const i = entradas.indexOf(e);
+    if (i < 0) return;
+    entradas.splice(i, 1);
+    cuentas[grupoDe(e)]--;
+    const fila = filaDe(e);
+    if (fila) fila.remove();
+    pedirPintada();
+  }
+
+  function limpiar() {
     entradas = [];
-    profundidad = 0;
+    for (const n of Object.keys(cuentas)) cuentas[n] = 0;
+    grupos.clear();
     registros.replaceChildren();
-    pintarChips();
-    vacio.hidden = false;
-    vacio.textContent = 'Todavía no hay registros.';
+    pegado = true;
+    pintar();
     enviar(tabId, 'Runtime.releaseObjectGroup', { objectGroup: 'consola' }).catch(() => {});
-    if (avisarCambio) registros.scrollTop = 0;
   }
 
-  // Texto de una excepción del protocolo: "Uncaught Error: x" o "Uncaught (in promise) Error: x".
-  function textoDeExcepcion(d) {
-    const ex = d && d.exception;
-    const desc = ex && ex.description ? String(ex.description) : '';
-    const primera = (desc.split('\n')[0] || '').trim();
-    const t = d && d.text ? String(d.text).trim() : '';
-    if (/^Uncaught/.test(t)) {
-      if (!primera || t.includes(primera)) return t;
-      return t + ' ' + primera;
-    }
-    return 'Uncaught ' + (primera || t || 'Error');
+  // Boton Limpiar. Chromium guarda los registros por su lado: si no se borran ahi, vuelven a salir al abrir
+  // otra vez el DevKit.
+  async function borrar() {
+    limpiar();
+    if (!activa) return;
+    await Promise.all([undefined, ...marcos()].map(async (s) => {
+      try {
+        await enviarA(tabId, s, 'Runtime.discardConsoleEntries');
+        await enviarA(tabId, s, 'Log.clear');
+      } catch (e) { /* la pagina o el iframe ya no esta */ }
+    }));
+  }
+
+  // Una excepción del protocolo: "Uncaught Error: x" o "Uncaught (in promise) Error: x". Se puede lanzar
+  // cualquier cosa, no solo un Error: un texto sale tal cual y un objeto se puede desplegar.
+  function deExcepcion(d, sesion) {
+    const ex = d.exception;
+    let titulo = String(d.text || '').trim();
+    if (!/^Uncaught/.test(titulo)) titulo = ('Uncaught ' + titulo).trim();
+    const datos = { nivel: 'error', args: [], pila: d.stackTrace, url: d.url, linea: d.lineNumber, sesion };
+    if (ex && ex.objectId && ex.subtype !== 'error') return { ...datos, args: [{ type: 'string', value: titulo }, ex] };
+    const que = !ex ? '' : ex.subtype === 'error' ? mensajeDeError(ex.description) : textoDeArg(ex);
+    return { ...datos, texto: !que || titulo.includes(que) ? titulo : titulo + ' ' + que };
   }
 
   // ---------- Eventos del protocolo ----------
@@ -352,34 +459,38 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
   function evento(metodo, p, sesion) {
     if (metodo === 'Runtime.consoleAPICalled') {
       const tipo = p.type || 'log';
-      if (tipo === 'clear') { if (!sesion) limpiar(); return; }
-      if (tipo === 'endGroup') { profundidad = Math.max(0, profundidad - 1); return; }
-      const nivel = tipo === 'warning' ? 'aviso' : (tipo === 'error' || tipo === 'assert') ? 'error'
-        : (tipo === 'info' || tipo === 'debug') ? 'log' : 'log';
-      if (tipo === 'startGroup' || tipo === 'startGroupCollapsed') {
-        agregar({ nivel, tipo, args: p.args || [], pila: p.stackTrace, sesion });
-        profundidad++;
+      if (tipo === 'clear') {
+        if (sesion) return;
+        if (conservar) agregar({ nivel: 'sistema', tipo: 'clear', args: [], texto: 'La página pidió limpiar la consola. No se hizo porque Conservar está activo.' });
+        else limpiar();
         return;
       }
-      if (tipo === 'assert') {
-        agregar({ nivel: 'error', tipo, args: p.args || [], pila: p.stackTrace, sesion, texto: (p.args && p.args.length) ? '' : 'console.assert falló' });
-        return;
-      }
-      agregar({ nivel, tipo, args: p.args || [], pila: p.stackTrace, sesion });
+      const abiertos = grupos.get(sesion) || 0;
+      if (tipo === 'endGroup') { grupos.set(sesion, Math.max(0, abiertos - 1)); return; }
+      const nivel = tipo === 'warning' ? 'aviso' : tipo === 'error' || tipo === 'assert' ? 'error' : 'log';
+      const args = p.args || [];
+      recibir({ nivel, tipo, args, pila: p.stackTrace, sesion, texto: tipo === 'assert' && !args.length ? 'console.assert falló' : '' }, p.timestamp);
+      if (tipo === 'startGroup' || tipo === 'startGroupCollapsed') grupos.set(sesion, abiertos + 1);
       return;
     }
     if (metodo === 'Runtime.exceptionThrown') {
       const d = p.exceptionDetails || {};
-      agregar({ nivel: 'error', tipo: 'excepcion', args: [], texto: textoDeExcepcion(d), pila: d.stackTrace, url: d.url, linea: d.lineNumber });
+      recibir({ ...deExcepcion(d, sesion), tipo: 'excepcion', excepcion: d.exceptionId }, p.timestamp);
+      return;
+    }
+    if (metodo === 'Runtime.exceptionRevoked') { // la pagina atendio la promesa un poco despues: no era un error
+      const e = entradas.find((x) => x.excepcion === p.exceptionId && x.sesion === sesion);
+      if (e) quitar(e);
       return;
     }
     if (metodo === 'Log.entryAdded') {
       const en = p.entry || {};
       const nivel = en.level === 'error' ? 'error' : en.level === 'warning' ? 'aviso' : 'log';
-      agregar({ nivel, tipo: 'log-' + (en.source || 'otro'), args: [], texto: en.text || '', url: en.url, linea: en.lineNumber, pila: en.stackTrace });
+      recibir({ nivel, tipo: 'log-' + (en.source || 'otro'), args: [], texto: en.text || '', url: en.url, linea: en.lineNumber, pila: en.stackTrace, sesion }, en.timestamp);
       return;
     }
     if (metodo === 'Runtime.executionContextsCleared') {
+      grupos.delete(sesion); // los grupos que dejo abiertos la pagina anterior
       if (!conservar && !sesion) limpiar();
       return;
     }
@@ -387,58 +498,76 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
       const f = p && p.frame;
       if (!f || f.parentId) return;
       if (conservar) agregar({ nivel: 'sistema', tipo: 'navegacion', args: [], texto: 'Navegó a ' + (f.url || '(sin url)') });
-      return;
     }
+  }
+
+  // Al volver a conectar, Chromium manda otra vez lo que guardaba. Lo que ya esta en la lista no se repite:
+  // se queda en su lugar, con los objetos nuevos, porque los de la conexion anterior ya no se pueden abrir.
+  // Se reconoce por su hora, no por su texto: los objetos llegan esta vez sin resumen.
+  const claveDe = (e) => e.momento + '|' + e.tipo;
+  function recibir(datos, momento) {
+    const vieja = conocidas.has(datos.sesion) && (conocidas.get(datos.sesion).get(claveDe({ ...datos, momento })) || []).shift();
+    if (!vieja) { agregar({ ...datos, momento }); return; }
+    const args = datos.args.map((a, i) => ({ ...a, preview: a.preview || (vieja.args[i] || {}).preview }));
+    Object.assign(vieja, { args, sesion: datos.sesion, excepcion: datos.excepcion });
+    const fila = filaDe(vieja);
+    if (fila) fila.replaceWith(filaEntrada(vieja));
   }
 
   // ---------- REPL ----------
   const historial = [];
   let histPos = 0;
   let borrador = '';
-  let ejecutando = false;
 
+  // No se espera a que termine para dejar ejecutar lo siguiente: un await que nunca acaba trabaria la Consola.
   async function evaluar(texto) {
-    return evaluarCodigo(texto, true);
-  }
-
-  async function evaluarCodigo(texto, mostrarErrorAviso = false) {
     const expr = String(texto === undefined || texto === null ? '' : texto).trim();
     if (!expr) return null;
+    const corto = expr.length > 80 ? expr.slice(0, 80) + '…' : expr;
+    let promesa = null;
+    let espera = null;
+    const reloj = setTimeout(() => {
+      espera = promesa ? agregar({ nivel: 'resultado', tipo: 'promesa', args: [promesa] })
+        : agregar({ nivel: 'sistema', tipo: 'espera', args: [], texto: 'Esperando el resultado de: ' + corto });
+    }, ESPERA);
+    const mostrar = (datos) => {
+      clearTimeout(reloj);
+      if (espera) { // tardo: entre medio pudo salir otra cosa, asi que se dice de quien es
+        if (espera.tipo === 'espera') quitar(espera);
+        agregar({ nivel: 'sistema', tipo: 'termino', args: [], texto: 'Terminó: ' + corto });
+      }
+      agregar(datos);
+    };
     let r;
     try {
       r = await enviar(tabId, 'Runtime.evaluate', {
         expression: expr, replMode: true, includeCommandLineAPI: true, awaitPromise: true,
         generatePreview: true, objectGroup: 'consola', userGesture: true,
       });
+      // Con replMode, Chromium devuelve la promesa sin esperarla: se espera aparte.
+      if (!r.exceptionDetails && r.result.subtype === 'promise') {
+        promesa = r.result;
+        r = await enviar(tabId, 'Runtime.awaitPromise', { promiseObjectId: promesa.objectId, generatePreview: true });
+      }
     } catch (e) {
-      const msg = e && e.message ? e.message : String(e);
-      agregar({ nivel: 'error', tipo: 'error', args: [], texto: 'No se pudo ejecutar: ' + msg });
-      if (mostrarErrorAviso && avisar) avisar('No se pudo ejecutar: ' + msg, true);
+      clearTimeout(reloj);
+      if (espera && espera.tipo === 'espera') quitar(espera);
+      const motivo = motivoDe(e);
+      if (/navigated or closed|context was destroyed|Cannot find context/i.test(motivo)) {
+        agregar({ nivel: 'sistema', tipo: 'cancelado', args: [], texto: 'Sin resultado, porque la página se recargó o se cerró: ' + corto });
+      } else if (promesa) { // la pagina ya no usa esa promesa, asi que nunca va a terminar
+        if (!espera) agregar({ nivel: 'resultado', tipo: 'promesa', args: [promesa] });
+      } else {
+        agregar({ nivel: 'error', tipo: 'error', args: [], texto: 'No se pudo ejecutar: ' + motivo });
+        avisar('No se pudo ejecutar: ' + motivo, true);
+      }
       return null;
     }
-    // Con replMode, Chromium devuelve la promesa sin esperarla: se espera aparte, como DevTools.
-    if (r && !r.exceptionDetails && r.result && r.result.subtype === 'promise' && r.result.objectId) {
-      try {
-        const esperada = await Promise.race([
-          enviar(tabId, 'Runtime.awaitPromise', { promiseObjectId: r.result.objectId, generatePreview: true }),
-          new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('tiempo de espera')), 10000)),
-        ]);
-        if (esperada) r = esperada;
-      } catch (e) {
-        // Sigue pendiente: se muestra la promesa tal cual.
-      }
-    }
-    if (r && r.exceptionDetails) {
-      const d = r.exceptionDetails;
-      agregar({ nivel: 'error', tipo: 'eval-error', args: [], texto: textoDeExcepcion(d), pila: d.stackTrace, url: d.url, linea: d.lineNumber });
-      return r;
-    }
-    agregar({ nivel: 'resultado', tipo: 'resultado', args: [r && r.result ? r.result : { type: 'undefined' }] });
+    mostrar(r.exceptionDetails ? { ...deExcepcion(r.exceptionDetails), tipo: 'eval-error' } : { nivel: 'resultado', tipo: 'resultado', args: [r.result] });
     return r;
   }
 
-  async function enviarFormulario() {
-    if (ejecutando) return;
+  function enviarFormulario() {
     const texto = entrada.value;
     if (!texto.trim()) return;
     historial.push(texto);
@@ -446,14 +575,8 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
     borrador = '';
     entrada.value = '';
     ajustarAlto();
-    ejecutando = true;
-    ejecutarBtn.disabled = true;
-    try {
-      await evaluarCodigo(texto, true);
-    } finally {
-      ejecutando = false;
-      ejecutarBtn.disabled = false;
-    }
+    alFinal(); // quien ejecuta algo quiere ver que respondio
+    evaluar(texto);
   }
 
   function ajustarAlto() {
@@ -481,7 +604,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
       const inicio = entrada.selectionStart, fin = entrada.selectionEnd;
       if (inicio !== fin) return;
       const multilinea = entrada.value.includes('\n');
-      const alFinal = () => setTimeout(() => { const n = entrada.value.length; entrada.setSelectionRange(n, n); }, 0);
+      const cursorAlFinal = () => setTimeout(() => { const n = entrada.value.length; entrada.setSelectionRange(n, n); }, 0);
       if (ev.key === 'ArrowUp') {
         if (multilinea && inicio !== 0) return;
         if (histPos === historial.length) borrador = entrada.value;
@@ -490,7 +613,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
           entrada.value = historial[histPos];
           ajustarAlto();
           ev.preventDefault();
-          alFinal();
+          cursorAlFinal();
         }
       } else if (histPos < historial.length) {
         if (multilinea && fin !== entrada.value.length) return;
@@ -498,7 +621,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
         entrada.value = histPos === historial.length ? borrador : historial[histPos];
         ajustarAlto();
         ev.preventDefault();
-        alFinal();
+        cursorAlFinal();
       }
     }
   });
@@ -510,9 +633,15 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
   // de 3 a 4 veces mas en hacerlo. Por eso no se enciende con el DevKit, sino al abrir su pestana. No se
   // pierde nada: Chromium guarda los ultimos registros de la pagina y los manda al encenderla.
   async function encenderEn(sesion) {
-    await enviarA(tabId, sesion, 'Runtime.enable');
-    try { await enviarA(tabId, sesion, 'Log.enable'); } catch (e) { /* sin Log.enable igual hay registros de consola */ }
+    conocidas.set(sesion, Map.groupBy(entradas.filter((e) => e.momento), claveDe));
+    try {
+      await enviarA(tabId, sesion, 'Runtime.enable');
+      try { await enviarA(tabId, sesion, 'Log.enable'); } catch (e) { /* sin Log.enable igual hay registros de consola */ }
+    } finally { conocidas.delete(sesion); }
   }
+
+  // Se perdio la conexion: al volver, Chromium cuenta los grupos desde el principio.
+  function desconectar() { grupos.clear(); }
 
   // Tambien se llama al volver a conectar. Si la pestana no se ha abierto, no hace nada.
   async function encender() {
@@ -527,7 +656,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
   }
 
   async function mostrar() {
-    registros.scrollTop = registros.scrollHeight;
+    if (pegado) alFinal();
     if (activa) return;
     activa = true;
     try {
@@ -538,6 +667,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
   }
 
   function estado() {
+    if (turno) pintar(); // para las pruebas: lo que esta en la lista ya esta a la vista
     return {
       total: entradas.length, filtro, texto: buscado, conservar, activa,
       visibles: registros.children.length,
@@ -546,7 +676,6 @@ export function crearPanelConsola({ tabId, contenedor, avisar, marcos = () => []
   }
 
   pintarChips();
-  vacio.hidden = false;
 
-  return { evento, encender, encenderMarco, mostrar, limpiar, evaluar, estado, contenedor: registros, entrada };
+  return { evento, encender, encenderMarco, desconectar, mostrar, estado };
 }
