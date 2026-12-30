@@ -1,7 +1,7 @@
 // Menú rápido: qué está puesto, cambiar de perfil y apagar.
 import { el, boton, pedir, trabajando, textoResultado } from './ui.js';
 import { TIPOS, direccion } from './datos.js';
-import { paisDe } from './importar.js';
+import { paisDelServidor } from './importar.js';
 
 const $ = (id) => document.getElementById(id);
 const aviso = (texto) => { $('aviso').textContent = texto; };
@@ -38,7 +38,7 @@ async function pintar() {
   const vacio = !servidores.length;
   $('listas').replaceChildren(...[
     grupo('Perfiles', perfiles.map((p) => fila(p.id, p.nombre, `${p.servidores.length === 1 ? '1 servidor' : `${p.servidores.length} servidores`}, ${alcance[p.alcance]}`, r.estado.perfil))),
-    grupo('Servidores', servidores.map((s) => fila(`s:${s.id}`, s.nombre, [TIPOS[s.tipo].nombre, direccion(s), paisDe(s.usuario)].filter(Boolean).join(' · '), r.estado.perfil))),
+    grupo('Servidores', servidores.map((s) => fila(`s:${s.id}`, s.nombre, [TIPOS[s.tipo].nombre, direccion(s), paisDelServidor(s)].filter(Boolean).join(' · '), r.estado.perfil))),
     vacio && el('p', { clase: 'meta', texto: 'Todavía no tienes servidores. Pega los de tu proveedor o usa una app de tu teléfono.' }),
   ].flat().filter(Boolean));
   $('abrir').textContent = vacio ? 'Agregar servidores' : 'Servidores y perfiles';

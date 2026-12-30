@@ -49,8 +49,8 @@ const paises = new Intl.DisplayNames(['es'], { type: 'region', fallback: 'code' 
 export const nombrePais = (codigo) => { try { return /^[A-Z]{2}$/.test(codigo) ? paises.of(codigo) : codigo === 'T1' ? 'red Tor' : codigo || ''; } catch (e) { return codigo; } };
 export const textoResultado = (r) => (r.ok ? [r.ip && `IP ${r.ip}`, nombrePais(r.pais), `${r.ms} ms`].filter(Boolean).join(' · ') : explicar(r.error));
 
-export function descargar(texto, nombre) {
-  const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+export function descargar(texto, nombre, tipo = 'application/json') {
+  const url = URL.createObjectURL(new Blob([texto], { type: tipo }));
   const enlace = el('a', { href: url, download: nombre, hidden: true });
   document.body.append(enlace); enlace.click(); enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);

@@ -1,0 +1,82 @@
+// Opciones de Kiwi NXT Proxy contra bloqueos: qué caminos usar, buscar un camino, lo que se sabe de cada
+// proveedor y el ruido en la conexión. Con proxies de mentira: nada entra a internet.
+const { ok, conElDedo, romper } = require('./util.js');
+const { abrir } = require('./proxy-util.js');
+
+(async () => {
+  const x = await abrir({ masMapa: (P, cerrado) => [`MAP prov.test:443 127.0.0.1:${P.https.puerto}`, `MAP prov.test:8080 127.0.0.1:${P.http.puerto}`, `MAP prov.test 127.0.0.1:${cerrado}`, `MAP claro.test 127.0.0.1:${P.http.puerto}`, `MAP cifrado.test 127.0.0.1:${P.https.puerto}`] });
+  const { pg, sw, page, P, S, pedir, guardar, puesto, titulo, esperar, directos } = x;
+
+  // 1) Lo que no toca la red
+  const puro = await pg.evaluate(async () => {
+    const { segunModo, vaCifrado } = await import('./datos.js'); const { listaDe, valorDe } = await import('./pac.js'); const { proveedorDe, puertosPosibles } = await import('./proveedores.js');
+    const { paisDelServidor, conPais, conSesion, tieneSesion } = await import('./importar.js'); const { planDeRuido, usadoHoy, limpiarRuido, RUIDO, diaDe } = await import('./ruido.js');
+    const c = (tipo, mas = {}) => ({ servidor: tipo, tipo, host: 'p.test', puerto: 1, ...mas }); const l = [c('http'), c('https'), c('socks5', { entrada: { servidor: 'e', host: 'e.test', puerto: 443 } }), c('socks5', { host: '127.0.0.1' }), c('socks5')];
+    const ip = { usuario: 'ana', clave: 'Clave9_country-us_session-abcd1234_lifetime-30m' }; const otra = conSesion(ip); const mil = (f) => Array.from({ length: 1000 }, f);
+    const reglas = { alcance: 'todo', sitios: [] }; const planes = mil(() => planDeRuido(RUIDO, reglas, 0)); const visitas = planes.flat();
+    const tira = (r) => { try { limpiarRuido(r); return 'pasa'; } catch (e) { return 'avisa'; } };
+    return { cifrados: l.map(vaCifrado).join(), primero: segunModo(l, 'primero').map(vaCifrado).join(), solo: segunModo(l, 'solo').length, rapido: segunModo(l, 'rapido') === l,
+      pared: listaDe([]), paredPac: valorDe([], reglas).pacScript.data.includes('"salida":"PROXY 127.0.0.1:9"'),
+      prov: [proveedorDe('pr.oxylabs.io').nombre, proveedorDe('GEO.iproyal.com').nombre, proveedorDe('nooxylabs.io')], puertos: [puertosPosibles({ host: 'geo.iproyal.com', puerto: 12321, puertosExtra: [] }).join(), puertosPosibles({ host: '127.0.0.1', puerto: 10808, puertosExtra: [] }).join()],
+      pais: [paisDelServidor(ip), conPais(ip, 'mx').clave, tieneSesion(ip), otra.usuario, /^Clave9_country-us_session-[a-z0-9]{8}_lifetime-30m$/.test(otra.clave) && otra.clave !== ip.clave, conPais({ usuario: 'proxy-A_area-US', clave: 'x' }, 'ES').usuario],
+      ruido: { media: visitas.length / 1000, varios: new Set(visitas.map((v) => v.bytes)).size > 500, bien: visitas.every((v) => v.bytes >= 8192 && v.bytes <= 409600 && v.espera <= 15000 && /^https:\/\//.test(v.url)), solo: planDeRuido({ ...RUIDO, nivel: 'mucho' }, { alcance: 'solo', sitios: ['tienda.com'] }, 0).length,
+        menos: mil(() => planDeRuido(RUIDO, { alcance: 'menos', sitios: ['wikipedia.org'] }, 0)).flat().some((v) => /wikipedia/.test(v.url)), lleno: planDeRuido({ ...RUIDO, nivel: 'mucho' }, reglas, 20 * 1048576).length, casi: Math.max(...mil(() => planDeRuido({ ...RUIDO, nivel: 'mucho' }, reglas, 20 * 1048576 - 100000).reduce((a, v) => a + v.bytes, 0))) <= 100000 },
+      uso: [usadoHoy({ dia: diaDe(), bytes: 5 }), usadoHoy({ dia: '2020-1-1', bytes: 5 }), usadoHoy()].join(), avisa: [tira({ ...RUIDO, tope: 0 }), tira({ ...RUIDO, sitios: '' }), tira({ ...RUIDO, tope: '30', sitios: 'a.com' })].join() };
+  });
+  ok(puro.cifrados === 'false,true,true,true,false' && puro.primero === 'true,true,true,false,false' && puro.solo === 3 && puro.rapido, '1) sabe qué caminos van cifrados y los ordena');
+  ok(puro.pared === 'PROXY 127.0.0.1:9' && puro.paredPac, '1) sin ningún camino no sale directo: se queda sin conexión');
+  ok(puro.prov.join() === 'Oxylabs,IPRoyal,' && puro.puertos.join(' ') === '12321,32325,443,80,8443,8080 10808', `1) puertos de cada proveedor (${puro.puertos[0]})`);
+  ok(puro.pais.join() === 'US,Clave9_country-mx_session-abcd1234_lifetime-30m,true,ana,true,proxy-A_area-ES', `1) país y sesión también dentro de la contraseña, como en IPRoyal (${puro.pais.slice(1, 2)})`);
+  ok(puro.ruido.media > 1.3 && puro.ruido.media < 1.7 && puro.ruido.varios && puro.ruido.bien, `1) ruido: tamaños y esperas al azar, ${puro.ruido.media} visitas por página en Normal`);
+  ok(puro.ruido.solo === 0 && !puro.ruido.menos && puro.ruido.lleno === 0 && puro.ruido.casi && puro.uso === '5,0,0' && puro.avisa === 'avisa,avisa,pasa', '1) ruido: nunca visita un sitio que saldría sin proxy, y respeta el tope del día');
+
+  // 2) Qué caminos usar
+  const dos = { id: 'dos', nombre: 'Dos', servidores: ['claro', 'cifrado'], inteligente: true, alcance: 'todo', sitios: [] };
+  const conNombre = [...x.servidores, S('claro', 'http', 9000, { host: 'claro.test' }), S('cifrado', 'https', 443, { host: 'cifrado.test' })];
+  await guardar({ servidores: conNombre, perfiles: [dos, { ...dos, id: 'sin', servidores: ['claro'] }], caminos: 'primero' });
+  let e = await pedir('conectar', { id: 'dos' }); ok(e.ip === '203.0.113.2' && await titulo() === 'por 203.0.113.2', '2) Primero los cifrados: usa el HTTPS aunque haya otro');
+  e = await pedir('conectar', { id: 'sin' }); ok(e.fase === 'conectado', '2) Primero los cifrados: si no hay ninguno, usa los demás');
+  await guardar({ caminos: 'solo' }); await esperar((s) => s.fase === 'sin-conexion'); directos.length = 0;
+  const t = await titulo(); const m = await puesto();
+  ok(/ERR_/.test(t) && !directos.length && m.mode !== 'system', `2) Solo los cifrados: al cambiarlo con uno sin cifrar puesto, se corta y no sale con tu IP (${t})`);
+  const dice = await pg.evaluate(async () => (await import('./explicar.js')).explicar((await chrome.storage.local.get('estado')).estado.error)); ok(/Ninguno de sus caminos va cifrado/.test(dice), '2) y lo explica');
+  e = await pedir('conectar', { id: 'dos' }); ok(e.ip === '203.0.113.2', '2) Solo los cifrados: el que tiene uno HTTPS sí conecta');
+  await pedir('desconectar'); await guardar({ caminos: 'rapido' });
+
+  // 3) Buscar un camino, en la pantalla
+  await guardar({ servidores: [...x.servidores, S('prov', 'http', 5000, { host: 'prov.test' })] });
+  await pg.evaluate(() => { location.hash = '#red'; location.reload(); }); await pg.waitForSelector('#r-servidor option[value="prov"]', { state: 'attached' });
+  await pg.locator('#r-servidor').selectOption('prov'); await pg.locator('#r-camino').tap(); await pg.locator('#r-salida .veredicto').waitFor({ timeout: 60000 });
+  const c = await pg.locator('#r-salida .veredicto').getAttribute('data-caminos'); ok(c === 'https:443 http:8080', `3) encuentra por dónde se llega, primero lo cifrado (${c})`);
+  await pg.locator('.caminos button').first().tap(); await pg.waitForTimeout(200); await pg.locator('.caminos button').nth(1).tap(); await pg.waitForTimeout(200);
+  const quedo = await pg.evaluate(async () => (await chrome.storage.local.get('servidores')).servidores.filter((s) => s.host === 'prov.test').map((s) => `${s.nombre} ${s.tipo} ${s.puerto} ${s.puertosExtra}`).join('|'));
+  ok(quedo === 'prov http 5000 8080|prov (HTTPS 443) https 443 ', `3) Usar suma el puerto, o hace otro servidor si cambia el tipo (${quedo})`);
+  e = await pedir('conectar', { id: 's:prov' }); ok(e.fase === 'conectado' && e.camino.puerto === 8080, '3) y el servidor de antes ya conecta por el puerto nuevo');
+  await pedir('desconectar');
+  await guardar({ servidores: x.servidores }); const perdido = await pedir('camino', { id: 'cerrado' }); ok(perdido.resultados.length > 0 && perdido.resultados.every((r) => !r.ok), '3) si no hay camino lo dice');
+
+  // 4) Ruido
+  const rapido = () => sw.evaluate(() => { Math.random = () => 0.02; }); // esperas de 0.3 segundos en vez de hasta 15
+  const cdp = await x.ctx.newCDPSession(pg); await cdp.send('ServiceWorker.enable'); let anda = true; cdp.on('ServiceWorker.workerVersionUpdated', ({ versions }) => { for (const v of versions) anda = v.runningStatus !== 'stopped'; });
+  const dormirlo = async () => { await cdp.send('ServiceWorker.stopAllWorkers'); for (let i = 0; i < 50 && anda; i++) await pg.waitForTimeout(50); return !anda; };
+  await pedir('conectar', { id: 's:http' }); P.http.visitas.length = 0;
+  const durmio = await dormirlo(); await titulo(); await pg.waitForTimeout(700); ok(durmio && !anda, '4) apagado: navegar no despierta a la extensión, no gasta batería');
+  await pedir('estado'); await rapido(); await titulo(); await pg.waitForTimeout(800); ok(!P.http.visitas.some((v) => /wikipedia|mozilla/.test(v)), '4) viene apagado');
+  await pg.evaluate(() => { location.hash = '#mas'; location.reload(); }); await pg.waitForSelector('#n-nivel button', { state: 'attached' });
+  await pg.locator('#n-activo').tap(); await pg.locator('#n-nivel button', { hasText: 'Mucho' }).tap(); await pg.waitForTimeout(200);
+  P.http.visitas.length = 0; P.http.cabeceras.length = 0; directos.length = 0; await titulo(); await pg.waitForTimeout(1500);
+  const relleno = P.http.visitas.filter((v) => /wikipedia/.test(v)).length; ok(relleno === 2 && !directos.length, `4) encendido: al abrir una página hace visitas de relleno por el proxy, y ninguna sin él (${P.http.visitas.join(', ')})`);
+  const cab = P.http.cabeceras.find((h) => /wikipedia/.test(h.host)); ok(cab && !/chrome-extension|imdgcdkopomfgcdgjmdgfpdcigglmicp/.test(JSON.stringify(cab)) && !cab.cookie && !cab.referer, `4) el sitio no se entera de que es la extensión (${Object.keys(cab || {}).join()})`);
+  await pg.waitForTimeout(200); ok(/Hoy van cerca de .* de 20/.test(await pg.locator('#n-uso').textContent()) && await pg.evaluate(async () => (await chrome.storage.local.get('ruidoUso')).ruidoUso.bytes) > 0, '4) lleva la cuenta de lo que gasta');
+  const desperto = await dormirlo(); await titulo(); await pg.waitForTimeout(700); ok(desperto && anda, '4) encendido: abrir una página sí la despierta');
+  await guardar({ ruidoUso: { dia: await pg.evaluate(async () => (await import('./ruido.js')).diaDe()), bytes: 21 * 1048576 } }); await pedir('estado'); await rapido(); P.http.visitas.length = 0; await titulo(); await pg.waitForTimeout(800);
+  ok(!P.http.visitas.some((v) => /wikipedia/.test(v)), '4) con el tope del día lleno se detiene');
+  await pg.evaluate(() => chrome.storage.local.remove('ruidoUso')); await pedir('desconectar'); await rapido();
+  await sw.evaluate(() => { globalThis.pedidos = []; const f = globalThis.fetch; globalThis.fetch = (u, o) => { globalThis.pedidos.push(String(u)); return f(u, o); }; }); await titulo(); await pg.waitForTimeout(800);
+  const sueltos = await sw.evaluate(() => globalThis.pedidos); ok(!sueltos.length, `4) sin proxy puesto no hace nada: nunca sale con tu IP ${sueltos.join()}`);
+  if (process.env.CAPTURAS) { await pg.setViewportSize({ width: 412, height: 1500 }); await pg.waitForTimeout(200); await pg.screenshot({ path: `${process.env.CAPTURAS}/mas.png` }); }
+  const dedo = await conElDedo(pg);
+  const mal = []; for (const width of [320, 412]) { await pg.setViewportSize({ width, height: 800 }); await pg.waitForTimeout(100); const d = await pg.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth, bajos: [...document.querySelectorAll('#mas button, #mas summary, #mas select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent || b.id) })); if (d.sobra > 0 || d.bajos.length) mal.push(`${width}: ${JSON.stringify(d)}`); }
+  ok(dedo && !mal.length, `5) cabe en 320 px y los botones miden 44 px o más ${mal.join(' ')}`);
+  void page; await x.cerrar('disfraz');
+})().catch(romper);

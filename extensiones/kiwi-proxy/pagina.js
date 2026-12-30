@@ -1,7 +1,11 @@
 // Página de Kiwi NXT Proxy: servidores, perfiles, qué bloquea tu red, copias y apps del teléfono.
 import { el, boton, botonConfirmar, pedir, trabajando, textoResultado, descargar, copiar, nombrePais } from './ui.js';
 import { TIPOS, APPS, direccion, limpiarServidor, limpiarPerfil, leerPuertos, caminosDe, textoDeCamino, nuevoId } from './datos.js';
-import { leerLinea, leerLista, exportar, paisDe, ponerPais, enTexto } from './importar.js';
+import { leerLinea, leerLista, exportar, paisDelServidor, conPais, enTexto } from './importar.js';
+import { proveedorDe } from './proveedores.js';
+import { iniciarRed } from './pagina-red.js';
+import { iniciarOpciones } from './pagina-opciones.js';
+import { iniciarGuias } from './pagina-guias.js';
 
 const $ = (id) => document.getElementById(id);
 const guardar = (datos) => chrome.storage.local.set(datos);
@@ -42,7 +46,7 @@ function filaServidor(s) {
   const r = resultados.get(s.id); const id = `s:${s.id}`; const caminos = caminosDe(s, datos.servidores);
   return el('li', { 'data-id': s.id },
     el('div', { clase: 'nombre' }, el('span', { texto: s.nombre }), el('span', { clase: 'etiqueta', texto: TIPOS[s.tipo].nombre }), datos.estado.perfil === id && el('span', { clase: 'etiqueta puesto', texto: 'puesto' })),
-    el('p', { clase: 'meta', texto: [direccion(s), nombrePais(paisDe(s.usuario)), s.usuario && 'con usuario', caminos.length > 1 && `${caminos.length} caminos`, caminos.some((c) => c.entrada) && 'con entrada'].filter(Boolean).join(' · ') }),
+    el('p', { clase: 'meta', texto: [direccion(s), nombrePais(paisDelServidor(s)), s.usuario && 'con usuario', caminos.length > 1 && `${caminos.length} caminos`, caminos.some((c) => c.entrada) && 'con entrada'].filter(Boolean).join(' · ') }),
     r && el('p', { clase: `resultado ${r.ok ? 'bien' : 'mal'}`, texto: `${textoResultado(r)}${r.ok && caminos.length > 1 ? ` · ${textoDeCamino(r.camino)}` : ''}` }),
     el('div', { clase: 'botones' }, botonConectar(id),
       boton('probar', 'Probar', async (ev) => { const x = await intentar(ev.currentTarget, () => pedir('probar', { ids: [s.id] })); if (x) guardarResultados(x); }),
@@ -76,8 +80,9 @@ function pintar() {
   $('r-servidor').replaceChildren(...(hay ? servidores.map((s) => el('option', { value: s.id, texto: s.nombre })) : [el('option', { value: '', texto: 'Todavía no hay servidores' })]));
   const puesto = estado.perfil.startsWith('s:') ? estado.perfil.slice(2) : (perfiles.find((p) => p.id === estado.perfil) || { servidores: [] }).servidores[0];
   $('r-servidor').value = [elegido, puesto, servidores[0] && servidores[0].id].find((id) => id && servidores.some((s) => s.id === id)) || '';
-  $('r-revisar').disabled = !hay;
+  for (const id of ['r-revisar', 'r-camino']) $(id).disabled = !hay;
   $('local').checked = datos.local;
+  if (lugar.alPintar) lugar.alPintar();
 }
 
 // ---- Servidor ----
@@ -92,7 +97,8 @@ function ajustarServidor() {
   $('s-entrada').disabled = tipo === 'socks4';
   $('s-cuando-caja').hidden = !$('s-entrada').value || tipo === 'socks4';
   if (!puertoPuesto) $('s-puerto').value = TIPOS[tipo].puerto;
-  const pais = paisDe($('s-usuario').value);
+  const pais = paisDelServidor({ usuario: $('s-usuario').value, clave: $('s-clave').value });
+  const prov = proveedorDe($('s-host').value.trim()); $('s-proveedor').hidden = !(prov && prov.nota); $('s-proveedor').textContent = prov ? `${prov.nombre}: ${prov.nota}` : '';
   $('s-paises').hidden = !pais || tipo === 'socks4'; if (document.activeElement !== $('s-pais')) $('s-pais').value = pais;
 }
 function abrirServidor(s) {
@@ -117,8 +123,12 @@ $('s-linea').addEventListener('input', () => {
 });
 $('s-puerto').addEventListener('input', () => { puertoPuesto = true; });
 for (const id of ['s-tipo', 's-entrada']) $(id).addEventListener('change', ajustarServidor);
-$('s-usuario').addEventListener('input', ajustarServidor);
-$('s-pais').addEventListener('input', () => { if (/^[a-z]{2}$/i.test($('s-pais').value)) $('s-usuario').value = ponerPais($('s-usuario').value, $('s-pais').value); });
+for (const id of ['s-usuario', 's-clave', 's-host']) $(id).addEventListener('input', ajustarServidor);
+$('s-pais').addEventListener('input', () => {
+  if (!/^[a-z]{2}$/i.test($('s-pais').value)) return;
+  const nuevo = conPais({ usuario: $('s-usuario').value, clave: $('s-clave').value }, $('s-pais').value);
+  $('s-usuario').value = nuevo.usuario; $('s-clave').value = nuevo.clave;
+});
 $('s-ver').addEventListener('click', () => { const ver = $('s-clave').type === 'password'; $('s-clave').type = ver ? 'text' : 'password'; $('s-ver').setAttribute('aria-pressed', String(ver)); });
 $('s-detectar').addEventListener('click', async (ev) => {
   $('s-aviso').textContent = '';
@@ -133,10 +143,10 @@ $('s-detectar').addEventListener('click', async (ev) => {
 $('f-servidor').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   try {
-    const s = delFormulario(); const nuevos = [s]; const suyo = paisDe(s.usuario);
+    const s = delFormulario(); const nuevos = [s]; const suyo = paisDelServidor(s);
     if (suyo) for (const p of new Set($('s-otros').value.toUpperCase().split(/[\s,;]+/).filter(Boolean))) {
       if (!/^[A-Z]{2}$/.test(p)) throw new Error(`"${p}" no es un país. Usa dos letras, como MX.`);
-      if (p !== suyo) nuevos.push({ ...s, id: nuevoId(), nombre: `${s.nombre} ${p}`.slice(0, 60), usuario: ponerPais(s.usuario, p) });
+      if (p !== suyo) nuevos.push({ ...conPais(s, p), id: nuevoId(), nombre: `${s.nombre} ${p}`.slice(0, 60) });
     }
     const i = datos.servidores.findIndex((x) => x.id === s.id);
     const servidores = i < 0 ? [...datos.servidores, ...nuevos] : datos.servidores.toSpliced(i, 1, ...nuevos);
@@ -195,25 +205,9 @@ $('f-perfil').addEventListener('submit', async (ev) => {
 });
 for (const b of document.querySelectorAll('[data-cerrar]')) b.addEventListener('click', () => b.closest('dialog').close());
 
-// ---- Mi red ----
-$('r-revisar').addEventListener('click', async (ev) => {
-  const s = datos.servidores.find((x) => x.id === $('r-servidor').value); if (!s) return;
-  $('r-salida').replaceChildren(el('p', { clase: 'meta', texto: `Revisando ${s.nombre}. Puede tardar medio minuto.` }));
-  const r = await intentar(ev.currentTarget, () => pedir('revisar', { id: s.id }));
-  if (!r) { $('r-salida').replaceChildren(); return; }
-  const paso = (nombre, v, si = 'bien', no = 'bloqueado') => el('li', {}, el('span', { texto: nombre }), el('b', { clase: v === true ? 'bien' : v === false ? 'mal' : '', texto: v === true ? si : v === false ? no : 'no se sabe' }));
-  $('r-salida').replaceChildren(el('div', { clase: 'veredicto', 'data-causa': r.causa }, el('h3', { texto: r.titulo }),
-    el('ul', { clase: 'pasos' }, paso('Nombre del servidor (DNS)', r.nombre, 'bien', r.nombreAfuera && r.nombreAfuera.length ? 'bloqueado' : 'no existe'), paso(`Puerto ${r.puertoNum} del servidor`, r.puerto, 'abierto', 'no contesta'),
-      typeof r.enGeneral === 'boolean' && paso(`Puerto ${r.puertoNum} en tu red`, r.enGeneral, 'pasa'), paso(r.conEntrada ? 'Conexión por la entrada' : 'Conexión con el proxy', r.proxy.ok, 'bien', 'falla')),
-    el('p', { clase: 'meta', texto: textoResultado(r.proxy) }), r.consejos.length > 0 && el('ul', {}, r.consejos.map((texto) => el('li', { texto })))));
-});
-$('p-lista').value = '80, 443, 8080, 8443, 1080, 3128, 1000, 7777, 8810, 9919';
-$('p-revisar').addEventListener('click', async (ev) => {
-  const r = await intentar(ev.currentTarget, () => pedir('puertos', { puertos: leerPuertos($('p-lista').value) })); if (!r) return;
-  const valores = Object.values(r); const texto = (v) => (v === null ? 'no se puede probar' : v ? 'pasa' : 'bloqueado');
-  $('p-salida').replaceChildren(el('ul', { clase: 'puertos' }, Object.entries(r).map(([p, v]) => el('li', { clase: v === null ? '' : v ? 'si' : 'no' }, p, el('small', { texto: texto(v) })))),
-    !valores.includes(true) && el('p', { clase: 'meta', texto: 'No pasó ninguno: puede que no tengas conexión, que tu red pida iniciar sesión o que portquiz.net no esté disponible.' }) || '');
-});
+// ---- Mi red, Guías ----
+const lugar = { get datos() { return datos; }, intentar, avisar, mostrar, guardar };
+iniciarRed(lugar); await iniciarOpciones(lugar); await iniciarGuias(lugar);
 
 // ---- Más ----
 $('lista-apps').append(...APPS.map((a) => el('li', { clase: 'fila-app' }, el('div', {}, el('b', { texto: a.nombre }), el('p', { clase: 'meta', texto: `Puerto ${a.puerto}. Para ${a.para}.` })),
@@ -225,7 +219,7 @@ const copia = (conClaves) => descargar(exportar(datos, conClaves), `kiwi-nxt-pro
 $('copias').append(boton('descargar', 'Guardar sin contraseñas', () => copia(false)), botonConfirmar('descargar', 'Guardar con contraseñas', () => copia(true), ''),
   boton('copiar', 'Copiar como texto', async () => { try { await copiar(datos.servidores.map(enTexto).join('\n')); avisar('Copiado, con usuarios y contraseñas.'); } catch (e) { avisar(e.message, true); } }));
 $('local').addEventListener('change', () => guardar({ local: $('local').checked }));
-$('borrar-todo').append(botonConfirmar('borrar', 'Borrar todo y apagar', async () => { await pedir('desconectar'); await guardar({ servidores: [], perfiles: [] }); resultados.clear(); mostrar('servidores'); }));
+$('borrar-todo').append(botonConfirmar('borrar', 'Borrar todo y apagar', async () => { await pedir('desconectar'); await guardar({ servidores: [], perfiles: [] }); await chrome.storage.local.remove(['ruido', 'ruidoUso', 'caminos', 'redes', 'vps']); resultados.clear(); mostrar('servidores'); }));
 
 chrome.storage.onChanged.addListener(async (c, area) => { if (area === 'local' && ['servidores', 'perfiles', 'estado', 'local'].some((k) => c[k])) { datos = await leer(); pintar(); } });
 mostrar(location.hash.slice(1)); pintar();

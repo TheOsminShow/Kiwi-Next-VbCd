@@ -11,11 +11,12 @@
 </head>
 <body>
   <header>
-    <div class="titulo-menu"><img src="iconos/48.png" alt="" width="24" height="24"><h1>Kiwi NXT Proxy</h1><span id="puesto" class="meta"></span></div>
+    <div class="titulo-menu"><img src="iconos/48.png" alt="" width="24" height="24"><h1>Kiwi NXT Proxy</h1><span id="puesto" class="meta"></span><button type="button" class="cambio-tema" role="switch" aria-checked="false" aria-label="Tema oscuro" title="Tema claro u oscuro"></button></div>
     <nav role="tablist" aria-label="Secciones">
       <button role="tab" id="t-servidores" aria-controls="servidores" type="button">Servidores</button>
       <button role="tab" id="t-perfiles" aria-controls="perfiles" type="button">Perfiles</button>
       <button role="tab" id="t-red" aria-controls="red" type="button">Mi red</button>
+      <button role="tab" id="t-guias" aria-controls="guias" type="button">Guías</button>
       <button role="tab" id="t-mas" aria-controls="mas" type="button">Más</button>
     </nav>
   </header>
@@ -32,19 +33,138 @@
     </section>
 
     <section id="red" role="tabpanel" aria-labelledby="t-red" hidden>
+      <h2>Qué bloquea esta red</h2>
+      <p class="meta">Revisa tu conexión por partes, sin el proxy, y dice qué tipo de bloqueo hay y qué te sirve. No necesitas tener un servidor. Tarda cerca de medio minuto y gasta menos de 1 MB.</p>
+      <label class="campo-suelto">Sitios que no te abren aquí<input id="d-sitios" class="campo" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+      <details><summary>Qué visita y quién lo ve</summary><p class="meta">Se abren sin proxy, así que esos sitios ven tu IP y tu red ve que los pediste. Si visitar alguno te puede traer problemas donde estás, quítalo de la lista de arriba. El resultado se queda en tu teléfono.</p><p class="meta" id="d-visitas"></p></details>
+      <button id="d-revisar" class="primario" type="button">Revisar mi red</button>
+      <div id="d-salida" role="status"></div>
       <h2>Un servidor</h2>
-      <p class="meta">Prueba por partes: si tu red encuentra el nombre, si deja pasar el puerto y si corta la conexión con el proxy. Al final dice qué te conviene hacer.</p>
-      <div class="junto"><select id="r-servidor" class="campo" aria-label="Servidor"></select><button id="r-revisar" class="boton primario-chico" type="button">Revisar</button></div>
+      <p class="meta"><b>Revisar</b> dice dónde se corta: el nombre, el puerto, la clave o el proxy. <b>Buscar un camino</b> lo prueba en otros puertos y con otros tipos, y puede tardar un minuto.</p>
+      <select id="r-servidor" class="campo" aria-label="Servidor"></select>
+      <div class="botones bajo-campo"><button id="r-revisar" class="boton primario-chico" type="button">Revisar</button><button id="r-camino" class="boton" type="button">Buscar un camino</button></div>
       <div id="r-salida" role="status"></div>
       <h2>Puertos</h2>
       <p class="meta">Qué puertos deja salir tu red. Pregunta a portquiz.net sin pasar por el proxy, así que ese sitio ve tu IP.</p>
       <div class="junto"><input id="p-lista" class="campo" inputmode="numeric" autocomplete="off" aria-label="Puertos"><button id="p-revisar" class="boton primario-chico" type="button">Revisar</button></div>
       <div id="p-salida" role="status"></div>
-      <h2>Lo que un proxy no puede hacer</h2>
-      <p class="meta">Un proxy HTTP o SOCKS no se puede disfrazar solo desde tu teléfono: si tu red mira el contenido, lo reconoce. Ahí sirve un servidor HTTPS en el puerto 443, una VPN que ya te funcione o una app con VLESS + Reality. En una red del trabajo o de la universidad, revisa qué permiten sus reglas.</p>
+    </section>
+
+    <section id="guias" role="tabpanel" aria-labelledby="t-guias" hidden>
+      <h2>Cuál te sirve</h2>
+      <p class="meta">Si no estás seguro, primero usa <b>Revisar mi red</b> en Mi red: te dice cuál.</p>
+      <ul class="lista">
+        <li><div class="nombre">La red cierra puertos o reconoce tu proxy</div><p class="meta">Universidades, trabajos y operadores. Un VPS tuyo hace de puente: tu red solo ve una página segura. No instalas nada en el teléfono.</p><button class="boton" type="button" data-guia="https">VPS de puente</button></li>
+        <li><div class="nombre">Revisan el contenido, o el puente ya no pasa</div><p class="meta">Gobiernos y filtros fuertes. Es el disfraz más difícil de reconocer, y lleva todo el teléfono, con una app.</p><button class="boton" type="button" data-guia="reality">VPS con VLESS + REALITY</button></li>
+        <li><div class="nombre">No quieres rentar nada</div><p class="meta">Una VPN que se disfraza sola. Hay gratis.</p><button class="boton" type="button" data-guia="vpn">VPN con disfraz</button></li>
+      </ul>
+      <p class="meta">En la red de un trabajo o una universidad, revisa qué permiten sus reglas. Para algo puntual, los datos móviles son lo más simple.</p>
+
+      <details id="g-rentar"><summary>Rentar un VPS, sin saber Linux</summary>
+        <p class="meta">Un VPS es una computadora encendida siempre, en otra red. No tiene pantalla ni ventanas, pero no hace falta: el guion que hace esta extensión escribe todos los comandos por ti.</p>
+        <ol class="pasos-guia">
+          <li><b>Elige empresa.</b> Vultr, DigitalOcean, Hetzner, Linode y OVH tienen planes de unos 5 dólares al mes. Oracle tiene uno gratis, pero cuesta más que te lo den. En <b>Revisar mi red</b>, abre <b>Lo que se probó</b>: dice a cuáles se llega desde tu red.</li>
+          <li><b>Crea el servidor</b> (Deploy, Create). Sistema: <b>Ubuntu 24.04</b>. Plan: el más barato, con 1 GB de memoria alcanza. Lugar: el más cercano a ti; desde Centroamérica, Miami o Dallas.</li>
+          <li><b>Pega el guion</b> en la casilla para eso. Se llama <b>Startup Script</b>, <b>User Data</b>, <b>Cloud config</b>, <b>Cloud-init</b> o <b>Initialization script</b>, casi siempre en opciones avanzadas.</li>
+          <li><b>Espera unos 5 minutos</b> y copia la <b>IP pública (IPv4)</b> del panel.</li>
+        </ol>
+        <p class="meta"><b>En Oracle, Amazon y Google</b> el panel tiene su propio cortafuegos: abre ahí el puerto 443, y para el puente también el 80 (se llama Security List, Security Group o Firewall).</p>
+        <p class="meta"><b>Si no hay casilla para el guion:</b> usa Guardar, abre la consola web del panel (Console) o una app de SSH como ConnectBot, y entra como <b>root</b> con la clave que te dieron. Escribe <code>nano kiwi.sh</code>, pega el guion, toca Ctrl+O, Enter y Ctrl+X, y escribe <code>bash kiwi.sh</code>. Al terminar dice <b>KIWI LISTO</b>.</p>
+      </details>
+
+      <details id="g-https"><summary>VPS de puente para tu proxy, sin apps</summary>
+        <p class="meta camino-dibujo"><b>Tu teléfono</b> → <b>tu VPS</b>, por el puerto 443 → <b>tu proxy</b> → <b>el sitio</b></p>
+        <p class="meta">Tu proxy comprado puede ser HTTP o SOCKS5, en cualquier puerto: va por dentro y tu red no lo ve. El puente es HTTPS porque el navegador no acepta otro tipo como primer salto, y porque un SOCKS5 viaja sin cifrar.</p>
+        <ol class="pasos-guia">
+          <li><b>Haz el guion.</b> Las claves se hacen en tu teléfono.
+            <label class="campo-suelto">Tu dominio <span class="meta">(opcional)</span><input id="vh-dominio" class="campo" placeholder="casa.ejemplo.com" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+            <p class="meta">Sin dominio se usa uno gratis hecho con la IP (sslip.io). Uno propio llama menos la atención.</p>
+            <button id="vh-hacer" class="boton primario-chico" type="button">Hacer el guion</button></li>
+        </ol>
+        <div id="vh-despues" hidden>
+          <textarea id="vh-guion" class="campo guion" rows="5" readonly aria-label="Guion del puente"></textarea><div class="botones" id="vh-botones"></div>
+          <ol class="pasos-guia" start="2">
+            <li><b>Crea el VPS con ese guion.</b> <button class="enlace" type="button" data-guia="rentar">Ver cómo se renta, paso a paso</button></li>
+            <li><b>Escribe su IP</b> y comprueba que ya esté listo.
+              <input id="vh-ip" class="campo" inputmode="decimal" placeholder="203.0.113.5" aria-label="IP del VPS del puente" autocomplete="off"><p class="meta" id="vh-apunta"></p>
+              <div class="botones"><button id="vh-comprobar" class="boton" type="button">Comprobar</button><button id="vh-agregar" class="boton primario-chico" type="button">Agregar a Servidores</button></div><div id="vh-salida" role="status"></div></li>
+            <li id="vh-usar" hidden><b>Elige qué proxy pasa por el puente.</b>
+              <div id="vh-usar-con"><select id="vh-proxy" class="campo" aria-label="Proxy que pasa por el puente"></select><div class="botones bajo-campo"><button id="vh-puente" class="boton primario-chico" type="button">Pasar por el puente</button></div></div>
+              <p id="vh-usar-sin" class="meta">Todavía no tienes otro proxy en Servidores. Agrégalo ahí y vuelve. También puedes conectar Mi VPS solo: los sitios verán la IP del VPS.</p>
+              <div id="vh-final" role="status"></div></li>
+          </ol>
+        </div>
+      </details>
+
+      <details id="g-reality"><summary>VPS con VLESS + REALITY y una app</summary>
+        <p class="meta">Quien mira tu conexión ve una visita a un sitio conocido, con el certificado de ese sitio. No necesita dominio. Usa un VPS distinto del puente: los dos ocupan el puerto 443.</p>
+        <ol class="pasos-guia">
+          <li><b>Haz el guion.</b>
+            <label class="campo-suelto">Sitio que se imita<input id="vr-sni" class="campo" list="vr-sitios" placeholder="uno al azar" autocapitalize="off" spellcheck="false" autocomplete="off"></label><datalist id="vr-sitios"></datalist>
+            <p class="meta">Uno que abra en tu red, que no sea de Apple, Microsoft ni Google, y que no use Cloudflare.</p>
+            <label class="campo-suelto">Con qué IP salir<select id="vr-salida" class="campo"></select></label>
+            <p class="meta">Si eliges un proxy, <b>todo</b> el teléfono gasta sus GB. Para usarlo solo en el navegador, deja la IP del VPS y conecta tu proxy aquí, como siempre: irá por dentro.</p>
+            <button id="vr-hacer" class="boton primario-chico" type="button">Hacer el guion</button></li>
+        </ol>
+        <div id="vr-despues" hidden>
+          <textarea id="vr-guion" class="campo guion" rows="5" readonly aria-label="Guion de VLESS + REALITY"></textarea><div class="botones" id="vr-botones"></div>
+          <ol class="pasos-guia" start="2">
+            <li><b>Crea el VPS con ese guion.</b> <button class="enlace" type="button" data-guia="rentar">Ver cómo se renta, paso a paso</button></li>
+            <li><b>Escribe su IP</b> y comprueba que ya esté listo.
+              <input id="vr-ip" class="campo" inputmode="decimal" placeholder="203.0.113.5" aria-label="IP del VPS con REALITY" autocomplete="off">
+              <div class="botones bajo-campo"><button id="vr-comprobar" class="boton" type="button">Comprobar</button></div><div id="vr-salida-texto" role="status"></div></li>
+            <li><b>Ponlo en la app.</b> Instala <a href="https://github.com/2dust/v2rayNG/releases" target="_blank" rel="noreferrer">v2rayNG</a> o <a href="https://github.com/chen08209/FlClash/releases" target="_blank" rel="noreferrer">FlClash</a>.
+              <div class="botones bajo-campo" id="vr-app"></div></li>
+            <li><b>Enciende la app como VPN.</b> Deja la extensión con el proxy que quieras, o apagada.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details id="g-vpn"><summary>VPN con disfraz, sin servidor</summary>
+        <p class="meta">Enciende una de estas en el teléfono y deja puesto tu proxy en la extensión: el navegador llega a él por dentro de la VPN, y los sitios ven la IP de tu proxy.</p>
+        <ul class="puntos">
+          <li><a href="https://protonvpn.com/download-android" target="_blank" rel="noreferrer">Proton VPN</a>: tiene plan gratis. En Ajustes, Protocolo, elige <b>Stealth</b>.</li>
+          <li><a href="https://psiphon.ca" target="_blank" rel="noreferrer">Psiphon</a>: gratis, prueba varias formas hasta que una pasa. Va lento.</li>
+          <li><a href="https://amnezia.org" target="_blank" rel="noreferrer">Amnezia</a>: gratis en algunos países, y también arma su propia VPN en tu VPS.</li>
+          <li><a href="https://mullvad.net" target="_blank" rel="noreferrer">Mullvad</a>: de pago. Activa la ofuscación en los ajustes de WireGuard.</li>
+        </ul>
+        <p class="meta">Si su página no abre en tu red, bájala con datos móviles.</p>
+      </details>
+
+      <details id="g-falla"><summary>Si algo no funciona</summary>
+        <ul class="puntos">
+          <li><b>Comprobar dice que no contesta:</b> espera 10 minutos desde que creaste el VPS. Luego revisa que el panel deje entrar por el 443 (y el 80 en el puente).</li>
+          <li><b>El puente contesta sin certificado:</b> falta abrir el puerto 80, o tu dominio todavía no apunta a la IP. Si usas el gratis, puede haber llegado a su límite de certificados de la semana: espera un día o usa uno tuyo.</li>
+          <li><b>Mi VPS conecta, pero tu proxy detrás de él no:</b> si tu proveedor pide autorizar IP, autoriza la del VPS. También hace falta un Kiwi NXT más nuevo que la v159.0.8154.112-r3.</li>
+          <li><b>REALITY no conecta desde la app:</b> pon la hora del teléfono en automático y cambia el sitio que se imita. Hay que volver a correr el guion.</li>
+          <li><b>Con datos móviles conecta y en tu red no:</b> la red bloquea la dirección del VPS. Crea otro en otra empresa u otra ciudad.</li>
+          <li><b>Ver qué pasó en el VPS:</b> en su consola escribe <code>tail -n 30 /var/log/kiwi-vps.log</code>. Las líneas que empiezan con KIWI dicen qué falló.</li>
+        </ul>
+      </details>
     </section>
 
     <section id="mas" role="tabpanel" aria-labelledby="t-mas" hidden>
+      <h2>Contra bloqueos</h2>
+      <p class="meta">Si no sabes cuál necesitas, usa <b>Revisar mi red</b> en Mi red: dice qué te sirve donde estás.</p>
+      <label class="campo-suelto">Qué caminos usar<select id="o-caminos" class="campo"></select></label>
+      <p class="meta" id="o-caminos-nota"></p>
+      <details><summary>Lo que ya trae el navegador</summary>
+        <p class="meta"><b>DNS seguro.</b> Para redes que bloquean por nombre en el DNS. Ajustes > Privacidad y seguridad > Usar DNS seguro.</p>
+        <p class="meta"><b>Partir el inicio de las conexiones seguras.</b> Para filtros sencillos que leen el nombre del sitio. Ajustes > Protección contra el rastreo.</p>
+        <p class="meta">Una extensión no puede encenderlos por ti.</p></details>
+      <h2>Ruido en la conexión</h2>
+      <label class="opcion"><input type="checkbox" id="n-activo"> <span>Agregar visitas de relleno<small>Después de abrir una página, baja partes al azar de sitios conocidos por el mismo proxy.</small></span></label>
+      <div id="n-opciones" hidden>
+        <div id="n-nivel" class="segmentos" role="radiogroup" aria-label="Cuánto ruido"></div>
+        <p class="meta" id="n-nota"></p>
+        <label class="campo-suelto">Tope por día, en MB<input id="n-tope" class="campo corto" inputmode="numeric" autocomplete="off"></label>
+        <p class="meta" id="n-uso"></p>
+        <details><summary>Sitios del relleno</summary><textarea id="n-sitios" class="campo" rows="6" autocapitalize="off" spellcheck="false" aria-label="Sitios del relleno"></textarea><p class="meta">Uno por línea. Vacío vuelve a los de siempre.</p></details>
+      </div>
+      <details><summary>Qué hace y qué no</summary>
+        <p class="meta"><b>Sí:</b> mezcla tamaños y horarios, para que sea más difícil saber qué visitas mirando la conexión desde fuera.</p>
+        <p class="meta"><b>No:</b> no pasa bloqueos, y no esconde que usas un proxy. Gasta datos de tu plan y de tu proxy. Si tu proxy no va cifrado, tu red ve también los nombres del relleno.</p>
+        <p class="meta">Es distinto del ruido de Protección contra el rastreo, que cambia lo que los sitios miden de tu teléfono. Puedes usar los dos.</p></details>
       <h2>Apps del teléfono</h2>
       <p class="meta">Estas apps dejan un proxy abierto dentro del teléfono y llevan la conexión disfrazada hasta tu servidor. Úsalas en su modo de solo proxy, agrega aquí la que tengas y conéctate a ella. Si la usas como VPN no hace falta agregarla.</p>
       <ul class="lista" id="lista-apps"></ul>
@@ -74,15 +194,16 @@
       <p id="s-nota" class="meta"></p>
       <div class="dos"><label>Dirección<input id="s-host" class="campo" placeholder="proxy.ejemplo.com" autocapitalize="off" spellcheck="false" required></label>
         <label>Puerto<input id="s-puerto" class="campo" inputmode="numeric" required></label></div>
+      <p id="s-proveedor" class="meta" hidden></p>
       <div id="s-cuenta"><label>Usuario<input id="s-usuario" class="campo" autocapitalize="off" spellcheck="false"></label>
         <label>Contraseña<span class="junto"><input id="s-clave" class="campo" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button id="s-ver" class="boton" type="button" aria-pressed="false">Ver</button></span></label></div>
-      <div id="s-paises" hidden><label>País que pide el usuario<input id="s-pais" class="campo corto" maxlength="2" autocapitalize="characters" spellcheck="false"></label>
+      <div id="s-paises" hidden><label>País que pide tu cuenta<input id="s-pais" class="campo corto" maxlength="2" autocapitalize="characters" spellcheck="false"></label>
         <label>Copiar también para otros países <span class="meta">(MX, US, ES)</span><input id="s-otros" class="campo" autocapitalize="characters" spellcheck="false"></label></div>
       <label>Nombre <span class="meta">(opcional)</span><input id="s-nombre" class="campo" maxlength="60"></label>
       <details><summary>Para redes que bloquean</summary>
         <label>Otros puertos del mismo servidor<input id="s-extra" class="campo" inputmode="numeric" placeholder="443, 80"></label>
-        <label>Servidor de entrada<select id="s-entrada" class="campo"></select></label>
-        <p class="meta">Tu conexión entra por un servidor HTTPS tuyo y sale por este. Tu red solo ve el de entrada.</p>
+        <label>Servidor de entrada, o puente<select id="s-entrada" class="campo"></select></label>
+        <p class="meta">Tu conexión entra por un servidor HTTPS tuyo y sale por este. Tu red solo ve el de entrada. <button class="enlace" type="button" data-guia="https">Hacer el mío con un VPS</button></p>
         <label id="s-cuando-caja">Cuándo usar la entrada<select id="s-cuando" class="campo"><option value="siempre">Siempre</option><option value="bloqueo">Solo si no conecta directo</option></select></label>
         <label id="s-secreto-caja">Dominio secreto <span class="meta">(solo Caddy con probe_resistance)</span><input id="s-secreto" class="campo" autocapitalize="off" spellcheck="false"></label>
       </details>

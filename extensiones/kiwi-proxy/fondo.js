@@ -1,22 +1,27 @@
 // Kiwi NXT Proxy, trabajador de fondo: pone y quita el proxy, da el usuario y la contraseña,
 // prueba los caminos y elige uno. Duerme casi siempre: no revisa nada cada tanto, solo despierta
 // si tocas algo o si el navegador avisa de que el proxy falló.
-import { perfilDe, caminosDePerfil, caminosDe, direccion, conCorchetes, leerPuertos } from './datos.js';
+import { perfilDe, caminosDePerfil, caminosDe, segunModo, vaCifrado, direccion, conCorchetes, limpiarHost, leerPuertos, leerSitios } from './datos.js';
 import { valorDe, valorPac, listaDe, palabraDe, REGLAS_APAGADO } from './pac.js';
 import { puertoAbierto, veredicto } from './explicar.js';
-import { sesionDe, ponerSesion } from './importar.js';
+import { tieneSesion, conSesion } from './importar.js';
+import { puertosPosibles } from './proveedores.js';
+import { RUIDO, planDeRuido, usadoHoy, diaDe } from './ruido.js';
+import { diagnosticar, mirarPuertos, hostsQueVisita, PUERTOS_USUALES } from './diagnostico.js';
+import { leerHasta } from './bajar.js';
 
 const LIMITE = 12000; // lo que se espera a cada camino
 // Páginas chicas de Cloudflare que contestan con la IP y el país de quien pregunta. Cada camino usa
 // un host distinto: así se miden varios a la vez con un solo PAC.
 const PRUEBA = ['www.cloudflare.com', 'cloudflare.com', 'one.one.one.one', '1.1.1.1'];
-const PUERTOS = 'portquiz.net'; // contesta en casi todos los puertos
 const APAGADO = { perfil: '', fase: 'apagado' };
 
 const leer = async () => {
-  const d = await chrome.storage.local.get(['servidores', 'perfiles', 'estado', 'local']);
-  return { servidores: d.servidores || [], perfiles: d.perfiles || [], estado: d.estado || APAGADO, local: d.local !== false };
+  const d = await chrome.storage.local.get(['servidores', 'perfiles', 'estado', 'local', 'caminos']);
+  return { servidores: d.servidores || [], perfiles: d.perfiles || [], estado: d.estado || APAGADO, local: d.local !== false, modo: d.caminos || 'rapido' };
 };
+// Los caminos de un perfil en el orden que se usan, según "Qué caminos usar".
+const caminosPuestos = (perfil, { servidores, modo }) => segunModo(caminosDePerfil(perfil, servidores), modo);
 const dormir = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 // Todo lo que cambia el proxy va en fila: nunca dos a la vez.
@@ -101,10 +106,12 @@ async function prepararClaves(caminos, servidores, aunqueSeaIgual = false) {
 // ---- Pruebas ----
 const errores = new Map();
 const anotarError = (d) => { if ((d.initiator || '').startsWith(location.origin)) errores.set(d.url, d.error); };
-async function pedir(url, opciones = {}, limite = LIMITE) {
+// Con "tope" baja solo esa cantidad de bytes y dice si la descarga se quedó parada.
+async function pedir(url, { tope, ...opciones } = {}, limite = LIMITE) {
   const senal = AbortSignal.timeout(limite); const inicio = performance.now();
   try {
     const r = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: senal, ...opciones });
+    if (tope) return { llego: true, ok: r.ok, codigo: r.status, ms: Math.round(performance.now() - inicio), ...await leerHasta(r, tope, { senal }) };
     const texto = await r.text().catch(() => '');
     return { llego: true, ok: r.ok, codigo: r.status, texto, ms: Math.round(performance.now() - inicio) };
   } catch (e) {
@@ -128,13 +135,13 @@ async function medir(host) {
 }
 
 // Lo que rige para el resto del navegador mientras se prueba: lo que ya estaba puesto.
-const baseDe = (caminos, reglas) => (pruebas) => valorPac(listaDe(caminos), reglas, pruebas);
-const baseApagada = (pruebas) => valorPac('DIRECT', REGLAS_APAGADO, pruebas);
+const baseDe = (caminos, reglas) => (pruebas, nombres) => valorPac(listaDe(caminos), reglas, pruebas, nombres);
+const baseApagada = (pruebas, nombres) => valorPac('DIRECT', REGLAS_APAGADO, pruebas, nombres);
 async function baseActual() {
-  const { servidores, perfiles, estado, local } = await leer();
-  const perfil = estado.perfil && perfilDe(estado.perfil, { servidores, perfiles });
+  const datos = await leer(); const { estado, local } = datos;
+  const perfil = estado.perfil && perfilDe(estado.perfil, datos);
   if (!perfil) return baseApagada;
-  return baseDe(estado.camino ? [estado.camino] : caminosDePerfil(perfil, servidores), { alcance: perfil.alcance, sitios: perfil.sitios, local });
+  return baseDe(estado.camino ? [estado.camino] : caminosPuestos(perfil, datos), { alcance: perfil.alcance, sitios: perfil.sitios, local });
 }
 
 // Un servidor con "dominio secreto" (Caddy con probe_resistance) finge ser una web normal y solo pide
@@ -178,7 +185,7 @@ async function sinTocarLoDemas(hacer) {
     temporales.clear();
     await poner(antes);
     // La clave que manda es otra vez la del perfil activo.
-    if (estado.perfil) { const d = await leer(); const p = perfilDe(estado.perfil, d); if (p) await prepararClaves(estado.camino ? [estado.camino] : caminosDePerfil(p, d.servidores), d.servidores); temporales.clear(); }
+    if (estado.perfil) { const d = await leer(); const p = perfilDe(estado.perfil, d); if (p) await prepararClaves(estado.camino ? [estado.camino] : caminosPuestos(p, d), d.servidores); temporales.clear(); }
     await chrome.storage.session.set({ probando: false });
   }
 }
@@ -193,14 +200,14 @@ async function plan(id) {
   const datos = await leer();
   const perfil = perfilDe(id, datos);
   if (!perfil) throw new Error('Ese perfil ya no existe.');
-  const caminos = caminosDePerfil(perfil, datos.servidores);
-  if (!caminos.length) throw new Error('Este perfil se quedó sin servidores.');
+  if (!caminosDePerfil(perfil, datos.servidores).length) throw new Error('Este perfil se quedó sin servidores.');
+  const caminos = caminosPuestos(perfil, datos); // vacío si ninguno va cifrado y se eligió usar solo esos
   const reglas = { alcance: perfil.alcance, sitios: perfil.sitios, local: datos.local };
   return { ...datos, perfil, caminos, reglas, firma: await firmaDe([...caminos, perfil.inteligente], reglas, datos.servidores) };
 }
 
 async function conectar(id) {
-  const { servidores, perfil, caminos, reglas, firma } = await plan(id);
+  const { servidores, perfil, caminos, reglas, firma, modo } = await plan(id);
   const comun = { perfil: perfil.id, nombre: perfil.nombre, firma, cuando: Date.now() };
   await chrome.storage.session.set({ probando: true });
   await anotar({ ...comun, fase: 'conectando' });
@@ -210,10 +217,13 @@ async function conectar(id) {
   await cuidarWebRtc(true);
   const base = baseDe(caminos, reglas);
   try {
+    if (!caminos.length) { const estado = { ...comun, fase: 'sin-conexion', error: 'SOLO_CIFRADOS' }; await anotar(estado); return estado; }
     return await conErrores(async () => {
       let elegido; let resultado;
       if (perfil.inteligente) {
-        const resultados = await probar(caminos, servidores, base, true);
+        const grupos = modo === 'primero' ? [caminos.filter(vaCifrado), caminos.filter((c) => !vaCifrado(c))] : [caminos];
+        const resultados = [];
+        for (const g of grupos) if (!resultados.some((r) => r.ok)) resultados.push(...await probar(g, servidores, base, true));
         [resultado] = resultados.filter((r) => r.ok).sort((a, b) => a.ms - b.ms);
         elegido = resultado && resultado.camino;
         resultado = resultado || resultados[0];
@@ -245,14 +255,32 @@ async function desconectar() {
 const aMano = (id) => chrome.storage.session.set({ espera: 0, siguiente: 0 }).then(() => conectar(id));
 
 // ---- Revisar qué bloquea la red ----
+const herramientas = (base) => ({ pedir, azar, poner: (pruebas, nombres) => poner(base(pruebas, nombres)), avisar: (texto) => { chrome.runtime.sendMessage({ tipo: 'avance', texto }).catch(() => {}); } });
 async function puertosAbiertos(lista, base) {
-  await poner(base({ [PUERTOS]: 'DIRECT' }));
-  const abierto = async (puerto) => {
-    const r = await pedir(`http://${PUERTOS}:${puerto}/?${azar()}`, { redirect: 'error' }, 8000);
-    if (/UNSAFE_PORT/.test(r.error || '')) return null;
-    return !!(r.ok && /port/i.test(r.texto));
-  };
-  return Object.fromEntries(await Promise.all(lista.map(async (p) => [p, await abierto(p)])));
+  await poner(base(Object.fromEntries(hostsQueVisita([]).map((h) => [h, 'DIRECT']))));
+  return mirarPuertos(herramientas(base), lista);
+}
+// Los puertos que de verdad usaría la persona: los de sus servidores, contando el de entrada.
+const puertosPropios = (servidores) => servidores.flatMap((s) => caminosDe(s, servidores)).map((c) => c.entrada || c).filter((p) => p.host !== '127.0.0.1').map((p) => p.puerto);
+
+// Busca en qué puerto y con qué tipo se llega a un servidor desde esta red. No cambia nada.
+async function buscarCamino(id) {
+  const { servidores } = await leer(); const s = servidores.find((x) => x.id === id);
+  if (!s) throw new Error('Ese servidor ya no existe.');
+  return sinTocarLoDemas(async (base) => {
+    // Primero qué puertos contestan, para no esperar por cada tipo en un puerto que no pasa. Los que
+    // escribió la persona se prueban siempre: algunos proxies no contestan a un saludo que no conocen.
+    await poner(base({ [s.host]: 'DIRECT' }));
+    const suyos = [s.puerto, ...s.puertosExtra];
+    const contesta = await Promise.all(puertosPosibles(s).map(async (puerto) => {
+      const r = await pedir(`http://${direccion({ host: s.host, puerto })}/`, { redirect: 'manual' }, 7000);
+      return [puerto, r.llego ? true : puertoAbierto(r.error === 'TIEMPO' ? 'TIMED_OUT' : r.error || 'DESCONOCIDO')];
+    }));
+    const puertos = contesta.filter(([p, v]) => v === true || suyos.includes(p)).map(([p]) => p);
+    const tipos = [...new Set([s.tipo, 'https', 'http', 'socks5'])];
+    const caminos = puertos.flatMap((puerto) => tipos.map((tipo) => ({ servidor: s.id, tipo, host: s.host, puerto }))).slice(0, 24);
+    return { puertos: Object.fromEntries(contesta), resultados: await probar(caminos, servidores, base) };
+  });
 }
 
 async function revisarServidor(id) {
@@ -302,18 +330,32 @@ const ACCIONES = {
     return sinTocarLoDemas((base) => probar(caminos, [{ ...servidor, dominioSecreto: '' }], base));
   }),
   revisar: ({ id }) => enFila(() => revisarServidor(id)),
-  puertos: ({ puertos }) => enFila(() => sinTocarLoDemas(async (base) => conErrores(() => puertosAbiertos(leerPuertos(puertos).slice(0, 24), base)))),
-  // Otra IP: con sesión en el usuario se cambia la sesión. Sin ella se cierran las conexiones, y los
+  camino: ({ id }) => enFila(() => buscarCamino(id)),
+  // ¿Ya contesta el VPS? Se visita sin proxy, como lo vería la red.
+  'mirar-vps': ({ host }) => enFila(() => sinTocarLoDemas(async (base) => {
+    const limpio = limpiarHost(host); if (!limpio) throw new Error('Esa dirección no es válida.');
+    await poner(base({ [limpio]: 'DIRECT' }));
+    const { llego, ok, codigo, error } = await pedir(`https://${conCorchetes(limpio)}/?${azar()}`, { redirect: 'manual' }, 10000);
+    return { llego, ok, codigo, error };
+  })),
+  puertos: ({ puertos }) => enFila(() => sinTocarLoDemas((base) => puertosAbiertos(leerPuertos(puertos).slice(0, 24), base))),
+  // Qué bloquea la red, sin necesitar un servidor. El UDP lo prueba la página: aquí no hay WebRTC.
+  diagnostico: ({ sitios, udp }) => enFila(async () => {
+    const { servidores } = await leer();
+    const puertos = [...new Set([...PUERTOS_USUALES, ...puertosPropios(servidores)])].slice(0, 20);
+    return sinTocarLoDemas((base) => diagnosticar(herramientas(base), { sitios: leerSitios(sitios).slice(0, 5), puertos, udp }));
+  }),
+  // Otra IP: con sesión en el usuario o en la contraseña se cambia la sesión. Sin ella se cierran las conexiones, y los
   // proxies que rotan dan otra IP en la siguiente.
   'otra-ip': () => enFila(async () => {
-    const { servidores, perfiles, estado } = await leer();
-    const perfil = estado.perfil && perfilDe(estado.perfil, { servidores, perfiles });
+    const datos = await leer(); const { servidores, estado } = datos;
+    const perfil = estado.perfil && perfilDe(estado.perfil, datos);
     if (!perfil) throw new Error('Primero conéctate.');
-    const usados = estado.camino ? [estado.camino] : caminosDePerfil(perfil, servidores);
+    const usados = estado.camino ? [estado.camino] : caminosPuestos(perfil, datos);
     if (!usados.some((c) => { const s = servidores.find((x) => x.id === c.servidor); return s && s.usuario; })) throw new Error('Este servidor no usa usuario: su IP no se puede cambiar desde aquí.');
     const ids = new Set(usados.map((c) => c.servidor));
-    if (servidores.some((s) => ids.has(s.id) && sesionDe(s.usuario))) {
-      await chrome.storage.local.set({ servidores: servidores.map((s) => (ids.has(s.id) ? { ...s, usuario: ponerSesion(s.usuario) } : s)) });
+    if (servidores.some((s) => ids.has(s.id) && tieneSesion(s))) {
+      await chrome.storage.local.set({ servidores: servidores.map((s) => (ids.has(s.id) ? conSesion(s) : s)) });
     } else await prepararClaves(usados, servidores, true);
     return aMano(estado.perfil);
   }),
@@ -326,7 +368,7 @@ chrome.runtime.onMessage.addListener((m, quien, responder) => {
 
 // Si cambias un servidor o el perfil que está puesto, se aplica solo.
 chrome.storage.onChanged.addListener((cambios, area) => {
-  if (area !== 'local' || !(cambios.servidores || cambios.perfiles || cambios.local)) return;
+  if (area !== 'local' || !(cambios.servidores || cambios.perfiles || cambios.local || cambios.caminos)) return;
   enFila(async () => {
     const { estado } = await leer();
     if (!estado.perfil) return;
@@ -352,6 +394,37 @@ chrome.proxy.onProxyError.addListener(() => {
     if (perfil && perfil.inteligente) await conectar(estado.perfil);
   });
 });
+
+// ---- Ruido ----
+// Al abrir una página por el proxy se hacen, un rato después, unas visitas de relleno. El aviso tiene que
+// quedar puesto desde el principio para despertar al trabajador; si el ruido está apagado se quita, y así
+// las visitas de quien no lo usa no lo despiertan.
+let rellenando = 0;
+async function alVisitar() {
+  const { ruido = RUIDO, ruidoUso } = await chrome.storage.local.get(['ruido', 'ruidoUso']);
+  if (!ruido.activo || rellenando || ocupado || (navigator.connection && navigator.connection.saveData)) return;
+  const datos = await leer(); const perfil = datos.estado.fase === 'conectado' && perfilDe(datos.estado.perfil, datos);
+  if (!perfil) return;
+  rellenando++;
+  try { await Promise.all(planDeRuido(ruido, perfil, usadoHoy(ruidoUso)).map(rellenar)); } finally { rellenando--; }
+}
+async function rellenar({ url, bytes, espera }) {
+  await dormir(espera);
+  // Entre tanto pudo apagarse el proxy o empezar una prueba: el relleno nunca sale con tu IP.
+  const { estado } = await leer(); if (estado.fase !== 'conectado' || ocupado) return;
+  const r = await pedir(url, { tope: bytes, referrerPolicy: 'no-referrer' }, 20000);
+  if (r.bytes) await sumar(r.bytes);
+}
+let sumas = Promise.resolve();
+const sumar = (bytes) => { sumas = sumas.then(async () => { const { ruidoUso } = await chrome.storage.local.get('ruidoUso'); await chrome.storage.local.set({ ruidoUso: { dia: diaDe(), bytes: usadoHoy(ruidoUso) + bytes } }); }).catch(() => {}); return sumas; };
+const ponerRuido = (si) => {
+  const hay = chrome.webRequest.onCompleted.hasListener(alVisitar);
+  if (si && !hay) chrome.webRequest.onCompleted.addListener(alVisitar, { urls: ['http://*/*', 'https://*/*'], types: ['main_frame'] });
+  if (!si && hay) chrome.webRequest.onCompleted.removeListener(alVisitar);
+};
+ponerRuido(true);
+chrome.storage.local.get('ruido').then(({ ruido = RUIDO }) => ponerRuido(ruido.activo));
+chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ruido) ponerRuido(!!(c.ruido.newValue && c.ruido.newValue.activo)); });
 
 async function alAbrir() {
   const { estado } = await leer();

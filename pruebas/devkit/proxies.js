@@ -9,17 +9,17 @@ function certificado(carpeta) {
   if (!fs.existsSync(cert)) execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1', '-keyout', llave, '-out', cert], { stdio: 'ignore' });
   return { key: fs.readFileSync(llave), cert: fs.readFileSync(cert) };
 }
-const escuchar = (servidor, puerto = 0) => new Promise((r) => { servidor.listen(puerto, '127.0.0.1', () => r(servidor.address().port)); });
+const escuchar = (servidor, puerto = 0, en = '127.0.0.1') => new Promise((r) => { servidor.listen(puerto, en, () => r(servidor.address().port)); });
 
-// opciones: { ip, pais, usuario, clave, claves: { usuario: { clave, ip, pais } }, secreto, lento }
+// opciones: { ip, pais, usuario, clave, claves: { usuario: { clave, ip, pais } }, secreto, lento, relleno, en }
 async function crear(tipo, carpeta, opciones = {}) {
   const pem = certificado(carpeta); const abiertas = new Set();
   const claves = opciones.claves || (opciones.usuario ? { [opciones.usuario]: { clave: opciones.clave, ip: opciones.ip, pais: opciones.pais } } : null);
-  const p = { tipo, visitas: [], pedidas: 0, trozos: [], conexiones: 0 };
+  const p = { tipo, visitas: [], cabeceras: [], pedidas: 0, trozos: [], conexiones: 0 };
   const pagina = (quien) => (q, r) => {
-    p.visitas.push(`${q.headers.host}${q.url.split('?')[0]}`);
+    p.visitas.push(`${q.headers.host}${q.url.split('?')[0]}`); p.cabeceras.push(q.headers);
     if (q.url.startsWith('/cdn-cgi/trace')) { setTimeout(() => { r.setHeader('content-type', 'text/plain'); r.end(`fl=1\nip=${quien.ip}\nts=1\nloc=${quien.pais}\n`); }, opciones.lento || 0); return; }
-    r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(`<title>por ${quien.ip}</title>`);
+    r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(`<title>por ${quien.ip}</title>${' '.repeat(opciones.relleno || 0)}`);
   };
   const fines = new Map();
   const fin = async (quien) => {
@@ -89,7 +89,7 @@ async function crear(tipo, carpeta, opciones = {}) {
   const atender = (s) => { vigilar(s); s.setNoDelay(true); (tipo.startsWith('socks') ? atenderSocks : atenderHttp)(s); };
   const servidor = tipo === 'https' ? tls.createServer({ ...pem, ALPNProtocols: ['http/1.1'] }, atender) : net.createServer(atender);
   servidor.on('tlsClientError', () => {});
-  p.puerto = await escuchar(servidor, opciones.puerto);
+  p.puerto = await escuchar(servidor, opciones.puerto, opciones.en);
   p.cerrar = () => { servidor.close(); for (const s of abiertas) s.destroy(); for (const f of fines.values()) f.cerrar(); };
   p.cortar = () => { servidor.close(); for (const s of abiertas) s.destroy(); };
   return p;

@@ -4,18 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kiwi NXT Tienda</title>
+  <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="popup.css">
+  <script src="tema.js"></script>
 </head>
 <body>
-  <h1>Kiwi NXT Tienda</h1>
+  <div class="titulo-menu"><img src="iconos/48.png" alt="" width="24" height="24"><h1>Kiwi NXT Tienda</h1><span class="version" data-version></span><button type="button" class="cambio-tema" role="switch" aria-checked="false" aria-label="Tema oscuro" title="Tema claro u oscuro"></button></div>
   <p>Abre una tienda, entra a la ficha de una extensión y toca <b>Añadir a Kiwi NXT</b>.</p>
   <a href="https://chromewebstore.google.com/" target="_blank">Chrome Web Store</a>
   <a href="https://microsoftedge.microsoft.com/addons/" target="_blank">Edge Add-ons</a>
   <a href="https://addons.opera.com/extensions/" target="_blank">Opera Addons</a>
   <h2>Actualizaciones</h2>
-  <button id="actualizaciones" type="button">Buscar actualizaciones</button>
+  <button id="actualizaciones" class="primario" type="button">Buscar actualizaciones</button>
   <p id="resumen" role="status">Nada se actualiza solo. Al tocar el botón se le pregunta su versión a la tienda de donde vino cada extensión.</p>
   <ul id="lista"></ul>
+  <h2>Tema</h2>
+  <div class="selector-tema" role="radiogroup" aria-label="Tema">
+    <button type="button" role="radio" data-tema-opcion="sistema" aria-checked="true">Sistema</button>
+    <button type="button" role="radio" data-tema-opcion="claro" aria-checked="false">Claro</button>
+    <button type="button" role="radio" data-tema-opcion="oscuro" aria-checked="false">Oscuro</button>
+  </div>
   <script src="popup.js"></script>
 </body>
 </html>

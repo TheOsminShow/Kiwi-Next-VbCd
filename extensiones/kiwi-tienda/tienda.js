@@ -74,6 +74,15 @@ function dibujarIcono() {
 
 let barra = null;
 
+// El tema que se eligió en el menú de la extensión. Sin elección, la barra sigue al navegador.
+let tema = '';
+function ponerTema(valor) {
+  tema = { claro: 'light', oscuro: 'dark' }[valor] || '';
+  if (barra) barra.style.colorScheme = tema;
+}
+chrome.storage.local.get('tema').then((guardado) => ponerTema(guardado.tema));
+chrome.storage.onChanged.addListener((cambios, area) => { if (area === 'local' && cambios.tema) ponerTema(cambios.tema.newValue); });
+
 // La página de Edge es más ancha que un teléfono: "abajo" quedaría fuera de la pantalla. La barra
 // va pegada a lo que de verdad se ve, también con zoom o con el teclado abierto.
 function acomodar() {
@@ -115,6 +124,7 @@ function ponerBarra(ficha) {
   raiz.append(caja);
   quitarBarra();
   barra = nueva;
+  barra.style.colorScheme = tema;
   document.documentElement.append(nueva);
   acomodar();
 
