@@ -2234,7 +2234,7 @@ Osmin entregó 2 investigaciones sobre cómo llegar a un proxy en redes que bloq
 
 ### 10.87 La corrida 23 no pudo continuar, por un dominio que el árbol ya tenía cambiado (30 dic 2026)
 
-**Lo siguiente:** con el permiso de Osmin, **Run workflow** en `claude/aportes`, con `52351964199` en `continuar_run`. Ese árbol vence el 31 de diciembre a las 12:23 de la tarde, hora de El Salvador. Después de esa hora solo queda compilar de cero, unas 13 horas.
+**Lo siguiente:** fusionar este arreglo y, con el permiso de Osmin, **Run workflow** en `main`, con `52351964199` en `continuar_run`. Osmin prefirió pasarlo antes a `main`: así el Release apunta a un commit de esa rama. Ese árbol vence el 31 de diciembre a las 12:23 de la tarde, hora de El Salvador. Después de esa hora solo queda compilar de cero, unas 13 horas.
 
 Osmin pidió compilar el APK con lo nuevo de 10.83 a 10.86. La corrida `52651530057` salió de `main`, continuando la `52351964199`, y se detuvo a los 17 minutos, antes de compilar: "La versión nueva de `kiwi-wifi-con-inicio-de-sesion.patch` no aplica en `CaptivePortalHelper.java`". El árbol guardado no se dañó y sirve igual.
 
