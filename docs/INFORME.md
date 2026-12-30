@@ -2303,7 +2303,7 @@ La idea sirve si se hace de nuevo: apagada de fábrica, solo para las pestañas 
 
 ### 10.89 La Consola sin fallas, y seguir activo en segundo plano (30 dic 2026)
 
-**Lo siguiente:** ya está en `main` (PR 86) y compilado: 10.90. Falta probar las 2 cosas en un teléfono.
+**Lo siguiente:** ya está en `main` (PR 86) y compilado: 10.91. Falta probar las 2 cosas en un teléfono.
 
 Osmin pidió 3 cosas: que la Consola no tenga errores, un **Seguir activo en segundo plano** en los ajustes avanzados del reproductor y apagado de fábrica, y saber cómo se comprobó que el bloqueo de la Tienda no existe. Después pidió que el DevKit se llame 0.2.5b.
 
@@ -2379,20 +2379,49 @@ Falta verlo en un teléfono: basta abrir la ficha de una extensión en `chromewe
 
 **Sin probar:** el C++ de los 2 archivos que cambian no se compiló, porque aquí no se puede bajar todo lo que pide. Tampoco hay APK, ni prueba en un teléfono, ni medida de la batería.
 
-### 10.90 Compilado con la Consola y el segundo plano (30 dic 2026)
+### 10.90 La corrida 24 terminó: primer APK con lo de 10.83 a 10.86 (30 dic 2026)
 
-**Lo siguiente:** probar el APK de la corrida 52734248623 en un teléfono, y decidir si se publica.
+**Lo siguiente:** la corrida 25 trae todo esto y además la Consola y el segundo plano (10.91), así que conviene probar esa. Primero que abra y se reabra (flujo **Capturas**, con `25` en `version`, si Osmin da permiso) y después las listas de 10.85, 10.86 y `docs/PARCHES-HELIUM.md`, sección 7, en un teléfono. No está en Releases.
 
-| Corrida | Código | Resultado | Qué trae |
-|---|---|---|---|
-| 52659334730 | `65d6fa6` | 2 tramos, bien | Los 14 parches de Helium, Kiwi NXT Proxy con sus parches y DevKit 0.2.5. Sin Consola ni segundo plano |
-| 52734248623 | `792410e` | 1 tramo de 62 minutos, bien | Todo lo anterior, DevKit 0.2.5b con la Consola, y **Seguir activo en segundo plano** |
+Con el permiso de Osmin, la corrida `52659334730` salió de `main` (commit `65d6fa6`) y continuó la `52351964199`. Terminó bien en 5 horas y 46 minutos.
 
-La segunda siguió desde el árbol terminado de la primera, con `continuar_run`. `kn-actualizar-arbol.sh` cambió solo los 2 parches distintos y `ninja` hizo 1030 pasos.
+| Dato | Valor |
+|---|---|
+| Chromium | 159.0.8154.112, solo arm64 |
+| Tramo 1 | 4 h 59 min. Se le acabó el tiempo en el paso 12,172 de 12,178, durante la unión final |
+| Tramo 2 | 45 min: unión de `libchrome.so`, APK, firma y árbol guardado |
+| Archivos | `KiwiNXT-arm64-smalldownload.apk` (183 MB) y `KiwiNXT-arm64-smallinstall.apk` (306 MB), casi lo mismo que la r3 |
+| Firma | `e1f8e92f...`, la misma de siempre: se instala encima de la r3 sin borrar datos |
+| SHA-256 del zip | `1091ce91139a4b0da27e1036da1bd8dd83b66551b326eb603620a10c31f05197`. El de cada APK va adentro, en `sha256.txt` |
+| Extensiones incluidas | DevKit 0.2.5, Tienda 0.2.5, Proxy 0.0.5, Tamper Dev 2.1.0 y uBlock Origin 1.78.2 |
 
-- El C++ del segundo plano compiló a la primera: `page_scheduler_impl.cc` y `render_process_host_impl.cc`.
-- La firma es la de siempre (`e1f8e92f...`), así que se instala encima de la r3.
+**Lo que no trae:** la Consola del DevKit 0.2.5b ni **Seguir activo en segundo plano** (10.88 y 10.89). Llegaron a `main` con los pull requests 85 y 86, cuando esta corrida ya había empezado.
 
-**Qué se aprendió:** si una corrida va en marcha y se fusiona algo nuevo, no hace falta cancelarla. Al terminar deja el árbol completo, y agregar un parche chico desde ahí toma cerca de una hora.
+**Qué se aprendió**
 
-**Sin probar:** el APK. Desde esta máquina no se puede bajar, porque su red bloquea el lugar donde GitHub guarda los artefactos.
+- **El arreglo de 10.87 funciona con el árbol real.** Los parches se pusieron al día en 24 segundos, con la huella que dio el ensayo.
+- **Los 17 parches nuevos compilan,** los de C++ y los de Java. En los registros de los 2 tramos no hay ningún error.
+- **Continuar no siempre es rápido.** Estos parches tocan archivos que usa mucho código, y hubo que rehacer unos 20,500 pasos de los 91,800 de una compilación de cero. El cálculo de 3 a 6 horas se cumplió por poco.
+- **Un tramo lleno dura cerca de 5 horas, no 4 y media.** Las 4.5 son solo para compilar: aparte van bajar y guardar el árbol.
+
+**Qué se revisó:** los registros completos de los 2 tramos, la firma, los tamaños y que el parche de las extensiones esté al día.
+
+**Sin probar:** que abra. El APK no se pudo bajar en esta sesión, porque su red no permite el servidor donde GitHub guarda los archivos de las corridas. Por eso tampoco se miró por dentro. Las versiones de las extensiones salen del parche que se compiló.
+
+El árbol terminado quedó guardado en esa corrida hasta el 2 de enero a la 1:45 de la mañana, hora de El Salvador. Hasta entonces, un arreglo se puede compilar con `52659334730` en `continuar_run`.
+
+### 10.91 La corrida 25: el APK con la Consola y el segundo plano (30 dic 2026)
+
+**Lo siguiente:** probar este APK en un teléfono, y decidir si se publica.
+
+Con el permiso de Osmin, la corrida `52734248623` salió de `main` (commit `792410e`) y siguió desde el árbol terminado de la 24, con `continuar_run`. Terminó bien en 1 tramo de 62 minutos.
+
+- **Qué agrega a la 24:** el DevKit 0.2.5b con la Consola, y **Seguir activo en segundo plano** (10.88 y 10.89).
+- **El árbol guardado aceptó los cambios:** `kn-actualizar-arbol.sh` cambió solo los 2 parches distintos, y `ninja` hizo 1030 pasos.
+- **El C++ del segundo plano compiló a la primera:** `page_scheduler_impl.cc` y `render_process_host_impl.cc`.
+- **La firma es la de siempre** (`e1f8e92f...`): se instala encima de la r3 y de la 24.
+- **Hasta cuándo sirven:** los 2 APK, hasta el 29 de enero. El árbol, para compilar un arreglo con `52734248623` en `continuar_run`, hasta el 2 de enero a las 5:50 de la mañana, hora de El Salvador.
+
+**Qué se aprendió:** si se fusiona algo mientras una corrida va en marcha, no hace falta cancelarla. Al terminar deja el árbol completo, y sumar un parche chico desde ahí toma cerca de una hora.
+
+**Sin probar:** que abra. Aquí tampoco se pudo bajar, por lo mismo de 10.90. Lo de arriba sale del registro de la corrida.
