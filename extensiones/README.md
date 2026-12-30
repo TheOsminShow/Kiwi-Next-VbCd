@@ -6,7 +6,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 0.2.5 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 0.3.0 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.5 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
 | Kiwi NXT Proxy | 0.0.5 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
@@ -204,7 +204,12 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
    - **Tocar una petición** abre su detalle: **Encabezados** (los reales, de petición y respuesta, más quién la pidió), **Cookies** (las que se mandaron y las que no, con el porqué; también las `HttpOnly`), **Carga** (parámetros de la URL, formulario o JSON enviado), **Respuesta** (texto con colores y { } Formatear, imágenes, o descargar) y **Tiempos** (DNS, conexión, TLS, espera, descarga, y los `Server-Timing`).
    - En el detalle, **URL** y **cURL** copian la petición (el cURL se corre tal cual en una PC). Los **WebSocket** salen con sus mensajes.
    - En **Opciones** (el icono de los controles): ordenar por más pesadas o más lentas, **Conservar la lista** al recargar, **Sin caché** mientras el DevKit está abierto y **Guardar HAR** para abrirlo en DevTools de una PC; sin cookies ni claves salvo que se pidan.
-4. **Pestaña del DevKit > Aplicación** (como Application de DevTools):
+4. **Pestaña del DevKit > Consola** (como Console de DevTools):
+   - **Registros** de la página y de sus `iframe`: `console.log`, avisos, errores, excepciones y peticiones que fallan. Se filtran por nivel y por texto. Toca un objeto para ver lo que tiene dentro.
+   - **Ejecutar JavaScript** en la página, abajo. Trae las teclas que cuestan en el teléfono, como `{ }` y `=>`, y recuerda lo que ya escribiste (flechas arriba y abajo, con teclado).
+   - **Conservar** guarda los registros al cambiar de página. Se quedan los últimos 1000.
+   - Se enciende al abrir su pestaña por primera vez, y trae lo que la página ya había escrito. Si no la abres, no gasta nada.
+5. **Pestaña del DevKit > Aplicación** (como Application de DevTools):
    - **Cookies**, también las `HttpOnly` que la página no puede ver (llevan un candado). Cada una es una fila: tócala para ver el valor completo y sus datos. Se puede editar, copiar el valor, borrar, crear (con Secure, HttpOnly, SameSite y días), ver las de **todo el sitio** (subdominios incluidos), **Copiar todas** y buscar.
    - **Pasar sesión:** ver más abajo.
    - **Local Storage** y **Session Storage**: ver, editar, borrar, agregar, vaciar y **Copiar todo**.
@@ -216,20 +221,20 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
    - **Marcos**: la página y sus `iframe` (también los de otro sitio), con su origen y si son contexto seguro.
    - **Atrás/adelante**: prueba si Chromium guarda la página para volver al instante, y si no, por qué.
    - Lo que borra mucho pide **tocar dos veces**.
-5. **Pestaña del DevKit > Fuentes** (como Sources de DevTools):
+6. **Pestaña del DevKit > Fuentes** (como Sources de DevTools):
    - Archivos de la página agrupados por servidor: HTML, JS, CSS, imágenes, tipografías e `iframe`. Filtros por tipo y buscador.
    - **Scripts en línea y eval**, también los que no tienen archivo propio.
    - **Visor** con colores, números de línea y **Buscar en el archivo** (↑ ↓, sin importar mayúsculas).
    - **{ } Formatear:** reparte el código minificado en líneas con sangría. Solo cambia espacios y saltos de línea: el código hace exactamente lo mismo.
    - **Copiar** y **Descargar** lo que se ve (formateado o no). Imágenes con sus medidas y tipografías con una muestra.
    - Un `debugger;` en la página no la detiene.
-6. **Pestaña del DevKit > Rendimiento** (como Performance de DevTools):
+7. **Pestaña del DevKit > Rendimiento** (como Performance de DevTools):
    - **Métricas:** LCP, INP, CLS, FCP y TTFB de cada navegación, también de las **navegaciones suaves** de una SPA (cambian la URL sin recargar). Verde, naranja o rojo con los umbrales de web.dev, y qué elemento fue el LCP y qué toque fue el INP.
    - **Interacciones:** cada toque o tecla con su tiempo repartido en espera, código y pintado, y el **script culpable** (por ejemplo `BUTTON#comprar.onclick · app.js · 300 ms`). Filtro "solo las lentas".
    - **Memoria:** memoria JS, nodos del DOM, listeners, hilo principal ocupado, layouts y estilos, con gráfico de los últimos 3 minutos.
    - **Grabar traza:** "Grabar" o "Grabar recarga". Guarda un `.json` que se abre en una PC con DevTools > Rendimiento > Cargar perfil, o en ui.perfetto.dev.
    - **Recargar y medir** mide desde el inicio. Si abres el panel tarde, avisa que los toques rápidos de antes no cuentan.
-7. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
+8. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
 
 **Perfiles de red**
 
@@ -262,6 +267,8 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 - Tiempos con el desglose y los `Server-Timing` del servidor. Mensajes de un **WebSocket**, sin ejecutar su HTML.
 - **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo).
 - **HAR 1.2** válido, sin cookies ni claves salvo que se pidan. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
+
+**Consola probada** en Chromium 159.0.8154.112, 41 de 41 comprobaciones: cada nivel, formatos como `%s` y `%d`, objetos y listas de la página y de un `iframe` de otro sitio, promesas, excepciones, filtros, historial y 1050 registros seguidos. Un `iframe` que se recarga, o que llama a `console.clear()`, no borra lo demás. Al cerrar el DevKit con una velocidad activa, la Consola se apaga y la velocidad sigue. La pestaña Consola la hizo [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd).
 
 ### Pasar sesión a otro Kiwi NXT
 

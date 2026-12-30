@@ -103,6 +103,7 @@ const contrastes = () => {
     await dk.click('#tab-app'); await datosListos('cookies'); await revisar(tema + ' Cookies'); await dk.click('.chip[data-seccion="pasar"]'); await dk.waitForSelector('.segmentos'); await revisar(tema + ' Pasar sesión');
     await dk.click('#tab-fuentes'); await dk.waitForSelector('.archivo'); await revisar(tema + ' Fuentes'); await dk.click('.archivo:has-text("app.js")'); await dk.waitForSelector('#visor .codigo .s-co, .codigo .s-co'); await revisar(tema + ' Visor'); await dk.click('#volver');
     await dk.click('#tab-rend'); await dk.waitForSelector('.metrica'); await revisar(tema + ' Rendimiento');
+    await dk.click('#tab-consola'); await dk.waitForSelector('#consola-entrada'); await page.evaluate(() => { console.log('hola', { a: 1 }); console.warn('aviso'); console.error('fallo'); }); await dk.waitForTimeout(150); await revisar(tema + ' Consola');
   }
   ok(!sinNombre.length, '7) todos los botones tienen nombre para el lector de pantalla ' + sinNombre.join(', '));
   ok(!chicos.length, '7) con el dedo, todo mide 44 px de ancho o más, y de alto 44 (38 las pestañas chicas) ' + [...new Set(chicos)].join(' | '));

@@ -2257,3 +2257,46 @@ Osmin pidió compilar el APK con lo nuevo de 10.83 a 10.86. La corrida `52651530
 - `pruebas/arbol.sh`: 44 comprobaciones, 7 nuevas. Con el guion anterior fallan 5 de esas 7. También `servidor`, `base`, `tramo` y `errores`, y `shellcheck`.
 
 **Sin probar:** el árbol real de 20 GB, que no se puede bajar desde aquí, y la compilación de los 17 parches nuevos.
+
+### 10.88 La Consola del DevKit, del fork de duchuAz (30 dic 2026)
+
+**Lo siguiente:** pasar esto a `main` cuando Osmin lo pida, y probar la Consola en un teléfono con el próximo APK.
+
+Osmin pidió comparar el [fork de duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd) con este repositorio y ver si convenía traer algo. El fork es nuestro `main` (`65d6fa6`) más 4 commits, con 3 cambios. Osmin aprobó traer uno.
+
+| Cambio del fork | Decisión | Por qué |
+|---|---|---|
+| Pestaña **Consola** en el DevKit (0.3.0) | Entra, con 4 correcciones | El DevKit no tenía nada así |
+| `kiwi-tienda-en-tienda-chrome` | No entra | Quita un bloqueo que aquí no existe |
+| `zzz-siempre-activo-en-segundo-plano` | No entra como está | Gasta batería de fábrica y Android puede cerrar la app |
+
+**Qué se hizo.** Los 2 commits de la Consola entraron con su autor. Encima van estas correcciones:
+
+1. **Se borraba sola.** Si un `iframe` de otro sitio se recargaba o llamaba a `console.clear()`, se vaciaba toda la lista. Ahora solo la vacía la página.
+2. **Los objetos de esos `iframe` no se desplegaban.** Se le pedían a la página, y cada `iframe` guarda los suyos.
+3. **Estaba siempre encendida.** Ahora se enciende al abrir su pestaña y se apaga al cerrar el DevKit, también si queda una velocidad activa. No se pierde nada: Chromium guarda los registros y los manda al encenderla. Los objetos de antes salen como `Object`, sin resumen, y al tocarlos se ven completos.
+4. **Al abrir el DevKit se veían 2 paneles a la vez,** Red y Consola.
+
+**Por qué no entró el parche de la Tienda.** Chromium no deja que las extensiones escriban en su tienda, y para eso compara la dirección con las 2 que lleva escritas en `extension_urls.cc`. Ese archivo está en la lista de dominios que ungoogled-chromium cambia: `chromewebstore.google.com` pasa a `chromewebstore.9oo91e.qjz9zk`, y el bloqueo ya no reconoce la tienda real. Se comprobó en Chromium 159.0.8154.112 con una tienda simulada en esta máquina: con la dirección original la barra no sale, y con la cambiada sí. Si en un teléfono no sale, la causa es otra.
+
+**Por qué no entró el de segundo plano,** leyendo su código y el de Chromium:
+
+- No deja dormir al procesador desde que se abre el navegador, sin límite, y viene encendido.
+- Usa un servicio `dataSync`. Desde Android 15, el sistema lo limita a 6 horas al día y cierra la app si no se detiene cuando se lo piden. El parche no atiende ese aviso.
+- Tampoco congela las páginas guardadas para volver atrás. Chromium descarta la que siga ejecutando código, así que volver atrás recargaría más.
+- 2 de sus 5 traducciones llevan un número que no corresponde, y saldrían en inglés.
+
+La idea sirve si se hace de nuevo: apagada de fábrica, solo para las pestañas que se elijan y con un límite de tiempo.
+
+**Qué se aprendió**
+
+- Se dijo que un sitio podía notar la Consola encendida. En Chromium 159, 5 trucos conocidos para notarla no la notan. Lo que sí se midió es el costo: una página que escribe muchos registros tarda de 3 a 4 veces más en hacerlo con la Consola encendida. Con el DevKit en Red no cambia.
+- Antes de quitar un bloqueo de Chromium que habla de un dominio de Google, conviene ver si el archivo está en `domain_substitution.list`.
+
+**Qué se probó**
+
+- `pruebas/correr.sh devkit` en Chromium 159.0.8154.112: 462 comprobaciones. Son 41 nuevas: 27 de `consola.js`, de duchuAz, y 14 de `consola2.js`, que revisan las 4 correcciones.
+- El parche de las extensiones incluidas del fork salió igual al regenerarlo desde su código: no traía nada escondido. Se regeneró con las correcciones, y también `kiwi-devkit.zip`.
+- `scripts/06-probar-version.sh`: todos entran, menos `proteccion-5`, que aquí no se puede revisar por lo mismo de 10.83. `shellcheck` y los enlaces de los documentos.
+
+**Sin probar:** el APK y un teléfono. Tampoco se corrió `consola2.js` contra el código original del fork, para ver que ahí falla. De la corrección 4 sí se vio la falla antes de arreglarla.

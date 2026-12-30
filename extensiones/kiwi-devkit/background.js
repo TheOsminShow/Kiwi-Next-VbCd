@@ -36,7 +36,7 @@ async function soltarSiNadieLaUsa(tabId) {
   }
   // Sigue conectada por el perfil de red: se apaga lo que solo usaba la pestana del DevKit.
   const colectores = (await chrome.storage.session.get('colectores')).colectores || {};
-  const pasos = [['Debugger.disable'], ['Performance.disable'], ['Tracing.end'],
+  const pasos = [['Runtime.disable'], ['Log.disable'], ['Debugger.disable'], ['Performance.disable'], ['Tracing.end'],
     ['Network.setCacheDisabled', { cacheDisabled: false }], ['Network.setBypassServiceWorker', { bypass: false }],
     ['Target.setAutoAttach', { autoAttach: false, waitForDebuggerOnStart: false, flatten: true }]];
   if (colectores[tabId]) pasos.push(['Page.removeScriptToEvaluateOnNewDocument', { identifier: colectores[tabId] }]);
