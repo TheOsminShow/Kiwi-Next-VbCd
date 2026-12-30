@@ -48,6 +48,7 @@ chrome.debugger.onEvent.addListener((fuente, metodo, p) => {
 chrome.debugger.onDetach.addListener((fuente) => {
   if (fuente.tabId !== tabId) return;
   $('conexion').className = 'punto no';
+  panelConsola.desconectar();
   avisar('Desconectado de la página. Toca "Recargar la página" para volver a conectar.', true);
 });
 

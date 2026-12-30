@@ -49,7 +49,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     for (const b of document.querySelectorAll('.cambio-tema')) dibujar(b);
     for (const b of document.querySelectorAll('[data-tema-opcion]')) b.addEventListener('click', () => poner(b.dataset.temaOpcion));
-    for (const v of document.querySelectorAll('[data-version]')) v.textContent = chrome.runtime.getManifest().version;
+    const m = chrome.runtime.getManifest();
+    for (const v of document.querySelectorAll('[data-version]')) v.textContent = m.version_name || m.version;
     pintar();
   });
 })();
