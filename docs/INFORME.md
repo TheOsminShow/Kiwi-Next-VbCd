@@ -2178,3 +2178,54 @@ Osmin pidió que las extensiones de proxy y VPN funcionen bien, una extensión p
 4. En la red que bloquea, **Mi red** > **Revisar**: anotar qué dice del servidor y de los puertos 1000, 7777, 8810 y 9919.
 5. En esa red, encender la VPN del teléfono y volver a conectar.
 6. Quitarle el proxy y ver que todo cargue como antes.
+
+### 10.86 Kiwi NXT Proxy 0.0.5, y tema claro y oscuro en las 3 extensiones (29 y 30 dic 2026)
+
+**Lo siguiente:** que Osmin fusione `claude/aportes`, compilar el APK cuando quiera y pasar la lista del final en un teléfono.
+
+Osmin entregó 2 investigaciones sobre cómo llegar a un proxy en redes que bloquean puertos, VPN o proxies (universidades, gobiernos, operadores). Pidió usarlas en Kiwi NXT Proxy: una prueba que diga qué bloquea, opciones avanzadas, guías para un VPS propio y ruido en la conexión. También un interruptor de tema en las 3 extensiones. El plan, con lo que se puede y lo que no: `docs/PLAN-PROXY-0.0.5.md`.
+
+**Qué se hizo**
+
+- **Interruptor de tema claro y oscuro** en DevKit 0.2.5, Tienda 0.2.5 y Proxy 0.0.5. Sin tocarlo, siguen al navegador o al teléfono.
+- **Mi red > Revisar mi red.** Dice el tipo de bloqueo (portal, reloj, certificado cambiado, DNS, nombre, IP, puertos, proxy reconocido, UDP, descargas cortadas) y qué sirve, qué quizá y qué no en esa red. No necesita un servidor.
+- **Mi red > Buscar un camino.** Prueba un servidor en otros puertos y con otros tipos.
+- **Más > Contra bloqueos.** Usar el camino más rápido, primero los cifrados o solo los cifrados.
+- **Más > Ruido en la conexión.** Visitas de relleno por el proxy, con tamaños y tiempos al azar y un tope por día. Viene apagado.
+- **Guías.** Rentar un VPS sin saber Linux, VPN con disfraz para quien no quiere rentar, y qué hacer si algo falla. Dos asistentes hacen el guion que se pega al crear el VPS: el **puente HTTPS** para el proxy comprado (Caddy) y **VLESS + REALITY** (Xray).
+- IPRoyal y parecidos: el país y la sesión también se cambian cuando van en la contraseña.
+
+**Qué se decidió y por qué**
+
+- **El puente es HTTPS y no SOCKS5.** Chromium solo acepta HTTPS como primer salto, y SOCKS5 viaja sin cifrar.
+- **El ruido no pasa bloqueos, y la pantalla lo dice.** No cambia el puerto, la dirección ni el saludo. No se agregan cabeceras ni datos raros: harían a la persona más fácil de reconocer.
+- **La extensión no habla VLESS ni REALITY.** Una extensión no puede abrir conexiones propias. Eso lo hace la app, y la extensión se conecta a ella o va por dentro de su VPN.
+- **El guion baja Xray de sus releases y revisa su suma.** Para Caddy tiene 3 caminos, porque el que ya viene hecho solo existe para procesadores Intel y AMD.
+- **Nada de la investigación se copió como código.** Los guiones y las configuraciones se escribieron desde cero.
+
+**Qué se aprendió**
+
+- **Xray rechaza desde noviembre de 2026 a quien no ofrece `X25519MLKEM768`.** v2rayNG lo ofrece siempre. mihomo (FlClash) solo con `support-x25519mlkem768: true`, en el archivo o en el enlace. Sin eso, el teléfono ve el certificado del sitio que se imita y no conecta.
+- **Xray va a quitar `blackhole`.** Se usa `freedom` con una regla `firewall` que corta todo.
+- **El `Caddyfile` del README de la 0.0.1 estaba mal.** Sin `:443,` delante del dominio, Caddy contesta 200 a todo y no hace de proxy. Corregido.
+- **Un archivo PAC con una letra acentuada, aunque sea en un comentario, lo rechaza `chrome.proxy`** y deja de funcionar todo.
+- **El dominio gratis (sslip.io) comparte un límite de certificados por semana** entre todos los que lo usan. Let's Encrypt se lo ha subido muchas veces, según su autor, pero se puede llenar. Por eso la guía sugiere uno propio.
+
+**Qué se probó**
+
+- 812 comprobaciones: 421 de las extensiones, en un Chromium 159 de escritorio, y 391 de los scripts. Las nuevas son `tema-cambio`, `red-bloqueada`, `disfraz` y `vps`.
+- **Los guiones completos, en un Ubuntu 24.04 aislado,** con el cortafuegos y `systemctl` simulados. El de Caddy sacó su certificado de Pebble, el Let's Encrypt de prueba, y quedó publicado en unos 20 segundos, con el Caddy ya hecho y con el oficial.
+- **`vps-real.js`, 27 comprobaciones con Caddy 2.11.9, Xray 26.12.22 y mihomo de verdad:** el navegador sale por el puente con lo que pone la guía; un proxy HTTP y un SOCKS5 con contraseña funcionan por dentro; nadie entra a la red interna del VPS; sin la clave no se nota que es un proxy; y REALITY conecta con el archivo de FlClash y con el enlace.
+- `scripts/06-probar-version.sh` con la 159.0.8154.112: todos entran, menos `proteccion-5`, que aquí no se puede revisar por lo mismo de 10.83. Esta vez no se cambió ningún parche de Chromium, solo el que lleva las extensiones.
+- `shellcheck` en `pruebas/` y en los guiones, y los enlaces de los documentos.
+
+**Sin probar:** el APK, un teléfono, un VPS rentado de verdad, los proxies de Osmin y una red que bloquee. El navegador de las pruebas no lleva el parche de las cadenas, así que el proxy por dentro del puente se probó hablando con Caddy igual que lo hace el navegador, no con el navegador. Tampoco se alcanzan desde aquí sslip.io, caddyserver.com ni los sitios que se imitan, y no se probó en un servidor ARM ni con Debian.
+
+**Qué probar en el teléfono**
+
+1. El interruptor de tema en las 3 extensiones, y que sigan al teléfono si no se tocan.
+2. En la red que bloquea: **Mi red > Revisar mi red**, y anotar qué tipo de bloqueo dice.
+3. **Mi red > Buscar un camino** con un proxy comprado.
+4. **Guías > VPS de puente**, de principio a fin, con un proxy comprado HTTP y uno SOCKS5.
+5. Con el puente puesto, ver en una página que la IP sea la del proxy comprado y no la del VPS.
+6. Encender el ruido un rato y ver que el gasto del día no pase del tope.

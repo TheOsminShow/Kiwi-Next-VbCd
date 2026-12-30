@@ -26,7 +26,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `actualizaciones` | Que **Buscar actualizaciones** acierte: compila la clase del parche que compara el APK instalado con las releases y la corre con 16 casos (versión nueva, versiones de prueba, APK sin publicar, respuestas raras) |
 | `probar-apk` | `11-probar-apk.sh` con un adb simulado: app que va bien, que se cierra (Java, nativa, sin responder o sin dejar registro), instalación rechazada, ningún equipo o varios, y un equipo trabado. También que nunca desinstale ni borre datos |
 | `capturas` | `12-capturas.py` con un adb simulado que hace de Android: toca el botón correcto, baja por las listas, quita los avisos, espera a que cargue, sigue si falta una pantalla, pone la interfaz limpia, el tema oscuro y Negro puro, y deja el estilo como estaba. También `kn-sitio.sh`: la página de prueba abre como `cafe.example` con su certificado |
-| `devkit` | 310 comprobaciones del DevKit, Tamper Dev, Kiwi NXT Tienda y Kiwi NXT Proxy en un Chromium de verdad. La Tienda se prueba con tiendas simuladas, y Kiwi NXT Proxy con proxies de los 4 tipos en la misma máquina: no entran a los reales |
+| `devkit` | 421 comprobaciones del DevKit, Tamper Dev, Kiwi NXT Tienda y Kiwi NXT Proxy en un Chromium de verdad. La Tienda se prueba con tiendas simuladas, y Kiwi NXT Proxy con proxies de los 4 tipos y redes que bloquean de cada forma, en la misma máquina: no entran a los reales |
 
 `enlaces.py` revisa que los enlaces de los `.md` lleven a archivos que existen.
 
@@ -39,6 +39,16 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 - Internet la primera vez, para `bundletool`, `org.json`, los scripts de la base y 2 archivos de Chromium. Quedan en `~/.cache/kiwi-next`.
 
 Ninguna usa tu llave, tus secretos ni tu repositorio de GitHub: las llaves de prueba se crean al momento y se borran al final.
+
+## El VPS, con los programas de verdad
+
+`devkit/vps.js` revisa que el guion del VPS esté bien escrito, y si está `shellcheck` también lo usa. `devkit/vps-real.js` arranca Caddy, Xray y mihomo con la configuración que hace la extensión, y comprueba que lleguen, que no entren a la red interna y que un proxy comprado funcione detrás. No va en `correr.sh` porque hay que bajarlos aparte:
+
+```bash
+cd pruebas/devkit && CADDY=/ruta/caddy XRAY=/ruta/xray MIHOMO=/ruta/mihomo node vps-real.js
+```
+
+Caddy tiene que llevar `forwardproxy`. Conviene repetirla cuando salga un Xray nuevo: así se vio que desde noviembre de 2026 pide algo que mihomo no manda solo.
 
 ## Qué no cubren
 

@@ -112,4 +112,14 @@ export function caminosDe(servidor, todos) {
 export const caminosDePerfil = (perfil, servidores) => perfil.servidores
   .map((id) => servidores.find((s) => s.id === id)).filter(Boolean).flatMap((s) => caminosDe(s, servidores));
 
+// Con solo este tramo cifrado, tu red no ve qué sitios pides. Lo que va a una app del teléfono no sale a
+// la red: la lleva la app, a su manera.
+export const vaCifrado = (c) => !!c.entrada || c.tipo === 'https' || c.host === '127.0.0.1';
+export const MODOS = {
+  rapido: { nombre: 'El más rápido que conecte', nota: 'Usa cualquier camino, cifrado o no.' },
+  primero: { nombre: 'Primero los cifrados', nota: 'Los que van sin cifrar quedan para cuando no conecta ningún otro.' },
+  solo: { nombre: 'Solo los cifrados', nota: 'Si ninguno conecta, las páginas no cargan. Sirven los de tipo HTTPS, los que tienen servidor de entrada y las apps del teléfono.' },
+};
+export const segunModo = (caminos, modo) => (modo === 'solo' ? caminos.filter(vaCifrado) : modo === 'primero' ? [...caminos].sort((a, b) => vaCifrado(b) - vaCifrado(a)) : caminos);
+
 export const textoDeCamino = (c) => `${TIPOS[c.tipo].nombre} ${direccion(c)}${c.entrada ? ` por ${direccion(c.entrada)}` : ''}`;

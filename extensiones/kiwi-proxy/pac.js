@@ -16,13 +16,17 @@ export function palabraDe(c) {
   if (c.entrada) return `[https://${direccion(c.entrada)} ${c.tipo}://${direccion(c)}]`;
   return `${PALABRA[c.tipo]} ${direccion(c)}`;
 }
-export const listaDe = (caminos) => [...caminos.map(palabraDe), ...(caminos.some((c) => c.entrada) ? [PARED] : [])].join('; ');
+// Sin ningún camino también va la pared: para el navegador, una lista vacía es "sal directo".
+export const listaDe = (caminos) => [...caminos.map(palabraDe), ...(!caminos.length || caminos.some((c) => c.entrada) ? [PARED] : [])].join('; ');
 
 // Corre dentro del PAC: no puede usar nada de afuera. DATOS lo pone pacDe().
-/* global DATOS */
+// Solo ASCII adentro, también en los comentarios: chrome.proxy rechaza un PAC con acentos.
+// "nombres" sirve para saber qué dirección da el DNS: un PAC solo puede contarlo en el texto de un error.
+/* global DATOS, dnsResolve */
 function buscar(url, host) {
   let h = host.toLowerCase();
   if (h.slice(-1) === '.') h = h.slice(0, -1);
+  if (DATOS.nombres && Object.prototype.hasOwnProperty.call(DATOS.nombres, h)) throw new Error('KIWI ' + h + ' ' + dnsResolve(DATOS.nombres[h]) + ' ');
   if (Object.prototype.hasOwnProperty.call(DATOS.pruebas, h)) return DATOS.pruebas[h];
   if (DATOS.local) {
     const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h);
@@ -37,8 +41,9 @@ function buscar(url, host) {
 }
 
 // reglas: { alcance, sitios, local }. pruebas: { host: salida } para medir un camino sin tocar lo demás.
-export function pacDe(salida, reglas, pruebas = {}) {
-  const datos = { salida, pruebas, alcance: reglas.alcance, sitios: reglas.sitios, local: reglas.local, sufijos: SUFIJOS_LOCALES };
+// nombres: { host inventado: nombre que se quiere buscar }, solo mientras se revisa la red.
+export function pacDe(salida, reglas, pruebas = {}, nombres = undefined) {
+  const datos = { nombres, salida, pruebas, alcance: reglas.alcance, sitios: reglas.sitios, local: reglas.local, sufijos: SUFIJOS_LOCALES };
   return `const DATOS = ${JSON.stringify(datos)};\nfunction FindProxyForURL(url, host) { return buscar(url, host); }\n${buscar}\n`;
 }
 export const valorPac = (...args) => ({ mode: 'pac_script', pacScript: { data: pacDe(...args), mandatory: true } });

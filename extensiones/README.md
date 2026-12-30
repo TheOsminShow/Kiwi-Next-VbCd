@@ -6,11 +6,13 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 0.2.1 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
-| Kiwi NXT Tienda | 0.2.0 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
-| Kiwi NXT Proxy | 0.0.1 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
+| Kiwi NXT DevKit | 0.2.5 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT Tienda | 0.2.5 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
+| Kiwi NXT Proxy | 0.0.5 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
+
+**Tema claro y oscuro:** Kiwi NXT DevKit, Tienda y Proxy traen un interruptor arriba, con un sol y una luna. Si no lo tocas, siguen al navegador o al teléfono y cambian solas con ellos. Si lo tocas, manda lo que elegiste. Para que vuelvan a seguir al teléfono, elige **Sistema** en sus ajustes.
 
 **Cómo se comporta:**
 1. La primera vez que abres el navegador, las instala solas (unos segundos después de arrancar).
@@ -87,9 +89,9 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 - **La tienda de Edge** manda a los teléfonos a bajar la app de Edge. Para poder verla, la extensión pide esa página como si fuera una computadora. Solo ahí: en los demás sitios no cambia nada.
 - No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones cuando tocas **Buscar actualizaciones**. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
 
-**Pruebas** (`pruebas/devkit/tienda.js`, 46 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
+**Pruebas** (`pruebas/devkit/tienda.js`, 47 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
 
-## Kiwi NXT Proxy (`kiwi-proxy/`)
+## Kiwi NXT Proxy (`kiwi-proxy.zip`)
 
 Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los junta en perfiles. Viene apagada: no hace nada hasta que tocas **Conectar**.
 
@@ -104,39 +106,64 @@ Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los j
 | **Perfiles** | Varios servidores juntos, para todos los sitios, solo para algunos o para todos menos algunos |
 | **Conexión inteligente** | Prueba todos los caminos, usa el más rápido que conecte y busca otro si se cae |
 | **Otros puertos** | Si tu proveedor atiende en varios puertos, los prueba todos y usa los que tu red deja pasar |
-| **Servidor de entrada** | Entras por un servidor HTTPS tuyo y sales por el proxy comprado. Tu red solo ve el tuyo |
-| **País** y **Otra IP** | En proveedores que lo llevan en el usuario (NaProxy, Novada y parecidos), cambia el país o pide otra IP |
-| **Mi red** | Dice dónde se corta: el nombre (DNS), el puerto, la clave o el contenido, y qué te conviene hacer |
+| **Servidor de entrada, o puente** | Entras por un servidor HTTPS tuyo y sales por el proxy comprado. Tu red solo ve el tuyo |
+| **País** y **Otra IP** | En proveedores que lo llevan en el usuario o en la contraseña (NaProxy, Novada, IPRoyal y parecidos), cambia el país o pide otra IP |
+| **Mi red** | Dice qué bloquea tu red y qué te sirve ahí, sin necesitar un servidor. También revisa un servidor y le busca otro camino |
+| **Guías** | Cómo tener tu propio VPS de puente sin saber Linux, y qué VPN usar si no quieres rentar nada |
+| **Ruido en la conexión** | Visitas de relleno por el proxy, con tamaños y tiempos al azar. Viene apagado |
 
 **Si el proxy se cae, no sales con tu IP.** Los sitios dejan de cargar hasta que vuelva o la apagues. Mientras está conectada, las llamadas de los sitios (WebRTC) tampoco muestran tu IP.
 
-**Privacidad:** los servidores y sus contraseñas se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. La prueba de puertos pregunta a `portquiz.net` sin proxy, y solo si la pides.
+**Privacidad:** los servidores, sus contraseñas y las llaves de tu VPS se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. **Revisar mi red** visita varios sitios sin el proxy: esos sitios ven tu IP y tu red ve que los pediste. La pantalla dice cuáles son antes de empezar, y el resultado no sale del teléfono.
 
 ### En redes que bloquean los proxies
 
-**No es magia:** un proxy HTTP o SOCKS viaja sin disfraz, y eso no se puede arreglar solo desde el teléfono. "Smart Routing" de Proton tampoco lo hace: sirve para dar IP de un país con servidores en otro. Lo que sí funciona, de lo más fácil a lo más completo:
+**No es magia:** un proxy HTTP o SOCKS viaja sin disfraz, y eso no se puede arreglar solo desde el teléfono. Hay que llegar a él por dentro de otra cosa. "Smart Routing" de Proton tampoco lo hace: sirve para dar IP de un país con servidores en otro.
 
-1. **Otro puerto.** Mira en **Mi red** cuáles pasan. Si tu proveedor atiende en el 443 o el 80, ponlo en **Otros puertos**.
-2. **La VPN que ya te funciona.** Enciéndela en el teléfono y deja conectado tu perfil. El navegador llega al proxy por dentro de la VPN, y los sitios ven la IP del proxy.
-3. **Partir el pedido.** Con **Partir el inicio de las conexiones seguras** (Ajustes > Protección contra el rastreo), el nombre del sitio sale en trozos, también hacia un proxy HTTP. Ayuda con filtros sencillos.
-4. **Un servidor de entrada tuyo**, con HTTPS en el puerto 443. Desde fuera es una página web normal. Está abajo.
-5. **Una app con VLESS + Reality, Trojan o Hysteria2**, si tienes un servidor de esos. En **Más** se agrega con un toque: v2rayNG, FlClash, NekoBox, ByeDPI y Orbot.
+1. **Mi red > Revisar mi red.** Tarda cerca de medio minuto. Dice si el bloqueo es por DNS, por el nombre del sitio, por dirección IP, por puertos o porque reconocen el proxy, si pasa UDP y si cortan las descargas. Al final dice qué sirve, qué quizá sirve y qué no serviría en esa red.
+2. **Mi red > Buscar un camino.** Prueba tu servidor en otros puertos y con otros tipos, y ofrece guardar el que pase.
+3. **La VPN que ya te funciona.** Enciéndela en el teléfono y deja conectado tu perfil. El navegador llega al proxy por dentro de la VPN, y los sitios ven la IP del proxy.
+4. **Un VPS tuyo de puente.** Está abajo.
+5. **Una app con VLESS + REALITY, Trojan o Hysteria2**, si tienes un servidor de esos. En **Más** se agrega con un toque: v2rayNG, FlClash, NekoBox, ByeDPI y Orbot.
+
+En **Más > Contra bloqueos** eliges qué caminos usar: el más rápido, primero los cifrados, o solo los cifrados. Ahí también dice qué trae ya el navegador: DNS seguro y **Partir el inicio de las conexiones seguras** (Ajustes > Protección contra el rastreo).
 
 En la red de un trabajo o una universidad, revisa qué permiten sus reglas.
 
-**Tu servidor de entrada con Caddy.** Necesitas un servidor alquilado fuera de la red que bloquea y un dominio que apunte a él.
+### Tu VPS de puente, sin saber Linux
+
+Un VPS es una computadora encendida siempre, en otra red, de unos 5 dólares al mes. La extensión escribe todos los comandos: tú pegas un guion al crearlo.
+
+| | Puente HTTPS | VLESS + REALITY |
+|---|---|---|
+| Qué se instala en el teléfono | Nada | v2rayNG o FlClash |
+| Qué ve tu red | Una página segura en el puerto 443 | Una visita a un sitio conocido, con su certificado |
+| Dominio | El tuyo, o uno gratis hecho con la IP | No hace falta |
+| Para qué redes | Universidades, trabajos, operadores | También donde revisan el contenido |
+| Qué programa usa | Caddy con `forwardproxy` | Xray |
+
+**El puente HTTPS para tu proxy comprado:** teléfono → tu VPS por el 443 → tu proxy HTTP o SOCKS5 → el sitio.
+
+1. En **Guías > VPS de puente**, toca **Hacer el guion** y **Copiar el guion**.
+2. Crea el VPS con Ubuntu 24.04 y pega el guion en la casilla **Startup Script**, **User Data** o **Cloud-init**. Si tu proveedor no la tiene, la guía dice cómo pegarlo en su consola web.
+3. Espera unos 5 minutos, escribe la IP del VPS y toca **Comprobar**.
+4. Toca **Agregar a Servidores**, elige tu proxy y toca **Pasar por el puente**.
+
+El puente es HTTPS y no SOCKS5 por 2 razones: Chromium no acepta otro tipo como primer salto, y SOCKS5 viaja sin cifrar, así que tu red lo reconocería.
+
+**Cómo queda el servidor:** solo abre SSH y los puertos que usa. Pide usuario y contraseña, y a quien no los tiene le enseña una página normal. No deja entrar a la red interna del proveedor. Lo que hizo queda en `/var/log/kiwi-vps.log`.
+
+**Si prefieres hacerlo a mano con Caddy** (cambia el dominio, el usuario, la contraseña y el nombre secreto):
 
 ```bash
-xcaddy build --with github.com/caddyserver/forwardproxy=github.com/klzgrad/forwardproxy@naive
+xcaddy build --with github.com/caddyserver/forwardproxy
 ```
-
-`Caddyfile` (cambia el dominio, el usuario, la contraseña y el nombre secreto):
 
 ```text
 {
 	order forward_proxy before file_server
 }
-tu-dominio.com {
+:443, tu-dominio.com {
 	forward_proxy {
 		basic_auth usuario contraseña
 		hide_ip
@@ -149,9 +176,17 @@ tu-dominio.com {
 }
 ```
 
-Agrégalo en la extensión como tipo **HTTPS**, puerto 443, con el nombre secreto en **Dominio secreto**. Ese nombre no puede terminar en `.localhost`, como en otras guías: Chromium nunca lo manda al proxy. Luego, en tu proxy comprado, elígelo como **Servidor de entrada**. Quien visite tu dominio solo ve la página de `/var/www/html`.
+El `:443,` delante del dominio hace falta: sin él, Caddy contesta a todo con una página vacía y no hace de proxy. Agrégalo en la extensión como tipo **HTTPS**, puerto 443, con el nombre secreto en **Dominio secreto**. Ese nombre no puede terminar en `.localhost`, como en otras guías: Chromium nunca lo manda al proxy.
 
-**Solo en Kiwi NXT:** SOCKS5 con contraseña y el servidor de entrada necesitan los parches `kiwi-socks5-con-clave` y `kiwi-encadenar-proxies`. En otro Chromium la extensión funciona sin esas 2 cosas.
+**Solo en Kiwi NXT:** SOCKS5 con contraseña y el puente necesitan los parches `kiwi-socks5-con-clave` y `kiwi-encadenar-proxies`, que llegan en la versión que siga a la `v159.0.8154.112-r3`. En otro Chromium la extensión funciona sin esas 2 cosas.
+
+### Ruido en la conexión
+
+Se enciende en **Más**. Después de abrir una página, baja partes al azar de sitios conocidos por el mismo proxy, para que sea más difícil saber qué visitas mirando la conexión desde fuera. Tiene 3 niveles, un tope por día (20 MB de fábrica) y la lista de sitios se puede cambiar. No trabaja si el proxy está apagado, con el ahorro de datos encendido ni mientras no navegas, y nunca sale con tu IP.
+
+**No pasa bloqueos:** no cambia el puerto, la dirección ni el saludo del proxy. Es distinto del ruido de Protección contra el rastreo, que viene de Helium y cambia lo que los sitios miden de tu teléfono. Se pueden usar los dos.
+
+**Pruebas:** `pruebas/devkit/proxy.js`, `proxy2.js`, `red-bloqueada.js`, `disfraz.js` y `vps.js`, con proxies y redes de mentira. `vps-real.js` usa Caddy, Xray y mihomo de verdad ([cómo correrla](../pruebas/README.md#el-vps-con-los-programas-de-verdad)).
 
 ## Kiwi NXT DevKit (`kiwi-devkit.zip`)
 
@@ -298,7 +333,8 @@ Después de cambiar el código del DevKit: sube la versión en `kiwi-devkit/mani
 cd extensiones/kiwi-devkit && rm -f ../kiwi-devkit.zip && zip -q -r -X ../kiwi-devkit.zip manifest.json *.js *.html *.css iconos
 ```
 
-Con la Tienda se hace lo mismo. El navegador usa la carpeta, así que un `.zip` viejo no da error y es fácil olvidarlo:
+Con la Tienda y con Kiwi NXT Proxy se hace lo mismo. El navegador usa la carpeta, así que un `.zip` viejo no da error y es fácil olvidarlo:
 ```bash
 cd extensiones/kiwi-tienda && rm -f ../kiwi-tienda.zip && zip -q -r -X ../kiwi-tienda.zip manifest.json *.js *.html *.css iconos
+cd ../kiwi-proxy && rm -f ../kiwi-proxy.zip && zip -q -r -X ../kiwi-proxy.zip manifest.json *.js *.html *.css iconos
 ```

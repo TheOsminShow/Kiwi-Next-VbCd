@@ -7,11 +7,13 @@ Osmin lo pidió el 29 de diciembre de 2026, con dos investigaciones sobre cómo 
 | Paso | Qué se hace | Cómo se comprueba | Estado |
 |---|---|---|---|
 | 1 | Este plan, con la comprobación de lógica de abajo | Leyendo el código de Chromium 159 y probando en un Chromium 159 | Hecho |
-| 2 | Interruptor de tema claro y oscuro en las 3 extensiones, y las versiones nuevas | `pruebas/devkit/tema.js`, `tema-cambio.js` y `tienda.js` | Pendiente |
-| 3 | **Mi red** dice qué bloquea la red y qué sirve en ese caso | `pruebas/devkit/red-bloqueada.js`, con redes de mentira que bloquean de cada forma | Pendiente |
-| 4 | Opciones contra bloqueos y ruido en la conexión | `pruebas/devkit/disfraz.js` | Pendiente |
-| 5 | **Guías** y asistente para hacer un VPS | `pruebas/devkit/vps.js`, y los guiones con Xray, Caddy y Mihomo de verdad | Pendiente |
-| 6 | Todas las pruebas, parche de las incluidas, zips y documentos | `pruebas/correr.sh`, `scripts/06-probar-version.sh` | Pendiente |
+| 2 | Interruptor de tema claro y oscuro en las 3 extensiones, y las versiones nuevas | `pruebas/devkit/tema.js`, `tema-cambio.js` y `tienda.js` | Hecho |
+| 3 | **Mi red** dice qué bloquea la red y qué sirve en ese caso | `pruebas/devkit/red-bloqueada.js`, con redes de mentira que bloquean de cada forma | Hecho |
+| 4 | Opciones contra bloqueos y ruido en la conexión | `pruebas/devkit/disfraz.js` | Hecho |
+| 5 | **Guías** y asistente para hacer un VPS | `pruebas/devkit/vps.js`, y `vps-real.js`, con Xray, Caddy y mihomo de verdad | Hecho |
+| 6 | Todas las pruebas, parche de las incluidas, zips y documentos | `pruebas/correr.sh`, `scripts/06-probar-version.sh` | Hecho. Falta compilar y probar en un teléfono |
+
+Osmin pidió que Tienda y DevKit pasaran a la 0.2.5 solo al tener el interruptor, y que Kiwi NXT Proxy pasara a la 0.0.5 solo cuando estuviera todo lo demás. Por eso van en 2 commits. Qué salió de cada paso: INFORME 10.86.
 
 ## Paso 2: el tema
 

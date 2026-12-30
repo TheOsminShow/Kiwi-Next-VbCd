@@ -5,7 +5,8 @@ const { crear, puertoCerrado, escuchar } = require('./proxies.js');
 const fs = require('fs'); const http = require('http');
 const EXT = RAIZ + '/extensiones/kiwi-proxy';
 
-async function abrir() {
+// masMapa(P, cerrado): direcciones de más para esa prueba, antes que las de siempre.
+async function abrir({ masMapa = () => [] } = {}) {
   // El sitio que se visita sin proxy, y portquiz.net con unos puertos abiertos y otros no.
   const directos = []; const sitio = http.createServer((q, r) => { directos.push(q.headers.host + q.url); r.setHeader('content-type', 'text/html'); r.end(`<title>directo</title>${/portquiz/.test(q.headers.host) ? 'Outgoing port tester. You have reached this page on port' : ''}`); });
   const web = await escuchar(sitio); const cerrado = await puertoCerrado();
@@ -16,11 +17,11 @@ async function abrir() {
     cuentas: await crear('http', TMP, { claves: { 'proxy-A1_area-US_session-abc123': { clave: 'c:1@x', ip: '198.51.100.1', pais: 'US' }, 'proxy-A1_area-MX_session-abc123': { clave: 'c:1@x', ip: '198.51.100.2', pais: 'MX' } } }),
     secreto: await crear('https', TMP, { ip: '203.0.113.7', pais: 'BR', usuario: 'ana', clave: 'z', secreto: 'secreto.test' }),
   };
-  const mapa = [`MAP portquiz.net:80 127.0.0.1:${web}`, `MAP portquiz.net:443 127.0.0.1:${web}`, `MAP portquiz.net:${P.http.puerto} 127.0.0.1:${web}`, `MAP portquiz.net 127.0.0.1:${cerrado}`, 'MAP noexiste.test ~NOTFOUND', `MAP *.test:80 127.0.0.1:${web}`, 'MAP *.cloudflare.com 127.0.0.1', 'MAP cloudflare.com 127.0.0.1'].join(', ');
+  const mapa = [...masMapa(P, cerrado), `MAP portquiz.net:80 127.0.0.1:${web}`, `MAP portquiz.net:443 127.0.0.1:${web}`, `MAP portquiz.net:${P.http.puerto} 127.0.0.1:${web}`, `MAP portquiz.net 127.0.0.1:${cerrado}`, 'MAP noexiste.test ~NOTFOUND', `MAP *.test:80 127.0.0.1:${web}`, 'MAP *.cloudflare.com 127.0.0.1', 'MAP cloudflare.com 127.0.0.1'].join(', ');
   const ctx = await navegador(EXT, { colorScheme: 'light', viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, acceptDownloads: true }, ['--ignore-certificate-errors', `--host-resolver-rules=${mapa}`]); ctx.setDefaultTimeout(20000);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker'); const id = new URL(sw.url()).host;
   const m = JSON.parse(fs.readFileSync(EXT + '/manifest.json', 'utf8'));
-  ok(id === 'imdgcdkopomfgcdgjmdgfpdcigglmicp' && m.version === '0.0.1', `0) ID fijo ${id}, versión ${m.version}`);
+  ok(id === 'imdgcdkopomfgcdgjmdgfpdcigglmicp' && m.version === '0.0.5', `0) ID fijo ${id}, versión ${m.version}`);
   const errores = [];
   const pg = await ctx.newPage(); pg.on('pageerror', (e) => errores.push(String(e))); pg.on('console', (x) => { if (x.type() === 'error' && !/ERR_|Failed to load/.test(x.text())) errores.push(x.text()); });
   await pg.goto(`chrome-extension://${id}/pagina.html`);

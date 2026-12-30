@@ -171,4 +171,9 @@ export function ponerSesion(usuario, azar = Math.random) {
     return letras[Math.floor(azar() * letras.length)];
   }).join(''));
 }
+// Casi todos los llevan en el usuario. IPRoyal los pone en la contraseña: CLAVE_country-us_session-ab12cd34.
+export const paisDelServidor = (s) => paisDe(s.usuario) || paisDe(s.clave);
+export const conPais = (s, pais) => (paisDe(s.usuario) ? { ...s, usuario: ponerPais(s.usuario, pais) } : { ...s, clave: ponerPais(s.clave || '', pais) });
+export const tieneSesion = (s) => !!(sesionDe(s.usuario) || sesionDe(s.clave));
+export const conSesion = (s) => (sesionDe(s.usuario) ? { ...s, usuario: ponerSesion(s.usuario) } : { ...s, clave: ponerSesion(s.clave || '') });
 export const enTexto = (s) => `${s.tipo}://${s.usuario ? `${encodeURIComponent(s.usuario)}:${encodeURIComponent(s.clave)}@` : ''}${conCorchetes(s.host)}:${s.puerto}`;
