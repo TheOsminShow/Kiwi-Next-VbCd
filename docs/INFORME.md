@@ -2438,7 +2438,7 @@ Con el permiso de Osmin se lanzó **Capturas** varias veces. Todas con la misma 
 | `52819420870` | 25, el mismo archivo | 27 capturas, ningún cierre |
 | `52819442215` | 24 | 27 capturas, ningún cierre |
 | `52823506430` | 25, el mismo archivo | **Buscar un cierre:** 20 vueltas como recién instalada, 120 aperturas, ningún cierre |
-| `52824302463` | r3 | **Buscar un cierre**, para comparar. En marcha al escribir esto |
+| `52824302463` | r3 | **Buscar un cierre**, para comparar: 20 vueltas, 120 aperturas, ningún cierre |
 
 El APK de la 25 es `KiwiNXT-arm64-smalldownload.apk`, con SHA-256 `496d5fe2040e14672cc3f73ffa06feca7e06bf2d0353c9275d44b588c94a7feb`. El de la 24, con el mismo nombre, `68e2dcd26019af549f05b560e18ba475aca885419c4391c45ad10e2527fedc5c`.
 
@@ -2447,6 +2447,7 @@ El APK de la 25 es `KiwiNXT-arm64-smalldownload.apk`, con SHA-256 `496d5fe2040e1
 - El script dijo "la app se cerro" porque no encontró su proceso. Pero tampoco le funcionaba lo demás.
 - Los 14 intentos duraron casi lo mismo, entre 118.2 y 118.9 segundos. Las esperas fijas del script suman 101 segundos solo si Android nunca le pudo leer la pantalla. Con la app cerrada y Android sano, cada lectura tarda poco más de 2 segundos y el intento habría durado unos 70.
 - La orden que cambia el tema de Android, que no pasa por la app, contestó en 41 milésimas de segundo. En las corridas buenas tarda entre 66 y 68.
+- Repetida 120 veces, la 25 salió igual que la r3: ningún cierre en ninguna de las 2.
 
 **Lo que no se sabe:** es una deducción por los tiempos, porque esa corrida no guardó el registro. Tampoco se sabe por qué se cayó Android, ni si la app tuvo algo que ver. Y 20 vueltas sin cierres no descartan una falla muy rara: si saliera en 1 de cada 7 instalaciones, se habría visto casi seguro; si sale en 1 de cada 50, pudo no verse.
 
