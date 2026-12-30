@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="comun.css">
   <script src="tema.js"></script>
   <link rel="stylesheet" href="devkit.css">
+  <link rel="stylesheet" href="consola.css">
 </head>
 <body>
   <header>
@@ -30,6 +31,7 @@
     </div>
     <nav role="tablist" aria-label="Secciones">
       <button role="tab" id="tab-red" data-panel="red" aria-selected="true" aria-controls="panel-red">Red</button>
+      <button role="tab" id="tab-consola" data-panel="consola" aria-selected="false" aria-controls="panel-consola">Consola</button>
       <button role="tab" id="tab-app" data-panel="app" aria-selected="false" aria-controls="panel-app">Aplicación</button>
       <button role="tab" id="tab-fuentes" data-panel="fuentes" aria-selected="false" aria-controls="panel-fuentes">Fuentes</button>
       <button role="tab" id="tab-rend" data-panel="rend" aria-selected="false" aria-controls="panel-rend">Rendimiento</button>
@@ -39,6 +41,7 @@
     <section id="panel-red" role="tabpanel" aria-labelledby="tab-red">
       <div id="red"></div>
     </section>
+    <section id="panel-consola" role="tabpanel" aria-labelledby="tab-consola" hidden></section>
     <section id="panel-app" role="tabpanel" aria-labelledby="tab-app" hidden></section>
     <section id="panel-fuentes" role="tabpanel" aria-labelledby="tab-fuentes" hidden></section>
     <section id="panel-rend" role="tabpanel" aria-labelledby="tab-rend" hidden></section>

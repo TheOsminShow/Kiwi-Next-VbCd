@@ -4,6 +4,7 @@ import { PERFILES } from './perfiles.js';
 import { conectar, enviar, enviarA } from './cdp.js';
 import { pintarPerfiles, pedir } from './perfiles-ui.js';
 import { crearPanelRed } from './red.js';
+import { crearPanelConsola } from './consola.js';
 import { crearPanelAplicacion } from './aplicacion.js';
 import { crearPanelFuentes } from './fuentes.js';
 import { crearPanelRendimiento } from './rendimiento.js';
@@ -26,15 +27,21 @@ cerrarMenusAfuera();
 
 const panelRed = crearPanelRed({ tabId, contenedor: $('red'), avisar, alRecargar: recargar,
   pagina: () => ({ titulo: $('titulo').textContent, url: $('url').textContent }) });
+const panelConsola = crearPanelConsola({ tabId, contenedor: $('panel-consola'), avisar });
 
 chrome.debugger.onEvent.addListener((fuente, metodo, p) => {
   if (fuente.tabId !== tabId) return;
   if (metodo === 'Target.attachedToTarget') { seguirMarco(p.sessionId, p.targetInfo); return; }
   if (metodo === 'Target.targetInfoChanged') { for (const m of marcos.values()) if (m.id === p.targetInfo.targetId) m.url = p.targetInfo.url; return; }
   if (metodo === 'Target.detachedFromTarget') { marcos.delete(p.sessionId); return; }
-  if (fuente.sessionId && !marcos.has(fuente.sessionId)) return;
-  if (fuente.sessionId && !metodo.startsWith('Network.')) return;
-  panelRed.evento(metodo, p, fuente.sessionId);
+  if (fuente.sessionId) {
+    if (!marcos.has(fuente.sessionId)) return;
+    if (metodo.startsWith('Network.')) panelRed.evento(metodo, p, fuente.sessionId);
+    else if (metodo.startsWith('Runtime.') || metodo === 'Log.entryAdded') panelConsola.evento(metodo, p);
+    return;
+  }
+  panelRed.evento(metodo, p);
+  panelConsola.evento(metodo, p);
   if (metodo === 'Page.loadEventFired' && panelAplicacion && !$('panel-app').hidden) panelAplicacion.alCargarPagina();
 });
 
@@ -51,6 +58,7 @@ async function seguirMarco(sesion, info) {
   marcos.set(sesion, { id: info.targetId, url: info.url });
   try {
     await enviarA(tabId, sesion, 'Network.enable');
+    await enviarA(tabId, sesion, 'Runtime.enable');
     if ($('sin-cache').checked) await enviarA(tabId, sesion, 'Network.setCacheDisabled', { cacheDisabled: true });
     await cerrarDocumento(sesion, info.targetId);
   } catch (e) {
@@ -71,6 +79,7 @@ async function prepararConexion() {
   await conectar(tabId);
   await enviar(tabId, 'Network.enable');
   await enviar(tabId, 'Page.enable');
+  await panelConsola.habilitar();
   const { frameTree } = await enviar(tabId, 'Page.getFrameTree');
   panelRed.ponerMarco(frameTree.frame.id);
   await panelRed.reconectar();
@@ -151,6 +160,7 @@ function mostrarSeccion(id) {
     b.setAttribute('aria-selected', String(activa));
     $('panel-' + b.dataset.panel).hidden = !activa;
   }
+  if (id === 'consola') panelConsola.mostrar();
   if (id === 'app') {
     if (!panelAplicacion) panelAplicacion = crearPanelAplicacion({ tabId, contenedor: $('panel-app'), avisar, marcosExternos: () => [...marcos.values()] });
     panelAplicacion.cargar();
@@ -187,4 +197,4 @@ if (!Number.isInteger(tabId) || tabId <= 0) {
 
 // Para las pruebas automaticas.
 globalThis.kiwiDevKitPagina = { peticiones: panelRed.peticiones, tiempos: panelRed.tiempos, curl: panelRed.curl, har: panelRed.har, mostrarSeccion,
-  aplicacion: () => panelAplicacion, fuentes: () => panelFuentes, rendimiento: () => panelRendimiento };
+  consola: () => panelConsola, aplicacion: () => panelAplicacion, fuentes: () => panelFuentes, rendimiento: () => panelRendimiento };
