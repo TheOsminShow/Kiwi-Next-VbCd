@@ -2211,6 +2211,8 @@ Osmin entregó 2 investigaciones sobre cómo llegar a un proxy en redes que bloq
 - **Un archivo PAC con una letra acentuada, aunque sea en un comentario, lo rechaza `chrome.proxy`** y deja de funcionar todo.
 - **El dominio gratis (sslip.io) comparte un límite de certificados por semana** entre todos los que lo usan. Let's Encrypt se lo ha subido muchas veces, según su autor, pero se puede llenar. Por eso la guía sugiere uno propio.
 
+- **La medida de los 44 px volvió a fallar en el Chrome 153 de GitHub,** por lo mismo de 10.85, en 2 pruebas nuevas. Ahora `conElDedo`, en `pruebas/devkit/util.js`, activa el modo táctil y confirma que quedó puesto. De paso se vio que `red-bloqueada` buscaba los botones en un lugar que no existe y pasaba sin medir nada: ahora también cuenta cuántos midió.
+
 **Qué se probó**
 
 - 812 comprobaciones: 421 de las extensiones, en un Chromium 159 de escritorio, y 391 de los scripts. Las nuevas son `tema-cambio`, `red-bloqueada`, `disfraz` y `vps`.

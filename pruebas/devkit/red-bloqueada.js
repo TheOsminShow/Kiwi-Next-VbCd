@@ -1,7 +1,7 @@
 // "Qué bloquea esta red" de Kiwi NXT Proxy, contra una red de mentira que bloquea de maneras distintas:
 // por DNS, por el nombre del sitio, por IP, por puerto, por protocolo, con la "cortina" de 16 KB, abriendo
 // las conexiones seguras, con portal y sin internet. Nada entra a internet.
-const { RAIZ, TMP, ok, navegador, terminar, romper } = require('./util.js');
+const { RAIZ, TMP, ok, navegador, conElDedo, terminar, romper } = require('./util.js');
 const { certificado, puertoCerrado, escuchar } = require('./proxies.js');
 const net = require('net'); const https = require('https'); const http = require('http'); const dgram = require('dgram'); const os = require('os'); const crypto = require('crypto'); const fs = require('fs'); const path = require('path');
 
@@ -114,8 +114,9 @@ function nombreDelSaludo(d) {
   await pg.locator('#d-revisar').tap(); await pg.locator('#d-salida .veredicto').waitFor({ timeout: 45000 });
   const pantalla = await pg.evaluate(() => ({ tipos: document.querySelector('#d-salida .veredicto').dataset.tipos, salidas: [...document.querySelectorAll('.salidas > li')].map((x) => x.dataset.id), pasos: [...document.querySelectorAll('#d-salida .pasos li')].map((x) => x.textContent).join('|'), sobra: document.documentElement.scrollWidth - innerWidth }));
   ok(pantalla.tipos === 'sni puertos' && pantalla.salidas[0] === 'vps-https' && /UDP \(Hysteria2, TUIC\)pasa/.test(pantalla.pasos), `10) en la pantalla: el tipo, qué hacer y el UDP probado de verdad (${pantalla.tipos}; ${pantalla.salidas.join()})`);
-  const mal = []; for (const width of [320, 412]) { await pg.setViewportSize({ width, height: 800 }); await pg.waitForTimeout(100); const m = await pg.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth, bajos: [...document.querySelectorAll('#s-red button, #s-red summary')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent) })); if (m.sobra > 0 || m.bajos.length) mal.push(`${width}: ${JSON.stringify(m)}`); }
-  ok(!mal.length, `10) cabe en 320 px y los botones miden 44 px o más ${mal.join(' ')}`);
+  const dedo = await conElDedo(pg); let medidos = 0; // sin contarlos, un selector equivocado pasaría siempre
+  const mal = []; for (const width of [320, 412]) { await pg.setViewportSize({ width, height: 800 }); await pg.waitForTimeout(100); const m = await pg.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth, vistos: [...document.querySelectorAll('#red button, #red summary')].filter((b) => b.offsetParent).length, bajos: [...document.querySelectorAll('#red button, #red summary')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent) })); medidos += m.vistos; if (m.sobra > 0 || m.bajos.length) mal.push(`${width}: ${JSON.stringify(m)}`); }
+  ok(dedo && medidos > 8 && !mal.length, `10) cabe en 320 px y los botones miden 44 px o más (${medidos} medidos) ${mal.join(' ')}`);
   const guardado = JSON.stringify(await sw.evaluate(() => chrome.storage.local.get(null)));
   ok(!/192\.0\.2\.50|203\.0\.113/.test(guardado), '10) no guarda tu IP ni las de los sitios');
   if (process.env.CAPTURAS) for (const [t, w] of [['light', 412], ['dark', 412]]) { await pg.setViewportSize({ width: w, height: 1900 }); await pg.emulateMedia({ colorScheme: t }); await pg.waitForTimeout(200); await pg.screenshot({ path: `${process.env.CAPTURAS}/red-${t}.png` }); }

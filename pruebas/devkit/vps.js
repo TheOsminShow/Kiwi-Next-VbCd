@@ -1,6 +1,6 @@
 // Guías de Kiwi NXT Proxy: el guion que deja listo un VPS, lo que va en el teléfono y el asistente.
 // No crea ningún servidor. Con los programas de verdad se prueba en vps-real.js.
-const { TMP, ok, romper } = require('./util.js');
+const { TMP, ok, conElDedo, romper } = require('./util.js');
 const { abrir } = require('./proxy-util.js');
 const { certificado, escuchar } = require('./proxies.js');
 const { execFileSync, spawnSync } = require('child_process'); const fs = require('fs'); const path = require('path'); const https = require('https'); const crypto = require('crypto');
@@ -72,14 +72,14 @@ const { execFileSync, spawnSync } = require('child_process'); const fs = require
 
   // 4) Se conserva, cabe y se borra
   await pg.reload(); await pg.waitForSelector('#guias:not([hidden]) [data-guia="https"]'); ok(await pg.locator('#vh-guion').inputValue() === guion, '4) al volver sigue el mismo guion');
-  const mal = [];
+  const dedo = await conElDedo(pg); const mal = [];
   for (const width of [320, 412]) {
     await pg.setViewportSize({ width, height: 800 }); await pg.evaluate(() => { for (const d of document.querySelectorAll('#guias details')) d.open = true; }); await pg.waitForTimeout(150);
-    const m = await pg.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth, bajos: [...document.querySelectorAll('nav button, #guias button, #guias summary, #guias select, #guias a, #guias input')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.textContent || b.id), cortado: [...document.querySelectorAll('nav button')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent) }));
+    const m = await pg.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth, bajos: [...document.querySelectorAll('nav button, #guias button, #guias summary, #guias select, #guias a, #guias input')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < (b.tagName === 'A' ? 40 : 44)).map((b) => b.textContent || b.id), cortado: [...document.querySelectorAll('nav button')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent) }));
     if (m.sobra > 0 || m.bajos.length || m.cortado.length) mal.push(`${width}: ${JSON.stringify(m)}`);
     if (process.env.CAPTURAS) await pg.screenshot({ path: `${process.env.CAPTURAS}/guias-${width}.png`, fullPage: true, animations: 'disabled' });
   }
-  ok(!mal.length, `4) las 5 pestañas y las guías caben en 320 px ${mal.join(' ')}`);
+  ok(dedo && !mal.length, `4) las 5 pestañas y las guías caben en 320 px ${mal.join(' ')}`);
   ok(await pg.evaluate(() => [...document.querySelectorAll('#guias a')].every((a) => a.protocol === 'https:' && a.rel === 'noreferrer')), '4) los enlaces no dicen de dónde vienen');
   await pg.evaluate(() => { location.hash = '#mas'; location.reload(); }); await pg.waitForSelector('#borrar-todo button'); const b = pg.locator('#borrar-todo button'); await b.tap(); await b.tap(); await pg.waitForTimeout(500);
   ok(await pg.evaluate(async () => Object.keys(await chrome.storage.local.get(['vps', 'ruido', 'redes'])).length === 0), '4) Borrar todo borra también las claves del VPS');

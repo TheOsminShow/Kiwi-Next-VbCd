@@ -1,6 +1,6 @@
 // Opciones de Kiwi NXT Proxy contra bloqueos: qué caminos usar, buscar un camino, lo que se sabe de cada
 // proveedor y el ruido en la conexión. Con proxies de mentira: nada entra a internet.
-const { ok, romper } = require('./util.js');
+const { ok, conElDedo, romper } = require('./util.js');
 const { abrir } = require('./proxy-util.js');
 
 (async () => {
@@ -75,7 +75,8 @@ const { abrir } = require('./proxy-util.js');
   await sw.evaluate(() => { globalThis.pedidos = []; const f = globalThis.fetch; globalThis.fetch = (u, o) => { globalThis.pedidos.push(String(u)); return f(u, o); }; }); await titulo(); await pg.waitForTimeout(800);
   const sueltos = await sw.evaluate(() => globalThis.pedidos); ok(!sueltos.length, `4) sin proxy puesto no hace nada: nunca sale con tu IP ${sueltos.join()}`);
   if (process.env.CAPTURAS) { await pg.setViewportSize({ width: 412, height: 1500 }); await pg.waitForTimeout(200); await pg.screenshot({ path: `${process.env.CAPTURAS}/mas.png` }); }
+  const dedo = await conElDedo(pg);
   const mal = []; for (const width of [320, 412]) { await pg.setViewportSize({ width, height: 800 }); await pg.waitForTimeout(100); const d = await pg.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth, bajos: [...document.querySelectorAll('#mas button, #mas summary, #mas select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent || b.id) })); if (d.sobra > 0 || d.bajos.length) mal.push(`${width}: ${JSON.stringify(d)}`); }
-  ok(!mal.length, `5) cabe en 320 px y los botones miden 44 px o más ${mal.join(' ')}`);
+  ok(dedo && !mal.length, `5) cabe en 320 px y los botones miden 44 px o más ${mal.join(' ')}`);
   void page; await x.cerrar('disfraz');
 })().catch(romper);
