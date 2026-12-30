@@ -9,7 +9,7 @@ set -euo pipefail
 ABRIR="$1"; CAPTURAS="$2"; SALIDA="$3"
 mkdir -p "$SALIDA" "$CAPTURAS"
 [[ ! -f "$ABRIR/informe.txt" ]] || cp "$ABRIR/informe.txt" "$SALIDA/"
-for t in capturas.txt cierre.txt; do [[ ! -f "$CAPTURAS/$t" ]] || cp "$CAPTURAS/$t" "$SALIDA/"; done
+for t in "$CAPTURAS"/{capturas,reaperturas,cierre*}.txt; do [[ ! -f "$t" ]] || cp "$t" "$SALIDA/"; done
 if grep -q '^FALLA' "$ABRIR/informe.txt" 2>/dev/null; then cp "$ABRIR"/*-logcat.txt "$ABRIR"/*-cierres.txt "$SALIDA/" 2>/dev/null || true; fi
 
 en_orden() { find "$1" -maxdepth 1 -name "$2" -printf '%T@ %p\n' 2>/dev/null | sort -n | cut -d' ' -f2-; }   # como se tomaron
@@ -27,7 +27,7 @@ fi
   echo "APK: ${ORIGEN:-no se sabe}. Bajalas abajo, en **Artifacts**: \`todas.webp\` las trae juntas."
   echo
   echo '```'
-  for t in "$SALIDA/informe.txt" "$SALIDA/capturas.txt"; do [[ ! -f "$t" ]] || cat "$t"; done
+  for t in "$SALIDA"/{informe,capturas,reaperturas}.txt; do [[ ! -f "$t" ]] || cat "$t"; done
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 

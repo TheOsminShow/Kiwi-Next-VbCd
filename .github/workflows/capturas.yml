@@ -30,6 +30,11 @@ on:
         required: false
         default: false
         type: boolean
+      reaperturas:
+        description: 'Buscar un cierre que solo sale a veces: cuantas vueltas (20 son unos 20 minutos). Vacio = tomar las capturas'
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: capturas
@@ -78,8 +83,18 @@ jobs:
           bash scripts/11-probar-apk.sh "$APK" --equipo "$SERIE" --espera 15 \
             --salida "$RUNNER_TEMP/abrir" --herramienta "$(cat "$RUNNER_TEMP/herramienta")"
 
+      - name: Buscar cierres al reabrir
+        if: inputs.reaperturas != ''
+        shell: bash
+        env:
+          VUELTAS: ${{ inputs.reaperturas }}
+        run: |
+          SITIO="$(bash .github/scripts/kn-sitio.sh "$RUNNER_TEMP/sitio" "${IDIOMA%%-*}")"
+          bash .github/scripts/kn-reabrir.sh "$RUNNER_TEMP/capturas" "$SITIO" "$VUELTAS"
+
       - name: Tomar las capturas
         id: tomar
+        if: inputs.reaperturas == ''
         shell: bash
         env:
           RUTAS: ${{ inputs.rutas }}

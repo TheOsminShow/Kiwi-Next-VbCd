@@ -14,6 +14,7 @@ Todo puede quedarse como está. Si quieres cambiar algo:
 | **Idioma** | `es-419` (Latinoamérica), `es` (España) o `en-US` |
 | **Pantallas extra** | Lo que tocarías desde el menú. Cada paso va separado con `>`, y cada pantalla con `;` |
 | **Con estilos** | Marca la casilla para tomar esas pantallas extra también con la interfaz limpia, el tema oscuro y Negro puro. Agrega unos 6 minutos |
+| **Buscar un cierre** | Vacío: toma las capturas. `20`: no toma capturas, y en unos 20 minutos abre y cierra la app unas 120 veces para encontrar un cierre que solo sale a veces |
 
 Ejemplo de pantallas extra:
 
@@ -50,6 +51,7 @@ Siempre salen estas:
 | Falla **Instalar, abrir y reabrir** | Kiwi NXT se cerró. Ese APK tiene un problema: el ZIP trae el registro |
 | Falla **Tomar las capturas** | Faltó alguna pantalla. `capturas.txt` dice cuál, y `falta-….webp` muestra lo que había. Las demás sí salieron |
 | `capturas.txt` dice **la app se cerro al abrir** | Ese APK tiene un problema: no lo publiques. Debajo sale el motivo, y `cierre.txt` trae lo que anotó Android. Con 3 cierres seguidos ya no intenta las demás pantallas |
+| Falla **Buscar cierres al reabrir** | Kiwi NXT se cerró en alguna vuelta. `reaperturas.txt` dice en cuál, con el motivo, y si es por algo guardado, qué archivo es. `cierre-….txt` trae lo que anotó Android |
 | La barra dice `localhost:8099` en vez de `cafe.example` | La página de prueba no se pudo abrir con su nombre. Las capturas sirven para revisar, pero no para el README. Vuelve a lanzarlo |
 | Falla **Arrancar Android 15** | Fue la máquina de GitHub, no tu APK. Vuelve a lanzarlo |
 
