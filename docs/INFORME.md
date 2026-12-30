@@ -2378,3 +2378,34 @@ Falta verlo en un teléfono: basta abrir la ficha de una extensión en `chromewe
 - `scripts/06-probar-version.sh`: todos entran, menos `proteccion-5`, que aquí no se puede revisar por lo mismo de 10.83. En GitHub sí se revisa.
 
 **Sin probar:** el C++ de los 2 archivos que cambian no se compiló, porque aquí no se puede bajar todo lo que pide. Tampoco hay APK, ni prueba en un teléfono, ni medida de la batería.
+
+### 10.90 La corrida 24 terminó: primer APK con lo de 10.83 a 10.86 (30 dic 2026)
+
+**Lo siguiente:** probar el APK antes de publicarlo. Primero que abra y se reabra (flujo **Capturas**, con `24` en `version`, si Osmin da permiso) y después las listas de 10.85, 10.86 y `docs/PARCHES-HELIUM.md`, sección 7, en un teléfono. No está en Releases.
+
+Con el permiso de Osmin, la corrida `52659334730` salió de `main` (commit `65d6fa6`) y continuó la `52351964199`. Terminó bien en 5 horas y 46 minutos.
+
+| Dato | Valor |
+|---|---|
+| Chromium | 159.0.8154.112, solo arm64 |
+| Tramo 1 | 4 h 59 min. Se le acabó el tiempo en el paso 12,172 de 12,178, durante la unión final |
+| Tramo 2 | 45 min: unión de `libchrome.so`, APK, firma y árbol guardado |
+| Archivos | `KiwiNXT-arm64-smalldownload.apk` (183 MB) y `KiwiNXT-arm64-smallinstall.apk` (306 MB), casi lo mismo que la r3 |
+| Firma | `e1f8e92f...`, la misma de siempre: se instala encima de la r3 sin borrar datos |
+| SHA-256 del zip | `1091ce91139a4b0da27e1036da1bd8dd83b66551b326eb603620a10c31f05197`. El de cada APK va adentro, en `sha256.txt` |
+| Extensiones incluidas | DevKit 0.2.5, Tienda 0.2.5, Proxy 0.0.5, Tamper Dev 2.1.0 y uBlock Origin 1.78.2 |
+
+**Lo que no trae:** la Consola del DevKit 0.2.5b ni **Seguir activo en segundo plano** (10.88 y 10.89). Llegaron a `main` con los pull requests 85 y 86, cuando esta corrida ya había empezado.
+
+**Qué se aprendió**
+
+- **El arreglo de 10.87 funciona con el árbol real.** Los parches se pusieron al día en 24 segundos, con la huella que dio el ensayo.
+- **Los 17 parches nuevos compilan,** los de C++ y los de Java. En los registros de los 2 tramos no hay ningún error.
+- **Continuar no siempre es rápido.** Estos parches tocan archivos que usa mucho código, y hubo que rehacer unos 20,500 pasos de los 91,800 de una compilación de cero. El cálculo de 3 a 6 horas se cumplió por poco.
+- **Un tramo lleno dura cerca de 5 horas, no 4 y media.** Las 4.5 son solo para compilar: aparte van bajar y guardar el árbol.
+
+**Qué se revisó:** los registros completos de los 2 tramos, la firma, los tamaños y que el parche de las extensiones esté al día.
+
+**Sin probar:** que abra. El APK no se pudo bajar en esta sesión, porque su red no permite el servidor donde GitHub guarda los archivos de las corridas. Por eso tampoco se miró por dentro. Las versiones de las extensiones salen del parche que se compiló.
+
+El árbol terminado quedó guardado en esa corrida hasta el 2 de enero a la 1:45 de la mañana, hora de El Salvador. Hasta entonces, un arreglo se puede compilar con `52659334730` en `continuar_run`.
