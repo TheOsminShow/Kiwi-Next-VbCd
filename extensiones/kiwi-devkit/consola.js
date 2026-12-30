@@ -109,7 +109,7 @@ export function crearPanelConsola({ tabId, contenedor, avisar }) {
   function pintarChips() {
     const c = cuenta();
     ponerPestanas(chips, ...FILTROS.map(([id, nombre]) => el('button', {
-      type: 'button', clase: 'chip', role: 'tab', 'aria-selected': String(id === filtro), 'data-filtro': id,
+      type: 'button', clase: 'chip', role: 'tab', 'aria-selected': String(id === filtro), 'data-filtro-consola': id,
       texto: `${nombre} ${c[id] || 0}`, onclick: () => { filtro = id; repintar(); },
     })));
   }

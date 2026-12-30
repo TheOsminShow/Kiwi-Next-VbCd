@@ -106,19 +106,19 @@ const errores = [];
   ok(rej && rej.nivel === 'error' && /Uncaught \(in promise\) Error: promesa rota/.test(rej.texto), '4) promesa rechazada: ' + (rej && rej.texto));
 
   // 5) Filtros por nivel, búsqueda y teclas del REPL.
-  await dk.click('#consola-filtros .chip[data-filtro="error"]');
+  await dk.click('#consola-filtros .chip[data-filtro-consola="error"]');
   let vis = await filas();
   ok(vis.length > 0 && vis.every(x => x.nivel === 'error'), `5) filtro Errores: ${vis.length} visibles, todos error`);
-  await dk.click('#consola-filtros .chip[data-filtro="todo"]');
+  await dk.click('#consola-filtros .chip[data-filtro-consola="todo"]');
   await dk.fill('#consola-buscar', 'cuidado');
   vis = await filas();
   ok(vis.length === 1 && vis[0].texto === 'cuidado', '5) buscar "cuidado": ' + vis.map(x => x.texto).join(', '));
   await dk.fill('#consola-buscar', '');
-  await dk.click('#consola-filtros .chip[data-filtro="aviso"]');
+  await dk.click('#consola-filtros .chip[data-filtro-consola="aviso"]');
   vis = await filas();
   ok(vis.length === 1 && vis[0].tipo === 'warning', '5) filtro Avisos: ' + vis.map(x => x.texto).join(', '));
-  await dk.click('#consola-filtros .chip[data-filtro="todo"]');
-  const chipTodo = await dk.textContent('#consola-filtros .chip[data-filtro="todo"]');
+  await dk.click('#consola-filtros .chip[data-filtro-consola="todo"]');
+  const chipTodo = await dk.textContent('#consola-filtros .chip[data-filtro-consola="todo"]');
   ok(/^Todo \d+$/.test(chipTodo), '5) contador del chip: ' + chipTodo);
 
   await dk.fill('#consola-entrada', '');
