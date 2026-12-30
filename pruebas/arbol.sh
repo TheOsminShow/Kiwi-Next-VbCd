@@ -11,6 +11,7 @@ O="$T/original"; mkdir -p "$O/chrome" "$O/ui"
 for f in chrome/a.cc chrome/b.cc chrome/c.cc ui/d.cc; do
   for i in $(seq 1 60); do echo "$f linea $i"; done > "$O/$f"
 done
+sed -i '30s#$# http://a.gstatic.com/x#' "$O/ui/d.cc"  # para la segunda sustitucion de dominios
 
 # parche SALIDA ARCHIVO LINEA TEXTO [ARCHIVO LINEA TEXTO]...: cambia esas lineas del original
 parche() {
@@ -56,14 +57,22 @@ de_cero() {
   grep -v '^#' "$1/patches/series" | while read -r p; do
     patch -p1 -s --no-backup-if-mismatch -d "$2/src" < "$1/patches/$p" || echo "NO ENTRA $p"
   done
+  if [[ -f "$1/domain_sub_2.list" ]]; then  # despues de los parches, como build.sh
+    mkdir -p "$2/ungoogled-chromium"
+    echo 'gstatic([A-Za-z\-]*?\\*?)\.com#95tat1c\g<1>.qjz9zk' > "$2/ungoogled-chromium/domain_regex.list"
+    (cd "$2/src" && xargs sed -i 's/gstatic\.com/95tat1c.qjz9zk/g' < "$1/domain_sub_2.list")
+  fi
   { echo 'ugc=1'; cat "$1/android_flags.gn" "$1/android_flags.release.gn"; echo 'llave="x"'; echo 'target_cpu="arm64"'; } > "$out/args.gn"
   printf 'build x\nfingerprint %s\n' "$(huella "$1")" > "$out/.build-stamp"
   find "$2/src" -type f -exec touch -d '2026-01-01' {} +
 }
 # escenario NOMBRE [github]: arbol compilado con la base normal; deja V (vieja), N (nueva), W (arbol)
+# Con DOMINIOS=1, la base cambia los dominios de ui/d.cc despues de los parches.
 escenario() {
   E="$T/$1"; V="$E/vieja"; N="$E/nueva"; W="$E/arbol"; mkdir -p "$E"
-  base "$V"; base "$N"; de_cero "$V" "$W"
+  base "$V"; base "$N"
+  [[ -z "${DOMINIOS:-}" ]] || echo ./ui/d.cc | tee "$V/domain_sub_2.list" > "$N/domain_sub_2.list"
+  de_cero "$V" "$W"
   if [[ "${2:-}" == github ]]; then UGC_WORK="$W" KN_UCA="$V" bash "$A" --anotar > /dev/null
   else cp -a "$V/." "$W/"; fi
   cp -a "$W/src" "$E/src-antes"
@@ -169,4 +178,23 @@ parche "$N/patches/KiwiNext/helium/core/k3.patch" chrome/b.cc 50 'kiwi 3'
 echo KiwiNext/helium/core/k3.patch >> "$N/patches/series"
 ok "nota de antes y un parche nuevo en una subcarpeta: sigue" sale 0
 ok "nota de antes y un parche nuevo en una subcarpeta: queda como de cero" como_de_cero
+
+DOMINIOS=1 escenario dominios github
+parche "$N/patches/KiwiNext/k3.patch" ui/d.cc 30 'sin esa direccion' ui/d.cc 33 'otra http://b.gstatic.com/y'
+echo KiwiNext/k3.patch >> "$N/patches/series"
+ok "un parche nuevo quita un dominio que el arbol ya tiene cambiado: sigue" sale 0
+ok "un parche nuevo quita un dominio que el arbol ya tiene cambiado: queda como de cero" como_de_cero
+ok "el dominio que agrega ese parche tambien queda cambiado" tiene "$W/src/ui/d.cc" 'b.95tat1c.qjz9zk/y'
+
+DOMINIOS=1 escenario dominios2 github
+sed -i '/k1.patch/d' "$N/patches/series"; rm "$N/patches/KiwiNext/k1.patch"
+parche "$N/patches/Base/dos.patch" chrome/a.cc 25 'base dos' ui/d.cc 28 'base dos, cerca del dominio'
+ok "un parche cambia de lugar junto a un dominio cambiado: sigue" sale 0
+ok "un parche cambia de lugar junto a un dominio cambiado: queda como de cero" como_de_cero
+
+DOMINIOS=1 escenario dominios3 github
+rm "$W/ungoogled-chromium/domain_regex.list"
+parche "$N/patches/Base/dos.patch" chrome/a.cc 25 'base dos' ui/d.cc 28 'base dos, cerca del dominio'
+ok "no estan las reglas de los dominios: pide empezar de cero" sale 3
+ok "no estan las reglas de los dominios: no toca nada" sin_tocar
 fin
