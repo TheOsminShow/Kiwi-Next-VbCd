@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba del ruido en los gráficos</title>
+<!--
+  Kiwi NXT: lee el mismo dibujo por cada camino que tiene una página en WebGL y en WebGPU, y
+  dice en cuáles el navegador cambió algún punto. El dibujo se calcula con números exactos,
+  así que cualquier diferencia es ruido. No envía nada a ningún sitio.
+  Se abre con "Abrir archivo" en el teléfono, o desde cualquier dirección https.
+-->
+<style>
+  :root { color-scheme: light dark; --gris: #6b7280; --linea: #8884; --bien: #15803d; --mal: #b91c1c; }
+  @media (prefers-color-scheme: dark) { :root { --gris: #9ca3af; --bien: #4ade80; --mal: #f87171; } }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 720px; padding: 20px 16px 48px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 28px 0 6px; }
+  p { margin: 6px 0; }
+  .nota, small { color: var(--gris); font-size: .88rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { border-top: 1px solid var(--linea); display: grid; gap: 2px 12px; grid-template-columns: 1fr auto; padding: 10px 0; }
+  li small { grid-column: 1 / -1; }
+  b.bien { color: var(--bien); } b.mal { color: var(--mal); } b.gris { color: var(--gris); }
+  label { display: inline-flex; align-items: center; gap: 8px; margin: 12px 16px 0 0; min-height: 44px; }
+  input { height: 20px; width: 20px; }
+  canvas { border: 1px solid var(--linea); height: 64px; image-rendering: pixelated; margin: 8px 8px 0 0; width: 64px; }
+</style>
+<h1>Prueba del ruido en los gráficos</h1>
+<p>Marca el perfil que tienes en Ajustes, Privacidad y seguridad, y mira si todo dice <b class="bien">Bien</b>.</p>
+<label><input type="radio" name="perfil" value="helium" checked> Predeterminado (Helium)</label>
+<label><input type="radio" name="perfil" value="kiwi"> Privacidad Kiwi</label>
+<p id="resumen" class="nota">Leyendo...</p>
+<div id="dibujos"></div>
+<h2>WebGL</h2><ul id="webgl"></ul>
+<h2>WebGPU</h2><ul id="webgpu"></ul>
+<h2>Lo que la página sabe de tu teléfono</h2><ul id="datos"></ul>
+<script>
+'use strict';
+const LADO = 64, PUNTOS = LADO * LADO;
+const SIEMPRE = 'siempre', KIWI = 'kiwi', NUNCA = 'nunca';
+const resultados = [], datos = {};
+
+// El color exacto de cada punto, contando y desde donde cuente cada interfaz.
+const color = (x, y) => [(x * 3 + y * 5) % 256, (x * 7 + y * 2 + 40) % 256, (x + y * 11 + 90) % 256, 255];
+
+// Cuántos puntos de `lee(x, y)` no son como se dibujaron. El ruido mueve muy poco cada color,
+// así que una diferencia grande es otra cosa: que el dibujo no salió.
+function cambiados(lee, azulPrimero = false) {
+  let n = 0, mayor = 0;
+  for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) {
+    const c = color(x, y), v = lee(x, y);
+    if (azulPrimero) [v[0], v[2]] = [v[2], v[0]];
+    const d = Math.max(...c.map((k, i) => Math.abs(k - v[i])));
+    if (d) n++;
+    mayor = Math.max(mayor, d);
+  }
+  if (mayor > 8) falta(`El dibujo no salió (diferencia de ${mayor})`);
+  return n;
+}
+const desde = (bytes, fila = LADO * 4, inicio = 0) => (x, y) =>
+  Array.from(bytes.subarray(inicio + y * fila + x * 4, inicio + y * fila + x * 4 + 4));
+
+async function probar(grupo, nombre, cuando, explica, leer) {
+  const r = { grupo, nombre, cuando, explica };
+  try { Object.assign(r, await leer()); } catch (e) { r.falta = e.message || String(e); }
+  resultados.push(r);
+  pintar();
+}
+const falta = t => { throw new Error(t); };
+
+// Lee un PNG sin pasar por otro canvas, porque leer ese también le pondría ruido.
+async function puntosDePng(blob) {
+  const b = new Uint8Array(await blob.arrayBuffer()), v = new DataView(b.buffer);
+  let ancho, alto, canales; const partes = [];
+  for (let i = 8; i < b.length;) {
+    const n = v.getUint32(i), tipo = String.fromCharCode(...b.subarray(i + 4, i + 8));
+    if (tipo === 'IHDR') { ancho = v.getUint32(i + 8); alto = v.getUint32(i + 12); canales = b[i + 17] === 6 ? 4 : 3; }
+    if (tipo === 'IDAT') partes.push(b.subarray(i + 8, i + 8 + n));
+    i += n + 12;
+  }
+  const crudo = new Uint8Array(await new Response(
+    new Blob(partes).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  const fila = ancho * canales, sale = new Uint8Array(ancho * alto * 4).fill(255);
+  let antes = new Uint8Array(fila);
+  for (let y = 0; y < alto; y++) {
+    const filtro = crudo[y * (fila + 1)], esta = crudo.slice(y * (fila + 1) + 1, (y + 1) * (fila + 1));
+    for (let i = 0; i < fila; i++) {
+      const izq = i >= canales ? esta[i - canales] : 0, arr = antes[i], esq = i >= canales ? antes[i - canales] : 0;
+      const p = izq + arr - esq, pa = Math.abs(p - izq), pb = Math.abs(p - arr), pc = Math.abs(p - esq);
+      esta[i] += [0, izq, arr, (izq + arr) >> 1, pa <= pb && pa <= pc ? izq : pb <= pc ? arr : esq][filtro];
+    }
+    for (let x = 0; x < ancho; x++) for (let c = 0; c < canales; c++) sale[(y * ancho + x) * 4 + c] = esta[x * canales + c];
+    antes = esta;
+  }
+  return sale;
+}
+function lienzo() {
+  const c = document.createElement('canvas');
+  c.width = c.height = LADO;
+  document.getElementById('dibujos').append(c);
+  return c;
+}
+const png = c => new Promise((si, no) => c.toBlob(b => b ? si(b) : no(new Error('El canvas no dio la imagen')), 'image/png'));
+
+async function webgl() {
+  const c = lienzo(), gl = c.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  if (!gl) return probar('webgl', 'WebGL 2', NUNCA, '', () => falta('Este navegador no lo tiene encendido'));
+  const programa = (fragmento) => {
+    const p = gl.createProgram();
+    for (const [tipo, texto] of [[gl.VERTEX_SHADER, `#version 300 es
+      void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1); }`],
+      [gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; precision highp int; out vec4 o; ${fragmento}`]]) {
+      const s = gl.createShader(tipo); gl.shaderSource(s, texto); gl.compileShader(s); gl.attachShader(p, s);
+    }
+    gl.linkProgram(p); gl.useProgram(p); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const DIBUJO = `void main() { ivec2 p = ivec2(gl_FragCoord.xy);
+    o = vec4(ivec4((p.x * 3 + p.y * 5) % 256, (p.x * 7 + p.y * 2 + 40) % 256, (p.x + p.y * 11 + 90) % 256, 255)) / 255.; }`;
+  gl.viewport(0, 0, LADO, LADO);
+  programa(DIBUJO);
+  const leer = (...a) => gl.readPixels(0, 0, LADO, LADO, gl.RGBA, gl.UNSIGNED_BYTE, ...a);
+
+  await probar('webgl', 'La imagen del canvas', SIEMPRE, 'toBlob y toDataURL', async () => {
+    const p = await puntosDePng(await png(c));
+    return { n: cambiados((x, y) => desde(p)(x, LADO - 1 - y)) };
+  });
+  await probar('webgl', 'Los puntos de la pantalla', SIEMPRE, 'readPixels', () => {
+    const p = new Uint8Array(PUNTOS * 4); leer(p);
+    return { n: cambiados(desde(p)) };
+  });
+  await probar('webgl', 'Los puntos, con espacio entre las filas', SIEMPRE, 'readPixels con PACK_ROW_LENGTH y PACK_SKIP', () => {
+    const p = new Uint8Array(100 * 4 * (LADO + 3)).fill(7);
+    gl.pixelStorei(gl.PACK_ROW_LENGTH, 100); gl.pixelStorei(gl.PACK_SKIP_ROWS, 2); gl.pixelStorei(gl.PACK_SKIP_PIXELS, 5);
+    leer(p);
+    for (const k of [gl.PACK_ROW_LENGTH, gl.PACK_SKIP_ROWS, gl.PACK_SKIP_PIXELS]) gl.pixelStorei(k, 0);
+    const inicio = (2 * 100 + 5) * 4;
+    let fuera = 0;
+    p.forEach((v, i) => { const d = i - inicio; if ((d < 0 || d % 400 >= LADO * 4 || d >= 400 * LADO) && v !== 7) fuera++; });
+    if (fuera) falta(`Cambió ${fuera} datos que no son del dibujo`);
+    return { n: cambiados(desde(p, 400, inicio)) };
+  });
+  const bufer = (bytes, destino = gl.PIXEL_PACK_BUFFER) => {
+    const b = gl.createBuffer(); gl.bindBuffer(destino, b); gl.bufferData(destino, bytes, gl.STREAM_READ); return b;
+  };
+  await probar('webgl', 'Los puntos, a través de un búfer', SIEMPRE, 'readPixels a PIXEL_PACK_BUFFER y getBufferSubData', () => {
+    bufer(PUNTOS * 4 + 64); leer(64);
+    const p = new Uint8Array(PUNTOS * 4 + 64);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, p);
+    if (p.subarray(0, 64).some(v => v)) falta('Cambió datos que no son del dibujo');
+    return { n: cambiados(desde(p, LADO * 4, 64)) };
+  });
+  await probar('webgl', 'Los puntos, a través de dos búferes', SIEMPRE, 'copyBufferSubData en medio', () => {
+    bufer(PUNTOS * 4 + 16, gl.COPY_WRITE_BUFFER);
+    gl.copyBufferSubData(gl.PIXEL_PACK_BUFFER, gl.COPY_WRITE_BUFFER, 64, 16, PUNTOS * 4);
+    const p = new Uint8Array(PUNTOS * 4 + 16);
+    gl.getBufferSubData(gl.COPY_WRITE_BUFFER, 0, p);
+    return { n: cambiados(desde(p, LADO * 4, 16)) };
+  });
+  await probar('webgl', 'Datos escritos encima de la imagen', NUNCA, 'bufferSubData en el mismo búfer', () => {
+    const datos = new Uint8Array(4096).map((_, i) => i * 31);
+    gl.bufferSubData(gl.PIXEL_PACK_BUFFER, 512, datos);
+    const p = new Uint8Array(4096); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 512, p);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
+    return { n: p.filter((v, i) => v !== datos[i]).length };
+  });
+  await probar('webgl', 'Un solo punto', NUNCA, 'Los juegos lo usan para saber qué tocaste', () => {
+    let n = 0; const p = new Uint8Array(4);
+    for (let i = 0; i < 40; i++) {
+      gl.readPixels(i, i, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p);
+      if (color(i, i).some((k, j) => k !== p[j])) n++;
+    }
+    return { n };
+  });
+  const textura = formato => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, formato, LADO, LADO);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  };
+  await probar('webgl', 'Un dibujo que no se ve', KIWI, 'readPixels de una textura', () => {
+    textura(gl.RGBA8); programa(DIBUJO);
+    const p = new Uint8Array(PUNTOS * 4); leer(p);
+    return { n: cambiados(desde(p)) };
+  });
+  await probar('webgl', 'Los resultados de un cálculo', NUNCA, 'readPixels de una textura con decimales', () => {
+    if (!gl.getExtension('EXT_color_buffer_float')) falta('Este teléfono no puede hacerlo');
+    textura(gl.RGBA32F); programa('void main() { o = vec4(gl_FragCoord.xy, 12345.5, -7.25); }');
+    const p = new Float32Array(PUNTOS * 4); gl.readPixels(0, 0, LADO, LADO, gl.RGBA, gl.FLOAT, p);
+    let n = 0;
+    for (let i = 0; i < PUNTOS; i++) if (p[i * 4] !== i % LADO + .5 || p[i * 4 + 1] !== (i / LADO | 0) + .5 || p[i * 4 + 2] !== 12345.5 || p[i * 4 + 3] !== -7.25) n++;
+    return { n };
+  });
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  datos['Gráficos, según WebGL'] = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+}
+
+async function webgpu() {
+  const adaptador = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null);
+  if (!adaptador) return probar('webgpu', 'WebGPU', NUNCA, '', () => falta(
+    navigator.gpu ? 'Este teléfono no puede usarlo' : 'Este navegador no lo tiene, o la página no se abrió con https'));
+  datos['Gráficos, según WebGPU'] = [adaptador.info.vendor, adaptador.info.architecture].filter(Boolean).join(' ') || 'No lo dice';
+  datos['Cronómetro de los gráficos'] = adaptador.features.has('timestamp-query') ? 'Lo puede usar' : 'No lo ve';
+  const d = await adaptador.requestDevice(), U = GPUBufferUsage, FILA = 512;
+  const errores = []; d.onuncapturederror = e => errores.push(e.error.message);
+  const formato = navigator.gpu.getPreferredCanvasFormat(), azul = formato.startsWith('bgra');
+  const c = lienzo(), ctx = c.getContext('webgpu');
+  ctx.configure({ device: d, format: formato, alphaMode: 'opaque', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+  const modulo = d.createShaderModule({ code: `
+    @vertex fn v(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+      return vec4f(vec2f(f32(i & 1u), f32(i >> 1u)) * 4. - 1., 0., 1.); }
+    @fragment fn f(@builtin(position) q: vec4f) -> @location(0) vec4f { let p = vec2i(q.xy);
+      return vec4f(vec4i((p.x * 3 + p.y * 5) % 256, (p.x * 7 + p.y * 2 + 40) % 256, (p.x + p.y * 11 + 90) % 256, 255)) / 255.; }
+    @group(0) @binding(0) var<storage, read_write> s: array<u32>;
+    @compute @workgroup_size(64) fn k(@builtin(global_invocation_id) i: vec3u) { s[i.x] = i.x * 2654435761u; }` });
+  const tubo = d.createRenderPipeline({ layout: 'auto', vertex: { module: modulo, entryPoint: 'v' },
+    fragment: { module: modulo, entryPoint: 'f', targets: [{ format: formato }] } });
+  const dibujar = (e, t) => {
+    const p = e.beginRenderPass({ colorAttachments: [{ view: t.createView(), loadOp: 'clear', storeOp: 'store' }] });
+    p.setPipeline(tubo); p.draw(3); p.end();
+  };
+  const oculta = () => d.createTexture({ size: [LADO, LADO], format: formato, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+  const leible = size => d.createBuffer({ size, usage: U.MAP_READ | U.COPY_DST });
+  const leer = async (b, ...r) => {
+    await b.mapAsync(GPUMapMode.READ);
+    const p = new Uint8Array(b.getMappedRange(...r)).slice(); b.unmap();
+    if (errores.length) falta(errores.shift());
+    return p;
+  };
+  const TODO = FILA * LADO;
+
+  await probar('webgpu', 'La imagen del canvas', SIEMPRE, 'toBlob y toDataURL', async () => {
+    const e = d.createCommandEncoder(); dibujar(e, ctx.getCurrentTexture()); d.queue.submit([e.finish()]);
+    return { n: cambiados(desde(await puntosDePng(await png(c)))) };
+  });
+  await probar('webgpu', 'Los puntos del canvas', SIEMPRE, 'copyTextureToBuffer y getMappedRange', async () => {
+    const e = d.createCommandEncoder(), t = ctx.getCurrentTexture(), b = leible(TODO);
+    dibujar(e, t); e.copyTextureToBuffer({ texture: t }, { buffer: b, bytesPerRow: FILA }, [LADO, LADO]);
+    d.queue.submit([e.finish()]);
+    return { n: cambiados(desde(await leer(b), FILA), azul) };
+  });
+  const b = leible(TODO);
+  await probar('webgpu', 'Un dibujo que no se ve', SIEMPRE, 'copyTextureToBuffer de otra textura', async () => {
+    const e = d.createCommandEncoder(), t = oculta();
+    dibujar(e, t); e.copyTextureToBuffer({ texture: t }, { buffer: b, bytesPerRow: FILA }, [LADO, LADO]);
+    d.queue.submit([e.finish()]);
+    const p = await leer(b);
+    for (let i = 0; i < TODO; i++) if (i % FILA >= LADO * 4 && p[i]) falta('Cambió datos que no son del dibujo');
+    datos.primera = p;
+    return { n: cambiados(desde(p, FILA), azul) };
+  });
+  await probar('webgpu', 'El mismo dibujo, leído otra vez', SIEMPRE, 'Tiene que salir igual: si cambiara, bastaría con sacar un promedio', async () => {
+    const p = await leer(b), distintos = p.filter((v, i) => v !== datos.primera[i]).length;
+    delete datos.primera;
+    if (distintos) falta(`El ruido cambió en ${distintos} datos`);
+    return { n: cambiados(desde(p, FILA), azul) };
+  });
+  await probar('webgpu', 'Los puntos, a través de dos búferes', SIEMPRE, 'copyBufferToBuffer en medio, y leídos en dos partes', async () => {
+    const e = d.createCommandEncoder(), t = oculta(), m = d.createBuffer({ size: TODO, usage: U.COPY_SRC | U.COPY_DST }), f = leible(TODO + 256);
+    dibujar(e, t); e.copyTextureToBuffer({ texture: t }, { buffer: m, bytesPerRow: FILA }, [LADO, LADO]);
+    e.copyBufferToBuffer(m, 0, f, 256, TODO);
+    d.queue.submit([e.finish()]);
+    await f.mapAsync(GPUMapMode.READ);
+    const p = new Uint8Array(TODO), mitad = TODO / 2;
+    p.set(new Uint8Array(f.getMappedRange(256, mitad)));
+    p.set(new Uint8Array(f.getMappedRange(256 + mitad)), mitad);
+    f.unmap();
+    return { n: cambiados(desde(p, FILA), azul) };
+  });
+  await probar('webgpu', 'Los resultados de un cálculo', NUNCA, 'Lo que usan los juegos y la inteligencia artificial', async () => {
+    const k = d.createComputePipeline({ layout: 'auto', compute: { module: modulo, entryPoint: 'k' } });
+    const s = d.createBuffer({ size: 16384, usage: U.STORAGE | U.COPY_SRC });
+    const e = d.createCommandEncoder(), p = e.beginComputePass();
+    p.setPipeline(k); p.setBindGroup(0, d.createBindGroup({ layout: k.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: s } }] }));
+    p.dispatchWorkgroups(64); p.end();
+    e.copyBufferToBuffer(s, 0, b, 0, 16384);  // Encima de donde estaba la imagen.
+    d.queue.submit([e.finish()]);
+    const v = new Uint32Array((await leer(b, 0, 16384)).buffer);
+    return { n: v.filter((x, i) => x !== Math.imul(i, 2654435761) >>> 0).length };
+  });
+  await probar('webgpu', 'Un solo punto', NUNCA, 'Los juegos lo usan para saber qué tocaste', async () => {
+    const e = d.createCommandEncoder(), t = oculta(), u = leible(256 * 20);
+    dibujar(e, t);
+    for (let i = 0; i < 20; i++) e.copyTextureToBuffer({ texture: t, origin: [i, i] }, { buffer: u, offset: i * 256, bytesPerRow: 256 }, [1, 1]);
+    d.queue.submit([e.finish()]);
+    const p = await leer(u); let n = 0;
+    for (let i = 0; i < 20; i++) {
+      const v = [...p.subarray(i * 256, i * 256 + 4)]; if (azul) [v[0], v[2]] = [v[2], v[0]];
+      if (color(i, i).some((x, j) => x !== v[j])) n++;
+    }
+    return { n };
+  });
+}
+
+function pintar() {
+  const perfil = document.querySelector('[name=perfil]:checked').value;
+  let mal = 0;
+  for (const g of ['webgl', 'webgpu']) document.getElementById(g).replaceChildren();
+  for (const r of resultados) {
+    const espera = r.cuando === SIEMPRE || (r.cuando === KIWI && perfil === 'kiwi');
+    // Con ruido, casi todos los puntos de este dibujo cambian. Con uno solo no basta.
+    r.ruido = r.n > PUNTOS / 10;
+    const li = document.createElement('li'), t = document.createElement('span'), e = document.createElement('b'), s = document.createElement('small');
+    t.textContent = r.nombre;
+    if (r.falta) { e.textContent = 'No se pudo leer'; e.className = 'gris'; s.textContent = r.falta; }
+    else {
+      const bien = espera ? r.ruido : r.n === 0;
+      if (!bien) mal++;
+      e.textContent = bien ? 'Bien' : 'Mal'; e.className = bien ? 'bien' : 'mal';
+      s.textContent = `${r.ruido ? 'Con ruido' : r.n ? 'Cambió algún punto' : 'Exacto'} (${r.n} cambiados). ` +
+        `${espera ? 'Debe llevar ruido' : 'Debe quedar exacto'}. ${r.explica}`;
+    }
+    li.append(t, e, s); document.getElementById(r.grupo).append(li);
+  }
+  const lista = document.getElementById('datos'); lista.replaceChildren();
+  for (const [k, v] of Object.entries(datos)) if (typeof v === 'string') {
+    const li = document.createElement('li'), s = document.createElement('small');
+    li.textContent = k; s.textContent = v; li.append(s); lista.append(li);
+  }
+  document.getElementById('resumen').textContent = !window.listo ? 'Leyendo...'
+    : mal ? `${mal} de ${resultados.length} no salieron como deben.` : 'Todo salió como debe.';
+}
+for (const i of document.querySelectorAll('[name=perfil]')) i.addEventListener('change', pintar);
+(async () => {
+  await webgl().catch(e => probar('webgl', 'WebGL', NUNCA, '', () => falta(e.message)));
+  await webgpu().catch(e => probar('webgpu', 'WebGPU', NUNCA, '', () => falta(e.message)));
+  window.listo = true; window.resultados = resultados; pintar();
+})();
+</script>
+</html>

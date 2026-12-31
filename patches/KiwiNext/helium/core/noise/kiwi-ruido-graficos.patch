@@ -1,0 +1,1457 @@
+description: Kiwi NXT - ruido en lo que las paginas leen de los graficos con WebGL y WebGPU. Ninguno de los dos se apaga. En los dos perfiles: leer el dibujo de un lienzo lleva el mismo ruido que ya llevaba sacarlo como imagen, tambien si la pagina lo pide con otro formato, con decimales, o pasandolo antes por un bufer; en WebGPU tambien lo llevan los dibujos escondidos. En Privacidad Kiwi se agregan los dibujos escondidos de WebGL. Cambia como mucho 2 de 255 por color, siempre igual para la misma pagina, y no toca dibujos de menos de 256 puntos. Los resultados de calculo (sombreadores de computo) no llevan ruido nunca, porque romperia juegos y programas de inteligencia artificial. Ademas, en Privacidad Kiwi: el modelo de graficos que se dice es siempre de la misma familia que el verdadero, porque antes una Mali-G76 podia salir como G77 o G78, y WebGPU no ofrece el reloj de la tarjeta grafica. Se puede quitar por sitio con el permiso del ruido. Se apoya en proteccion-1 (el ruido de imputnet/helium, GPL-3.0) y en kiwi-perfil-privacidad
+author: Kiwi NXT
+
+---
+--- a/third_party/blink/common/BUILD.gn
++++ b/third_party/blink/common/BUILD.gn
+@@ -167,6 +167,7 @@
+     "frame/frame_visual_properties_mojom_traits.cc",
+     "frame/from_ad_state.cc",
+     "frame/user_activation_state.cc",
++    "helium_noise/kiwi_gpu_pictures.cc",
+     "frame/view_transition_state_mojom_traits.cc",
+     "global_privacy_control/global_privacy_control_util.cc",
+     "indexeddb/indexed_db_default_mojom_traits.cc",
+--- /dev/null
++++ b/third_party/blink/common/helium_noise/kiwi_gpu_pictures.cc
+@@ -0,0 +1,261 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/public/common/helium_noise/kiwi_gpu_pictures.h"
++
++#include <algorithm>
++
++#include "base/check_op.h"
++#include "base/numerics/checked_math.h"
++#include "base/numerics/safe_conversions.h"
++
++namespace blink {
++
++namespace {
++
++// Pages use much less than this. It only keeps the lists short.
++constexpr size_t kMaxPictures = 64;
++constexpr size_t kMaxOverwritten = 64;
++
++// Calls |use| with the first pixel and the pixel after the last one of each
++// piece of the row |y| that is between |begin| and |end|, and that nothing
++// overwrote.
++void ForEachPieceOfRow(const KiwiGpuPicture& picture,
++                       base::span<const std::pair<int64_t, int64_t>> overwritten,
++                       int64_t y,
++                       int64_t begin,
++                       int64_t end,
++                       base::FunctionRef<void(int64_t, int64_t)> use) {
++  const int64_t pixel_bytes = picture.BytesPerPixel();
++  const int64_t row = picture.offset + y * picture.bytes_per_row;
++  // The pixels that are only partly there don't count.
++  const auto pixel_from = [&](int64_t byte) {
++    return byte <= row ? 0 : (byte - row + pixel_bytes - 1) / pixel_bytes;
++  };
++  const auto pixel_until = [&](int64_t byte) {
++    return byte <= row ? 0 : (byte - row) / pixel_bytes;
++  };
++
++  const int64_t last = std::min<int64_t>(picture.width, pixel_until(end));
++  int64_t x = pixel_from(begin);
++  while (x < last) {
++    // What was overwritten isn't in order, so look for the next piece of it.
++    int64_t piece_end = last;
++    int64_t next = last;
++    for (const auto& [hole_begin, hole_end] : overwritten) {
++      if (pixel_from(hole_end) <= x) {
++        continue;
++      }
++      const int64_t hole_start = std::max(x, pixel_until(hole_begin));
++      if (hole_start < piece_end) {
++        piece_end = hole_start;
++        next = pixel_from(hole_end);
++      }
++    }
++    if (piece_end > x) {
++      use(x, piece_end);
++    }
++    x = std::max(next, piece_end);
++  }
++}
++
++}  // namespace
++
++int64_t KiwiGpuPicture::BytesPerPixel() const {
++  switch (format) {
++    case Format::kBytes:
++      return 4;
++    case Format::kHalfFloats:
++      return 8;
++    case Format::kFloats:
++      return 16;
++  }
++}
++
++int64_t KiwiGpuPicture::End() const {
++  return offset + (height - 1) * bytes_per_row + width * BytesPerPixel();
++}
++
++bool KiwiGpuPicture::IsValid() const {
++  if (offset < 0 || width <= 0 || height <= 0 ||
++      int64_t{width} * height < kMinPixels ||
++      bytes_per_row < width * BytesPerPixel()) {
++    return false;
++  }
++  base::CheckedNumeric<int64_t> end = height;
++  end *= bytes_per_row;
++  end += offset;
++  return end.IsValid();
++}
++
++KiwiGpuPictures::KiwiGpuPictures() = default;
++KiwiGpuPictures::~KiwiGpuPictures() = default;
++
++KiwiGpuPictures::Entry::Entry(const KiwiGpuPicture& picture,
++                              std::vector<Range> overwritten)
++    : picture(picture), overwritten(std::move(overwritten)) {}
++KiwiGpuPictures::Entry::Entry(const Entry&) = default;
++KiwiGpuPictures::Entry::Entry(Entry&&) = default;
++KiwiGpuPictures::Entry& KiwiGpuPictures::Entry::operator=(const Entry&) =
++    default;
++KiwiGpuPictures::Entry& KiwiGpuPictures::Entry::operator=(Entry&&) = default;
++KiwiGpuPictures::Entry::~Entry() = default;
++
++void KiwiGpuPictures::Add(const KiwiGpuPicture& picture) {
++  if (picture.IsValid()) {
++    AddEntry(Entry(picture, {}));
++  }
++}
++
++void KiwiGpuPictures::AddEntry(Entry entry) {
++  // Forget the ones that were under it. If one only is in part, both get noise
++  // there, and that isn't a problem: they are pictures anyway.
++  if (entry.overwritten.empty()) {
++    std::erase_if(entries_, [&entry](const Entry& old) {
++      return old.picture.offset >= entry.picture.offset &&
++             old.picture.End() <= entry.picture.End();
++    });
++  }
++  if (entries_.size() == kMaxPictures) {
++    entries_.erase(entries_.begin());
++  }
++  entries_.push_back(std::move(entry));
++}
++
++void KiwiGpuPictures::Overwrite(int64_t offset, int64_t size) {
++  if (size <= 0) {
++    return;
++  }
++
++  const int64_t end = offset + size;
++  std::erase_if(entries_, [offset, end](Entry& entry) {
++    if (entry.picture.offset >= end || entry.picture.End() <= offset) {
++      return false;
++    }
++    if (entry.picture.offset >= offset && entry.picture.End() <= end) {
++      return true;
++    }
++    // Forget too the ones that were written over and over. It is better to
++    // leave a picture without noise than to change something else.
++    entry.overwritten.emplace_back(offset, end);
++    return entry.overwritten.size() > kMaxOverwritten;
++  });
++}
++
++void KiwiGpuPictures::Clear() {
++  entries_.clear();
++}
++
++void KiwiGpuPictures::CopyFrom(const KiwiGpuPictures& source,
++                               int64_t source_offset,
++                               int64_t offset,
++                               int64_t size) {
++  if (size <= 0) {
++    return;
++  }
++
++  std::vector<Entry> copied;
++  const int64_t source_end = source_offset + size;
++  const int64_t moved = offset - source_offset;
++  for (const Entry& entry : source.entries_) {
++    const int64_t begin = entry.picture.offset;
++    const int64_t end = entry.picture.End();
++    if (begin >= source_end || end <= source_offset) {
++      continue;
++    }
++
++    Entry copy = entry;
++    if (begin < source_offset) {
++      copy.overwritten.emplace_back(begin, source_offset);
++    }
++    if (end > source_end) {
++      copy.overwritten.emplace_back(source_end, end);
++    }
++    // It can start before the buffer, when only its last rows were copied.
++    copy.picture.offset += moved;
++    for (Range& range : copy.overwritten) {
++      range.first += moved;
++      range.second += moved;
++    }
++    copied.push_back(std::move(copy));
++  }
++
++  Overwrite(offset, size);
++  for (Entry& entry : copied) {
++    AddEntry(std::move(entry));
++  }
++}
++
++void KiwiGpuPictures::ForEachPictureIn(int64_t offset,
++                                       base::span<uint8_t> bytes,
++                                       ChangePixels change) const {
++  if (bytes.empty()) {
++    return;
++  }
++
++  const int64_t bytes_end = offset + base::checked_cast<int64_t>(bytes.size());
++  for (const Entry& entry : entries_) {
++    const KiwiGpuPicture& picture = entry.picture;
++    if (picture.offset >= bytes_end || picture.End() <= offset) {
++      continue;
++    }
++
++    // Only the rows that the page is reading.
++    const int64_t first_row =
++        std::max<int64_t>(0, offset - picture.offset) / picture.bytes_per_row;
++    const int64_t last_row =
++        std::min<int64_t>(picture.height - 1, (bytes_end - 1 - picture.offset) /
++                                                  picture.bytes_per_row);
++    CHECK_LE(first_row, last_row);
++    const int rows = base::checked_cast<int>(last_row - first_row + 1);
++    const int64_t pixel_bytes = picture.BytesPerPixel();
++    const int64_t row_bytes = picture.width * pixel_bytes;
++    const int64_t start = picture.offset + first_row * picture.bytes_per_row;
++
++    // Most of the time everything is together, and it doesn't need a copy.
++    if (picture.bytes_per_row == row_bytes && entry.overwritten.empty() &&
++        start >= offset && start + rows * row_bytes <= bytes_end) {
++      change(picture.format,
++             bytes.subspan(base::checked_cast<size_t>(start - offset),
++                           base::checked_cast<size_t>(rows * row_bytes)),
++             picture.width, rows);
++      continue;
++    }
++
++    std::vector<uint8_t> pixels(base::checked_cast<size_t>(rows * row_bytes));
++    const auto for_each_piece =
++        [&](base::FunctionRef<void(base::span<uint8_t>, base::span<uint8_t>)>
++                use) {
++          for (int64_t y = first_row; y <= last_row; ++y) {
++            ForEachPieceOfRow(
++                picture, entry.overwritten, y, offset, bytes_end,
++                [&](int64_t first, int64_t last) {
++                  const int64_t in_buffer = picture.offset +
++                                            y * picture.bytes_per_row +
++                                            first * pixel_bytes;
++                  const int64_t in_pixels =
++                      (y - first_row) * row_bytes + first * pixel_bytes;
++                  const size_t size =
++                      base::checked_cast<size_t>((last - first) * pixel_bytes);
++                  use(bytes.subspan(
++                          base::checked_cast<size_t>(in_buffer - offset), size),
++                      base::span(pixels).subspan(
++                          base::checked_cast<size_t>(in_pixels), size));
++                });
++          }
++        };
++    // The pixels that aren't there stay empty, and the noise skips those.
++    for_each_piece([](base::span<uint8_t> in_buffer,
++                      base::span<uint8_t> in_pixels) {
++      in_pixels.copy_from(in_buffer);
++    });
++    change(picture.format, pixels, picture.width, rows);
++    for_each_piece([](base::span<uint8_t> in_buffer,
++                      base::span<uint8_t> in_pixels) {
++      in_buffer.copy_from(in_pixels);
++    });
++  }
++}
++
++}  // namespace blink
+--- a/third_party/blink/public/common/BUILD.gn
++++ b/third_party/blink/public/common/BUILD.gn
+@@ -165,6 +165,7 @@
+     "frame/user_activation_update_scope.h",
+     "frame/view_transition_state.h",
+     "global_privacy_control/global_privacy_control_util.h",
++    "helium_noise/kiwi_gpu_pictures.h",
+     "helium_noise/kiwi_noise_values.h",
+     "helium_noise/noise_token.h",
+     "helium_noise/noise_token_mojom_traits.h",
+--- /dev/null
++++ b/third_party/blink/public/common/helium_noise/kiwi_gpu_pictures.h
+@@ -0,0 +1,109 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_PUBLIC_COMMON_HELIUM_NOISE_KIWI_GPU_PICTURES_H_
++#define THIRD_PARTY_BLINK_PUBLIC_COMMON_HELIUM_NOISE_KIWI_GPU_PICTURES_H_
++
++#include <stddef.h>
++#include <stdint.h>
++
++#include <utility>
++#include <vector>
++
++#include "base/containers/span.h"
++#include "base/functional/function_ref.h"
++#include "third_party/blink/public/common/common_export.h"
++
++namespace blink {
++
++// Kiwi NXT: a picture that the GPU drew, inside a block of memory. Every pixel
++// has 4 channels.
++struct BLINK_COMMON_EXPORT KiwiGpuPicture {
++  enum class Format { kBytes, kHalfFloats, kFloats };
++
++  // Reads with fewer pixels than this aren't pictures. For example, games read
++  // the pixel under the finger to know what was touched.
++  static constexpr int64_t kMinPixels = 256;
++
++  int64_t BytesPerPixel() const;
++  // Where it ends. The last row doesn't have padding.
++  int64_t End() const;
++  // Whether it is a picture, and its rows don't step on each other.
++  bool IsValid() const;
++
++  // Where the first pixel is.
++  int64_t offset = 0;
++  // From the start of a row to the start of the next one.
++  int64_t bytes_per_row = 0;
++  int width = 0;
++  int height = 0;
++  Format format = Format::kBytes;
++};
++
++// Kiwi NXT: the pictures that a page copied to a buffer of the GPU. WebGL and
++// WebGPU let the page read a picture that way, without asking the canvas for
++// it. This remembers where they are, to give them the same noise as the canvas
++// when the page finally reads them, and to never touch the rest of the buffer:
++// it can have the results of a game or of an AI, where every bit counts.
++class BLINK_COMMON_EXPORT KiwiGpuPictures {
++ public:
++  KiwiGpuPictures();
++  KiwiGpuPictures(const KiwiGpuPictures&) = delete;
++  KiwiGpuPictures& operator=(const KiwiGpuPictures&) = delete;
++  ~KiwiGpuPictures();
++
++  bool IsEmpty() const { return entries_.empty(); }
++
++  // The buffer has |picture| now. Does nothing if it isn't valid.
++  void Add(const KiwiGpuPicture& picture);
++
++  // Something that isn't a picture was written there.
++  void Overwrite(int64_t offset, int64_t size);
++
++  // Everything in the buffer was thrown away.
++  void Clear();
++
++  // |size| bytes of |source| were copied to this buffer. |source| can be this
++  // same one.
++  void CopyFrom(const KiwiGpuPictures& source,
++                int64_t source_offset,
++                int64_t offset,
++                int64_t size);
++
++  // The page is about to see |bytes|, that start at |offset| in the buffer.
++  // Calls |change| with the pixels of each picture that is there, without
++  // padding between the rows, and keeps what it does to them.
++  using ChangePixels = base::FunctionRef<void(KiwiGpuPicture::Format format,
++                                              base::span<uint8_t> pixels,
++                                              int width,
++                                              int height)>;
++  void ForEachPictureIn(int64_t offset,
++                        base::span<uint8_t> bytes,
++                        ChangePixels change) const;
++
++ private:
++  // From the first to the second, without the second.
++  using Range = std::pair<int64_t, int64_t>;
++
++  struct Entry {
++    Entry(const KiwiGpuPicture& picture, std::vector<Range> overwritten);
++    Entry(const Entry&);
++    Entry(Entry&&);
++    Entry& operator=(const Entry&);
++    Entry& operator=(Entry&&);
++    ~Entry();
++
++    KiwiGpuPicture picture;
++    // The parts of the buffer where |picture| isn't there anymore.
++    std::vector<Range> overwritten;
++  };
++
++  void AddEntry(Entry entry);
++
++  std::vector<Entry> entries_;
++};
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_PUBLIC_COMMON_HELIUM_NOISE_KIWI_GPU_PICTURES_H_
+--- a/third_party/blink/renderer/core/helium_noise/build.gni
++++ b/third_party/blink/renderer/core/helium_noise/build.gni
+@@ -7,6 +7,7 @@
+   "helium_noise_hash.h",
+   "canvas_noising_helper.cc",
+   "canvas_noising_helper.h",
++  "kiwi_gpu_generations.h",
+   "kiwi_noise.cc",
+   "kiwi_noise.h",
+ ]
+--- a/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.cc
++++ b/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.cc
+@@ -22,9 +22,9 @@
+ #include "base/numerics/byte_conversions.h"
+ #include "base/numerics/safe_conversions.h"
+ #include "third_party/blink/public/common/features.h"
++#include "third_party/blink/public/common/helium_noise/kiwi_gpu_pictures.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/core/helium_noise/helium_noise_hash.h"
+-#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/html/canvas/image_data.h"
+ #include "third_party/blink/renderer/platform/graphics/static_bitmap_image.h"
+ #include "third_party/blink/renderer/platform/graphics/unaccelerated_static_bitmap_image.h"
+@@ -51,9 +51,6 @@
+ // changed. Lower values are stronger; higher values are less visible.
+ constexpr int kSmoothRgbNoiseFrequency = 4;
+ 
+-// Kiwi NXT: WebGL reads with fewer pixels than this aren't pictures.
+-constexpr size_t kMinWebGLPixels = 256u;
+-
+ // Pixel layout and derived constants.
+ constexpr uint8_t kChannelsPerPixel = 4u;
+ constexpr size_t kHalfFloatPixelBytes = kChannelsPerPixel * sizeof(SkHalf);
+@@ -530,6 +527,18 @@
+   }
+ }
+ 
++// Kiwi NXT: the order of the colors doesn't matter for the noise.
++SkColorType GetColorType(KiwiGpuPicture::Format format) {
++  switch (format) {
++    case KiwiGpuPicture::Format::kBytes:
++      return kRGBA_8888_SkColorType;
++    case KiwiGpuPicture::Format::kHalfFloats:
++      return kRGBA_F16_SkColorType;
++    case KiwiGpuPicture::Format::kFloats:
++      return kRGBA_F32_SkColorType;
++  }
++}
++
+ }  // namespace
+ 
+ // static
+@@ -590,13 +599,18 @@
+ }
+ 
+ // static
+-bool CanvasNoisingHelper::MaybeNoiseWebGLPixels(
++bool CanvasNoisingHelper::IsNoisingPictures(
++    ExecutionContext* execution_context) {
++  return GetCanvasTokenHash(execution_context).has_value();
++}
++
++// static
++bool CanvasNoisingHelper::MaybeNoiseGpuPictures(
+     ExecutionContext* execution_context,
+-    base::span<uint8_t> pixels,
+-    int width,
+-    int height) {
+-  if (!KiwiNoise::IsActive(execution_context) ||
+-      pixels.size() < kMinWebGLPixels * kChannelsPerPixel) {
++    const KiwiGpuPictures& pictures,
++    int64_t offset,
++    base::span<uint8_t> bytes) {
++  if (pictures.IsEmpty()) {
+     return false;
+   }
+ 
+@@ -606,12 +620,19 @@
+     return false;
+   }
+ 
+-  const gfx::Rect rect(width, height);
+-  const NoiseSource source{rect, rect,
+-                           QuantizePixels(kRGBA_8888_SkColorType, pixels)};
+-  HeliumNoisePixelBuffer(*token_hash, source, kRGBA_8888_SkColorType, pixels,
+-                         rect);
+-  return true;
++  bool noised = false;
++  pictures.ForEachPictureIn(
++      offset, bytes,
++      [&](KiwiGpuPicture::Format format, base::span<uint8_t> pixels, int width,
++          int height) {
++        const SkColorType color_type = GetColorType(format);
++        const gfx::Rect rect(width, height);
++        const NoiseSource source{rect, rect,
++                                 QuantizePixels(color_type, pixels)};
++        HeliumNoisePixelBuffer(*token_hash, source, color_type, pixels, rect);
++        noised = true;
++      });
++  return noised;
+ }
+ 
+ // static
+--- a/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h
++++ b/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h
+@@ -17,6 +17,7 @@
+ namespace blink {
+ 
+ class ImageData;
++class KiwiGpuPictures;
+ 
+ class CORE_EXPORT CanvasNoisingHelper {
+  public:
+@@ -33,13 +34,17 @@
+                                   int source_x,
+                                   int source_y);
+ 
+-  // Kiwi NXT: noises in place the RGBA |pixels| that a page reads from a WebGL
+-  // canvas, if it uses the "Kiwi Privacy" profile and there are enough of them
+-  // to be a picture. Returns true if noise was applied.
+-  static bool MaybeNoiseWebGLPixels(ExecutionContext* execution_context,
+-                                    base::span<uint8_t> pixels,
+-                                    int width,
+-                                    int height);
++  // Kiwi NXT: whether the pictures that |execution_context| reads get noise. It
++  // can be null.
++  static bool IsNoisingPictures(ExecutionContext* execution_context);
++
++  // Kiwi NXT: noises in place the |pictures| that are in |bytes|, that a page
++  // reads from WebGL or WebGPU. |bytes| start at |offset| in the memory where
++  // |pictures| are. Returns true if noise was applied.
++  static bool MaybeNoiseGpuPictures(ExecutionContext* execution_context,
++                                    const KiwiGpuPictures& pictures,
++                                    int64_t offset,
++                                    base::span<uint8_t> bytes);
+ 
+  private:
+   CanvasNoisingHelper() = delete;
+--- /dev/null
++++ b/third_party/blink/renderer/core/helium_noise/kiwi_gpu_generations.h
+@@ -0,0 +1,57 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_KIWI_GPU_GENERATIONS_H_
++#define THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_KIWI_GPU_GENERATIONS_H_
++
++#include <array>
++
++namespace blink {
++
++// Kiwi NXT: the graphics of the phones, by generation. The "Kiwi Privacy"
++// profile says one of |models| instead of the real one. A page can't notice the
++// change, because the ones of the same generation can do the same.
++//
++// WebGPU tells the name of the family, like "bifrost" or "valhall", and that
++// can't change without breaking pages. So never mix two families here: a phone
++// that says "Mali-G78" to WebGL and "bifrost" to WebGPU would be the only one.
++struct KiwiGpuGeneration {
++  // What goes before the number of the model.
++  const char* prefix;
++  int first_model;
++  int last_model;
++  // Common ones.
++  std::array<const char*, 3> models;
++};
++
++inline constexpr auto kKiwiGpuGenerations = std::to_array<KiwiGpuGeneration>({
++    {"Adreno (TM) ", 300, 399, {"306", "308", "330"}},
++    {"Adreno (TM) ", 400, 499, {"405", "418", "430"}},
++    {"Adreno (TM) ", 500, 599, {"505", "506", "512"}},
++    {"Adreno (TM) ", 600, 699, {"610", "618", "619"}},
++    {"Adreno (TM) ", 700, 799, {"710", "730", "740"}},
++    {"Adreno (TM) ", 800, 899, {"825", "830", "840"}},
++    // Midgard.
++    {"Mali-T", 600, 899, {"720", "830", "860"}},
++    // Bifrost.
++    {"Mali-G", 30, 52, {"31", "51", "52"}},
++    {"Mali-G", 71, 76, {"71", "72", "76"}},
++    // Valhall.
++    {"Mali-G", 57, 68, {"57", "68", "57"}},
++    {"Mali-G", 77, 78, {"77", "78", "78"}},
++    {"Mali-G", 300, 619, {"610", "615", "610"}},
++    {"Mali-G", 700, 719, {"710", "715", "710"}},
++    // Fifth generation.
++    {"Mali-G", 620, 699, {"620", "625", "620"}},
++    {"Mali-G", 720, 799, {"720", "725", "720"}},
++    {"Xclipse ", 500, 599, {"530", "540", "540"}},
++    // The 920 is alone in its family, so it stays as it is.
++    {"Xclipse ", 940, 959, {"940", "950", "940"}},
++    // Their models start with letters.
++    {"PowerVR Rogue ", 0, 0, {"GE8320", "GE8320", "GE8322"}},
++});
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_KIWI_GPU_GENERATIONS_H_
+--- a/third_party/blink/renderer/core/helium_noise/kiwi_noise.cc
++++ b/third_party/blink/renderer/core/helium_noise/kiwi_noise.cc
+@@ -5,7 +5,6 @@
+ #include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ 
+ #include <algorithm>
+-#include <array>
+ #include <cstdint>
+ #include <optional>
+ 
+@@ -13,6 +12,7 @@
+ #include "third_party/blink/public/common/helium_noise/noise_token.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/core/helium_noise/helium_noise_hash.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_gpu_generations.h"
+ #include "third_party/blink/renderer/platform/wtf/text/ascii_ctype.h"
+ #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
+ #include "third_party/blink/renderer/platform/wtf/text/string_view.h"
+@@ -29,34 +29,6 @@
+ constexpr int kSizeSteps = 30000;
+ constexpr double kSizeStep = 1e-10;
+ 
+-struct GpuGeneration {
+-  // What goes before the number of the model.
+-  const char* prefix;
+-  int first_model;
+-  int last_model;
+-  // Common ones. A page can't notice the change, because the ones of the same
+-  // generation can do the same.
+-  std::array<const char*, 3> models;
+-};
+-
+-constexpr auto kGpuGenerations = std::to_array<GpuGeneration>({
+-    {"Adreno (TM) ", 300, 399, {"306", "308", "330"}},
+-    {"Adreno (TM) ", 400, 499, {"405", "418", "430"}},
+-    {"Adreno (TM) ", 500, 599, {"505", "506", "512"}},
+-    {"Adreno (TM) ", 600, 699, {"610", "618", "619"}},
+-    {"Adreno (TM) ", 700, 799, {"710", "730", "740"}},
+-    {"Adreno (TM) ", 800, 899, {"825", "830", "840"}},
+-    {"Mali-T", 600, 899, {"720", "830", "860"}},
+-    {"Mali-G", 30, 69, {"52", "57", "68"}},
+-    {"Mali-G", 70, 79, {"76", "77", "78"}},
+-    {"Mali-G", 300, 699, {"610", "615", "610"}},
+-    {"Mali-G", 700, 999, {"710", "715", "720"}},
+-    {"Xclipse ", 500, 599, {"530", "540", "540"}},
+-    {"Xclipse ", 900, 999, {"920", "940", "950"}},
+-    // Their models start with letters.
+-    {"PowerVR Rogue ", 0, 0, {"GE8320", "GE8320", "GE8322"}},
+-});
+-
+ std::optional<HeliumNoiseHash> GetHash(const ExecutionContext* context,
+                                        uint64_t seed) {
+   if (!KiwiNoise::IsActive(context)) {
+@@ -98,7 +70,7 @@
+   }
+ 
+   // For example, "ANGLE (Qualcomm, Adreno (TM) 642L, OpenGL ES 3.2)".
+-  for (const GpuGeneration& generation : kGpuGenerations) {
++  for (const KiwiGpuGeneration& generation : kKiwiGpuGenerations) {
+     const StringView prefix(generation.prefix);
+     const wtf_size_t prefix_start = renderer.find(prefix);
+     if (prefix_start == kNotFound) {
+--- a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc
+@@ -5,6 +5,7 @@
+ #include "third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.h"
+ 
+ #include <memory>
++#include <optional>
+ 
+ #include "base/compiler_specific.h"
+ #include "base/containers/heap_array.h"
+@@ -17,6 +18,7 @@
+ #include "third_party/blink/renderer/bindings/modules/v8/webgl_any.h"
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/dom/element.h"
++#include "third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h"
+ #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
+ #include "third_party/blink/renderer/core/html/canvas/image_data.h"
+ #include "third_party/blink/renderer/core/html/html_image_element.h"
+@@ -416,6 +418,8 @@
+   if (write_buffer->GetInitialTarget() == 0)
+     write_buffer->SetInitialTarget(read_buffer->GetInitialTarget());
+ 
++  write_buffer->KiwiPictures().CopyFrom(read_buffer->KiwiPictures(),
++                                        read_offset, write_offset, size);
+   ContextGL()->CopyBufferSubData(
+       read_target, write_target, static_cast<GLintptr>(read_offset),
+       static_cast<GLintptr>(write_offset), static_cast<GLsizeiptr>(size));
+@@ -451,6 +455,15 @@
+   ContextGL()->GetBufferSubDataCHROMIUM(
+       target, static_cast<GLintptr>(src_byte_offset),
+       static_cast<GLsizeiptr>(destination_byte_length), destination_data_ptr);
++  // Kiwi NXT: if the page copied a picture there, it gets the same noise as if
++  // the page had read it without the buffer.
++  CanvasNoisingHelper::MaybeNoiseGpuPictures(
++      Host()->GetTopExecutionContext(), source_buffer->KiwiPictures(),
++      src_byte_offset,
++      // ValidateGetBufferSubData() checked that they fit.
++      UNSAFE_TODO(base::span<uint8_t>(
++          static_cast<uint8_t*>(destination_data_ptr),
++          base::checked_cast<size_t>(destination_byte_length))));
+ }
+ 
+ void WebGL2RenderingContextBase::blitFramebuffer(GLint src_x0,
+@@ -927,6 +940,23 @@
+     ContextGL()->ReadPixels(x, y, width, height, format, type,
+                             reinterpret_cast<void*>(offset));
+   }
++
++  // Kiwi NXT: remember that the buffer has a picture now, to give it noise when
++  // the page reads it.
++  std::optional<KiwiGpuPicture> picture =
++      GetKiwiPicture(framebuffer, width, height, format, type);
++  if (picture) {
++    picture->offset += offset;
++    buffer->KiwiPictures().Add(*picture);
++  } else if (!buffer->KiwiPictures().IsEmpty()) {
++    unsigned written = 0;
++    unsigned skipped = 0;
++    if (WebGLImageConversion::ComputeImageSizeInBytes(
++            format, type, width, height, 1, GetPackPixelStoreParams(), &written,
++            nullptr, &skipped) == GL_NO_ERROR) {
++      buffer->KiwiPictures().Overwrite(offset + skipped, written);
++    }
++  }
+ }
+ 
+ void WebGL2RenderingContextBase::RenderbufferStorageHelper(
+--- a/third_party/blink/renderer/modules/webgl/webgl_buffer.h
++++ b/third_party/blink/renderer/modules/webgl/webgl_buffer.h
+@@ -26,6 +26,7 @@
+ #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_WEBGL_WEBGL_BUFFER_H_
+ #define THIRD_PARTY_BLINK_RENDERER_MODULES_WEBGL_WEBGL_BUFFER_H_
+ 
++#include "third_party/blink/public/common/helium_noise/kiwi_gpu_pictures.h"
+ #include "third_party/blink/renderer/modules/webgl/webgl_object.h"
+ 
+ namespace blink {
+@@ -42,15 +43,23 @@
+ 
+   bool HasEverBeenBound() const { return Object() && initial_target_; }
+ 
+-  void SetSize(int64_t size) { size_ = size; }
++  // This also throws away what the buffer had.
++  void SetSize(int64_t size) {
++    size_ = size;
++    kiwi_pictures_.Clear();
++  }
+   int64_t GetSize() const { return size_; }
+ 
++  // Kiwi NXT: the pictures that the page copied here with readPixels().
++  KiwiGpuPictures& KiwiPictures() { return kiwi_pictures_; }
++
+  protected:
+   void DeleteObjectImpl(gpu::gles2::GLES2Interface*) override;
+ 
+  private:
+   GLenum initial_target_;
+   int64_t size_;
++  KiwiGpuPictures kiwi_pictures_;
+ };
+ 
+ }  // namespace blink
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -3006,6 +3006,7 @@
+     return;
+   }
+ 
++  buffer->KiwiPictures().Overwrite(offset, size);
+   ContextGL()->BufferSubData(target, static_cast<GLintptr>(offset),
+                              static_cast<GLintptr>(size), data);
+ }
+@@ -5441,6 +5442,49 @@
+   ReadPixelsHelper(x, y, width, height, format, type, pixels.Get(), 0);
+ }
+ 
++std::optional<KiwiGpuPicture> WebGLRenderingContextBase::GetKiwiPicture(
++    const WebGLFramebuffer* framebuffer,
++    GLsizei width,
++    GLsizei height,
++    GLenum format,
++    GLenum type) {
++  ExecutionContext* context = Host()->GetTopExecutionContext();
++  if (format != GL_RGBA || !CanvasNoisingHelper::IsNoisingPictures(context)) {
++    return std::nullopt;
++  }
++
++  // What isn't on the canvas can be a picture, or the results of a calculation
++  // that the page stored as colors. Nobody can tell, so only the profile that
++  // asks for more privacy changes it.
++  if (framebuffer && !KiwiNoise::IsActive(context)) {
++    return std::nullopt;
++  }
++
++  KiwiGpuPicture picture;
++  if (type == GL_UNSIGNED_BYTE) {
++    picture.format = KiwiGpuPicture::Format::kBytes;
++  } else if ((type == GL_HALF_FLOAT || type == GL_HALF_FLOAT_OES) &&
++             !framebuffer) {
++    picture.format = KiwiGpuPicture::Format::kHalfFloats;
++  } else if (type == GL_FLOAT && !framebuffer) {
++    picture.format = KiwiGpuPicture::Format::kFloats;
++  } else {
++    return std::nullopt;
++  }
++
++  const WebGLImageConversion::PixelStoreParams pack = GetPackPixelStoreParams();
++  const int64_t pixel_bytes = picture.BytesPerPixel();
++  const int64_t row_bytes =
++      (pack.row_length > 0 ? pack.row_length : width) * pixel_bytes;
++  picture.bytes_per_row =
++      (row_bytes + pack.alignment - 1) / pack.alignment * pack.alignment;
++  picture.offset =
++      pack.skip_rows * picture.bytes_per_row + pack.skip_pixels * pixel_bytes;
++  picture.width = width;
++  picture.height = height;
++  return picture;
++}
++
+ void WebGLRenderingContextBase::ReadPixelsHelper(GLint x,
+                                                  GLint y,
+                                                  GLsizei width,
+@@ -5515,21 +5559,18 @@
+     ContextGL()->ReadPixels(x, y, width, height, format, type, data);
+   }
+ 
+-  // Kiwi NXT: this reads the same picture as toDataURL(), without its noise.
+-  // Leave alone what isn't a picture: a texture with the results of some
+-  // calculation, or the few pixels that games read to know what was touched.
+-  const WebGLImageConversion::PixelStoreParams pack = GetPackPixelStoreParams();
+-  if (!framebuffer && format == GL_RGBA && type == GL_UNSIGNED_BYTE &&
+-      (pack.alignment <= 4 || width % 2 == 0) &&
+-      (pack.row_length == 0 || pack.row_length == width) &&
+-      pack.skip_pixels == 0 && pack.skip_rows == 0) {
+-    CanvasNoisingHelper::MaybeNoiseWebGLPixels(
+-        Host()->GetTopExecutionContext(),
++  // Kiwi NXT: this reads the same picture as toDataURL(), so it gets noise too.
++  if (const std::optional<KiwiGpuPicture> picture =
++          GetKiwiPicture(framebuffer, width, height, format, type)) {
++    KiwiGpuPictures pictures;
++    pictures.Add(*picture);
++    CanvasNoisingHelper::MaybeNoiseGpuPictures(
++        Host()->GetTopExecutionContext(), pictures, 0,
+         // ValidateReadPixelsFuncParameters() checked that they fit.
+-        UNSAFE_TODO(base::span<uint8_t>(
+-            data, base::checked_cast<size_t>(width) *
+-                      base::checked_cast<size_t>(height) * 4u)),
+-        width, height);
++        UNSAFE_TODO(
++            base::span<uint8_t>(data, base::checked_cast<size_t>(
++                                          pictures.IsEmpty() ? 0
++                                                             : picture->End()))));
+   }
+ }
+ 
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.h
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.h
+@@ -37,6 +37,7 @@
+ #include "base/numerics/checked_math.h"
+ #include "base/trace_event/memory_dump_provider.h"
+ #include "device/vr/public/mojom/vr_service.mojom-blink-forward.h"
++#include "third_party/blink/public/common/helium_noise/kiwi_gpu_pictures.h"
+ #include "third_party/blink/public/platform/platform.h"
+ #include "third_party/blink/public/platform/web_graphics_context_3d_provider.h"
+ #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
+@@ -1958,6 +1959,16 @@
+                         DOMArrayBufferView* pixels,
+                         int64_t offset);
+ 
++  // Kiwi NXT: where readPixels() leaves the picture that it reads, from the
++  // start of the memory that it writes to. Nothing if the page doesn't get
++  // noise, or if what it reads isn't a picture.
++  std::optional<KiwiGpuPicture> GetKiwiPicture(
++      const WebGLFramebuffer* framebuffer,
++      GLsizei width,
++      GLsizei height,
++      GLenum format,
++      GLenum type);
++
+   void RecordANGLEImplementation();
+ 
+   viz::SharedImageFormat GetSharedImageFormat() const;
+--- a/third_party/blink/renderer/modules/webgpu/BUILD.gn
++++ b/third_party/blink/renderer/modules/webgpu/BUILD.gn
+@@ -103,6 +103,8 @@
+     "gpu_uncaptured_error_event.h",
+     "gpu_validation_error.cc",
+     "gpu_validation_error.h",
++    "kiwi_picture_command.cc",
++    "kiwi_picture_command.h",
+     "string_utils.cc",
+     "string_utils.h",
+     "texture_utils.cc",
+--- a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+@@ -11,6 +11,7 @@
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_queue_descriptor.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_request_adapter_options.h"
+ #include "third_party/blink/renderer/core/dom/dom_exception.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/inspector/console_message.h"
+ #include "third_party/blink/renderer/modules/webgpu/dawn_enum_conversions.h"
+ #include "third_party/blink/renderer/modules/webgpu/gpu.h"
+@@ -31,7 +32,8 @@
+ 
+ namespace {
+ 
+-GPUSupportedFeatures* MakeFeatureNameSet(wgpu::Adapter adapter) {
++GPUSupportedFeatures* MakeFeatureNameSet(wgpu::Adapter adapter,
++                                         ExecutionContext* context) {
+   GPUSupportedFeatures* features = MakeGarbageCollected<GPUSupportedFeatures>();
+   DCHECK(features->FeatureNameSet().empty());
+ 
+@@ -41,6 +43,13 @@
+   const auto features_span = UNSAFE_BUFFERS(base::span<const wgpu::FeatureName>(
+       supported_features.features, supported_features.featureCount));
+   for (const auto& f : features_span) {
++    // Kiwi NXT: with this a page measures how long each drawing takes, and that
++    // tells one phone from another. Not every phone has it, so pages work
++    // without it.
++    if (f == wgpu::FeatureName::TimestampQuery && KiwiNoise::IsActive(context)) {
++      continue;
++    }
++
+     auto feature_name_enum_optional =
+         GPUSupportedFeatures::ToV8FeatureNameEnum(f);
+     if (feature_name_enum_optional) {
+@@ -114,7 +123,7 @@
+   subgroup_max_size_ = info.subgroupMaxSize;
+   power_preference_ = powerProperties.powerPreference;
+ 
+-  features_ = MakeFeatureNameSet(GetHandle());
++  features_ = MakeFeatureNameSet(GetHandle(), gpu_->GetExecutionContext());
+ 
+   GPUSupportedLimits::ComboLimits limits;
+   GetHandle().GetLimits(limits.GetLinked());
+--- a/third_party/blink/renderer/modules/webgpu/gpu_buffer.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_buffer.cc
+@@ -7,6 +7,7 @@
+ #include <cinttypes>
+ #include <utility>
+ 
++#include "base/compiler_specific.h"
+ #include "base/numerics/checked_math.h"
+ #include "base/numerics/safe_conversions.h"
+ #include "gpu/command_buffer/client/webgpu_interface.h"
+@@ -15,6 +16,7 @@
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_buffer_map_state.h"
+ #include "third_party/blink/renderer/core/dom/dom_exception.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
++#include "third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h"
+ #include "third_party/blink/renderer/core/typed_arrays/dom_array_buffer.h"
+ #include "third_party/blink/renderer/modules/webgpu/dawn_conversions.h"
+ #include "third_party/blink/renderer/modules/webgpu/gpu.h"
+@@ -409,6 +411,12 @@
+   return promise;
+ }
+ 
++bool GPUBuffer::CanHaveKiwiPictures() const {
++  const wgpu::BufferUsage usage = GetHandle().GetUsage();
++  return (usage & (wgpu::BufferUsage::MapRead | wgpu::BufferUsage::CopySrc)) &&
++         !(usage & wgpu::BufferUsage::Storage);
++}
++
+ DOMArrayBuffer* GPUBuffer::GetMappedRangeImpl(ScriptState* script_state,
+                                               uint64_t offset,
+                                               std::optional<uint64_t> size,
+@@ -492,6 +500,14 @@
+   uint8_t* map_data =
+       const_cast<uint8_t*>(static_cast<const uint8_t*>(map_data_const));
+ 
++  // Kiwi NXT: if the page copied a picture here, it gets the same noise as the
++  // canvas. The next time that the page maps the buffer, this copy is new.
++  CanvasNoisingHelper::MaybeNoiseGpuPictures(
++      ExecutionContext::From(script_state), kiwi_pictures_,
++      base::checked_cast<int64_t>(range_offset),
++      // SAFETY: Dawn checked the range, and returned where it starts.
++      UNSAFE_BUFFERS(base::span<uint8_t>(map_data, range_size)));
++
+   mapped_ranges_.push_back(std::make_pair(range_offset, range_end));
+   return CreateArrayBufferForMappedData(script_state->GetIsolate(), map_data,
+                                         range_size);
+--- a/third_party/blink/renderer/modules/webgpu/gpu_buffer.h
++++ b/third_party/blink/renderer/modules/webgpu/gpu_buffer.h
+@@ -7,6 +7,7 @@
+ 
+ #include <optional>
+ 
++#include "third_party/blink/public/common/helium_noise/kiwi_gpu_pictures.h"
+ #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
+ #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
+ #include "third_party/blink/renderer/core/typed_arrays/array_buffer_view_helpers.h"
+@@ -83,6 +84,14 @@
+ 
+   scoped_refptr<WebGPUMailboxBuffer> GetMailboxBuffer();
+ 
++  // Kiwi NXT: the pictures that the page copied here from a texture.
++  KiwiGpuPictures& KiwiPictures() { return kiwi_pictures_; }
++
++  // Kiwi NXT: whether to remember them. It isn't worth it if the page can't
++  // read what is copied here, and calculations can change in place the ones
++  // that are in a storage buffer.
++  bool CanHaveKiwiPictures() const;
++
+  private:
+   void MapSyncImpl(ScriptState* script_state,
+                    uint32_t mode,
+@@ -124,6 +133,8 @@
+ 
+   // Buffer created from a shared image.
+   scoped_refptr<WebGPUMailboxBuffer> mailbox_buffer_;
++
++  KiwiGpuPictures kiwi_pictures_;
+ };
+ 
+ }  // namespace blink
+--- a/third_party/blink/renderer/modules/webgpu/gpu_command_buffer.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_command_buffer.cc
+@@ -15,4 +15,21 @@
+                                       std::move(command_buffer),
+                                       label) {}
+ 
++void GPUCommandBuffer::Trace(Visitor* visitor) const {
++  visitor->Trace(kiwi_picture_commands_);
++  DawnObject<wgpu::CommandBuffer>::Trace(visitor);
++}
++
++void GPUCommandBuffer::SetKiwiPictureCommands(KiwiPictureCommands commands) {
++  kiwi_picture_commands_ = std::move(commands);
++}
++
++void GPUCommandBuffer::RunKiwiPictureCommands() {
++  for (const KiwiPictureCommand& command : kiwi_picture_commands_) {
++    command.Run();
++  }
++  // The page can only send them once.
++  kiwi_picture_commands_.clear();
++}
++
+ }  // namespace blink
+--- a/third_party/blink/renderer/modules/webgpu/gpu_command_buffer.h
++++ b/third_party/blink/renderer/modules/webgpu/gpu_command_buffer.h
+@@ -6,6 +6,7 @@
+ #define THIRD_PARTY_BLINK_RENDERER_MODULES_WEBGPU_GPU_COMMAND_BUFFER_H_
+ 
+ #include "third_party/blink/renderer/modules/webgpu/dawn_object.h"
++#include "third_party/blink/renderer/modules/webgpu/kiwi_picture_command.h"
+ 
+ namespace blink {
+ 
+@@ -20,10 +21,19 @@
+   GPUCommandBuffer(const GPUCommandBuffer&) = delete;
+   GPUCommandBuffer& operator=(const GPUCommandBuffer&) = delete;
+ 
++  void Trace(Visitor* visitor) const override;
++
++  // Kiwi NXT: what its commands do to the pictures that are in the buffers.
++  void SetKiwiPictureCommands(KiwiPictureCommands commands);
++  // Kiwi NXT: call it when the page sends the commands to the GPU.
++  void RunKiwiPictureCommands();
++
+  private:
+   void SetLabelImpl(std::string_view value) override {
+     GetHandle().SetLabel(value);
+   }
++
++  KiwiPictureCommands kiwi_picture_commands_;
+ };
+ 
+ }  // namespace blink
+--- a/third_party/blink/renderer/modules/webgpu/gpu_command_encoder.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_command_encoder.cc
+@@ -4,6 +4,12 @@
+ 
+ #include "third_party/blink/renderer/modules/webgpu/gpu_command_encoder.h"
+ 
++#include <algorithm>
++#include <optional>
++#include <utility>
++
++#include "base/numerics/clamped_math.h"
++#include "base/numerics/safe_conversions.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_command_buffer_descriptor.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_command_encoder_descriptor.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_compute_pass_descriptor.h"
+@@ -15,6 +21,7 @@
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_texel_copy_buffer_info.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_texel_copy_texture_info.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_union_gputexture_gputextureview.h"
++#include "third_party/blink/renderer/core/helium_noise/canvas_noising_helper.h"
+ #include "third_party/blink/renderer/modules/webgpu/dawn_conversions.h"
+ #include "third_party/blink/renderer/modules/webgpu/gpu_buffer.h"
+ #include "third_party/blink/renderer/modules/webgpu/gpu_command_buffer.h"
+@@ -26,10 +33,41 @@
+ #include "third_party/blink/renderer/modules/webgpu/gpu_supported_features.h"
+ #include "third_party/blink/renderer/modules/webgpu/gpu_texture.h"
+ #include "third_party/blink/renderer/modules/webgpu/gpu_texture_view.h"
++#include "third_party/blink/renderer/platform/graphics/gpu/webgpu_mailbox_texture.h"
+ #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
+ 
+ namespace blink {
+ 
++namespace {
++
++// Kiwi NXT: the format of |texture| if what it has is a picture. The GPU draws
++// those as colors, on a texture that it can draw on. The rest are data: a depth,
++// or the results of a calculation, that have to stay as they are.
++std::optional<KiwiGpuPicture::Format> GetPictureFormat(GPUTexture* texture) {
++  if (!(texture->Usage() & wgpu::TextureUsage::RenderAttachment) ||
++      texture->Dimension() != wgpu::TextureDimension::e2D) {
++    return std::nullopt;
++  }
++
++  switch (texture->Format()) {
++    case wgpu::TextureFormat::RGBA8Unorm:
++    case wgpu::TextureFormat::RGBA8UnormSrgb:
++    case wgpu::TextureFormat::BGRA8Unorm:
++    case wgpu::TextureFormat::BGRA8UnormSrgb:
++      return KiwiGpuPicture::Format::kBytes;
++    case wgpu::TextureFormat::RGBA16Float:
++      // Also used for calculations, unless it is the one of the canvas.
++      if (texture->GetMailboxTexture()) {
++        return KiwiGpuPicture::Format::kHalfFloats;
++      }
++      return std::nullopt;
++    default:
++      return std::nullopt;
++  }
++}
++
++}  // namespace
++
+ wgpu::TextureView GetTextureView(
+     V8UnionGPUTextureOrGPUTextureView* textureOrView) {
+   switch (textureOrView->GetContentType()) {
+@@ -389,6 +427,8 @@
+ 
+   GetHandle().CopyTextureToBuffer(&dawn_source, &dawn_destination,
+                                   &dawn_copy_size);
++  AddKiwiPicture(source->texture(), dawn_source, destination->buffer(),
++                 dawn_destination.layout, dawn_copy_size);
+ }
+ 
+ void GPUCommandEncoder::copyTextureToTexture(
+@@ -434,8 +474,90 @@
+ 
+   GPUCommandBuffer* command_buffer = MakeGarbageCollected<GPUCommandBuffer>(
+       device_, GetHandle().Finish(&dawn_desc), descriptor->label());
++  command_buffer->SetKiwiPictureCommands(std::move(kiwi_picture_commands_));
+ 
+   return command_buffer;
+ }
+ 
++void GPUCommandEncoder::Trace(Visitor* visitor) const {
++  visitor->Trace(kiwi_picture_commands_);
++  DawnObject<wgpu::CommandEncoder>::Trace(visitor);
++}
++
++void GPUCommandEncoder::AddKiwiWrite(DawnObject<wgpu::Buffer>* source,
++                                     uint64_t source_offset,
++                                     DawnObject<wgpu::Buffer>* destination,
++                                     uint64_t destination_offset,
++                                     uint64_t size) {
++  // Every buffer of the page is a GPUBuffer.
++  GPUBuffer* destination_buffer = static_cast<GPUBuffer*>(destination);
++  if (!destination_buffer->CanHaveKiwiPictures() ||
++      !CanvasNoisingHelper::IsNoisingPictures(device_->GetExecutionContext())) {
++    return;
++  }
++
++  KiwiPictureCommand command;
++  command.source = static_cast<GPUBuffer*>(source);
++  command.source_offset = source_offset;
++  command.destination = destination_buffer;
++  command.destination_offset = destination_offset;
++  command.size = size;
++  kiwi_picture_commands_.push_back(command);
++}
++
++void GPUCommandEncoder::AddKiwiPicture(
++    GPUTexture* source,
++    const wgpu::TexelCopyTextureInfo& source_info,
++    GPUBuffer* destination,
++    const wgpu::TexelCopyBufferLayout& layout,
++    const wgpu::Extent3D& copy_size) {
++  if (!destination->CanHaveKiwiPictures() ||
++      !CanvasNoisingHelper::IsNoisingPictures(device_->GetExecutionContext())) {
++    return;
++  }
++
++  const std::optional<KiwiGpuPicture::Format> format = GetPictureFormat(source);
++  KiwiGpuPicture picture;
++  picture.format = format.value_or(KiwiGpuPicture::Format::kFloats);
++  picture.offset = base::saturated_cast<int64_t>(layout.offset);
++  picture.width = base::saturated_cast<int>(copy_size.width);
++  picture.height = base::saturated_cast<int>(copy_size.height);
++  // The page can leave it out when there is only one row.
++  picture.bytes_per_row = layout.bytesPerRow == wgpu::kCopyStrideUndefined
++                              ? picture.width * picture.BytesPerPixel()
++                              : layout.bytesPerRow;
++  const uint32_t rows_per_image =
++      layout.rowsPerImage == wgpu::kCopyStrideUndefined ? copy_size.height
++                                                        : layout.rowsPerImage;
++  if (rows_per_image < copy_size.height) {
++    return;  // Dawn doesn't run this one.
++  }
++  const int64_t bytes_per_image =
++      base::ClampMul(picture.bytes_per_row, rows_per_image);
++
++  if (!format || !picture.IsValid()) {
++    // It isn't a picture, so forget the ones that were there.
++    const int64_t size =
++        base::ClampMul(bytes_per_image, copy_size.depthOrArrayLayers);
++    const uint64_t available =
++        destination->size() - std::min(layout.offset, destination->size());
++    AddKiwiWrite(nullptr, 0, destination, layout.offset,
++                 std::min(base::checked_cast<uint64_t>(size), available));
++    return;
++  }
++
++  // No texture has more layers than this.
++  const uint32_t layers = std::min(copy_size.depthOrArrayLayers, 2048u);
++  for (uint32_t layer = 0; layer < layers && picture.IsValid() &&
++                           base::checked_cast<uint64_t>(picture.End()) <=
++                               destination->size();
++       ++layer) {
++    KiwiPictureCommand command;
++    command.destination = destination;
++    command.picture = picture;
++    kiwi_picture_commands_.push_back(command);
++    picture.offset = base::ClampAdd(picture.offset, bytes_per_image);
++  }
++}
++
+ }  // namespace blink
+--- a/third_party/blink/renderer/modules/webgpu/gpu_command_encoder.h
++++ b/third_party/blink/renderer/modules/webgpu/gpu_command_encoder.h
+@@ -7,11 +7,13 @@
+ 
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_typedefs.h"
+ #include "third_party/blink/renderer/modules/webgpu/dawn_object.h"
++#include "third_party/blink/renderer/modules/webgpu/kiwi_picture_command.h"
+ #include "third_party/blink/renderer/platform/bindings/exception_state.h"
+ 
+ namespace blink {
+ 
+ class ExceptionState;
++class GPUBuffer;
+ class GPUCommandBuffer;
+ class GPUCommandBufferDescriptor;
+ class GPUCommandEncoderDescriptor;
+@@ -21,6 +23,7 @@
+ class GPURenderPassEncoder;
+ class GPUTexelCopyBufferInfo;
+ class GPUTexelCopyTextureInfo;
++class GPUTexture;
+ 
+ class GPUCommandEncoder : public DawnObject<wgpu::CommandEncoder> {
+   DEFINE_WRAPPERTYPEINFO();
+@@ -36,6 +39,8 @@
+   GPUCommandEncoder(const GPUCommandEncoder&) = delete;
+   GPUCommandEncoder& operator=(const GPUCommandEncoder&) = delete;
+ 
++  void Trace(Visitor* visitor) const override;
++
+   // gpu_command_encoder.idl {{{
+   GPURenderPassEncoder* beginRenderPass(
+       const GPURenderPassDescriptor* descriptor,
+@@ -79,6 +84,7 @@
+     GetHandle().CopyBufferToBuffer(source->GetHandle(), source_offset,
+                                    destination->GetHandle(), destination_offset,
+                                    size);
++    AddKiwiWrite(source, source_offset, destination, destination_offset, size);
+   }
+   void copyBufferToTexture(GPUTexelCopyBufferInfo* source,
+                            GPUTexelCopyTextureInfo* destination,
+@@ -108,17 +114,23 @@
+                        uint64_t destinationOffset) {
+     GetHandle().ResolveQuerySet(querySet->GetHandle(), firstQuery, queryCount,
+                                 destination->GetHandle(), destinationOffset);
++    // Each query is a number of 8 bytes.
++    AddKiwiWrite(nullptr, 0, destination, destinationOffset,
++                 uint64_t{queryCount} * 8);
+   }
+   void writeTimestamp(DawnObject<wgpu::QuerySet>* querySet,
+                       uint32_t queryIndex,
+                       ExceptionState& exception_state);
+   void clearBuffer(DawnObject<wgpu::Buffer>* buffer, uint64_t offset) {
+     GetHandle().ClearBuffer(buffer->GetHandle(), offset);
++    AddKiwiWrite(nullptr, 0, buffer, offset,
++                 buffer->GetHandle().GetSize() - offset);
+   }
+   void clearBuffer(DawnObject<wgpu::Buffer>* buffer,
+                    uint64_t offset,
+                    uint64_t size) {
+     GetHandle().ClearBuffer(buffer->GetHandle(), offset, size);
++    AddKiwiWrite(nullptr, 0, buffer, offset, size);
+   }
+   GPUCommandBuffer* finish(const GPUCommandBufferDescriptor* descriptor);
+   // }}} End of WebIDL binding implementation.
+@@ -126,6 +138,25 @@
+   void SetLabelImpl(std::string_view value) override {
+     GetHandle().SetLabel(value);
+   }
++
++ private:
++  // Kiwi NXT: remember that a command writes |size| bytes in |destination|.
++  // They come from |source|, or from somewhere else if it is null.
++  void AddKiwiWrite(DawnObject<wgpu::Buffer>* source,
++                    uint64_t source_offset,
++                    DawnObject<wgpu::Buffer>* destination,
++                    uint64_t destination_offset,
++                    uint64_t size);
++
++  // Kiwi NXT: remember that a command copies a picture from |source| to
++  // |destination|, if what is there is a picture.
++  void AddKiwiPicture(GPUTexture* source,
++                      const wgpu::TexelCopyTextureInfo& source_info,
++                      GPUBuffer* destination,
++                      const wgpu::TexelCopyBufferLayout& layout,
++                      const wgpu::Extent3D& copy_size);
++
++  KiwiPictureCommands kiwi_picture_commands_;
+ };
+ 
+ }  // namespace blink
+--- a/third_party/blink/renderer/modules/webgpu/gpu_queue.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_queue.cc
+@@ -114,6 +114,9 @@
+   std::unique_ptr<wgpu::CommandBuffer[]> commandBuffers = AsDawnType(buffers);
+ 
+   GetHandle().Submit(buffers.size(), commandBuffers.get());
++  for (GPUCommandBuffer* buffer : buffers) {
++    buffer->RunKiwiPictureCommands();
++  }
+   // WebGPU guarantees that submitted commands finish in finite time so we
+   // need to ensure commands are flushed. Flush immediately so the GPU process
+   // eagerly processes commands to maximize throughput.
+@@ -253,6 +256,13 @@
+                                 static_cast<size_t>(write_byte_size));
+   GetHandle().WriteBuffer(buffer->GetHandle(), buffer_offset, data_span.data(),
+                           data_span.size());
++  if (!buffer->KiwiPictures().IsEmpty()) {
++    KiwiPictureCommand written;
++    written.destination = buffer;
++    written.destination_offset = buffer_offset;
++    written.size = data_span.size();
++    written.Run();
++  }
+   EnsureFlush(ToEventLoop(script_state));
+ }
+ 
+--- /dev/null
++++ b/third_party/blink/renderer/modules/webgpu/kiwi_picture_command.cc
+@@ -0,0 +1,49 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/renderer/modules/webgpu/kiwi_picture_command.h"
++
++#include "base/numerics/safe_conversions.h"
++#include "third_party/blink/renderer/modules/webgpu/gpu_buffer.h"
++
++namespace blink {
++
++namespace {
++
++bool IsInside(uint64_t offset, uint64_t size, const GPUBuffer& buffer) {
++  return base::IsValueInRangeForNumericType<int64_t>(buffer.size()) &&
++         offset <= buffer.size() && size <= buffer.size() - offset;
++}
++
++}  // namespace
++
++void KiwiPictureCommand::Trace(Visitor* visitor) const {
++  visitor->Trace(source);
++  visitor->Trace(destination);
++}
++
++void KiwiPictureCommand::Run() const {
++  if (picture.IsValid()) {
++    if (IsInside(0, base::checked_cast<uint64_t>(picture.End()),
++                 *destination)) {
++      destination->KiwiPictures().Add(picture);
++    }
++    return;
++  }
++
++  if (!IsInside(destination_offset, size, *destination)) {
++    return;
++  }
++  const int64_t offset = base::checked_cast<int64_t>(destination_offset);
++  const int64_t written = base::checked_cast<int64_t>(size);
++  if (source && IsInside(source_offset, size, *source)) {
++    destination->KiwiPictures().CopyFrom(
++        source->KiwiPictures(), base::checked_cast<int64_t>(source_offset),
++        offset, written);
++  } else {
++    destination->KiwiPictures().Overwrite(offset, written);
++  }
++}
++
++}  // namespace blink
+--- /dev/null
++++ b/third_party/blink/renderer/modules/webgpu/kiwi_picture_command.h
+@@ -0,0 +1,50 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_WEBGPU_KIWI_PICTURE_COMMAND_H_
++#define THIRD_PARTY_BLINK_RENDERER_MODULES_WEBGPU_KIWI_PICTURE_COMMAND_H_
++
++#include <cstdint>
++
++#include "third_party/blink/public/common/helium_noise/kiwi_gpu_pictures.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
++#include "third_party/blink/renderer/platform/heap/garbage_collected.h"
++#include "third_party/blink/renderer/platform/heap/member.h"
++
++namespace blink {
++
++class GPUBuffer;
++
++// Kiwi NXT: what a command does to the pictures that are in the buffers. The
++// page writes its commands first and sends them later, or never, so this waits
++// with them.
++struct KiwiPictureCommand {
++  DISALLOW_NEW();
++
++ public:
++  void Trace(Visitor* visitor) const;
++
++  // Does it. The commands of a page can be wrong, and then the GPU doesn't run
++  // them, so this ignores the ones that don't fit in the buffers.
++  void Run() const;
++
++  // Null if what is written doesn't come from another buffer.
++  Member<GPUBuffer> source;
++  uint64_t source_offset = 0;
++  // Where it writes.
++  Member<GPUBuffer> destination;
++  uint64_t destination_offset = 0;
++  uint64_t size = 0;
++  // Only if IsValid(): the picture that it writes. Then the rest isn't used,
++  // except |destination|.
++  KiwiGpuPicture picture;
++};
++
++using KiwiPictureCommands = HeapVector<KiwiPictureCommand>;
++
++}  // namespace blink
++
++WTF_ALLOW_CLEAR_UNUSED_SLOTS_WITH_MEM_FUNCTIONS(blink::KiwiPictureCommand)
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_MODULES_WEBGPU_KIWI_PICTURE_COMMAND_H_

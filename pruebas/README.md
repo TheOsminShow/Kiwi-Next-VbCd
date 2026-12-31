@@ -32,6 +32,8 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 
 `enlaces.py` revisa que los enlaces de los `.md` lleven a archivos que existen.
 
+`ruido-graficos.html` es para el teléfono y no va en `correr.sh`. Lee el mismo dibujo por cada camino de WebGL y WebGPU, y dice **Bien** o **Mal** según el perfil del ruido que marques. Ábrela en Kiwi NXT como archivo. No envía nada.
+
 ## Qué necesitan
 
 - Java, `apksigner` y un `android.jar`: el SDK de Android, o en Ubuntu `sudo apt install default-jdk-headless apksigner aapt android-sdk-platform-23`.

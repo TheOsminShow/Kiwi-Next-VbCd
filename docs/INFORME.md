@@ -2467,3 +2467,76 @@ El APK de la 25 es `KiwiNXT-arm64-smalldownload.apk`, con SHA-256 `496d5fe2040e1
 **Qué se aprendió:** antes de culpar al APK hay que ver si el Android de la prueba seguía sano. Y una sola pasada no alcanza, ni para condenar un APK ni para aprobarlo.
 
 **Qué se probó:** `pruebas/correr.sh capturas probar-apk reabrir`, 87 comprobaciones, 18 de ellas nuevas. También `shellcheck` y los enlaces. **Buscar un cierre** ya corrió completo en un Android 15 de verdad, pero sin encontrar ninguno: la parte que busca el archivo culpable solo se probó simulada. No cambió ningún parche, así que no se corrió `06-probar-version.sh`.
+
+### 10.93 Ajuste para que Claude Security pueda escanear el repositorio (30 dic 2026)
+
+**Lo siguiente:** hacer el escaneo, que todavía no se ha corrido. Para que las sesiones nuevas también lo puedan hacer, falta fusionar este cambio en `main`.
+
+Osmin pidió un escaneo de seguridad del repositorio y de los commits de los últimos días. No se hizo: Claude Security trabaja con la herramienta Workflow, y esa sesión en la nube no la tenía.
+
+- **Qué se agregó:** `.claude/settings.json`, con `enableWorkflows` en `true`. Es un ajuste de Claude Code. No cambia el navegador, los parches ni las compilaciones.
+- **Funcionó en la misma sesión:** la herramienta apareció poco después de crear el archivo, sin abrir otra. Falta ver que también salga en una sesión nueva.
+
+**Qué se probó:** que el archivo es JSON válido, que esta versión de Claude Code (2.1.358) conoce la opción, y los enlaces. No cambió ningún parche, así que no se corrió `06-probar-version.sh`.
+
+### 10.94 Atajos `!yt` y ruido en WebGL y WebGPU (30 dic 2026)
+
+**Lo siguiente:** que Osmin decida el pull request y la compilación. Después, abrir `pruebas/ruido-graficos.html` en el teléfono y probar `gatos !yt` en la barra de direcciones.
+
+Osmin pidió atajos como `!yt`, `!fb`, `!gm`, `!peya` y `!ub`, y ruido en WebGPU y WebGL para los 2 perfiles, sin apagar WebGPU. Vio el plan y dio luz verde a todo. Prefirió la búsqueda en sitios que ya trae Chromium, con más sitios famosos.
+
+**1. `helium/core/kiwi-atajos-de-busqueda`**
+
+| Escribes | Pasa |
+|---|---|
+| `!yt` | Abre YouTube |
+| `!yt gatos` o `gatos !yt` | Busca gatos en YouTube |
+| `!` | Muestra 12 atajos, primero los que más usas |
+| `!y` | Muestra los que empiezan así |
+
+- Son 72 sitios. Salen en **Ajustes > Motor de búsqueda > Búsqueda en sitios**, donde también se pueden agregar otros, editarlos o borrarlos.
+- Cada uno se agrega una sola vez. Lo que se borre o se edite queda así, también al actualizar.
+- El interruptor **Sitios famosos con !** los quita todos. Deja los que haya agregado la persona, y el que esté puesto como buscador predeterminado.
+- `!gm` es Google Maps y `!gmail` es Gmail.
+- La lista va dentro de la app. Mientras se escribe un atajo no se consulta nada por internet.
+- De los atajos con `@` se quitaron `@gemini`, `@page` y `@aimode`, porque dependen de Google.
+
+**Solo abren su portada**, porque no tienen una dirección pública para buscar: Disney+, Prime Video, HBO Max, Kick, WhatsApp Web, Telegram Web, Discord, PedidosYa, Uber, Uber Eats, Mercado Libre, SHEIN y Outlook.
+
+**Direcciones de búsqueda sin confirmar**, porque desde aquí no se pueden abrir esos sitios: TikTok, Temu, Threads, Instagram, ChatGPT, Claude, Chrome Web Store, Waze, Walmart, Twitch, WordReference y Wayback Machine. Si una falla, se edita en Ajustes sin esperar otra versión.
+
+**2. `helium/core/noise/kiwi-ruido-graficos`**
+
+Antes, sacar un lienzo como imagen ya llevaba ruido, pero una página podía leer el mismo dibujo por otros caminos y verlo exacto. Con WebGPU pasaba en los 2 perfiles.
+
+| Qué lee la página | Predeterminado (Helium) | Privacidad Kiwi |
+|---|---|---|
+| Un lienzo de WebGL o WebGPU, por cualquier camino | Con ruido | Con ruido |
+| Dibujos escondidos de WebGPU | Con ruido | Con ruido |
+| Dibujos escondidos de WebGL | Exactos | Con ruido |
+| Resultados de cálculo de WebGPU | Exactos | Exactos |
+
+- Cambia como mucho 2 de 255 en cada color. En la misma página siempre sale igual, y en otra sale distinto.
+- **Se corrigió una falla nuestra:** en Privacidad Kiwi, una Mali-G76 podía decir que era una G77 o una G78, que son de otra familia. Como WebGPU sigue diciendo la familia verdadera, la contradicción delataba al teléfono. Ahora el modelo sale siempre de la misma familia.
+- En Privacidad Kiwi, WebGPU ya no ofrece el reloj de la tarjeta gráfica (`timestamp-query`).
+
+**Lo que no cubre, y por qué**
+
+- Los resultados de cálculo de WebGPU salen exactos. Con ruido fallarían juegos y programas de inteligencia artificial, así que una página todavía puede medir algo por ahí.
+- En Privacidad Kiwi, una página que calcule dibujando con WebGL y guarde los resultados como colores puede dar números un poco distintos. Se quita el ruido en ese sitio y listo.
+- Leer dibujos grandes cuesta tiempo: en esta máquina, 6 milésimas de segundo uno de 300 por 150 y 108 uno de 1080 por 1080. Esas medidas llevan las revisiones internas de Chromium encendidas, que lo hacen más lento que un APK.
+
+**Decidido y no hecho:** el modo de una mano no se agrega, porque la barra de direcciones ya se puede poner abajo y el menú también puede salir desde abajo. Tampoco se quita más código de Google por ahora: una parte (`kOptimizationHints`) la usan las extensiones para abrir pestañas, y la compatibilidad con MV2 y `.crx2` va primero.
+
+**Qué se probó**
+
+- `06-probar-version.sh`: los 2 parches nuevos entran limpios. De los 186, 185 entran. `proteccion-5-saludo-partido` no se pudo revisar con el script, porque esta red bloquea `boringssl.googlesource.com`, igual que en 10.83. Se revisó aparte con el código completo de Chromium 159 y entra. `omnibox-suggestions`, que ya estaba, entra con un ajuste automático en las traducciones: se miró y cae en su lugar.
+- Los archivos de C++ que cambian compilan sin errores ni avisos, en una compilación parcial para Linux.
+- La barra de direcciones, con las piezas de verdad del navegador y su base de datos en memoria: 7 pruebas. Entre ellas, que lo borrado siga borrado al volver a abrir, que el interruptor respete lo de la persona y que un texto normal con `!` no se tome como atajo.
+- La lista de sitios y las cuentas del ruido: 15 pruebas.
+- El ruido con el código compilado del navegador: 5 pruebas. En un dibujo de 4,096 puntos cambiaron 3,845.
+- `ruido-graficos.html` en un Chromium 159 normal: lee los 16 caminos, y todos salen exactos. Ese es el antes.
+- `pruebas/correr.sh`: 933 comprobaciones, 0 fallan. También los enlaces.
+- Del Java de Ajustes solo se comparó con `javac` que no aparezcan errores nuevos, aparte de las piezas de Android que aquí no están.
+
+**Qué no se probó:** nada de esto en un APK ni en un teléfono. La página de prueba nunca se ha visto diciendo **Bien** con los parches puestos. Las pruebas de C++ no quedaron en el repositorio, porque necesitan el árbol completo de Chromium.
