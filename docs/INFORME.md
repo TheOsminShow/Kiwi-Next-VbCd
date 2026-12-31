@@ -2563,3 +2563,29 @@ Osmin pidió escanear todo el repositorio y, aparte, los commits desde el 28 de 
 **Qué se aprendió:** un escaneo completo no cabe en una ventana de 5 horas de uso. La próxima vez conviene escanear por carpetas.
 
 **Qué se probó:** los enlaces. Las fallas salen de leer el código: ninguna se reprodujo en un teléfono. No cambió ningún parche ni script, así que no se corrió `06-probar-version.sh`.
+
+### 10.96 Primeras 5 correcciones de la revisión de seguridad (31 dic 2026)
+
+**Lo siguiente:** correr las 2 pruebas que faltan (abajo), y que Osmin decida cuándo se compila y se publica.
+
+Osmin pidió parches para 7 de las fallas medias de 10.95. Un agente hizo cada arreglo y otros 2 lo revisaron: uno corrió las pruebas y el otro buscó cómo saltárselo. Quedaron 5.
+
+| Dónde | Qué cambia |
+|---|---|
+| Kiwi NXT Proxy 0.0.5.1 | **Buscar un camino** ya no prueba tipos sin cifrar con un servidor que tiene usuario y que se usa solo cifrado. **Detectar el tipo** prueba primero solo HTTPS, y avisa antes de mandar la contraseña sin cifrar |
+| Kiwi NXT Tienda 0.2.6 | Las extensiones de Edge se bajan siempre por `https`. Si el servidor no contesta así, sale un error con **Reintentar** |
+| `kn-publicar.sh` | Lee todas las huellas de la firma del APK y no publica si hay más de una distinta |
+| `kn-publicar.sh`, `kn-revisar.sh` y `compilar.yml` | Solo se publica o se continúa una corrida lanzada con **Run workflow** en este repositorio. Las 14 corridas de Compilar que hay cumplen la regla |
+| `10-revisar-css.sh` | Instala stylelint con las versiones y las huellas que fija Chromium, y sin correr programas de instalación |
+
+**2 quedaron sin parche** porque ninguno de sus 2 intentos pasó la revisión. Siguen sin corregir, igual que las demás de 10.95.
+
+**Qué se aprendió:** si se corrige una extensión incluida hay que subirle la versión. El navegador cambia la copia instalada solo cuando cambia ese número, así que sin eso el arreglo no llega a quien ya la tiene.
+
+**Qué se probó:** las 499 comprobaciones de `devkit`, `tramo`, `firma`, `base`, `errores`, `servidor`, `extensiones` y los enlaces. De los parches del navegador solo cambió el de los datos de las extensiones: está al día, y entra limpio en una carpeta vacía, porque solo crea su archivo.
+
+**Qué no se probó:**
+
+- `06-probar-version.sh`: en esta máquina falta `patchutils`.
+- Las pruebas `publicar`, `apks` y `arbol`: faltan `apksigner` y `patchutils`. Los 2 cambios de `kn-publicar.sh` solo corrieron con un `apksigner` de imitación.
+- `shellcheck`, un APK compilado, un teléfono y las tiendas reales.

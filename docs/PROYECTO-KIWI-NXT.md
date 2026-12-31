@@ -68,7 +68,8 @@ Al 31 de diciembre de 2026:
 - **También en `main` desde el 30 de diciembre y en ese APK:** la pestaña **Consola** del DevKit, que hizo duchuAz en su fork, con 4 correcciones nuestras (INFORME 10.88).
 - **También en `main` desde el 30 de diciembre y en ese APK:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
 - **En la r5, además de lo de la r4:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
-- **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas que todavía no se corrigen (INFORME 10.95).
+- **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas (INFORME 10.95).
+- **Primeras 5 correcciones de esa revisión, en `claude/aportes`, sin compilar ni publicar:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6 y 3 arreglos en los scripts de GitHub (INFORME 10.96). Las demás siguen sin corregir.
 
 Lo que trae:
 
@@ -170,7 +171,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-**Primero:** corregir las fallas de la revisión de seguridad (INFORME 10.95) para la siguiente actualización, y probar la r5 en un teléfono con los puntos 9 a 12.
+**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 5 corregidas, INFORME 10.96), y probar la r5 en un teléfono con los puntos 9 a 12.
 
 1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
 2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.
