@@ -6,7 +6,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 0.2.5b (por dentro, 0.2.5.1) | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 0.2.6 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.6 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
 | Kiwi NXT Proxy | 0.0.5.1 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
@@ -202,7 +202,7 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
 3. **Pestaña del DevKit > Red** (como Network de DevTools): arriba, una barra con **Recargar la página**, **Limpiar lista**, el filtro, **Velocidad** y **Opciones**. Debajo, el resumen (peticiones, transferido, recursos, DOMContentLoaded, carga) y la lista de peticiones con estado, método, tipo, iniciador, tamaño, tiempo y una barra de cascada. En el teléfono los botones son iconos: deja el dedo encima y sale su nombre.
    - **Filtros:** por tipo (Fetch/XHR, Doc, CSS, JS, Img, Media, Socket, Wasm, Con error…) y por texto. Con `-` al inicio, excluye.
    - **Tocar una petición** abre su detalle: **Encabezados** (los reales, de petición y respuesta, más quién la pidió), **Cookies** (las que se mandaron y las que no, con el porqué; también las `HttpOnly`), **Carga** (parámetros de la URL, formulario o JSON enviado), **Respuesta** (texto con colores y { } Formatear, imágenes, o descargar) y **Tiempos** (DNS, conexión, TLS, espera, descarga, y los `Server-Timing`).
-   - En el detalle, **URL** y **cURL** copian la petición (el cURL se corre tal cual en una PC). Los **WebSocket** salen con sus mensajes.
+   - En el detalle, **URL** y **cURL** copian la petición (el cURL es para una terminal con bash: Linux, WSL o Git Bash; en el símbolo del sistema de Windows no sirve). Los **WebSocket** salen con sus mensajes.
    - En **Opciones** (el icono de los controles): ordenar por más pesadas o más lentas, **Conservar la lista** al recargar, **Sin caché** mientras el DevKit está abierto y **Guardar HAR** para abrirlo en DevTools de una PC; sin cookies ni claves salvo que se pidan.
 4. **Pestaña del DevKit > Consola** (como Console de DevTools):
    - **Registros** de la página y de sus `iframe`: `console.log`, avisos, errores, excepciones y peticiones que fallan. Se filtran por nivel y por texto. Toca un objeto para ver lo que tiene dentro.
@@ -265,7 +265,7 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 - Encabezados reales de petición y respuesta (incluido el `Cookie` con la `HttpOnly`), estado, iniciador y quién la pidió.
 - Cookies enviadas y las que no, con el motivo (ruta, dominio, SameSite…). Carga: parámetros de la URL, formulario y JSON con acentos. Respuesta JSON con y sin formato, imágenes, y respuesta de un `iframe` de otro sitio.
 - Tiempos con el desglose y los `Server-Timing` del servidor. Mensajes de un **WebSocket**, sin ejecutar su HTML.
-- **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo).
+- **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo). Desde la 0.2.6 se prueba también con caracteres de control, `!` y acentos: el comando los lleva escritos en octal y el servidor los recibe igual. Con eso son 39 comprobaciones.
 - **HAR 1.2** válido, sin cookies ni claves salvo que se pidan. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
 
 **Consola probada** en Chromium 159.0.8154.112, 68 de 68 comprobaciones: cada nivel, formatos como `%s` y `%d`, objetos y listas de la página y de un `iframe` de otro sitio, promesas, excepciones, filtros, historial y 1050 registros seguidos. También `Map`, `Set`, listas de 50 000, una promesa que nunca termina, ráfagas de 4000 registros, filtrar, navegar con Conservar y volver a conectar (INFORME 10.89). Un `iframe` que se recarga, o que llama a `console.clear()`, no borra lo demás. Al cerrar el DevKit con una velocidad activa, la Consola se apaga y la velocidad sigue. La pestaña Consola la hizo [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd).

@@ -28,7 +28,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `capturas` | `12-capturas.py` con un adb simulado que hace de Android: toca el botón correcto, baja por las listas, quita los avisos, espera a que cargue, sigue si falta una pantalla, guarda el motivo si la app se cierra, pone la interfaz limpia, el tema oscuro y Negro puro, y deja el estilo como estaba. También `kn-sitio.sh`: la página de prueba abre como `cafe.example` con su certificado |
 | `reabrir` | `kn-reabrir.sh` con un adb y un docker simulados: la app nunca se cierra, se cierra una sola vez, se queda cerrándose por un archivo guardado (y dice cuál) o se cae solo la página. En un teléfono de verdad no corre, porque borra los datos |
 | `segundo-plano` | **Seguir activo en segundo plano**: aplica el parche al archivo real de Chromium que maneja la notificación de reproducción, lo compila con piezas simuladas de Android y lo corre con un reloj propio: una canción que termina, una pausa, la pantalla que se apaga, los 5 minutos y la opción apagada. También que los textos y los números coincidan entre archivos |
-| `devkit` | 499 comprobaciones del DevKit, Tamper Dev, Kiwi NXT Tienda y Kiwi NXT Proxy en un Chromium de verdad. La Tienda se prueba con tiendas simuladas, y Kiwi NXT Proxy con proxies de los 4 tipos y redes que bloquean de cada forma, en la misma máquina: no entran a los reales |
+| `devkit` | 501 comprobaciones del DevKit, Tamper Dev, Kiwi NXT Tienda y Kiwi NXT Proxy en un Chromium de verdad. La Tienda se prueba con tiendas simuladas, y Kiwi NXT Proxy con proxies de los 4 tipos y redes que bloquean de cada forma, en la misma máquina: no entran a los reales |
 
 `enlaces.py` revisa que los enlaces de los `.md` lleven a archivos que existen.
 
