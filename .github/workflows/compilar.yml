@@ -6,6 +6,9 @@
 # y cada "tramo" compila hasta 4.5 h y le pasa el arbol al siguiente como artefacto.
 # Es el mismo sistema que usa ungoogled-chromium-android para sus releases; aqui se
 # le agrega la capa Kiwi Next y se quita la WebView (Kiwi Next no la necesita).
+# En "parches", "preparar" y los tramos corren programas de la base, asi que no reciben tu
+# llave. La usan solo "revisar" (comprueba que abra) y "firmar", que no corren nada de ella.
+# Con tu llave, la base tiene que ser una anotada en config.env (scripts/13-anotar-base.sh).
 name: Compilar Kiwi NXT
 
 on:
@@ -28,7 +31,7 @@ on:
         default: false
         type: boolean
       version_base:
-        description: 'Version de la base: vacio = la de config.env; "ultima" = la mas nueva publicada; o un tag (ej. 159.0.8154.58-1)'
+        description: 'Version de la base: vacio = la de config.env; "ultima" = la mas nueva publicada; o un tag (ej. 159.0.8154.58-1). Con tu llave, solo una anotada en config.env'
         required: false
         default: ''
         type: string
@@ -43,14 +46,28 @@ permissions:
 
 jobs:
   revisar:
-    name: Revisar repo, llave y parches (2 min)
+    name: Revisar repo, llave y version (1 min)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       uca_tag: ${{ steps.version.outputs.uca_tag }}
+      comprobada: ${{ steps.revisar.outputs.comprobada }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # Solo lee: este trabajo recibe tu llave y no puede correr nada de la base.
+      - name: Version de la base
+        id: version
+        shell: bash
+        env:
+          VERSION_BASE: ${{ inputs.version_base }}
+        run: |
+          if [[ -n "$VERSION_BASE" && "$VERSION_BASE" != "ultima" && ! "$VERSION_BASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]; then
+            echo "::error title=version_base::Escribe ultima, un tag como 158.0.8127.88-1, o dejalo vacio."
+            exit 1
+          fi
+          bash scripts/13-anotar-base.sh "$VERSION_BASE" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Revisar
+        id: revisar
         shell: bash
         env:
           REPO_PRIVADO: ${{ github.event.repository.private }}
@@ -58,6 +75,7 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           CONTINUAR_RUN: ${{ inputs.continuar_run }}
+          BASE_ANOTADA: ${{ steps.version.outputs.base_anotada }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -n "$CONTINUAR_RUN" && ! "$CONTINUAR_RUN" =~ ^[0-9]+$ ]]; then
@@ -85,21 +103,35 @@ jobs:
             echo "**uBlock Origin:** esta compilación trae el $ACTUAL y ya salió el $NUEVA."
             echo "Para incluirlo: **Actions** > **Actualizar uBlock Origin** > **Run workflow**, une su pull request y compila otra vez."
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Probar los parches de Kiwi en la version de la base
-        id: version
+
+  # Una marca, nada mas: kn-revisar.sh busca este trabajo en el run que se continua. Su
+  # nombre no lo puede cambiar un programa de la base, y el de un artefacto si.
+  sin-comprobar:
+    name: Base sin comprobar (este arbol no se continua con tu llave)
+    needs: revisar
+    if: needs.revisar.outputs.comprobada != 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "La base de este arbol no esta anotada en config.env. Sirve para probar sin tu llave."
+
+  parches:
+    name: Probar los parches en la version de la base (2 min)
+    needs: revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Probar los parches de Kiwi
         shell: bash
         env:
-          VERSION_BASE: ${{ inputs.version_base }}
-        run: |
-          if [[ -n "$VERSION_BASE" && "$VERSION_BASE" != "ultima" && ! "$VERSION_BASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]; then
-            echo "::error title=version_base::Escribe ultima, un tag como 158.0.8127.88-1, o dejalo vacio."
-            exit 1
-          fi
-          bash scripts/06-probar-version.sh "$VERSION_BASE" | tee -a "$GITHUB_STEP_SUMMARY"
+          VERSION: ${{ needs.revisar.outputs.uca_tag }}
+          KN_BASE_SIN_COMPROBAR: ${{ inputs.sin_llave && 'si' || '' }}
+        run: bash scripts/06-probar-version.sh "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
 
   preparar:
     name: Preparar (descarga y parches, unos 20 min)
-    needs: revisar
+    needs: [revisar, parches]
     if: inputs.continuar_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -111,6 +143,7 @@ jobs:
           KN_ARCH: ${{ inputs.arquitectura }}
           KN_REPO: ${{ github.repository }}
           UCA_TAG: ${{ needs.revisar.outputs.uca_tag }}
+          KN_BASE_SIN_COMPROBAR: ${{ inputs.sin_llave && 'si' || '' }}
           KN_TODO_EN_UNO: '1'
         run: |
           export KN_WORKDIR="$RUNNER_TEMP/knw"
@@ -148,8 +181,8 @@ jobs:
 
   tramo-01:
     name: Tramo 1 de 10 (hasta 4.5 h)
-    needs: [revisar, preparar]
-    if: ${{ !cancelled() && needs.revisar.result == 'success' && (needs.preparar.result == 'success' || needs.preparar.result == 'skipped') }}
+    needs: [revisar, parches, preparar]
+    if: ${{ !cancelled() && needs.revisar.result == 'success' && needs.parches.result == 'success' && (needs.preparar.result == 'success' || needs.preparar.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -163,8 +196,6 @@ jobs:
           source_run_id: ${{ inputs.continuar_run }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-02:
     name: Tramo 2 de 10 (hasta 4.5 h)
@@ -182,8 +213,6 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-03:
     name: Tramo 3 de 10 (hasta 4.5 h)
@@ -201,8 +230,6 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-04:
     name: Tramo 4 de 10 (hasta 4.5 h)
@@ -220,8 +247,6 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-05:
     name: Tramo 5 de 10 (hasta 4.5 h)
@@ -239,8 +264,6 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-06:
     name: Tramo 6 de 10 (hasta 4.5 h)
@@ -258,8 +281,6 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-07:
     name: Tramo 7 de 10 (hasta 4.5 h)
@@ -277,8 +298,6 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-08:
     name: Tramo 8 de 10 (hasta 4.5 h)
@@ -296,8 +315,6 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-09:
     name: Tramo 9 de 10 (hasta 4.5 h)
@@ -315,8 +332,6 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
 
   tramo-10:
     name: Tramo 10 de 10 (hasta 4.5 h)
@@ -334,12 +349,39 @@ jobs:
           architecture: ${{ inputs.arquitectura }}
           sin_llave: ${{ inputs.sin_llave }}
           uca_tag: ${{ needs.revisar.outputs.uca_tag }}
-          keystore_b64: ${{ secrets.KEYSTORE_B64 }}
-          keystore_pass: ${{ secrets.KEYSTORE_PASS }}
+
+  firmar:
+    name: Firmar con tu llave (2 min)
+    needs: [tramo-01, tramo-02, tramo-03, tramo-04, tramo-05, tramo-06, tramo-07, tramo-08, tramo-09, tramo-10]
+    if: ${{ !cancelled() && !inputs.sin_llave && contains(needs.*.outputs.status, 'completed') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Bajar los APK que armo el tramo
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ inputs.arquitectura }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$ARCH-sin-firmar" -D "$RUNNER_TEMP/tramo"
+      - name: Firmar
+        shell: bash
+        env:
+          ARCH: ${{ inputs.arquitectura }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: bash .github/scripts/kn-poner-llave.sh "$ARCH" "$RUNNER_TEMP/tramo"
+      - name: Subir el APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ env.KN_APK }}-${{ inputs.arquitectura }}
+          path: resultado/
+          retention-days: 30
+          overwrite: true
 
   resumen:
     name: Resumen
-    needs: [revisar, preparar, tramo-01, tramo-02, tramo-03, tramo-04, tramo-05, tramo-06, tramo-07, tramo-08, tramo-09, tramo-10]
+    needs: [revisar, parches, preparar, tramo-01, tramo-02, tramo-03, tramo-04, tramo-05, tramo-06, tramo-07, tramo-08, tramo-09, tramo-10, firmar]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -352,6 +394,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
           ARCH: ${{ inputs.arquitectura }}
+          SIN_LLAVE: ${{ inputs.sin_llave }}
         run: |
           source ./config.env
           estado=$(python3 -c '
@@ -359,7 +402,8 @@ jobs:
           n = json.loads(os.environ["NEEDS"])
           st = [n[k]["outputs"].get("status", "") for k in sorted(n) if k.startswith("tramo-")]
           res = [n[k]["result"] for k in sorted(n)]
-          if "completed" in st: print("listo")
+          firmado = os.environ["SIN_LLAVE"] == "true" or n["firmar"]["result"] == "success"
+          if "completed" in st and firmado: print("listo")
           elif st and st[-1] == "running": print("continuar")
           elif "failure" in res: print("fallo")
           else: print("detenido")
@@ -382,7 +426,7 @@ jobs:
                 echo
                 echo "Cuando Claude te diga que ya esta corregido: **Run workflow** con *continuar_run* = \`$RUN_ID\` (antes de 3 dias). Sigue desde lo ultimo guardado." ;;
               *)
-                echo "La compilacion se cancelo o no empezo. Revisa el trabajo *Revisar repo y llave*." ;;
+                echo "La compilacion se cancelo o no empezo. Revisa los trabajos *Revisar repo, llave y version* y *Probar los parches*." ;;
             esac
           } >> "$GITHUB_STEP_SUMMARY"
           echo "estado: $estado"

@@ -2578,7 +2578,7 @@ Osmin pidió parches para 7 de las fallas medias de 10.95. Un agente hizo cada a
 | `kn-publicar.sh`, `kn-revisar.sh` y `compilar.yml` | Solo se publica o se continúa una corrida lanzada con **Run workflow** en este repositorio. Las 14 corridas de Compilar que hay cumplen la regla |
 | `10-revisar-css.sh` | Instala stylelint con las versiones y las huellas que fija Chromium, y sin correr programas de instalación |
 
-**2 quedaron sin parche** porque ninguno de sus 2 intentos pasó la revisión. Una se corrigió después: 10.97. La otra sigue sin corregir, igual que las demás de 10.95.
+**2 quedaron sin parche** porque ninguno de sus 2 intentos pasó la revisión. Las 2 se corrigieron después: 10.97 y 10.98. Las demás de 10.95 siguen sin corregir.
 
 **Qué se aprendió:** si se corrige una extensión incluida hay que subirle la versión. El navegador cambia la copia instalada solo cuando cambia ese número, así que sin eso el arreglo no llega a quien ya la tiene.
 
@@ -2617,3 +2617,41 @@ Es una de las 2 fallas de 10.95 que se quedaron sin parche en 10.96. Osmin pidi�
 - El comando es para bash. En el símbolo del sistema de Windows no sirve, ni servía antes. La guía ahora lo dice.
 - Un carácter nulo corta el valor en ese punto, porque bash no los admite.
 - No se probó en zsh, en un APK compilado ni en un teléfono.
+
+### 10.98 La llave de firma ya no entra donde corren programas de la base (31 dic 2026)
+
+**Lo siguiente:** entra al unir `claude/aportes` a `main`. En la primera compilación con tu llave hay que mirar que el trabajo **Firmar con tu llave** salga bien. Osmin decide cuándo.
+
+Es la otra falla de 10.95 que se quedó sin parche en 10.96. Osmin pidió intentarla otra vez.
+
+**El problema.** `config.env` anota los commits exactos de la base, para no compilar otro código si una etiqueta se mueve. Pero con una versión sin anotar, como la que sale con `version_base` = `ultima`, los scripts solo avisaban y seguían. Los programas de esa versión corrían en los mismos trabajos de GitHub que recibían la llave de firma.
+
+**El arreglo:**
+
+| Dónde | Qué cambia |
+|---|---|
+| `01-preparar.sh` | Sin los 2 commits anotados no baja nada y se detiene. Vale en GitHub, en tu PC y en el servidor rentado |
+| `13-anotar-base.sh` (nuevo) | Busca los commits de una versión, da 2 enlaces con lo que cambia y los agrega a `config.env`. Lee la versión como texto, sin correr nada de ella |
+| `06-probar-version.sh` | Ya no anota commits: pide que estén antes de empezar |
+| `compilar.yml` | La llave entra solo en 2 trabajos: `revisar`, que comprueba que abra, y `firmar`, que es nuevo. Ninguno corre programas de la base. Los tramos arman los APK con la llave de prueba de Chromium |
+| `kn-poner-llave.sh` (nuevo) | Les cambia esa firma por la tuya, en `firmar` |
+| `kn-revisar.sh` | Con tu llave no acepta una base sin anotar, ni continuar un árbol hecho con una |
+
+Compilar sin tu llave una versión sin anotar sigue permitido, porque ahí no hay nada que robar.
+
+**Por qué no pasaron los 2 intentos anteriores.** El primero solo obligaba a anotar los commits, y la llave seguía en los tramos. El segundo la sacó de ahí, pero pedía correr antes `06-probar-version.sh` en la PC, y ese script corre programas de la versión nueva antes de que alguien la mire.
+
+**Qué se probó:**
+
+- **Con los scripts de antes, 24 de las comprobaciones nuevas fallan.** Una usa una versión de mentira que intenta correr un programa suyo: antes lo lograba y ahora no.
+- **Los 2 APK reales de la r5**, firmados con una llave de prueba por el camino nuevo: mismos archivos, mismo contenido, mismo tipo de firma y las 3 librerías del smallinstall en múltiplos de 16 KB.
+- **Los commits de la 158**, anotados desde cero: sale la misma línea que ya estaba en `config.env`.
+- **Las condiciones nuevas de los trabajos**, con el evaluador de expresiones que publica GitHub: 15 casos.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96), también con `--aplicar`: todos los parches entran.
+- **Pruebas:** `base` (44), `tramo` (34), `apks` (27), `publicar` (104) y las demás de `pruebas/`, menos `devkit` y `ublock-navegador`, que no tocan nada de esto. También `shellcheck`, `actionlint` y los enlaces.
+
+**Límites:**
+
+- No se probó en una corrida real de GitHub Actions: esa la lanza Osmin.
+- Anotar una versión es confiar en ella. Si trae algo malo y nadie lo ve en los enlaces, puede cambiar el navegador que se compila. En GitHub no alcanza la llave, pero en el servidor rentado y en la PC sí podría, porque ahí la llave está en la misma máquina.
+- Los árboles guardados de antes de este cambio no llevan la marca de base sin anotar. Los 4 que quedan salieron de la base anotada, y duran 3 días.

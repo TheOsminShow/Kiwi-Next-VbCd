@@ -25,6 +25,15 @@ if [[ ! "$KN_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
   echo "KN_REPO='$KN_REPO' no sirve: escribe dueno/repositorio, por ejemplo TheOsminShow/kiwi-next-vbcd"; exit 1
 fi
 
+# Una etiqueta sin sus 2 commits en config.env puede llevar a cualquier codigo, y los
+# programas de la base corren aqui. KN_BASE_SIN_COMPROBAR=si la deja pasar: compilar.yml lo
+# pone solo al compilar sin tu llave.
+if [[ -z "$UCA_COMMIT" || -z "$UGC_COMMIT" ]] && [[ "${KN_BASE_SIN_COMPROBAR:-}" != si ]]; then
+  echo "config.env no tiene los commits de la base $UCA_TAG: no la uso sin comprobarla."
+  echo "Miralos y anotalos, sin correr nada de ella: ./scripts/13-anotar-base.sh $UCA_TAG --anotar"
+  exit 1
+fi
+
 if [[ -e "$UCA_DIR" ]]; then
   echo "Ya existe $UCA_DIR."
   echo "Para empezar de cero, borrala tu mismo y vuelve a correr este script:"

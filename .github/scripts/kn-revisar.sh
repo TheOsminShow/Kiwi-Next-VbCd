@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Revision de 1 minuto ANTES de gastar horas: repo publico, llave de firma valida y, si se
-# continua una compilacion, que ese run sea de aqui.
+# Revision de 1 minuto ANTES de gastar horas: repo publico, llave de firma valida, base
+# anotada en config.env y, si se continua una compilacion, que ese run sea de aqui.
 # Lo corre el job "revisar" de .github/workflows/compilar.yml.
 #
 # Entradas (variables de entorno):
@@ -9,7 +9,9 @@
 #   KEYSTORE_B64   secreto: la llave en texto base64
 #   KEYSTORE_PASS  secreto: la contrasena de la llave
 #   CONTINUAR_RUN  id del run que se continua (vacio = empezar de cero)
+#   BASE_ANOTADA   "si" si config.env tiene los commits de la base (13-anotar-base.sh)
 #   GH_TOKEN       para leer ese run (GITHUB_REPOSITORY lo pone GitHub Actions)
+# Salida: comprobada=si/no en GITHUB_OUTPUT (si se sabe de que codigo sale todo el arbol).
 set -uo pipefail
 
 RESUMEN="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
@@ -33,6 +35,24 @@ else
   ok "El repo es publico: GitHub Actions es gratis."
 fi
 
+# Los programas de la base compilan lo que despues se firma. Sin sus commits en config.env, su
+# etiqueta puede llevar a cualquier codigo: solo se deja sin tu llave, y el arbol queda marcado
+# (trabajo "sin-comprobar" de compilar.yml) para no continuarlo despues con ella.
+# Los runs de antes de que existiera ese trabajo (31 dic 2026) pasan: su arbol dura 3 dias.
+MARCA="Base sin comprobar (este arbol no se continua con tu llave)"
+COMPROBADA=si
+sin_comprobar() {  # titulo, que pasa, que hacer
+  COMPROBADA=no
+  if [[ "${SIN_LLAVE:-false}" == "true" ]]; then
+    echo "::warning title=$1::$2 Sirve para probar, pero no podras continuarlo con tu llave."
+    printf -- '- OJO: %s\n' "$2" >> "$RESUMEN"
+  else
+    error "$1" "$2 $3"
+  fi
+}
+[[ "${BASE_ANOTADA:-}" == si ]] || sin_comprobar "Base sin anotar" "config.env no tiene los commits de esta version de la base." \
+  "En el paso 'Version de la base' estan la linea que falta y los enlaces a lo que cambia: miralos, agrega la linea a config.env y vuelve a correr. Para probarla antes, marca 'Compilar sin mi llave'."
+
 # El arbol de ese run se compila y se firma con la llave. Un pull request puede crear aqui un
 # run con un arbol hecho por otra persona, y la huella del arbol se puede imitar. Run workflow
 # solo lo puede usar quien escribe en el repositorio. Vale tambien sin llave: ese arbol se
@@ -42,6 +62,11 @@ if [[ -n "${CONTINUAR_RUN:-}" ]]; then
     error "continuar_run" "No pude leer el run $CONTINUAR_RUN en este repositorio. Revisa el numero (lo que sale despues de /runs/ en la direccion) y vuelve a intentarlo."
   elif ! jq -e --arg repo "${GITHUB_REPOSITORY:-}" '.event == "workflow_dispatch" and .head_repository.full_name == $repo' <<<"$DATOS" >/dev/null; then
     error "continuar_run" "El run $CONTINUAR_RUN no se lanzo con Run workflow en este repositorio (puede venir de un pull request). No continuo desde su arbol."
+  elif ! TRABAJOS="$(gh api "repos/${GITHUB_REPOSITORY:-}/actions/runs/$CONTINUAR_RUN/jobs?filter=all&per_page=100" 2>/dev/null)"; then
+    error "continuar_run" "No pude leer los trabajos del run $CONTINUAR_RUN. Vuelve a intentarlo."
+  # Si tiene mas trabajos de los que caben en la respuesta, no se sabe: cuenta como marcado.
+  elif ! jq -e --arg marca "$MARCA" '.total_count <= (.jobs | length) and all(.jobs[]; .name != $marca or .conclusion == "skipped")' <<<"$TRABAJOS" >/dev/null; then
+    sin_comprobar "continuar_run" "El arbol del run $CONTINUAR_RUN sale de una base sin comprobar." "Compila desde cero, con continuar_run vacio."
   else
     ok "El run $CONTINUAR_RUN, que se continua, se lanzo en este repositorio."
   fi
@@ -86,6 +111,7 @@ else
   fi
 fi
 
+[[ -z "${GITHUB_OUTPUT:-}" ]] || echo "comprobada=$COMPROBADA" >> "$GITHUB_OUTPUT"
 if (( ERRORES > 0 )); then
   printf '\nCorrige lo de arriba y vuelve a tocar **Run workflow**. Solo se uso 1 minuto.\n' >> "$RESUMEN"
   exit 1

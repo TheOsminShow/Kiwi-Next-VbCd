@@ -12,7 +12,10 @@
 #   ./scripts/06-probar-version.sh 159.0.8154.58-1 # una version concreta
 #   ./scripts/06-probar-version.sh ultima --aplicar   # si entra, la deja en config.env
 #
-# Lo usa tambien el workflow de GitHub antes de compilar (trabajo "revisar").
+# Corre programas de la base y de ungoogled-chromium: una version nueva se anota antes con
+# 13-anotar-base.sh, que solo la lee.
+#
+# Lo usa tambien el workflow de GitHub antes de compilar (trabajo "parches").
 # Necesita: git, curl, patch y filterdiff (paquete patchutils).
 # UCA_TAG se cambia solo dentro de la prueba (subshell): es a proposito.
 # shellcheck disable=SC2030,SC2031
@@ -70,7 +73,6 @@ echo "== 2/5 Parches de ungoogled-chromium $UGC_TAG"
 git clone -q --depth 1 --branch "$UGC_TAG" https://github.com/ungoogled-software/ungoogled-chromium.git "$TMP/ugc" 2>/dev/null \
   || { echo "No encuentro ungoogled-chromium $UGC_TAG"; exit 1; }
 # El commit de la base ya lo comprobo 01-preparar.sh; falta el de ungoogled-chromium.
-UCA_ES="$(git -C "$UCA" rev-parse HEAD)"
 UGC_ES="$(git -C "$TMP/ugc" rev-parse HEAD)"
 # shellcheck source=../config.env
 UGC_FIJO="$(UCA_TAG="$VERSION"; source "$ROOT/config.env"; echo "$UGC_COMMIT")"
@@ -206,17 +208,9 @@ fi
 (( rc_css != 0 )) && echo "AVISO: no pude revisar el estilo de los CSS (salida $rc_css, ver arriba). La compilacion lo revisara igual."
 echo "RESULTADO: todos los parches $CUALES entran en Chromium $chromium_version (base $VERSION)."
 if [[ -n "$APLICAR" && "$VERSION" != "$UCA_TAG" ]]; then
+  [[ -n "$UGC_FIJO" ]] || { echo "No la dejo en config.env sin sus commits. Primero: ./scripts/13-anotar-base.sh $VERSION --anotar"; exit 1; }
   sed -i -E "s#^UCA_TAG=\"\\\$\\{UCA_TAG:-[^}]*\\}\"#UCA_TAG=\"\\\${UCA_TAG:-$VERSION}\"#" "$ROOT/config.env"
   grep -q "UCA_TAG:-$VERSION}" "$ROOT/config.env" && echo "config.env ahora usa $VERSION."
-  if [[ -z "$UGC_FIJO" ]]; then
-    sed -i "s#^  \*) *UCA_COMMIT=\"\"; .*#  $VERSION) UCA_COMMIT=\"$UCA_ES\"; UGC_COMMIT=\"$UGC_ES\" ;;\n&#" "$ROOT/config.env"
-    grep -qF "$VERSION) UCA_COMMIT=\"$UCA_ES\"" "$ROOT/config.env" \
-      && echo "Sus commits quedaron fijos en config.env." \
-      || echo "AVISO: no pude anotar los commits de $VERSION en config.env. Agregalos a mano."
-  fi
 elif [[ "$VERSION" != "$UCA_TAG" ]]; then
   echo "Para usarla siempre: ./scripts/06-probar-version.sh $VERSION --aplicar"
-fi
-if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-  echo "uca_tag=$VERSION" >> "$GITHUB_OUTPUT"
 fi

@@ -14,12 +14,12 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 |---|---|
 | `publicar` | El flujo **Publicar en Releases**, con un GitHub simulado: firma, Chromium más nuevo que el de la base, runs vencidos o repetidos, 1 o 2 APK, APK de un servidor en un borrador, notas y etiqueta |
 | `firma` | Que tu llave de `mi-llave/` se use con la misma firma, y qué pasa con contraseñas malas o 2 llaves |
-| `base` | Que la base y ungoogled-chromium sean el commit anotado en `config.env`: si una etiqueta se movió a otro código, no se compila. También que los parches de las subcarpetas entren en el orden de `patches/KiwiNext/series`. Usa repositorios de mentira |
-| `apks` | Los 2 APK con `bundletool`, `aapt2` y `apksigner` de verdad, sobre una app mínima: en el servidor y en GitHub |
+| `base` | Que la base y ungoogled-chromium sean el commit anotado en `config.env`: si una etiqueta se movió a otro código, o si falta anotar alguno de los 2, no se prepara. Que `13-anotar-base.sh` los anote sin correr nada de lo que baja, con una versión de mentira que lo intenta. También que los parches de las subcarpetas entren en el orden de `patches/KiwiNext/series`. Usa repositorios de mentira |
+| `apks` | Los 2 APK con `bundletool`, `aapt2` y `apksigner` de verdad, sobre una app mínima: en el servidor y en GitHub, donde un tramo los arma y otro trabajo pone tu llave |
 | `servidor` | Que el servidor rentado espere al script de inicio, lo repita si falló y no arranque antes de reiniciarse. También el recorrido completo con programas de mentira: falla, recibe un arreglo, sigue y no confunde los APK de antes con los nuevos |
 | `errores` | El informe que se manda cuando la compilación se detiene: en qué parte, qué falló, qué parche lo toca y que no lleve la contraseña de la llave |
 | `arbol` | `kn-actualizar-arbol.sh`: cambia parches de la base, de Kiwi y flags sobre un árbol de mentira ya compilado, y lo compara con el mismo árbol hecho de cero |
-| `tramo` | Que el árbol terminado se guarde si alcanza el tiempo, y que una compilación continuada pase del tramo 1 |
+| `tramo` | Que el árbol terminado se guarde si alcanza el tiempo, y que una compilación continuada pase del tramo 1. Que con tu llave no se use una base sin anotar, ni se continúe un árbol hecho con una. Que tu llave no entre en los trabajos que corren programas de la base |
 | `ublock` | La propuesta semanal de uBlock Origin nuevo |
 | `ublock-navegador` | uBlock Origin con los cambios de Kiwi NXT en un Chrome 138 de verdad: que bloquee y esconda como siempre, y que descubra a los rastreadores disfrazados |
 | `extensiones` | Que las extensiones no desaparezcan: compila las funciones reales de los parches y las corre sobre carpetas con el enlace que usa Android, con el Chromium original como control |

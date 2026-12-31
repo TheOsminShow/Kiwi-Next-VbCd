@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034,SC2016
 # Los 2 APK con bundletool, aapt2 y apksigner reales sobre una app minima que lleva una
-# libreria nativa: 09-empacar-apks.sh, el paso 6/6 del servidor y kn-firmar.sh.
+# libreria nativa: 09-empacar-apks.sh, el paso 6/6 del servidor, kn-firmar.sh y kn-poner-llave.sh.
 source "$(dirname "$0")/util.sh"
 buscar_android
 [[ -n "$ANDROID_JAR" ]] || { echo "Falta android.jar (sudo apt install android-sdk-platform-23)"; exit 1; }
@@ -102,12 +102,23 @@ github() {  # con-bundle (si/no), variables...
 }
 R="$T/github/ws/resultado"
 KEY=(KEYSTORE_B64="$(base64 -w0 key0.keystore)" KEYSTORE_PASS=clave123)
-ok "firmar con tu llave" github si "${KEY[@]}"
-ok "firmar: los 2 llevan tu llave" eval 'firmado "$R/$KN_APK-arm64-smallinstall.apk" "$CERT_KEY0" && firmado "$R/$KN_APK-arm64-smalldownload.apk" "$CERT_KEY0"'
-ok "firmar: sha256.txt cuadra y nombra los 2" eval '(cd "$R" && sha256sum --quiet -c sha256.txt && [[ $(wc -l < sha256.txt) -eq 2 ]])'
-ok "firmar sin llave" github si SIN_LLAVE=true
 CERT_DEBUG=32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0
-ok "firmar sin llave: los 2 con la de prueba de Chromium" eval 'firmado "$R/$KN_APK-arm64-SIN-LLAVE-smallinstall.apk" "$CERT_DEBUG" && firmado "$R/$KN_APK-arm64-SIN-LLAVE-smalldownload.apk" "$CERT_DEBUG"'
-ok "firmar sin bundle: no se pierde el run" github no "${KEY[@]}"
-ok "firmar sin bundle: avisa y deja 1 APK" eval 'grep -q "^::warning" "$G/log" && [[ $(ls "$R"/*.apk | wc -l) -eq 1 ]]'
+de_prueba() { firmado "$R/$KN_APK-arm64-SIN-LLAVE-smallinstall.apk" "$CERT_DEBUG" && firmado "$R/$KN_APK-arm64-SIN-LLAVE-smalldownload.apk" "$CERT_DEBUG"; }
+ok "tramo sin llave" github si SIN_LLAVE=true
+ok "tramo sin llave: los 2 con la de prueba de Chromium" de_prueba
+ok "tramo: aunque le llegue tu llave, no la usa" eval 'github si "${KEY[@]}" && de_prueba'
+
+# --- kn-poner-llave.sh, el trabajo "firmar": recibe lo que dejo el tramo ---
+F="$T/firmar/ws/resultado"
+poner() { rm -rf "$T/firmar"; mkdir -p "$T/firmar/ws"; env GITHUB_WORKSPACE="$T/firmar/ws" "$@" bash "$RAIZ/.github/scripts/kn-poner-llave.sh" arm64 "$R" > "$T/firmar/log" 2>&1; }
+ok "firmar con tu llave" poner "${KEY[@]}"
+ok "firmar: los 2 llevan tu llave" eval 'firmado "$F/$KN_APK-arm64-smallinstall.apk" "$CERT_KEY0" && firmado "$F/$KN_APK-arm64-smalldownload.apk" "$CERT_KEY0"'
+ok "firmar: no cambia como va guardada la libreria" eval '[[ "$(metodo "$F/$KN_APK-arm64-smallinstall.apk") $(metodo "$F/$KN_APK-arm64-smalldownload.apk")" == "Stored Defl:N" ]]'
+ok "firmar: sha256.txt cuadra y nombra los 2" eval '(cd "$F" && sha256sum --quiet -c sha256.txt && [[ $(wc -l < sha256.txt) -eq 2 ]])'
+ok "firmar: LEEME.txt dice tu llave y su certificado" eval 'tiene "$F/LEEME.txt" "tu llave (alias key0)" && tiene "$F/LEEME.txt" "SHA-256: $CERT_KEY0" && no_tiene "$F/LEEME.txt" SIN-LLAVE'
+ok "firmar con contrasena mala: se detiene sin APK" eval '! poner KEYSTORE_B64="$(base64 -w0 key0.keystore)" KEYSTORE_PASS=mala && ! ls "$F"/*.apk'
+ok "firmar sin los secretos: se detiene sin APK" eval '! poner KEYSTORE_B64= KEYSTORE_PASS= && ! ls "$F"/*.apk'
+ok "tramo sin bundle: no se pierde el run" github no
+ok "tramo sin bundle: avisa y deja 1 APK" eval 'grep -q "^::warning" "$G/log" && [[ $(ls "$R"/*.apk | wc -l) -eq 1 ]]'
+ok "firmar sin bundle: avisa y firma el que hay" eval 'poner "${KEY[@]}" && grep -q "^::warning" "$T/firmar/log" && [[ $(ls "$F"/*.apk | wc -l) -eq 1 ]] && firmado "$F/$KN_APK-arm64-smallinstall.apk" "$CERT_KEY0"'
 fin
