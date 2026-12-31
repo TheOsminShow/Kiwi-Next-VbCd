@@ -27,4 +27,28 @@ condiciones() {  # archivo
   done
 }
 ok "los tramos 2 al 10 siguen aunque Preparar se omita" condiciones "$RAIZ/.github/workflows/compilar.yml"
+# Al continuar, kn-revisar.sh solo acepta un run lanzado aqui con Run workflow: el arbol de un
+# pull request se compilaria y se firmaria con la llave. Usa el gh simulado, sin red.
+mkdir -p "$T/bin" "$T/gh"; cp "$DATOS/gh-simulado" "$T/bin/gh"
+revisar() {  # CONTINUAR_RUN, datos del run 7 (vacio = no existe)
+  rm -f "$T/gh/"*
+  [[ -z "$2" ]] || echo "$2" > "$T/gh/run_7.json"
+  PATH="$T/bin:$PATH" MOCK_DIR="$T/gh" GITHUB_REPOSITORY=dueno/repo GITHUB_STEP_SUMMARY="$T/resumen" \
+    SIN_LLAVE=true CONTINUAR_RUN="$1" bash "$RAIZ/.github/scripts/kn-revisar.sh" > "$T/log" 2>&1
+}
+rechaza() { ! revisar 7 "$1" && grep -qF "title=continuar_run::$2" "$T/log"; }  # datos del run, mensaje
+de_cero() { revisar "" "" && [[ ! -e "$T/gh/llamadas.txt" ]]; }
+AJENO="El run 7 no se lanzo con Run workflow en este repositorio"
+ok "continuar un run lanzado aqui: sigue" revisar 7 '{"event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"}}'
+ok "continuar el pull request de un fork: no" rechaza '{"event":"pull_request","head_repository":{"full_name":"otro/repo"}}' "$AJENO"
+ok "continuar un pull request de este repositorio: no" rechaza '{"event":"pull_request","head_repository":{"full_name":"dueno/repo"}}' "$AJENO"
+ok "continuar un run de otro repositorio: no" rechaza '{"event":"workflow_dispatch","head_repository":{"full_name":"otro/repo"}}' "$AJENO"
+ok "continuar un run de un fork borrado: no" rechaza '{"event":"workflow_dispatch","head_repository":null}' "$AJENO"
+ok "continuar un run que no existe: no" rechaza '' "No pude leer el run 7"
+ok "empezar de cero: no busca ningun run" de_cero
+trabajo_revisar() {  # texto: esta en el trabajo "revisar" de compilar.yml
+  sed -n '/^  revisar:/,/^  preparar:/p' "$RAIZ/.github/workflows/compilar.yml" | grep -qF -- "$1"
+}
+ok "compilar.yml le pasa el run a kn-revisar.sh" trabajo_revisar 'CONTINUAR_RUN: ${{ inputs.continuar_run }}'
+ok "compilar.yml le pasa el token a kn-revisar.sh" trabajo_revisar 'GH_TOKEN: ${{ github.token }}'
 fin

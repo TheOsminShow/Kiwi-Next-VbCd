@@ -58,6 +58,7 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           CONTINUAR_RUN: ${{ inputs.continuar_run }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -n "$CONTINUAR_RUN" && ! "$CONTINUAR_RUN" =~ ^[0-9]+$ ]]; then
             echo "::error title=continuar_run::Escribe solo el numero del run (lo que sale despues de /runs/ en la direccion)."
