@@ -115,6 +115,8 @@ export const caminosDePerfil = (perfil, servidores) => perfil.servidores
 // Con solo este tramo cifrado, tu red no ve qué sitios pides. Lo que va a una app del teléfono no sale a
 // la red: la lleva la app, a su manera.
 export const vaCifrado = (c) => !!c.entrada || c.tipo === 'https' || c.host === '127.0.0.1';
+// Probar un servidor por un camino sin cifrar deja que tu red lea su usuario y su contraseña.
+export const muestraClave = (servidor, c) => !!servidor.usuario && !vaCifrado(c);
 export const MODOS = {
   rapido: { nombre: 'El más rápido que conecte', nota: 'Usa cualquier camino, cifrado o no.' },
   primero: { nombre: 'Primero los cifrados', nota: 'Los que van sin cifrar quedan para cuando no conecta ningún otro.' },

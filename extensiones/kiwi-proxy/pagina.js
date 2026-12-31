@@ -130,16 +130,25 @@ $('s-pais').addEventListener('input', () => {
   $('s-usuario').value = nuevo.usuario; $('s-clave').value = nuevo.clave;
 });
 $('s-ver').addEventListener('click', () => { const ver = $('s-clave').type === 'password'; $('s-clave').type = ver ? 'text' : 'password'; $('s-ver').setAttribute('aria-pressed', String(ver)); });
-$('s-detectar').addEventListener('click', async (ev) => {
+// "aceptado" es el servidor del aviso, cuando la persona ya aceptó mandar su clave sin cifrar.
+async function detectar(aceptado) {
   $('s-aviso').textContent = '';
   try {
-    const servidor = delFormulario();
-    const r = await trabajando(ev.currentTarget, () => pedir('detectar', { servidor }));
+    const servidor = aceptado || delFormulario();
+    const r = await trabajando($('s-detectar'), () => pedir('detectar', { servidor, sinCifrar: !!aceptado }));
     const bien = r.find((x) => x.ok); // en orden: HTTPS, HTTP, SOCKS5 y SOCKS4
+    if (!bien && !aceptado && r.length < Object.keys(TIPOS).length) { avisarSinCifrar(servidor, r[0]); return; }
     if (!bien) throw new Error('no conecta con ningún tipo. Guárdalo y usa Mi red para ver qué pasa.');
     $('s-tipo').value = bien.camino.tipo; ajustarServidor(); avisar(`Es ${TIPOS[bien.camino.tipo].nombre}. ${textoResultado(bien)}`);
   } catch (e) { $('s-aviso').textContent = `No se pudo: ${e.message}`; }
-});
+}
+// Con usuario, los demás tipos se prueban solo si la persona acepta el riesgo. Si cambia algo del formulario, el aviso ya no vale.
+function avisarSinCifrar(servidor, conHttps) {
+  $('s-aviso').replaceChildren(`Por HTTPS no conecta: ${textoResultado(conHttps)} Para probar los otros tipos hay que mandar tu usuario y tu contraseña sin cifrar a ${direccion(servidor)}. Quien controle esta red (el wifi, la escuela o tu operador) puede leerlos y usar tu proxy. Si tu servidor es HTTPS, no sigas: puede que esta red lo esté bloqueando.`,
+    el('span', { clase: 'botones bajo-campo' }, boton('', 'Probar sin cifrar', () => detectar(servidor), 'peligro')));
+  $('f-servidor').addEventListener('input', () => { $('s-aviso').textContent = ''; }, { once: true });
+}
+$('s-detectar').addEventListener('click', () => detectar());
 $('f-servidor').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   try {

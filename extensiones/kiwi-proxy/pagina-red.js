@@ -92,7 +92,7 @@ export function iniciarRed(lugar) {
     $('r-salida').replaceChildren(el('div', { clase: 'veredicto', 'data-caminos': pasan.map((x) => `${x.camino.tipo}:${x.camino.puerto}`).join(' ') }, el('h3', { texto: titulo }),
       pasan.length > 0 && el('ul', { clase: 'caminos' }, pasan.map((x) => el('li', {}, el('span', {}, rotulo(x.camino), el('small', { texto: textoResultado(x) })),
         suyo(s, x.camino) ? el('span', { clase: 'etiqueta', texto: 'ya lo usas' }) : boton('', 'Usar', async (e) => { const b = e.currentTarget; try { await usar(s, x.camino); b.disabled = true; } catch (err) { lugar.avisar(err.message, true); } })))),
-      el('p', { clase: 'meta', texto: consejo }), prov && prov.nota && el('p', { clase: 'meta', texto: `${prov.nombre}: ${prov.nota}` })));
+      el('p', { clase: 'meta', texto: consejo }), r.soloCifrados && el('p', { clase: 'meta', texto: 'Solo se probó HTTPS, porque este servidor lo usas solo cifrado. Con otro tipo, tu red podría leer su usuario y su contraseña.' }), prov && prov.nota && el('p', { clase: 'meta', texto: `${prov.nombre}: ${prov.nota}` })));
   });
 
   // ---- Puertos ----

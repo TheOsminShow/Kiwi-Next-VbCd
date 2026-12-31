@@ -19,10 +19,11 @@ const O = 'c'.repeat(31) + 'a'; const P = 'c'.repeat(31) + 'b';
 const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME = 'https://tienda-chrome.test/detail'; const OPERA = 'https://addons.opera.com/es-419/extensions/details';
 
 (async () => {
-  const ctx = await navegador(EXT, { userAgent: TELEFONO, viewport: { width: 412, height: 800 }, isMobile: true, hasTouch: true, acceptDownloads: true }, [`--user-agent=${TELEFONO}`]);
+  // Ningún nombre se busca de verdad: las tiendas son de mentira y nada sale a la red.
+  const ctx = await navegador(EXT, { userAgent: TELEFONO, viewport: { width: 412, height: 800 }, isMobile: true, hasTouch: true, acceptDownloads: true }, [`--user-agent=${TELEFONO}`, '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND']);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
   const m = JSON.parse(fs.readFileSync(EXT + '/manifest.json', 'utf8'));
-  ok(new URL(sw.url()).host === 'hcjdabmnhcdmbbbhgpengebklglfamnc' && m.version === '0.2.5', `1) ID fijo ${new URL(sw.url()).host}, versión ${m.version}`);
+  ok(new URL(sw.url()).host === 'hcjdabmnhcdmbbbhgpengebklglfamnc' && m.version === '0.2.6', `1) ID fijo ${new URL(sw.url()).host}, versión ${m.version}`);
 
   // Las respuestas tienen la forma de las reales (2026-12-23).
   await sw.evaluate(({ a, b, o }) => {
@@ -42,7 +43,10 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
       }
       // La ficha de Edge: 6 KB con el manifest de la extensión como texto (2026-12-24).
       if (u.host === 'microsoftedge.microsoft.com') return self.fichaDeEdge ? Response.json({ version: '1.78.0', manifest: JSON.stringify(self.fichaDeEdge) }) : new Response('Status Code: 404', { status: 404 });
-      if (u.host.startsWith('msedgeextensions.sf.')) return new Response(null, { status: self.sinHttps ? 503 : 200 });
+      if (u.host.startsWith('msedgeextensions.sf.')) {
+        if (self.sinHttps === 'corte') throw new TypeError('Failed to fetch');
+        return new Response(null, { status: self.sinHttps ? 503 : 200 });
+      }
       // Opera: con el ID manda a la ficha con nombre, como la tienda real (2026-12-24).
       const porId = /\/extensions\/details\/app_id\/([a-p]+)\/$/.exec(u.pathname);
       if (porId) {
@@ -101,10 +105,17 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   // Edge
   e = await abrir(`${EDGE}/mi-bloqueador/${A}`); d = await bajar();
   ok(e.estado === 'Versión 3.1' && d.startsWith('https://msedgeextensions.sf.tlu.') && d.endsWith('?P1=1&P4=x%2fy%3d'), '7) Edge: baja por https:// en vez de la dirección http:// que da la tienda');
-  await sw.evaluate(() => { self.sinHttps = true; });
-  await abrir(`${EDGE}/mi-bloqueador/${A}`); await pedidos();
-  const r = await sw.evaluate((id) => buscar({ tienda: 'edge', id }), A);
-  ok(r.url.startsWith('http://msedgeextensions.f.tlu.'), '8) Edge: si ese servidor no contesta, usa la dirección que dio la tienda');
+  const sinHttps = []; bajadas = [];
+  for (const como of [true, 'corte']) { // contesta 503, o alguien en la red corta la conexión
+    await sw.evaluate((c) => { self.sinHttps = c; }, como);
+    e = await abrir(`${EDGE}/mi-bloqueador/${A}`);
+    const r = await sw.evaluate((id) => buscar({ tienda: 'edge', id }), A);
+    sinHttps.push(r.estado === 'error' && !r.url && /no contestó/.test(e.estado) && e.boton === 'Reintentar' && !e.apagado && /crx4chrome/.test(e.otra));
+    await page.locator('kiwi-nxt-tienda .principal').tap(); await page.waitForTimeout(300); e = await lista();
+    sinHttps.push(e.boton === 'Reintentar' && !bajadas.length);
+  }
+  await pedidos();
+  ok(sinHttps.every(Boolean), '8) Edge: si ese servidor no contesta por https://, da error y ofrece reintentar, y no baja nada por http://');
   await sw.evaluate(() => { self.sinHttps = false; });
   e = await abrir(`${EDGE}/otra/${C}`);
   ok(!e.boton && /crx4chrome/.test(e.otra) && e.nombre === 'otra', '9) Edge sin descarga: queda crx4chrome, y no usa el título de otra extensión');
@@ -209,5 +220,17 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   await sw.evaluate((f) => { self.versionDeEdge = '2026.1220.78.0'; self.fichaDeEdge = f; }, DE_EDGE);
   e = await abrir(`${EDGE}/mi-bloqueador/${A}`);
   ok(e.estado === 'Versión 1.78.0, enlistada como 2026.1220.78.0', '46) la barra de la ficha también dice las dos');
+  // Sin el servidor de descargas, la tienda igual dice la versión, y la lista no baja nada.
+  const sinDescarga = [];
+  for (const como of [true, 'corte']) {
+    await sw.evaluate((c) => { self.sinHttps = c; }, como);
+    x = await caso([[A, '3.1']], '3.1', null);
+    sinDescarga.push(x.filas[0].que === 'Al día: 3.1, de Edge Add-ons.' && !x.filas[0].ir && x.resumen === 'No hay actualizaciones.');
+    x = await caso([[A, '3.0']], '3.1', null);
+    sinDescarga.push(x.filas[0].que === 'Tienes la 3.0. En Edge Add-ons está la 3.1.' && x.filas[0].ir.endsWith(A) && x.resumen.startsWith('Hay 1 actualización.'));
+    x = await caso([[A, '1.70.0']], '2026.1220.78.0', DE_EDGE);
+    sinDescarga.push(x.filas[0].que === 'Tienes la 1.70.0. En Edge Add-ons está la 1.78.0, enlistada como 2026.1220.78.0.' && x.filas[0].ir.endsWith(A));
+  }
+  ok(sinDescarga.every(Boolean), '47) Buscar actualizaciones da el mismo resultado aunque el servidor de descargas de Edge no conteste');
   await ctx.close(); terminar('tienda');
 })().catch(romper);

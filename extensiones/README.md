@@ -7,8 +7,8 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
 | Kiwi NXT DevKit | 0.2.5b (por dentro, 0.2.5.1) | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
-| Kiwi NXT Tienda | 0.2.5 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
-| Kiwi NXT Proxy | 0.0.5 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
+| Kiwi NXT Tienda | 0.2.6 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
+| Kiwi NXT Proxy | 0.0.5.1 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
 
@@ -79,7 +79,7 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 | Tienda | De dónde baja | Formato |
 |---|---|---|
 | Chrome Web Store | `clients2.google.com` (la dirección con la que se actualiza Chrome) | CRX3 |
-| Edge Add-ons | `edge.microsoft.com` y el servidor de descargas de Microsoft, por `https` | CRX3 en lo que se probó |
+| Edge Add-ons | `edge.microsoft.com` y el servidor de descargas de Microsoft, siempre por `https`: si no contesta así, la barra da error y no baja nada | CRX3 en lo que se probó |
 | Opera Addons | `addons.opera.com` | CRX2, el formato viejo. Necesita el parche `kiwi-crx2`: no funciona en la r4 ni anteriores |
 
 **Bueno saber:**
@@ -89,7 +89,7 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 - **La tienda de Edge** manda a los teléfonos a bajar la app de Edge. Para poder verla, la extensión pide esa página como si fuera una computadora. Solo ahí: en los demás sitios no cambia nada.
 - No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones cuando tocas **Buscar actualizaciones**. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
 
-**Pruebas** (`pruebas/devkit/tienda.js`, 47 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
+**Pruebas** (`pruebas/devkit/tienda.js`, 48 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
 
 ## Kiwi NXT Proxy (`kiwi-proxy.zip`)
 
@@ -98,7 +98,7 @@ Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los j
 **Usar:**
 1. Toca el icono de Kiwi NXT Proxy, luego **Servidores y perfiles** y **Pegar lista**.
 2. Pega tus proxies, uno por línea, como te los da tu proveedor: `ip:puerto@usuario:contraseña`, `ip:puerto:usuario:contraseña`, `usuario:contraseña@ip:puerto` o `socks5://...`. También acepta un archivo de Clash (solo sus proxies HTTP y SOCKS5).
-3. Si no sabes el tipo, toca **Detectar el tipo** en el servidor. "HTTP/HTTPS" en la página de un proveedor casi siempre es de tipo **HTTP**.
+3. Si no sabes el tipo, toca **Detectar el tipo** en el servidor. "HTTP/HTTPS" en la página de un proveedor casi siempre es de tipo **HTTP**. Si tiene usuario, primero prueba solo HTTPS, y te avisa antes de mandar tu contraseña sin cifrar para probar los demás.
 4. Toca **Conectar**. Arriba sale la IP y el país con que te ven los sitios.
 
 | Función | Qué hace |
@@ -121,7 +121,7 @@ Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los j
 **No es magia:** un proxy HTTP o SOCKS viaja sin disfraz, y eso no se puede arreglar solo desde el teléfono. Hay que llegar a él por dentro de otra cosa. "Smart Routing" de Proton tampoco lo hace: sirve para dar IP de un país con servidores en otro.
 
 1. **Mi red > Revisar mi red.** Tarda cerca de medio minuto. Dice si el bloqueo es por DNS, por el nombre del sitio, por dirección IP, por puertos o porque reconocen el proxy, si pasa UDP y si cortan las descargas. Al final dice qué sirve, qué quizá sirve y qué no serviría en esa red.
-2. **Mi red > Buscar un camino.** Prueba tu servidor en otros puertos y con otros tipos, y ofrece guardar el que pase.
+2. **Mi red > Buscar un camino.** Prueba tu servidor en otros puertos y con otros tipos, y ofrece guardar el que pase. Si tiene usuario y lo usas solo cifrado, prueba solo HTTPS: con otro tipo, tu red podría leer su contraseña.
 3. **La VPN que ya te funciona.** Enciéndela en el teléfono y deja conectado tu perfil. El navegador llega al proxy por dentro de la VPN, y los sitios ven la IP del proxy.
 4. **Un VPS tuyo de puente.** Está abajo.
 5. **Una app con VLESS + REALITY, Trojan o Hysteria2**, si tienes un servidor de esos. En **Más** se agrega con un toque: v2rayNG, FlClash, NekoBox, ByeDPI y Orbot.

@@ -1,7 +1,7 @@
 // Kiwi NXT Proxy, trabajador de fondo: pone y quita el proxy, da el usuario y la contraseña,
 // prueba los caminos y elige uno. Duerme casi siempre: no revisa nada cada tanto, solo despierta
 // si tocas algo o si el navegador avisa de que el proxy falló.
-import { perfilDe, caminosDePerfil, caminosDe, segunModo, vaCifrado, direccion, conCorchetes, limpiarHost, leerPuertos, leerSitios } from './datos.js';
+import { perfilDe, caminosDePerfil, caminosDe, segunModo, vaCifrado, muestraClave, direccion, conCorchetes, limpiarHost, leerPuertos, leerSitios } from './datos.js';
 import { valorDe, valorPac, listaDe, palabraDe, REGLAS_APAGADO } from './pac.js';
 import { puertoAbierto, veredicto } from './explicar.js';
 import { tieneSesion, conSesion } from './importar.js';
@@ -265,7 +265,7 @@ const puertosPropios = (servidores) => servidores.flatMap((s) => caminosDe(s, se
 
 // Busca en qué puerto y con qué tipo se llega a un servidor desde esta red. No cambia nada.
 async function buscarCamino(id) {
-  const { servidores } = await leer(); const s = servidores.find((x) => x.id === id);
+  const { servidores, modo } = await leer(); const s = servidores.find((x) => x.id === id);
   if (!s) throw new Error('Ese servidor ya no existe.');
   return sinTocarLoDemas(async (base) => {
     // Primero qué puertos contestan, para no esperar por cada tipo en un puerto que no pasa. Los que
@@ -278,8 +278,11 @@ async function buscarCamino(id) {
     }));
     const puertos = contesta.filter(([p, v]) => v === true || suyos.includes(p)).map(([p]) => p);
     const tipos = [...new Set([s.tipo, 'https', 'http', 'socks5'])];
-    const caminos = puertos.flatMap((puerto) => tipos.map((tipo) => ({ servidor: s.id, tipo, host: s.host, puerto }))).slice(0, 24);
-    return { puertos: Object.fromEntries(contesta), resultados: await probar(caminos, servidores, base) };
+    const todos = puertos.flatMap((puerto) => tipos.map((tipo) => ({ servidor: s.id, tipo, host: s.host, puerto })));
+    // Si con lo que eligió la persona este servidor solo va cifrado, aquí tampoco se manda su clave sin cifrar.
+    const yaVaSinCifrar = segunModo(caminosDe(s, servidores), modo).some((c) => !vaCifrado(c));
+    const caminos = todos.filter((c) => yaVaSinCifrar || !muestraClave(s, c));
+    return { puertos: Object.fromEntries(contesta), soloCifrados: caminos.length < todos.length, resultados: await probar(caminos.slice(0, 24), servidores, base) };
   });
 }
 
@@ -324,9 +327,11 @@ const ACCIONES = {
     const caminos = ids.map((id) => servidores.find((s) => s.id === id)).filter(Boolean).flatMap((s) => caminosDe(s, servidores));
     return sinTocarLoDemas((base) => probar(caminos, servidores, base));
   }),
-  // El servidor puede no estar guardado todavía: se prueba con los datos del formulario.
-  detectar: ({ servidor }) => enFila(() => {
-    const caminos = ['https', 'http', 'socks5', 'socks4'].map((tipo) => ({ servidor: servidor.id, tipo, host: servidor.host, puerto: servidor.puerto }));
+  // El servidor puede no estar guardado todavía: se prueba con los datos del formulario. Los tipos que dejarían
+  // leer su clave van aparte, con "sinCifrar": la página lo pide solo si la persona vio el aviso y aceptó.
+  detectar: ({ servidor, sinCifrar }) => enFila(() => {
+    const caminos = ['https', 'http', 'socks5', 'socks4'].map((tipo) => ({ servidor: servidor.id, tipo, host: servidor.host, puerto: servidor.puerto }))
+      .filter((c) => muestraClave(servidor, c) === !!sinCifrar);
     return sinTocarLoDemas((base) => probar(caminos, [{ ...servidor, dominioSecreto: '' }], base));
   }),
   revisar: ({ id }) => enFila(() => revisarServidor(id)),
