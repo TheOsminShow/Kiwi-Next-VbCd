@@ -66,6 +66,7 @@ Al 30 de diciembre de 2026:
 - **También en `main` desde el 30 de diciembre y en ese APK:** Kiwi NXT Proxy 0.0.5, que dice qué bloquea la red, agrega ruido y trae guías para un VPS de puente; y el interruptor de tema claro y oscuro en Kiwi NXT DevKit 0.2.5, Tienda 0.2.5 y Proxy (INFORME 10.86).
 - **También en `main` desde el 30 de diciembre y en ese APK:** la pestaña **Consola** del DevKit, que hizo duchuAz en su fork, con 4 correcciones nuestras (INFORME 10.88).
 - **También en `main` desde el 30 de diciembre y en ese APK:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
+- **En `claude/aportes`, sin fusionar ni compilar en un APK:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
 
 Lo que trae:
 
@@ -73,7 +74,7 @@ Lo que trae:
 2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
-**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 915 comprobaciones.
+**Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 933 comprobaciones.
 
 **Confirmado en un Galaxy S10 (23 dic 2026, primer APK con las 10 funciones):** el DevKit, Tamper Dev y el aviso de depuración oculto. De esa prueba salieron las correcciones de la sección 10.46 del INFORME.
 
@@ -180,7 +181,8 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 9. Los 14 parches de INFORME 10.83 y 10.84: ya están en el APK de la corrida 25 (INFORME 10.91). Falta pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir lo que queda de su tabla "Los decide Osmin" (contenedores).
 10. Kiwi NXT Proxy 0.0.5 y sus 3 parches (INFORME 10.85 y 10.86): ya están en el APK de la corrida 25. Falta pasar sus 2 listas en un teléfono, también con un VPS de puente de verdad, con los proxies de Osmin y en las redes que bloquean. Al publicar esa versión, agregar la extensión a los 2 README, que hoy hablan de 4 incluidas, y sacar su captura.
 11. La Consola del DevKit 0.2.5b y **Seguir activo en segundo plano** (INFORME 10.88 y 10.89): ya están en el APK de la corrida 25. Falta probarlos en un teléfono. La Consola, con el teclado abierto. Lo otro, con una lista de canciones y otra de videos, con la pantalla apagada y con otra app abierta, y mirando la batería.
-12. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
+12. Los atajos con `!` y el ruido en los gráficos (INFORME 10.94): falta que Osmin pida el pull request, compilar, y pasar los puntos 12 y 13 de la lista de `docs/PARCHES-HELIUM.md`, sección 7.
+13. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
 
 ---
 

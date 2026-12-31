@@ -19,7 +19,7 @@ La licencia de Helium es la GPL-3.0, la misma de este proyecto. Cada parche nues
 
 ## 2. Lo que se pasó ahora
 
-Los 15 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
+Los 17 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
 
 | Parche | Qué hace | Origen | Privacidad | Carga |
 |---|---|---|---|---|
@@ -33,6 +33,8 @@ Los 15 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Hel
 | `helium/core/kiwi-wifi-con-inicio-de-sesion` | Si una página no carga porque la wifi pide iniciar sesión, como en un hotel, lo dice y abre la página de esa red | Versión propia de `connectivity-check`, sin servidor | Igual | Igual |
 | `helium/core/network/kiwi-ech-opcional` | En **Avanzado**, un ajuste para apagar ECH cuando una red o un sitio falla con él. Viene encendido. Si una página no carga y puede ser por eso, el navegador ofrece probar sin él | Versión propia de `disable-ech-flag` | Baja solo mientras lo apagues | Igual |
 | `helium/core/network/kiwi-pedido-partido-al-proxy` | **Partir el inicio de las conexiones seguras** (`proteccion-5`) sirve también con proxies HTTP: el pedido, que va sin cifrar y dice el nombre del sitio, sale en cuatro trozos. Viene apagado | Propio, amplía `split-clienthello` (INFORME 10.85) | Mejora si lo enciendes | Igual |
+| `helium/core/kiwi-atajos-de-busqueda` | 72 sitios famosos con `!` en la barra de direcciones: `!yt gatos` o `gatos !yt` buscan en YouTube. Usa la búsqueda en sitios de Chromium, que en Android venía apagada. Un interruptor en Ajustes los quita | Versión propia de `add-native-bangs`, sin servidor | Igual: no consulta nada por internet mientras escribes | Igual |
+| `helium/core/noise/kiwi-ruido-graficos` | Ruido en lo que las páginas leen de WebGL y WebGPU, en los 2 perfiles. Ver la sección 3 | Propio, sobre el ruido de Helium | Mejora | Igual, salvo páginas que leen dibujos grandes en cada cuadro |
 | `helium/ui/improve-flags-webui` | `chrome://flags` dice si "Default" significa encendido o apagado, y muestra la descripción completa en el teléfono | Helium | Igual | Igual |
 | `helium/ui/generate-standard-qr-codes` | Los códigos QR de Compartir salen normales, sin el dinosaurio, y se leen mejor | Helium | Igual | Igual |
 | `upstream-fixes/devtools-detached-contents-context` | El navegador ya no se cierra si una extensión depura una página justo cuando esa página se cierra | Arreglo de Chromium, por Helium | Igual | Igual |
@@ -52,7 +54,11 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | Imágenes que dibuja la página (canvas) | Con ruido distinto en cada sitio | Igual |
 | Sonido (audio) | Con ruido | Igual |
 | Núcleos del procesador | Cambiados | Igual |
-| Gráficos 3D leídos punto por punto (WebGL) | Sin ruido | Con ruido |
+| Dibujos de WebGL y WebGPU en un lienzo, leídos punto por punto | Con ruido, por cualquier camino | Igual |
+| Dibujos escondidos de WebGPU, que la página nunca muestra | Con ruido | Igual |
+| Dibujos escondidos de WebGL | Sin ruido | Con ruido |
+| Resultados de cálculo de WebGPU | Exactos | Exactos, para no romper juegos ni inteligencia artificial |
+| Reloj de la tarjeta gráfica (WebGPU) | Lo ve | No lo ve |
 | Modelo exacto de los gráficos | Lo ve, por ejemplo "Adreno 642L" | Ve uno común de la misma generación, por ejemplo "Adreno 618" |
 | Modelo del teléfono | Lo ve si lo pide | Vacío |
 | Memoria | La real, redondeada | 4 GB como mucho |
@@ -74,6 +80,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 - Algún sitio puede pedir más veces que demuestres que no eres un robot.
 - Las llamadas dentro de una página pueden fallar si el sitio no tiene un servidor propio para ellas.
 - Hay que volver a cargar las páginas abiertas después de cambiarlo.
+- Una página que haga sus cálculos dibujando con WebGL y guardándolos como colores, como los programas viejos de TensorFlow.js, puede dar resultados un poco distintos. Se arregla quitando el ruido en ese sitio.
 
 **¿No basta con borrar los datos?** Borrar los datos, a mano o al salir, quita las cookies y también cambia el ruido. Con cualquiera de los 2 perfiles, el sitio te ve como alguien nuevo en lo que el ruido cambia. Lo que no cambia al borrar es lo demás: modelo, gráficos, voces, idiomas, medidas. Eso es lo que cubre Privacidad Kiwi. Además, antes, borrar los datos de **un solo sitio** no le cambiaba el ruido. Ahora sí, en los 2 perfiles.
 
@@ -105,6 +112,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | `remove-unused-paks`, `remove-unused-webui-configs`, `remove-unused-ai-resources` | `velocidad-apk-sin-paginas-de-sobra` |
 | `clear-data-on-exit` | `salir-borra-los-datos`, versión propia |
 | `network/dns-providers` | `kiwi-quad9-en-dns-seguro`, versión propia |
+| `add-native-bangs` | `kiwi-atajos-de-busqueda`, versión propia. El de Helium depende de sus servidores; el nuestro lleva la lista dentro |
 | `increase-incognito-storage-quota`, `drm-consent` | En la base |
 | `infinite-tab-freezing`, `memory-saving-by-default`, `lazy-session-restore` | Android ya congela y descarga pestañas, y se suma `kiwi-ahorro-de-memoria` |
 | `disable-history-clusters`, `disable-fedcm-bubble` | Ya están apagados en Android |
@@ -130,7 +138,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 
 | Helium | Por qué |
 |---|---|
-| `sync/*` (17 parches), `services-prefs`, `services-schema-nag`, `proxy-extension-downloads`, `component-updates`, `ublock-helium-services`, `add-native-bangs` | Dependen de los servidores de Helium |
+| `sync/*` (17 parches), `services-prefs`, `services-schema-nag`, `proxy-extension-downloads`, `component-updates`, `ublock-helium-services` | Dependen de los servidores de Helium |
 | `ublock-install-as-component`, `ublock-reconfigure-defaults`, `ublock-setup-sources`, `fixups-component-setup`, `add-component-managed-schema-support` | Es la forma de Helium de incluir uBlock. Aquí ya viene incluido de otra manera |
 | `translate/*` (4) y su aviso en `helium/ui` | Son solo el hueco para enchufar un traductor. No traen ningún servidor, ni API, ni traductor, y Helium los deja apagados. Copiarlos no traduciría nada |
 | `enable-crlset-compact-serials` | Necesita el actualizador de componentes, que está apagado |
@@ -181,8 +189,10 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 4. Borrar los datos de un solo sitio y recargarlo: también tiene que cambiar.
 5. Elegir una zona horaria, aceptar el reinicio y ver la hora en una página que la muestre. Una extensión tiene que seguir viendo la del teléfono.
 6. Con un proxy, probar una página de fugas de WebRTC: no tiene que salir tu dirección real.
-7. Jugar algo en 3D y ver un mapa con Privacidad Kiwi: no tienen que verse raros ni más lentos.
+7. Jugar algo en 3D y ver un mapa con cada perfil: no tienen que verse raros ni más lentos.
 8. Apagar las sugerencias del historial y de los marcadores, y escribir en la barra de direcciones.
 9. En una wifi que pida iniciar sesión, sin datos móviles: abrir una página. Tiene que salir "Esta red pide iniciar sesión", y el botón tiene que abrir la página de esa red. Al entrar, la primera página carga sola en poco tiempo.
 10. En **Protección contra el rastreo > Avanzado**, poner ECH en "Siempre apagado" y abrir `https://www.cloudflare.com/cdn-cgi/trace`: tiene que decir `sni=plaintext`. Al volver a encenderlo, con DNS seguro, puede decir `sni=encrypted`.
 11. Usar el navegador unos días con todo como viene: el aviso de ECH no tiene que salir en páginas que cargan bien.
+12. Abrir `pruebas/ruido-graficos.html` con cada perfil, marcar cuál es y ver que todo diga **Bien**.
+13. En la barra de direcciones: `!yt`, `!yt gatos`, `gatos !yt` y solo `!`. Después apagar **Sitios famosos con !** en **Búsqueda en sitios** y ver que ya no salgan.
