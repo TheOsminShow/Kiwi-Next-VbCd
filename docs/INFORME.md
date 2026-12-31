@@ -2540,3 +2540,26 @@ Antes, sacar un lienzo como imagen ya llevaba ruido, pero una página podía lee
 - Del Java de Ajustes solo se comparó con `javac` que no aparezcan errores nuevos, aparte de las piezas de Android que aquí no están.
 
 **Qué no se probó:** nada de esto en un APK ni en un teléfono. La página de prueba nunca se ha visto diciendo **Bien** con los parches puestos. Las pruebas de C++ no quedaron en el repositorio, porque necesitan el árbol completo de Chromium.
+
+### 10.95 Revisión de seguridad con Claude Security (31 dic 2026)
+
+**Lo siguiente:** que Osmin elija qué fallas se corrigen para la próxima actualización, que él anunció solo para corregir errores.
+
+Osmin pidió escanear todo el repositorio y, aparte, los commits desde el 28 de diciembre. Los dos escaneos leyeron el código hasta `26d2dde`, en nivel `medium` y con 10 documentos del repositorio como guía.
+
+| Revisión | Resultado |
+|---|---|
+| Todo el repositorio | 31 fallas confirmadas: 0 críticas, 0 altas, 10 medias y 21 bajas |
+| 18 candidatas que quedaron sin veredicto | 14 válidas y 4 que no se confirmaron |
+| Los 68 commits desde el 28 de diciembre | 4 fallas medias, que son 2 problemas distintos. Los 2 ya habían salido en las revisiones de arriba |
+
+**Aquí no se dice cuáles son.** Este archivo es público, y las que viven en el navegador o en sus extensiones ya están en una versión publicada. Osmin tiene los reportes completos. El detalle se anota aquí cuando cada una esté corregida y publicada.
+
+**El escaneo de todo el repositorio no quedó completo.** El límite de uso lo cortó 2 veces, y volvieron 29 de los 98 investigadores.
+
+- **Sin leer:** la preparación de la compilación, los scripts de la llave, el servidor rentado y Windows, uBlock Origin y Tamper Dev, las pruebas, los scripts de la marca y los documentos. Los commits recientes sí se leyeron todos, también los que tocan esas partes.
+- **Tampoco se escaneó** lo que entró después de `26d2dde`: los atajos con `!` y el ruido en los gráficos (10.94).
+
+**Qué se aprendió:** un escaneo completo no cabe en una ventana de 5 horas de uso. La próxima vez conviene escanear por carpetas.
+
+**Qué se probó:** los enlaces. Las fallas salen de leer el código: ninguna se reprodujo en un teléfono. No cambió ningún parche ni script, así que no se corrió `06-probar-version.sh`.

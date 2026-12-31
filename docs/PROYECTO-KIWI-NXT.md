@@ -46,9 +46,10 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 ## 3. Estado actual (lo que ya está en `main`)
 
-Al 30 de diciembre de 2026:
+Al 31 de diciembre de 2026:
 
-- **Publicado como estable:** la `v159.0.8154.112-r3`, del 27 de diciembre, hecha con el código `146f3f7`. Es la que GitHub marca como última versión.
+- **Publicado como estable:** la `v159.0.8154.112-r5`, del 31 de diciembre, hecha con el código `95fe22c`. Es la que GitHub marca como última versión. Antes salieron la r4, del 30 de diciembre (`792410e`), y la r3, del 27 (`146f3f7`).
+- **Lo que anunció Osmin en la r5:** la siguiente actualización será solo para corregir errores, sin funciones nuevas.
 - **Qué trae la r3:**
   - Las 7 etapas de `docs/PLAN-LIGERO-Y-EXTRAS.md`: interfaz limpia opcional, menú desde abajo, panel lateral, negro puro, protección contra el rastreo, reproductor con gestos, sonido con la pantalla apagada, descargas con otra app, modo Ligero o Completo, borrar datos al salir y enlaces limpios (INFORME 10.61 a 10.68). Lo que se ve viene apagado: arranca con la interfaz clásica de Kiwi.
   - Los 2 arreglos de la interfaz limpia (INFORME 10.71).
@@ -60,13 +61,14 @@ Al 30 de diciembre de 2026:
 - **Commits fijos:** `config.env` anota el commit exacto de la base y de ungoogled-chromium. Si su etiqueta se mueve a otro código, no se compila (INFORME 10.75).
 - **Si se compila en un servidor rentado y falla:** `windows/4-bajar-errores.bat` baja `kiwi-next-errores.txt`, y el arreglo sigue desde lo ya compilado (INFORME 10.56).
 
-- **Compilado el 30 de diciembre, sin probar en un teléfono ni publicar:** la corrida 25 (`52734248623`) hizo el APK con los 5 puntos que siguen. En un Android 15 de prueba (redroid) abrió 120 veces sin cerrarse, y sus pantallas salen bien (INFORME 10.92). Está firmado con la llave de siempre y se baja de la corrida, no de Releases (INFORME 10.91). La 24 (`52659334730`) trae solo los 3 primeros (INFORME 10.90).
+- **La r4 es el APK de la corrida 25** (`52734248623`), con los 5 puntos que siguen. En un Android 15 de prueba (redroid) abrió 120 veces sin cerrarse, y sus pantallas salen bien (INFORME 10.92). Está firmado con la llave de siempre (INFORME 10.91). La 24 (`52659334730`) trae solo los 3 primeros (INFORME 10.90).
 - **En `main` desde el 29 de diciembre y en ese APK:** 14 parches por la revisión de los 471 de Helium, entre ellos el perfil de ruido Privacidad Kiwi, la zona horaria que ven los sitios, el aviso de la wifi que pide iniciar sesión y el ajuste avanzado para apagar ECH (INFORME 10.83 y 10.84).
 - **También en `main` desde el 29 de diciembre y en ese APK:** la extensión incluida **Kiwi NXT Proxy 0.0.1** y 3 parches para los proxies: SOCKS5 con contraseña, entrar por un proxy HTTPS para salir por otro, y partir el pedido a los proxies HTTP (INFORME 10.85).
 - **También en `main` desde el 30 de diciembre y en ese APK:** Kiwi NXT Proxy 0.0.5, que dice qué bloquea la red, agrega ruido y trae guías para un VPS de puente; y el interruptor de tema claro y oscuro en Kiwi NXT DevKit 0.2.5, Tienda 0.2.5 y Proxy (INFORME 10.86).
 - **También en `main` desde el 30 de diciembre y en ese APK:** la pestaña **Consola** del DevKit, que hizo duchuAz en su fork, con 4 correcciones nuestras (INFORME 10.88).
 - **También en `main` desde el 30 de diciembre y en ese APK:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
-- **En `claude/aportes`, sin fusionar ni compilar en un APK:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
+- **En la r5, además de lo de la r4:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
+- **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas que todavía no se corrigen (INFORME 10.95).
 
 Lo que trae:
 
@@ -168,7 +170,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-**Primero:** probar el APK de la corrida 25 en un teléfono (INFORME 10.92), con los puntos 9 a 11, y decidir si se publica.
+**Primero:** corregir las fallas de la revisión de seguridad (INFORME 10.95) para la siguiente actualización, y probar la r5 en un teléfono con los puntos 9 a 12.
 
 1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
 2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.
@@ -181,7 +183,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 9. Los 14 parches de INFORME 10.83 y 10.84: ya están en el APK de la corrida 25 (INFORME 10.91). Falta pasar la lista de `docs/PARCHES-HELIUM.md`, sección 7, y decidir lo que queda de su tabla "Los decide Osmin" (contenedores).
 10. Kiwi NXT Proxy 0.0.5 y sus 3 parches (INFORME 10.85 y 10.86): ya están en el APK de la corrida 25. Falta pasar sus 2 listas en un teléfono, también con un VPS de puente de verdad, con los proxies de Osmin y en las redes que bloquean. Al publicar esa versión, agregar la extensión a los 2 README, que hoy hablan de 4 incluidas, y sacar su captura.
 11. La Consola del DevKit 0.2.5b y **Seguir activo en segundo plano** (INFORME 10.88 y 10.89): ya están en el APK de la corrida 25. Falta probarlos en un teléfono. La Consola, con el teclado abierto. Lo otro, con una lista de canciones y otra de videos, con la pantalla apagada y con otra app abierta, y mirando la batería.
-12. Los atajos con `!` y el ruido en los gráficos (INFORME 10.94): falta que Osmin pida el pull request, compilar, y pasar los puntos 12 y 13 de la lista de `docs/PARCHES-HELIUM.md`, sección 7.
+12. Los atajos con `!` y el ruido en los gráficos (INFORME 10.94): ya están en la r5. Falta pasar los puntos 12 y 13 de la lista de `docs/PARCHES-HELIUM.md`, sección 7.
 13. Si hay una Mac con Apple Silicon: correr `scripts/11-probar-apk.sh` en zeroemu, con Android 16 en 4 KB y en 16 KB (`tutoriales/PROBAR-APK.md`). Tinydroid no abre Kiwi NXT y queda solo para apps mínimas (INFORME 10.77).
 
 ---
