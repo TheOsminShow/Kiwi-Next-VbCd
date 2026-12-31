@@ -3,7 +3,7 @@
 const { RAIZ, ok, navegador, terminar, romper } = require('./util.js');
 const fs = require('fs');
 const CARPETAS = ['kiwi-devkit', 'kiwi-tienda', 'kiwi-proxy'].map((n) => `${RAIZ}/extensiones/${n}`);
-const VERSIONES = { 'Kiwi NXT DevKit': '0.2.5b', 'Kiwi NXT Tienda': '0.2.5', 'Kiwi NXT Proxy': '0.0.5' };
+const VERSIONES = { 'Kiwi NXT DevKit': '0.2.6', 'Kiwi NXT Tienda': '0.2.6', 'Kiwi NXT Proxy': '0.0.5.1' };
 const PAGINAS = { 'Kiwi NXT DevKit': ['popup.html', 'devkit.html'], 'Kiwi NXT Tienda': ['popup.html'], 'Kiwi NXT Proxy': ['popup.html', 'pagina.html'] };
 const CLARO = 'rgb(255, 255, 255)'; const OSCURO = 'rgb(21, 23, 26)';
 

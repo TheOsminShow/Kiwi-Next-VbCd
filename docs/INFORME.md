@@ -2540,3 +2540,120 @@ Antes, sacar un lienzo como imagen ya llevaba ruido, pero una página podía lee
 - Del Java de Ajustes solo se comparó con `javac` que no aparezcan errores nuevos, aparte de las piezas de Android que aquí no están.
 
 **Qué no se probó:** nada de esto en un APK ni en un teléfono. La página de prueba nunca se ha visto diciendo **Bien** con los parches puestos. Las pruebas de C++ no quedaron en el repositorio, porque necesitan el árbol completo de Chromium.
+
+### 10.95 Revisión de seguridad con Claude Security (31 dic 2026)
+
+**Lo siguiente:** que Osmin elija qué fallas se corrigen para la próxima actualización, que él anunció solo para corregir errores.
+
+Osmin pidió escanear todo el repositorio y, aparte, los commits desde el 28 de diciembre. Los dos escaneos leyeron el código hasta `26d2dde`, en nivel `medium` y con 10 documentos del repositorio como guía.
+
+| Revisión | Resultado |
+|---|---|
+| Todo el repositorio | 31 fallas confirmadas: 0 críticas, 0 altas, 10 medias y 21 bajas |
+| 18 candidatas que quedaron sin veredicto | 14 válidas y 4 que no se confirmaron |
+| Los 68 commits desde el 28 de diciembre | 4 fallas medias, que son 2 problemas distintos. Los 2 ya habían salido en las revisiones de arriba |
+
+**Aquí no se dice cuáles son.** Este archivo es público, y las que viven en el navegador o en sus extensiones ya están en una versión publicada. Osmin tiene los reportes completos. El detalle se anota aquí cuando cada una esté corregida y publicada.
+
+**El escaneo de todo el repositorio no quedó completo.** El límite de uso lo cortó 2 veces, y volvieron 29 de los 98 investigadores.
+
+- **Sin leer:** la preparación de la compilación, los scripts de la llave, el servidor rentado y Windows, uBlock Origin y Tamper Dev, las pruebas, los scripts de la marca y los documentos. Los commits recientes sí se leyeron todos, también los que tocan esas partes.
+- **Tampoco se escaneó** lo que entró después de `26d2dde`: los atajos con `!` y el ruido en los gráficos (10.94).
+
+**Qué se aprendió:** un escaneo completo no cabe en una ventana de 5 horas de uso. La próxima vez conviene escanear por carpetas.
+
+**Qué se probó:** los enlaces. Las fallas salen de leer el código: ninguna se reprodujo en un teléfono. No cambió ningún parche ni script, así que no se corrió `06-probar-version.sh`.
+
+### 10.96 Primeras 5 correcciones de la revisión de seguridad (31 dic 2026)
+
+**Lo siguiente:** que Osmin decida cuándo se compila y se publica.
+
+Osmin pidió parches para 7 de las fallas medias de 10.95. Un agente hizo cada arreglo y otros 2 lo revisaron: uno corrió las pruebas y el otro buscó cómo saltárselo. Quedaron 5.
+
+| Dónde | Qué cambia |
+|---|---|
+| Kiwi NXT Proxy 0.0.5.1 | **Buscar un camino** ya no prueba tipos sin cifrar con un servidor que tiene usuario y que se usa solo cifrado. **Detectar el tipo** prueba primero solo HTTPS, y avisa antes de mandar la contraseña sin cifrar |
+| Kiwi NXT Tienda 0.2.6 | Las extensiones de Edge se bajan siempre por `https`. Si el servidor no contesta así, sale un error con **Reintentar** |
+| `kn-publicar.sh` | Lee todas las huellas de la firma del APK y no publica si hay más de una distinta |
+| `kn-publicar.sh`, `kn-revisar.sh` y `compilar.yml` | Solo se publica o se continúa una corrida lanzada con **Run workflow** en este repositorio. Las 14 corridas de Compilar que hay cumplen la regla |
+| `10-revisar-css.sh` | Instala stylelint con las versiones y las huellas que fija Chromium, y sin correr programas de instalación |
+
+**2 quedaron sin parche** porque ninguno de sus 2 intentos pasó la revisión. Las 2 se corrigieron después: 10.97 y 10.98. Las demás de 10.95 siguen sin corregir.
+
+**Qué se aprendió:** si se corrige una extensión incluida hay que subirle la versión. El navegador cambia la copia instalada solo cuando cambia ese número, así que sin eso el arreglo no llega a quien ya la tiene.
+
+**Qué se probó:**
+
+- **`06-probar-version.sh`:** los 94 parches de la base y los 92 de Kiwi NXT entran en Chromium 159.0.8154.112, y sus 9 CSS pasan el revisor de estilo.
+- **`publicar`:** 104 comprobaciones, con `apksigner` y `aapt2` reales. Con los scripts de antes, los casos nuevos fallan, así que sí detectan los 2 problemas.
+- **Las demás pruebas:** `devkit` (499), `arbol`, `tramo`, `firma`, `base`, `errores`, `servidor`, `extensiones` y los enlaces.
+- **`10-revisar-css.sh`:** instalado desde cero, acepta un CSS bueno y rechaza uno malo.
+
+**Un detalle de esa máquina:** su red no deja entrar a `boringssl.googlesource.com`, y por eso `06-probar-version.sh` decía que `proteccion-5-saludo-partido` no entra. Se corrió en una copia temporal que baja los mismos 8 archivos, del mismo commit, de `github.com/google/boringssl`. El script del repositorio no cambió.
+
+**Qué no se probó:** `apks` (falta `android.jar`), `shellcheck`, un APK compilado, un teléfono y las tiendas reales.
+
+### 10.97 Copiar cURL ya no obedece lo que pone la página: DevKit 0.2.6 (31 dic 2026)
+
+**Lo siguiente:** entra en la próxima compilación, junto con lo de 10.96. Osmin decide cuándo.
+
+Es una de las 2 fallas de 10.95 que se quedaron sin parche en 10.96. Osmin pidió corregirla aparte.
+
+**El problema.** El DevKit arma un comando `curl` con datos que escribe la página. Las comillas estaban bien para bash, pero una terminal obedece los caracteres de control al pegarlos, antes de que bash las mire. Una página maliciosa podía lograr que se corriera un comando suyo si alguien copiaba el cURL de una petición y lo pegaba en una terminal.
+
+**El arreglo.** Si un valor lleva algo que no sea ASCII visible, o un `!`, sale como `$'...'` y con eso escrito en octal. Lo demás sale igual que antes. El cambio está en `extensiones/kiwi-devkit/red.js`.
+
+**El número.** El DevKit pasa de 0.2.5b a **0.2.6**, igual que la Tienda. Sin número nuevo, el navegador no cambia la copia que ya está instalada: por eso se rechazó el intento anterior.
+
+**Qué se probó:**
+
+- **En una terminal bash 5.2 de verdad**, pegando 8 comandos de 4 formas distintas. Con el código de antes, 2 de los 8 hacían correr lo que puso la página, también con el pegado protegido de bash. Con el de ahora, ninguno.
+- **1500 valores al azar:** bash recibe los mismos bytes.
+- **`devkit`:** 501 comprobaciones, 2 de ellas nuevas. La que mira los caracteres del comando falla con el código de antes.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96), `extensiones` y los enlaces.
+
+**Límites:**
+
+- El comando es para bash. En el símbolo del sistema de Windows no sirve, ni servía antes. La guía ahora lo dice.
+- Un carácter nulo corta el valor en ese punto, porque bash no los admite.
+- No se probó en zsh, en un APK compilado ni en un teléfono.
+
+### 10.98 La llave de firma ya no entra donde corren programas de la base (31 dic 2026)
+
+**Lo siguiente:** entra al unir `claude/aportes` a `main`. En la primera compilación con tu llave hay que mirar que el trabajo **Firmar con tu llave** salga bien. Osmin decide cuándo.
+
+Es la otra falla de 10.95 que se quedó sin parche en 10.96. Osmin pidió intentarla otra vez.
+
+**El problema.** `config.env` anota los commits exactos de la base, para no compilar otro código si una etiqueta se mueve. Pero con una versión sin anotar, como la que sale con `version_base` = `ultima`, los scripts solo avisaban y seguían. Los programas de esa versión corrían en los mismos trabajos de GitHub que recibían la llave de firma.
+
+**El arreglo:**
+
+| Dónde | Qué cambia |
+|---|---|
+| `01-preparar.sh` | Sin los 2 commits anotados no baja nada y se detiene. Vale en GitHub, en tu PC y en el servidor rentado |
+| `13-anotar-base.sh` (nuevo) | Busca los commits de una versión, da 2 enlaces con lo que cambia y los agrega a `config.env`. Lee la versión como texto, sin correr nada de ella |
+| `06-probar-version.sh` | Ya no anota commits: pide que estén antes de empezar |
+| `compilar.yml` | La llave entra solo en 2 trabajos: `revisar`, que comprueba que abra, y `firmar`, que es nuevo. Ninguno corre programas de la base. Los tramos arman los APK con la llave de prueba de Chromium |
+| `kn-poner-llave.sh` (nuevo) | Les cambia esa firma por la tuya, en `firmar` |
+| `kn-revisar.sh` | Con tu llave no acepta una base sin anotar, ni continuar un árbol hecho con una |
+
+Compilar sin tu llave una versión sin anotar sigue permitido, porque ahí no hay nada que robar.
+
+**Por qué no pasaron los 2 intentos anteriores.** El primero solo obligaba a anotar los commits, y la llave seguía en los tramos. El segundo la sacó de ahí, pero pedía correr antes `06-probar-version.sh` en la PC, y ese script corre programas de la versión nueva antes de que alguien la mire.
+
+**Qué se probó:**
+
+- **Con los scripts de antes, 24 de las comprobaciones nuevas fallan.** Una usa una versión de mentira que intenta correr un programa suyo: antes lo lograba y ahora no.
+- **Los 2 APK reales de la r5**, firmados con una llave de prueba por el camino nuevo: mismos archivos, mismo contenido, mismo tipo de firma y las 3 librerías del smallinstall en múltiplos de 16 KB.
+- **Los commits de la 158**, anotados desde cero: sale la misma línea que ya estaba en `config.env`.
+- **Las condiciones nuevas de los trabajos**, con el evaluador de expresiones que publica GitHub: 15 casos.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96), también con `--aplicar`: todos los parches entran.
+- **Pruebas:** `base` (44), `tramo` (34), `apks` (27), `publicar` (104) y las demás de `pruebas/`, menos `devkit` y `ublock-navegador`, que no tocan nada de esto. También `shellcheck`, `actionlint` y los enlaces.
+
+**Qué se aprendió:** la primera revisión del pull request 89 falló en una prueba de `base`. `06-probar-version.sh` instalaba `filterdiff` antes de mirar si la versión está anotada, y en GitHub chocó con la prueba `arbol`, que lo instala a la vez. La versión sin anotar se rechazaba igual, pero sin decir cómo anotarla. Ahora mira primero la versión.
+
+**Límites:**
+
+- No se probó en una corrida real de GitHub Actions: esa la lanza Osmin.
+- Anotar una versión es confiar en ella. Si trae algo malo y nadie lo ve en los enlaces, puede cambiar el navegador que se compila. En GitHub no alcanza la llave, pero en el servidor rentado y en la PC sí podría, porque ahí la llave está en la misma máquina.
+- Los árboles guardados de antes de este cambio no llevan la marca de base sin anotar. Los 4 que quedan salieron de la base anotada, y duran 3 días.

@@ -39,9 +39,9 @@ buscar_android() {
   [[ -n "$APKSIGNER" ]] || { echo "Falta apksigner (sudo apt install apksigner)"; exit 1; }
   export APKSIGNER ANDROID_JAR
 }
-llave() {  # archivo, alias, contrasena: crea una llave de prueba
+llave() {  # archivo, alias, contrasena, nombre (DN) opcional: crea una llave de prueba
   keytool -genkeypair -keystore "$1" -storetype PKCS12 -alias "$2" -keyalg RSA -keysize 2048 \
-    -validity 100 -storepass "$3" -keypass "$3" -dname "CN=Prueba $2" >/dev/null 2>&1
+    -validity 100 -storepass "$3" -keypass "$3" -dname "${4:-CN=Prueba $2}" >/dev/null 2>&1
 }
 cert_llave() {  # archivo, contrasena -> SHA-256 en minusculas y sin ":"
   LC_ALL=C keytool -list -v -keystore "$1" -storepass "$2" 2>/dev/null \

@@ -52,7 +52,7 @@ La llave "firma" tu Kiwi NXT. Sin ella no podrás instalar actualizaciones encim
 1. En tu repo, pestaña **Actions**. Si aparece un botón para activar los workflows, tócalo.
 2. A la izquierda, toca **Compilar Kiwi NXT**.
 3. A la derecha, **Run workflow** > deja `Branch: main` y `arm64` > **Run workflow**.
-4. Recarga la página. En 1 minuto, el trabajo **Revisar repo y llave** debe salir con una palomita verde.
+4. Recarga la página. En 1 minuto, el trabajo **Revisar repo, llave y version** debe salir con una palomita verde.
    - Si sale con X roja, ábrelo: dice exactamente qué corregir. Corrígelo y repite el paso 3.
 
 ## Fase 4. Esperar (unas 15 horas)
@@ -116,17 +116,23 @@ No hace falta compilar todo otra vez si la compilación anterior es de hace meno
 
 Cuando ungoogled-chromium-android publique una versión nueva (hoy la más nueva es `158.0.8127.88-1`; encima de ella, Kiwi NXT ya usa Chromium 159.0.8154.112 con sus propios parches):
 
-1. **Run workflow** > en **version_base** escribe `ultima` > **Run workflow**. Deja **continuar_run** vacío: con otra versión se compila desde cero (unas 15 horas).
-2. En 2 minutos, **Revisar repo, llave y parches** dice qué versión usó y si cada parche de Kiwi entra (`OK` o `NO ENTRA`).
-3. Si alguno dice `NO ENTRA`, la compilación no arranca y no se gasta nada: mándale a Claude ese resumen para adaptar el parche.
-4. Si todo entra y el APK sale bien, deja esa versión fija: en tu PC o en un codespace corre `./scripts/06-probar-version.sh ultima --aplicar` y sube el cambio de `config.env`. Ahí quedan también los commits exactos de esa versión.
+1. Mira qué cambia en la versión nueva: en tu PC o en un codespace corre `./scripts/13-anotar-base.sh ultima --anotar`. Te da 2 enlaces con lo que cambia y agrega una línea a `config.env` con los commits exactos. Ese script solo lee: no corre nada de la versión nueva.
+2. Si lo que ves en los enlaces te cuadra, sube el cambio de `config.env`. Sin esa línea, una compilación con tu llave se detiene en el primer minuto.
+3. **Run workflow** > en **version_base** escribe `ultima` > **Run workflow**. Deja **continuar_run** vacío: con otra versión se compila desde cero (unas 15 horas).
+4. En 3 minutos, **Probar los parches en la version de la base** dice si cada parche de Kiwi entra (`OK` o `NO ENTRA`).
+5. Si alguno dice `NO ENTRA`, la compilación no arranca y no se gasta nada: mándale a Claude ese resumen para adaptar el parche.
+6. Si todo entra y el APK sale bien, deja esa versión fija: corre `./scripts/06-probar-version.sh ultima --aplicar` y sube el cambio de `config.env`.
+
+¿Quieres probarla antes de anotarla? Marca **Compilar sin mi llave**. Tu llave no entra en esa compilación, y su árbol no se puede continuar después con ella.
 
 ## Si algo sale mal
 
 | Ves esto | Qué hacer |
 |---|---|
 | En **Actions** no aparece "Compilar Kiwi NXT" o "Publicar en Releases" | Falta la Fase 0, paso 1: unir los cambios a `main` |
-| X roja en **Revisar repo y llave** | Ábrelo y lee el mensaje rojo: dice qué secreto falta o si el repo sigue privado |
+| X roja en **Revisar repo, llave y version** | Ábrelo y lee el mensaje rojo: dice qué secreto falta, si el repo sigue privado o si la versión de la base no está anotada |
+| `Base sin anotar` | Esa versión de la base no tiene sus commits en `config.env`. Sigue los pasos 1 y 2 de **Pasar a un Chromium más nuevo** |
+| X roja en **Firmar con tu llave** | La compilación ya terminó y no se pierde. Toca **Re-run failed jobs**: repite solo la firma, que tarda 2 minutos |
 | `La contrasena no abre la llave` | Borra el secreto `KEYSTORE_PASS` y créalo otra vez con la contraseña correcta |
 | El **Resumen** dice `Se acabaron los 10 tramos` | No se perdió nada. **Run workflow** otra vez y en **continuar_run** pon el número que te muestra el Resumen. Hazlo antes de 3 días |
 | X roja en `Preparar` o en un `Tramo` | Primero toca **Re-run failed jobs** (arriba a la derecha): a veces es un corte de red. Si vuelve a fallar, abre el paso en rojo, copia las últimas 60 líneas y mándaselas a Claude con la dirección de la página. Cuando esté corregido, **Run workflow** con **continuar_run** = el número de ese run: sigue desde lo último guardado, sin empezar de cero |

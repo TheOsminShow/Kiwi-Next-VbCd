@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Firma el APK terminado con tu llave y deja el resultado en $GITHUB_WORKSPACE/resultado.
-# Lo corre el ultimo tramo de .github/workflows/compilar.yml.
+# Arma los 2 APK terminados y los deja en $GITHUB_WORKSPACE/resultado, firmados con la llave
+# publica de prueba de Chromium. Lo corre el ultimo tramo de .github/workflows/compilar.yml.
+# Tu llave no entra aqui, porque en este trabajo corren programas de la base y de
+# ungoogled-chromium: la pone despues kn-poner-llave.sh, en el trabajo "firmar".
 #
 # Uso: kn-firmar.sh <arquitectura>
 # Entradas (variables de entorno):
 #   UGC_WORK       carpeta de la compilacion (/mnt/ugc)
-#   KEYSTORE_B64   secreto: la llave en base64 (vacio = sin llave)
-#   KEYSTORE_PASS  secreto: su contrasena
-#   SIN_LLAVE      "true" para no usar los secretos
+#   SIN_LLAVE      "true" si se pidio sin tu llave: estos APK son el resultado final
 set -euo pipefail
 
 ARCH="${1:?uso: kn-firmar.sh <arquitectura>}"
@@ -21,30 +21,8 @@ rm -rf "$SALIDA"
 mkdir -p "$SALIDA"
 
 cd "${UGC_WORK:?}"
-KEYTOOL="src/third_party/jdk/current/bin/keytool"
-[[ -x "$KEYTOOL" ]] || KEYTOOL="$(command -v keytool)"
 
-CON_LLAVE=0
-if [[ "${SIN_LLAVE:-false}" != "true" && -n "${KEYSTORE_B64:-}" && -n "${KEYSTORE_PASS:-}" ]]; then
-  mkdir -p "$KS_DIR"
-  chmod 700 "$KS_DIR"
-  printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > "$KS_DIR/release.jks"
-  printf '%s' "$KEYSTORE_PASS" > "$KS_DIR/pass"
-  chmod 600 "$KS_DIR"/*
-  # La llave puede venir de este repo (alias "uc") o de otra ruta (ej. "key0"): se detecta sola.
-  ALIAS="$(LC_ALL=C "$KEYTOOL" -list -v -keystore "$KS_DIR/release.jks" -storepass "$KEYSTORE_PASS" 2>/dev/null \
-           | awk -F': ' '/^Alias name:/ {a=$2} /^Entry type: PrivateKeyEntry/ && !f {print a; f=1}' || true)"
-  [[ -n "$ALIAS" ]] || { echo "::error title=Llave::La contrasena no abre la llave."; exit 1; }
-  export UGC_KEYSTORE="$KS_DIR/release.jks"
-  export UGC_KEYSTORE_PASSFILE="$KS_DIR/pass"
-  export UGC_KEYSTORE_ALIAS="$ALIAS"
-  CON_LLAVE=1
-  echo "Firmo con tu llave (alias $ALIAS)"
-else
-  echo "Sin llave propia: el APK queda con la llave de prueba de Chromium."
-fi
-
-# Script de la base: firma, verifica que el certificado sea el de la llave y arma releases/<version>/
+# Script de la base. Sin una llave, deja el APK con la de prueba de Chromium y arma releases/<version>/
 build/release.sh "$ARCH"
 
 # shellcheck disable=SC1091,SC2154
@@ -54,11 +32,7 @@ REL="releases/${chromium_version}-${ungoogled_chromium_android_revision}"
 APK_IN="$REL/ChromePublic_${ARCH}.apk"
 [[ -f "$APK_IN" ]] || { echo "::error title=Sin APK::No encuentro $APK_IN"; exit 1; }
 
-if (( CON_LLAVE )); then
-  BASE_NOMBRE="${KN_APK}-${ARCH}"
-else
-  BASE_NOMBRE="${KN_APK}-${ARCH}-SIN-LLAVE"
-fi
+BASE_NOMBRE="${KN_APK}-${ARCH}-SIN-LLAVE"
 # 2 APK del mismo navegador (ver scripts/09-empacar-apks.sh):
 #   -smallinstall:  el que firmo release.sh (chrome_public_apk, librerias sin comprimir)
 #   -smalldownload: universal.apk del bundle (librerias comprimidas), con la misma llave
@@ -68,15 +42,11 @@ echo "KN_APK=${KN_APK}" >> "${GITHUB_ENV:-/dev/null}"   # nombre del artefacto
 
 CHICO=""
 AAB="src/out/Default/apks/ChromePublic.aab"
-if (( CON_LLAVE )); then
-  KS_CHICO="$UGC_KEYSTORE" ALIAS_CHICO="$UGC_KEYSTORE_ALIAS" PASS_CHICO="$UGC_KEYSTORE_PASSFILE"
-else
-  # La misma llave de prueba con la que Chromium firma el otro APK.
-  mkdir -p "$KS_DIR"
-  chmod 700 "$KS_DIR"
-  printf 'chromium' > "$KS_DIR/pass-prueba"
-  KS_CHICO="src/build/android/chromium-debug.keystore" ALIAS_CHICO="chromiumdebugkey" PASS_CHICO="$KS_DIR/pass-prueba"
-fi
+# La misma llave de prueba con la que Chromium firma el otro APK.
+mkdir -p "$KS_DIR"
+chmod 700 "$KS_DIR"
+printf 'chromium' > "$KS_DIR/pass-prueba"
+KS_CHICO="src/build/android/chromium-debug.keystore" ALIAS_CHICO="chromiumdebugkey" PASS_CHICO="$KS_DIR/pass-prueba"
 # Si este falla, no se pierde nada: el smallinstall ya esta listo.
 if [[ -f "$AAB" ]] && bash "$ROOT/scripts/09-empacar-apks.sh" --src src --ks "$KS_CHICO" --alias "$ALIAS_CHICO" \
      --passfile "$PASS_CHICO" --destino "$SALIDA" --nombre "$BASE_NOMBRE" --aab "$AAB"; then
@@ -112,7 +82,7 @@ cat > "$SALIDA/LEEME.txt" <<EOF
 ${KN_NOMBRE} ${chromium_version} (base ungoogled-chromium-android ${uca_base:-${chromium_version}-${ungoogled_chromium_android_revision}})
 Paquete:       ${KN_PACKAGE}
 Arquitectura:  ${ARCH}  (Galaxy Note 9 = arm64, necesita Android 10)
-Firma:         $( (( CON_LLAVE )) && echo "tu llave (alias ${UGC_KEYSTORE_ALIAS})" || echo "llave de PRUEBA de Chromium: no podras instalar encima una version firmada con tu llave" )
+Firma:         llave de PRUEBA de Chromium: no podras instalar encima una version firmada con tu llave
 Certificado SHA-256: ${CERT}
 Compilado por GitHub Actions: ${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-}
 
@@ -122,6 +92,10 @@ EOF
 
 echo "=== resultado ==="
 ls -lh "$SALIDA"
+if [[ "${SIN_LLAVE:-false}" != "true" ]]; then
+  echo "Falta tu llave: la pone el trabajo Firmar con tu llave."
+  exit 0
+fi
 {
   echo "## ${KN_NOMBRE} listo"
   echo

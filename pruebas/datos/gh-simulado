@@ -23,6 +23,7 @@ case "$ep" in
   "/actions/workflows/compilar.yml/runs?per_page=100&page=1") salida < "$M/lista.json";;
   /actions/workflows/compilar.yml/runs*) echo '{"workflow_runs":[]}' | salida;;
   /actions/runs/*/artifacts*) id="${ep#/actions/runs/}"; id="${id%%/*}"; salida < "$M/arts_$id.json";;
+  /actions/runs/*/jobs*) id="${ep#/actions/runs/}"; id="${id%%/*}"; [[ -f "$M/jobs_$id.json" ]] || exit 1; salida < "$M/jobs_$id.json";;
   /actions/runs/*) id="${ep#/actions/runs/}"; [[ -f "$M/run_$id.json" ]] || { echo '{"message":"Not Found"}' >&2; exit 1; }; salida < "$M/run_$id.json";;
   /releases/assets/*) cat "$M/asset_${ep#/releases/assets/}";;
   /releases/[0-9]*) echo "borrado ${ep#/releases/}" >> "$M/borrados.txt"; echo '{}';;

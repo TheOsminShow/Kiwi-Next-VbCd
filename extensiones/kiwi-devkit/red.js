@@ -82,9 +82,22 @@ function cookiesEnviadas(r) {
   }));
 }
 
+// Comillas para bash. La página escribe parte del comando, y una terminal obedece un Ctrl+C, un Escape o un "!" al pegarlos,
+// antes de que bash mire las comillas. En otro idioma, también los bytes de una tilde. Por eso, si hay algo de eso, el valor va
+// como $'...' y sale solo con ASCII visible: lo demás se escribe byte por byte en octal. Un \000 corta el valor: bash no los admite.
+function comillas(valor) {
+  const v = String(valor);
+  if (!/[^ -~]|!/.test(v)) return "'" + v.replace(/'/g, "'\\''") + "'";
+  const octal = (b) => '\\' + b.toString(8).padStart(3, '0');
+  return "$'" + Array.from(new TextEncoder().encode(v), (b) => {
+    const letra = String.fromCharCode(b);
+    if (letra === "'" || letra === '\\') return '\\' + letra;
+    return b < 32 || b > 126 || letra === '!' ? octal(b) : letra;
+  }).join('') + "'";
+}
 // Mismo formato que "Copy as cURL (bash)" de DevTools.
 export function aCurl(r) {
-  const c = (v) => "'" + String(v).replace(/'/g, "'\\''") + "'";
+  const c = comillas;
   const partes = ['curl ' + c(r.url)];
   const cuerpo = r.peticion.postData;
   if (r.metodo !== (cuerpo ? 'POST' : 'GET')) partes.push('-X ' + c(r.metodo));

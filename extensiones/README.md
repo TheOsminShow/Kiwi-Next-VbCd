@@ -6,9 +6,9 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 0.2.5b (por dentro, 0.2.5.1) | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
-| Kiwi NXT Tienda | 0.2.5 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
-| Kiwi NXT Proxy | 0.0.5 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
+| Kiwi NXT DevKit | 0.2.6 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT Tienda | 0.2.6 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
+| Kiwi NXT Proxy | 0.0.5.1 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
 
@@ -79,7 +79,7 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 | Tienda | De dónde baja | Formato |
 |---|---|---|
 | Chrome Web Store | `clients2.google.com` (la dirección con la que se actualiza Chrome) | CRX3 |
-| Edge Add-ons | `edge.microsoft.com` y el servidor de descargas de Microsoft, por `https` | CRX3 en lo que se probó |
+| Edge Add-ons | `edge.microsoft.com` y el servidor de descargas de Microsoft, siempre por `https`: si no contesta así, la barra da error y no baja nada | CRX3 en lo que se probó |
 | Opera Addons | `addons.opera.com` | CRX2, el formato viejo. Necesita el parche `kiwi-crx2`: no funciona en la r4 ni anteriores |
 
 **Bueno saber:**
@@ -89,7 +89,7 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 - **La tienda de Edge** manda a los teléfonos a bajar la app de Edge. Para poder verla, la extensión pide esa página como si fuera una computadora. Solo ahí: en los demás sitios no cambia nada.
 - No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones cuando tocas **Buscar actualizaciones**. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
 
-**Pruebas** (`pruebas/devkit/tienda.js`, 47 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
+**Pruebas** (`pruebas/devkit/tienda.js`, 48 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
 
 ## Kiwi NXT Proxy (`kiwi-proxy.zip`)
 
@@ -98,7 +98,7 @@ Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los j
 **Usar:**
 1. Toca el icono de Kiwi NXT Proxy, luego **Servidores y perfiles** y **Pegar lista**.
 2. Pega tus proxies, uno por línea, como te los da tu proveedor: `ip:puerto@usuario:contraseña`, `ip:puerto:usuario:contraseña`, `usuario:contraseña@ip:puerto` o `socks5://...`. También acepta un archivo de Clash (solo sus proxies HTTP y SOCKS5).
-3. Si no sabes el tipo, toca **Detectar el tipo** en el servidor. "HTTP/HTTPS" en la página de un proveedor casi siempre es de tipo **HTTP**.
+3. Si no sabes el tipo, toca **Detectar el tipo** en el servidor. "HTTP/HTTPS" en la página de un proveedor casi siempre es de tipo **HTTP**. Si tiene usuario, primero prueba solo HTTPS, y te avisa antes de mandar tu contraseña sin cifrar para probar los demás.
 4. Toca **Conectar**. Arriba sale la IP y el país con que te ven los sitios.
 
 | Función | Qué hace |
@@ -121,7 +121,7 @@ Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los j
 **No es magia:** un proxy HTTP o SOCKS viaja sin disfraz, y eso no se puede arreglar solo desde el teléfono. Hay que llegar a él por dentro de otra cosa. "Smart Routing" de Proton tampoco lo hace: sirve para dar IP de un país con servidores en otro.
 
 1. **Mi red > Revisar mi red.** Tarda cerca de medio minuto. Dice si el bloqueo es por DNS, por el nombre del sitio, por dirección IP, por puertos o porque reconocen el proxy, si pasa UDP y si cortan las descargas. Al final dice qué sirve, qué quizá sirve y qué no serviría en esa red.
-2. **Mi red > Buscar un camino.** Prueba tu servidor en otros puertos y con otros tipos, y ofrece guardar el que pase.
+2. **Mi red > Buscar un camino.** Prueba tu servidor en otros puertos y con otros tipos, y ofrece guardar el que pase. Si tiene usuario y lo usas solo cifrado, prueba solo HTTPS: con otro tipo, tu red podría leer su contraseña.
 3. **La VPN que ya te funciona.** Enciéndela en el teléfono y deja conectado tu perfil. El navegador llega al proxy por dentro de la VPN, y los sitios ven la IP del proxy.
 4. **Un VPS tuyo de puente.** Está abajo.
 5. **Una app con VLESS + REALITY, Trojan o Hysteria2**, si tienes un servidor de esos. En **Más** se agrega con un toque: v2rayNG, FlClash, NekoBox, ByeDPI y Orbot.
@@ -202,7 +202,7 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
 3. **Pestaña del DevKit > Red** (como Network de DevTools): arriba, una barra con **Recargar la página**, **Limpiar lista**, el filtro, **Velocidad** y **Opciones**. Debajo, el resumen (peticiones, transferido, recursos, DOMContentLoaded, carga) y la lista de peticiones con estado, método, tipo, iniciador, tamaño, tiempo y una barra de cascada. En el teléfono los botones son iconos: deja el dedo encima y sale su nombre.
    - **Filtros:** por tipo (Fetch/XHR, Doc, CSS, JS, Img, Media, Socket, Wasm, Con error…) y por texto. Con `-` al inicio, excluye.
    - **Tocar una petición** abre su detalle: **Encabezados** (los reales, de petición y respuesta, más quién la pidió), **Cookies** (las que se mandaron y las que no, con el porqué; también las `HttpOnly`), **Carga** (parámetros de la URL, formulario o JSON enviado), **Respuesta** (texto con colores y { } Formatear, imágenes, o descargar) y **Tiempos** (DNS, conexión, TLS, espera, descarga, y los `Server-Timing`).
-   - En el detalle, **URL** y **cURL** copian la petición (el cURL se corre tal cual en una PC). Los **WebSocket** salen con sus mensajes.
+   - En el detalle, **URL** y **cURL** copian la petición (el cURL es para una terminal con bash: Linux, WSL o Git Bash; en el símbolo del sistema de Windows no sirve). Los **WebSocket** salen con sus mensajes.
    - En **Opciones** (el icono de los controles): ordenar por más pesadas o más lentas, **Conservar la lista** al recargar, **Sin caché** mientras el DevKit está abierto y **Guardar HAR** para abrirlo en DevTools de una PC; sin cookies ni claves salvo que se pidan.
 4. **Pestaña del DevKit > Consola** (como Console de DevTools):
    - **Registros** de la página y de sus `iframe`: `console.log`, avisos, errores, excepciones y peticiones que fallan. Se filtran por nivel y por texto. Toca un objeto para ver lo que tiene dentro.
@@ -265,7 +265,7 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 - Encabezados reales de petición y respuesta (incluido el `Cookie` con la `HttpOnly`), estado, iniciador y quién la pidió.
 - Cookies enviadas y las que no, con el motivo (ruta, dominio, SameSite…). Carga: parámetros de la URL, formulario y JSON con acentos. Respuesta JSON con y sin formato, imágenes, y respuesta de un `iframe` de otro sitio.
 - Tiempos con el desglose y los `Server-Timing` del servidor. Mensajes de un **WebSocket**, sin ejecutar su HTML.
-- **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo).
+- **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo). Desde la 0.2.6 se prueba también con caracteres de control, `!` y acentos: el comando los lleva escritos en octal y el servidor los recibe igual. Con eso son 39 comprobaciones.
 - **HAR 1.2** válido, sin cookies ni claves salvo que se pidan. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
 
 **Consola probada** en Chromium 159.0.8154.112, 68 de 68 comprobaciones: cada nivel, formatos como `%s` y `%d`, objetos y listas de la página y de un `iframe` de otro sitio, promesas, excepciones, filtros, historial y 1050 registros seguidos. También `Map`, `Set`, listas de 50 000, una promesa que nunca termina, ráfagas de 4000 registros, filtrar, navegar con Conservar y volver a conectar (INFORME 10.89). Un `iframe` que se recarga, o que llama a `console.clear()`, no borra lo demás. Al cerrar el DevKit con una velocidad activa, la Consola se apaga y la velocidad sigue. La pestaña Consola la hizo [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd).

@@ -37,8 +37,23 @@ for k in ("node_modules/stylelint", "node_modules/@stylistic/stylelint-plugin"):
 EOF
 )
   [[ -n "${VERS[0]:-}" && -n "${VERS[1]:-}" ]] || { echo "   (no encontre las versiones de stylelint en Chromium $VER)"; exit 2; }
-  ( cd "$CACHE" && npm install --no-save --no-package-lock --no-fund --no-audit --silent \
-      "stylelint@${VERS[0]}" "@stylistic/stylelint-plugin@${VERS[1]}" >/dev/null 2>&1 ) \
+  # Se instala solo lo que fija ese package-lock.json: npm ci compara cada paquete con su
+  # hash (integrity) y --ignore-scripts no corre programas de instalacion. Importa porque en
+  # GitHub esto corre en el mismo trabajo que recibe la llave de firma.
+  # Algunas direcciones (resolved) son de un servidor interno de Google que no abre desde
+  # fuera: se cambian por la del registro publico de npm. Los hashes quedan igual.
+  python3 -I - "$CACHE" "${VERS[@]}" <<'EOF' || { echo "   (no pude preparar el package-lock.json de Chromium $VER)"; exit 2; }
+import json, re, sys
+cache, stylelint, plugin = sys.argv[1:]
+with open(cache + "/package.json", "w", encoding="utf-8") as f:
+    json.dump({"private": True, "dependencies": {"stylelint": stylelint, "@stylistic/stylelint-plugin": plugin}}, f)
+with open(cache + "/package-lock.json", encoding="utf-8") as f:
+    lock = f.read()
+lock = re.sub(r'("resolved": *")https?://[^"]*?/((?:@[^/"]+/)?[^/"]+/-/[^/"]+\.tgz")', r"\1https://registry.npmjs.org/\2", lock)
+with open(cache + "/package-lock.json", "w", encoding="utf-8") as f:
+    f.write(lock)
+EOF
+  ( cd "$CACHE" && npm ci --ignore-scripts --no-fund --no-audit --silent >/dev/null 2>&1 ) \
     || { echo "   (no pude instalar stylelint ${VERS[0]})"; exit 2; }
 fi
 

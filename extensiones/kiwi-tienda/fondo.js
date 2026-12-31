@@ -46,8 +46,8 @@ async function nombreEnEdge(id) {
   }
 }
 
-// Edge da una dirección http://, que el navegador trata como descarga insegura. Microsoft publica
-// el mismo servidor con https:// (la "f" cambia por "sf"). Si no contesta, se usa la que dio.
+// Edge da una dirección http://, y en el camino cualquiera podría cambiar el archivo. Microsoft publica
+// el mismo servidor con https:// (la "f" cambia por "sf"). Si no contesta, "url" va vacía: nunca se usa la que dio.
 async function deEdge(id) {
   const hay = await actualizacion(EDGE, id);
   if (!hay) return null;
@@ -58,7 +58,7 @@ async function deEdge(id) {
     pedir(segura.href, { method: 'HEAD' }).then((r) => r.ok, () => false),
     porFecha(hay.version) ? nombreEnEdge(id) : '',
   ]);
-  return { ...hay, ...(sirve && { url: segura.href }), ...(nombre && { nombre }) };
+  return { ...hay, url: sirve ? segura.href : '', ...(nombre && { nombre }) };
 }
 
 async function deOpera(nombre) {
@@ -71,7 +71,8 @@ async function deOpera(nombre) {
   return { url, version: archivo ? archivo[1] : '' };
 }
 
-async function buscar({ tienda, id }) {
+// Lo que dice la tienda. Puede traer la versión y no traer de dónde bajarla: "url" vacía.
+async function preguntar({ tienda, id }) {
   if (tienda === 'opera' ? !NOMBRE_OPERA.test(id) : !ID.test(id)) return { estado: 'no-esta' };
   try {
     const hay = await { chrome: deChrome, edge: deEdge, opera: deOpera }[tienda](id);
@@ -79,6 +80,13 @@ async function buscar({ tienda, id }) {
   } catch (error) {
     return { estado: 'error', detalle: String(error) };
   }
+}
+
+// Para la barra, que sí baja la extensión: sin una dirección segura no hay nada que ofrecer.
+async function buscar(ficha) {
+  const hay = await preguntar(ficha);
+  if (hay.estado === 'lista' && !hay.url) return { estado: 'error', detalle: 'El servidor de descargas no contestó por https://' };
+  return hay;
 }
 
 // Las que vienen con Kiwi NXT (incluidas.json): se actualizan con el navegador.
@@ -140,7 +148,8 @@ async function comparar(instalada, deKiwi) {
   if (!tienda) return { ...datos, estado: 'a-mano' };
   try {
     const enTienda = tienda === 'opera' ? await nombreEnOpera(id) : id;
-    const hay = enTienda ? await buscar({ tienda, id: enTienda }) : { estado: 'no-esta' };
+    // Aquí solo se compara la versión y no se baja nada: no importa si falta la dirección.
+    const hay = enTienda ? await preguntar({ tienda, id: enTienda }) : { estado: 'no-esta' };
     if (hay.estado !== 'lista') return { ...datos, tienda, estado: hay.estado };
     if (!hay.version) return { ...datos, tienda, estado: 'sin-version' };
     const ficha = tienda === 'opera' ? `${FICHA_OPERA}${enTienda}/` : `${FICHA[tienda]}${id}`;

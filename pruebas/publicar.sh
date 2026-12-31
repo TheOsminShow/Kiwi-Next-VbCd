@@ -25,7 +25,7 @@ base() {  # $1 = dir del caso; $2 = apk firmado; $3 = nombre del apk; $4 = nombr
   printf 'Kiwi NXT 158.0.8127.88 (base ungoogled-chromium-android 158.0.8127.88-1)\nPaquete:       org.kiwinext.browser\nArquitectura:  arm64\n' > "$M/zip/LEEME.txt"
   (cd "$M/zip" && sha256sum "$nom" > sha256.txt)
   cat > "$M/run_$ID.json" <<J
-{"id":$ID,"run_number":6,"path":".github/workflows/compilar.yml","status":"completed","conclusion":"success","head_sha":"b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6","html_url":"https://github.com/dueno/repo/actions/runs/$ID"}
+{"id":$ID,"run_number":6,"path":".github/workflows/compilar.yml","event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"},"status":"completed","conclusion":"success","head_sha":"b5c43297b4f8383e693fa7b9e6a07dbc31ba3ce6","html_url":"https://github.com/dueno/repo/actions/runs/$ID"}
 J
   echo "{\"workflow_runs\":[{\"id\":$ID,\"run_number\":6},{\"id\":10000000005,\"run_number\":5}]}" > "$M/lista.json"
   echo "{\"artifacts\":[{\"id\":1,\"name\":\"build-tree-arm64\",\"expired\":false},{\"id\":2,\"name\":\"$art\",\"expired\":false}]}" > "$M/arts_$ID.json"
@@ -81,6 +81,19 @@ correr sinllave 1 "title=APK de prueba" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_P
 # 6. firmado con otra llave
 base $C/otrallave $S/firmado-otra.apk; empaca $C/otrallave
 correr otrallave 1 "title=Otra llave" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 6b y 6c. otra llave cuyo nombre (DN) imita la linea con la huella de la tuya: dentro de su
+# linea, y con saltos de linea para que parezca una linea entera de apksigner
+imita() {  # caso, nombre (DN)
+  llave "$S/$1.jks" "$1" clave123 "$2"
+  "$APKSIGNER" sign --ks "$S/$1.jks" --ks-pass pass:clave123 --in "$DATOS/base-apk.bin" --out "$S/firmado-$1.apk"
+  base "$C/$1" "$S/firmado-$1.apk"; empaca "$C/$1"
+  correr "$1" 1 "o trae mas de uno" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+  ok "$1: no publica" test -s "$S/firmado-$1.apk" -a ! -e "$C/$1/release_args.txt"
+}
+imita imita "CN=certificate SHA-256 digest: $CERT_MIA"
+imita imita_linea "CN=\"x
+Signer #1 certificate SHA-256 digest: $CERT_MIA
+x\""
 # 7. ya publicado: lo reconoce por el APK, aunque se llame distinto y las notas no digan el run
 base $C/yapublicado; empaca $C/yapublicado
 echo "[{\"tag_name\":\"v158.0.8127.88-r1\",\"draft\":false,\"body\":\"\",\"assets\":[{\"name\":\"otro.apk\",\"digest\":\"sha256:$(sha256sum $S/firmado-mia.apk | cut -d' ' -f1)\"}]}]" > $C/yapublicado/releases.json
@@ -103,6 +116,19 @@ correr vencido 1 "title=APK vencido" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS
 # 12. run de otro flujo
 base $C/otroflujo; empaca $C/otroflujo; sed -i 's#compilar.yml#otra.yml#' $C/otroflujo/run_$ID.json
 correr otroflujo 1 "no es de Compilar Kiwi NXT" RUN=$ID KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+# 12b. run de compilar.yml que no se lanzo aqui con Run workflow: ni siquiera mira sus artefactos
+ajeno() {  # caso, filtro de jq que cambia los datos del run, RUN
+  base "$C/$1"; empaca "$C/$1"
+  jq -c "$2" "$C/$1/run_$ID.json" > "$C/$1/r.tmp" && mv "$C/$1/r.tmp" "$C/$1/run_$ID.json"
+  correr "$1" 1 "no se lanzo con Run workflow en este repositorio" RUN="$3" KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123
+  ok "$1: no pide sus artefactos" no_tiene "$C/$1/llamadas.txt" "artifacts"
+}
+ajeno pr_de_fork '.event = "pull_request" | .head_repository.full_name = "otro/repo"' 6
+ajeno pr_de_fork_id '.event = "pull_request" | .head_repository.full_name = "otro/repo"' $ID
+ajeno pr_de_aqui '.event = "pull_request"' 6
+ajeno otro_repo '.head_repository.full_name = "otro/repo"' 6
+ajeno fork_borrado '.head_repository = null' 6
+ajeno sin_evento 'del(.event)' 6
 # 13. sha256 no coincide
 base $C/danado; echo "0000000000000000000000000000000000000000000000000000000000000000  KiwiNXT-arm64.apk" > $C/danado/zip/sha256.txt; empaca $C/danado
 correr danado 1 "title=APK danado" RUN=6 KEYSTORE_B64="$B64_MIA" KEYSTORE_PASS=clave123

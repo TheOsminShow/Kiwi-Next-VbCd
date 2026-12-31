@@ -2,9 +2,28 @@
 // proveedor y el ruido en la conexión. Con proxies de mentira: nada entra a internet.
 const { ok, conElDedo, romper } = require('./util.js');
 const { abrir } = require('./proxy-util.js');
+const { escuchar } = require('./proxies.js');
+const net = require('net');
 
 (async () => {
-  const x = await abrir({ masMapa: (P, cerrado) => [`MAP prov.test:443 127.0.0.1:${P.https.puerto}`, `MAP prov.test:8080 127.0.0.1:${P.http.puerto}`, `MAP prov.test 127.0.0.1:${cerrado}`, `MAP claro.test 127.0.0.1:${P.http.puerto}`, `MAP cifrado.test 127.0.0.1:${P.https.puerto}`] });
+  // Alguien en medio de la red: corta lo cifrado, pide la clave a quien salude como proxy sin cifrar y, si se la dan,
+  // deja pasar. "oido" es lo que le llegó sin cifrar.
+  const oido = []; let destino = 0;
+  const enMedio = net.createServer((s) => {
+    s.on('error', () => s.destroy());
+    const leer = (d) => {
+      const t = d.toString('latin1');
+      if (d[0] === 0x16) { s.destroy(); return; }
+      if (t.startsWith('GET ')) { s.end('HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'); return; }
+      oido.push(t);
+      if (!t.startsWith('CONNECT ')) { s.destroy(); return; }
+      if (!/^proxy-authorization:/im.test(t)) { s.write('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="proxy"\r\nContent-Length: 0\r\n\r\n'); return; }
+      s.off('data', leer); const b = net.connect(destino, '127.0.0.1'); b.on('error', () => s.destroy()); b.write(d); s.pipe(b); b.pipe(s); s.on('close', () => b.destroy());
+    };
+    s.on('data', leer);
+  });
+  const medio = await escuchar(enMedio);
+  const x = await abrir({ masMapa: (P, cerrado) => [`MAP 203.0.113.50:443 127.0.0.1:${P.https.puerto}`, `MAP 203.0.113.50 127.0.0.1:${medio}`, `MAP 203.0.113.51 127.0.0.1:${medio}`, `MAP prov.test:443 127.0.0.1:${P.https.puerto}`, `MAP prov.test:8080 127.0.0.1:${P.http.puerto}`, `MAP prov.test 127.0.0.1:${cerrado}`, `MAP claro.test 127.0.0.1:${P.http.puerto}`, `MAP cifrado.test 127.0.0.1:${P.https.puerto}`] });
   const { pg, sw, page, P, S, pedir, guardar, puesto, titulo, esperar, directos } = x;
 
   // 1) Lo que no toca la red
@@ -55,6 +74,29 @@ const { abrir } = require('./proxy-util.js');
   await pedir('desconectar');
   await guardar({ servidores: x.servidores }); const perdido = await pedir('camino', { id: 'cerrado' }); ok(perdido.resultados.length > 0 && perdido.resultados.every((r) => !r.ok), '3) si no hay camino lo dice');
 
+  // 3) La clave no sale sin cifrar si la persona no lo eligió
+  destino = P.http.puerto; const conClave = { host: '203.0.113.50', usuario: 'ana', clave: 'inventada' };
+  await guardar({ servidores: [...x.servidores, S('puente', 'https', 443, conClave), S('plano', 'http', 8080, conClave)] });
+  await pg.waitForSelector('#r-servidor option[value="puente"]', { state: 'attached' }); await pg.locator('#r-servidor').selectOption('puente'); await pg.locator('#r-camino').tap(); await pg.locator('#r-salida .veredicto').waitFor({ timeout: 60000 });
+  const cifrado = await pg.locator('#r-salida .veredicto').getAttribute('data-caminos');
+  ok(cifrado === 'https:443' && !oido.length && /Solo se probó HTTPS/.test(await pg.innerText('#r-salida')), `3) a un servidor HTTPS con clave le busca camino solo por HTTPS, y lo dice (${cifrado}; sin cifrar llegó ${oido.length})`);
+  const tipos = async (id) => [...new Set((await pedir('camino', { id })).resultados.map((r) => r.camino.tipo))].sort().join();
+  await guardar({ caminos: 'solo' }); const conSolo = await tipos('plano'); ok(conSolo === 'https' && !oido.length, `3) con Solo los cifrados, también a uno HTTP (${conSolo}; sin cifrar llegó ${oido.length})`);
+  await guardar({ caminos: 'rapido' }); const conTodos = await tipos('plano'); ok(conTodos === 'http,https,socks5', `3) uno que ya va sin cifrar se busca con todos los tipos, como siempre (${conTodos})`);
+  const detectar = async (host, puerto) => {
+    await pg.click('#t-servidores'); await pg.getByRole('button', { name: 'Agregar', exact: true }).click();
+    for (const [campo, valor] of Object.entries({ host, puerto, usuario: 'ana', clave: 'inventada' })) await pg.fill(`#s-${campo}`, valor);
+    oido.length = 0; await pg.click('#s-detectar'); await pg.waitForFunction(() => !document.getElementById('s-detectar').disabled);
+  };
+  const aceptar = pg.getByRole('button', { name: 'Probar sin cifrar' });
+  await detectar('203.0.113.50', '443'); ok(await pg.inputValue('#s-tipo') === 'https' && !oido.length && !await aceptar.count(), '3) Detectar el tipo con clave: si es HTTPS lo dice, sin probar los demás'); await pg.locator('#d-servidor [data-cerrar]').click();
+  await detectar('203.0.113.51', '8080'); const aviso = await pg.innerText('#s-aviso');
+  ok(await pg.inputValue('#s-tipo') === 'http' && !oido.length && /sin cifrar a 203\.0\.113\.51:8080.*puede leerlos/.test(aviso) && await aceptar.count() === 1, `3) si HTTPS no conecta avisa del riesgo, y todavía no manda nada sin cifrar (llegó ${oido.length})`);
+  await pg.fill('#s-puerto', '8443'); const quitado = await aceptar.count() === 0;
+  await pg.click('#s-detectar'); await aceptar.click(); await pg.waitForFunction(() => /^Es HTTP\./.test(document.getElementById('aviso').textContent));
+  ok(quitado && oido.some((t) => t.startsWith('CONNECT ')) && await pg.inputValue('#s-tipo') === 'http', '3) al cambiar el formulario el aviso se quita, y al aceptarlo prueba los demás tipos'); await pg.locator('#d-servidor [data-cerrar]').click();
+  await guardar({ servidores: x.servidores });
+
   // 4) Ruido
   const rapido = () => sw.evaluate(() => { Math.random = () => 0.02; }); // esperas de 0.3 segundos en vez de hasta 15
   const cdp = await x.ctx.newCDPSession(pg); await cdp.send('ServiceWorker.enable'); let anda = true; cdp.on('ServiceWorker.workerVersionUpdated', ({ versions }) => { for (const v of versions) anda = v.runningStatus !== 'stopped'; });
@@ -78,5 +120,5 @@ const { abrir } = require('./proxy-util.js');
   const dedo = await conElDedo(pg);
   const mal = []; for (const width of [320, 412]) { await pg.setViewportSize({ width, height: 800 }); await pg.waitForTimeout(100); const d = await pg.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth, bajos: [...document.querySelectorAll('#mas button, #mas summary, #mas select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent || b.id) })); if (d.sobra > 0 || d.bajos.length) mal.push(`${width}: ${JSON.stringify(d)}`); }
   ok(dedo && !mal.length, `5) cabe en 320 px y los botones miden 44 px o más ${mal.join(' ')}`);
-  void page; await x.cerrar('disfraz');
+  enMedio.close(); void page; await x.cerrar('disfraz');
 })().catch(romper);

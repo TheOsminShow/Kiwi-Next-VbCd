@@ -2,8 +2,9 @@
 # Publica en Releases un APK que ya probaste: el de un run de "Compilar Kiwi NXT" o el
 # que compilaste en un servidor rentado y subiste a un borrador de release (RUN=upcloud).
 # Lo corre .github/workflows/publicar.yml. Antes de publicar revisa que:
-#   1. el run sea de compilar.yml, ya haya terminado y su APK siga guardado; o que haya
-#      un solo borrador con APK, bien subido y sin nada mas adentro (como la llave);
+#   1. el run sea de compilar.yml, se haya lanzado con Run workflow en este repositorio, ya
+#      haya terminado y su APK siga guardado; o que haya un solo borrador con APK, bien
+#      subido y sin nada mas adentro (como la llave);
 #   2. el APK no sea de prueba (SIN-LLAVE), no este danado y pase la firma de Android;
 #   3. la firma sea la de tu llave (secretos KEYSTORE_B64 y KEYSTORE_PASS) y la misma
 #      de la release anterior: si cambia, nadie podria actualizar encima;
@@ -84,6 +85,10 @@ buscar_run() {
   ruta="$(jq -r '.path // ""' <<<"$datos")"
   [[ "${ruta%%@*}" == "$FLUJO" ]] \
     || falla "Run" "El run $RUN_ID no es de Compilar Kiwi NXT."
+  # La ruta no basta: un pull request puede cambiar su copia de compilar.yml y crear aqui un
+  # run con el APK que quiera. Run workflow solo lo puede usar quien escribe en el repositorio.
+  jq -e --arg repo "$REPO" '.event == "workflow_dispatch" and .head_repository.full_name == $repo' <<<"$datos" >/dev/null \
+    || falla "Run" "El run $RUN_ID no se lanzo con Run workflow en este repositorio (puede venir de un pull request). No publico su APK."
   [[ "$(jq -r .status <<<"$datos")" == "completed" ]] \
     || falla "Run" "El run todavia no termina. Espera a que acabe y vuelve a intentarlo."
   NUMERO="$(jq -r .run_number <<<"$datos")"
@@ -274,10 +279,13 @@ fi
 
 CERT=""
 for a in "${APKS[@]}"; do
-  firma="$("$APKSIGNER" verify --print-certs "$a" 2>&1)" \
+  firma="$("$APKSIGNER" verify --print-certs "$a" 2>/dev/null)" \
     || falla "Firma" "$(basename "$a") no pasa la revision de firma de Android."
-  c="$(awk '/certificate SHA-256 digest/ {print tolower($NF); exit}' <<<"$firma")"
-  [[ "$c" =~ ^[0-9a-f]{64}$ ]] || falla "Firma" "No pude leer el certificado de $(basename "$a")."
+  # El nombre (DN) del certificado lo escribe quien firma, y sale antes que la huella: puede
+  # imitar esa linea, hasta con saltos de linea, para mostrar la huella de otra llave. La de
+  # verdad siempre sale: se leen todas y, si no dicen lo mismo, no se publica.
+  c="$(awk '/certificate SHA-256 digest/ && !visto[$NF]++ {print tolower($NF)}' <<<"$firma")"
+  [[ "$c" =~ ^[0-9a-f]{64}$ ]] || falla "Firma" "No pude leer el certificado de $(basename "$a"), o trae mas de uno."
   [[ -z "$CERT" || "$c" == "$CERT" ]] \
     || falla "Firmas distintas" "Los 2 APK $ORIGEN tienen firmas distintas. $OTRA_VEZ"
   CERT="$c"

@@ -91,6 +91,14 @@ const errores = [];
   await cerrar(); const i = ps.findIndex(p => p.url.includes('/api/pedido')); const curl = await dk.evaluate((n) => kiwiDevKitPagina.curl(kiwiDevKitPagina.peticiones()[n]), i);
   const antes = recibidas.length; await new Promise((f) => execFile('bash', ['-c', curl + ` --noproxy '*' --resolve 'tienda.prueba:${puerto}:127.0.0.1' -s`], { timeout: 8000 }, f));
   const original = recibidas[antes - 1]; ok(recibidas.length === antes + 1 && JSON.stringify(recibidas[antes]) === JSON.stringify(original), '5) el cURL copiado repite la petición igual: ' + JSON.stringify(recibidas[antes]));
+  // La página escribe el cuerpo y los encabezados. Pegado en una terminal, un Ctrl+C, un Escape, un tabulador o un "!" se obedece
+  // antes de que bash mire las comillas, y con otro idioma también una tilde. Por eso el comando lleva solo ASCII visible, sin "!".
+  await page.evaluate(() => fetch('/api/pedido', { method: 'POST', headers: { 'X-Mio': "it's !! \\" }, body: 'a\x03\n\x1b[201~\t\x7f\x9b !! Café £1 🥝7 \\\' "$(id)" `id`\r\nfin\\' }));
+  await dk.waitForFunction(() => { const r = kiwiDevKitPagina.peticiones().at(-1); return r.url.endsWith('/api/pedido') && r.fin && r.extraPeticion; }); ps = await datos();
+  const raro = await dk.evaluate(() => kiwiDevKitPagina.curl(kiwiDevKitPagina.peticiones().at(-1))); const van = recibidas.length;
+  ok(raro.split(' \\\n').every((l) => /^[ -~]+$/.test(l)) && !raro.includes('!'), '5) el cURL no lleva caracteres de control, "!" ni nada fuera de ASCII: ' + JSON.stringify(raro.slice(raro.indexOf('--data-raw'))));
+  await new Promise((f) => execFile('bash', ['-c', raro + ` --noproxy '*' --resolve 'tienda.prueba:${puerto}:127.0.0.1' -s`], { timeout: 8000 }, f));
+  ok(recibidas.length === van + 1 && recibidas[van - 1].cuerpo.startsWith('a\x03\n\x1b') && JSON.stringify(recibidas[van]) === JSON.stringify(recibidas[van - 1]), '5) y el servidor recibe esos caracteres igual: ' + JSON.stringify(recibidas[van]));
 
   // 6) HAR
   const har = await dk.evaluate(() => [JSON.stringify(kiwiDevKitPagina.har(false)), JSON.stringify(kiwiDevKitPagina.har(true))]);

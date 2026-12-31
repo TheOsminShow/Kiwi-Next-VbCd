@@ -19,9 +19,9 @@ Todas usan los mismos parches y dan el mismo navegador.
 - **Nombre:** `KN_NOMBRE` en `config.env` (hoy "Kiwi NXT"). Salen 2 APK del mismo navegador: `KN_APK-arm64-smalldownload.apk` y `KN_APK-arm64-smallinstall.apk` (hoy `KiwiNXT-arm64-...`). El primero se baja más rápido y el segundo ocupa menos ya instalado (`scripts/09-empacar-apks.sh`). El paquete no cambia, así que cada versión se instala encima de la anterior. Ese nombre reemplaza a "Chrome" y "Chromium" en los textos del navegador, en todos los idiomas (`scripts/kn-marca-textos.py`, corre solo al compilar).
 - **Logo:** el kiwi de [`marca/`](../marca/) va en `patches/KiwiNext/kiwi-next-branding.patch`, así que toda compilación lo lleva.
 - **Repositorio:** `KN_REPO` en `config.env` (en GitHub Actions, el repo donde corre; un fork apunta a sí mismo). El acceso "Kiwi NXT" de la pestaña nueva lleva ahí.
-- **Chromium más nuevo:** cuando ungoogled-chromium-android publique una versión, `./scripts/06-probar-version.sh ultima` dice en segundos si los parches de Kiwi entran. En GitHub, **Run workflow** con `version_base` = `ultima` hace esa prueba antes de compilar.
+- **Chromium más nuevo:** cuando ungoogled-chromium-android publique una versión, primero anótala con `./scripts/13-anotar-base.sh ultima --anotar` y mira los 2 enlaces que te da. Después, `./scripts/06-probar-version.sh ultima` dice si los parches de Kiwi entran. En GitHub, **Run workflow** con `version_base` = `ultima` hace esa prueba antes de compilar.
 - **Chromium más nuevo que el de la base:** `config.env` dice qué Chromium usar con cada versión de la base (`KN_CHROMIUM` y `KN_UGC`), y `patches/adelanto/<versión de la base>/` trae los parches de la base que se tuvieron que adaptar. Con otra versión de la base no se usan: se apagan solos.
-- **Commits fijos:** `config.env` anota también el commit exacto de la base y de ungoogled-chromium (`UCA_COMMIT` y `UGC_COMMIT`). Si una etiqueta se movió a otro código, la compilación se detiene antes de usarlo. Con una versión sin commits anotados solo avisa; `06-probar-version.sh <versión> --aplicar` los agrega.
+- **Commits fijos:** `config.env` anota también el commit exacto de la base y de ungoogled-chromium (`UCA_COMMIT` y `UGC_COMMIT`). Si una etiqueta se movió a otro código, la compilación se detiene antes de usarlo. Una versión sin sus commits anotados tampoco se usa. `13-anotar-base.sh <versión> --anotar` los agrega sin correr nada de ella. La única excepción es **Compilar sin mi llave** en GitHub, porque ahí no entra tu llave.
 - **Parecido con el Kiwi original:** ver [`docs/KIWI-PARIDAD.md`](../docs/KIWI-PARIDAD.md) (qué ya está y en qué orden se porta lo que falta).
 
 Kiwi NXT continúa el legado de Kiwi Browser: extensiones de Chrome en Android, **Manifest V2 activo** y MV3 también.
@@ -125,6 +125,7 @@ scripts/09-empacar-apks.sh         arma y firma los 2 APK (-smalldownload y -sma
 scripts/10-revisar-css.sh          pasa los CSS de los parches por el revisor de estilo de Chromium (lo usa 06)
 scripts/11-probar-apk.sh           instala un APK en el equipo conectado, lo abre 3 veces y busca cierres (PROBAR-APK.md)
 scripts/12-capturas.py             recorre las pantallas de la app instalada y guarda una captura de cada una (CAPTURAS.md)
+scripts/13-anotar-base.sh         anota en config.env los commits de una versión de la base, sin correr nada de ella
 .github/workflows/compilar.yml     compilación gratis en GitHub Actions, por tramos de 4.5 h
 pruebas/                           pruebas de los scripts y del DevKit (./pruebas/correr.sh)
 .github/workflows/revisar-cambios.yml  corre esas pruebas y revisa los parches en cada pull request

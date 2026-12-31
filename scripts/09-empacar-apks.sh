@@ -15,9 +15,9 @@
 #       --destino DIR --nombre KiwiNXT-arm64 [--apk ChromePublic.apk] [--aab ChromePublic.aab]
 #
 # Sale con 0 si armo todo lo pedido, 2 si solo fallo el smalldownload y 1 si
-# fallo el smallinstall o faltan datos. Lo usan servidor/compilar-todo.sh (los 2)
-# y .github/scripts/kn-firmar.sh (solo el smalldownload: el otro lo firma
-# build/release.sh de la base).
+# fallo el smallinstall o faltan datos. Lo usan servidor/compilar-todo.sh (los 2),
+# .github/scripts/kn-firmar.sh (solo el smalldownload: el otro lo firma
+# build/release.sh de la base) y kn-poner-llave.sh (firma con --apk los que ya estan armados).
 #
 # Usa las herramientas de Chromium dentro de --src. Para probarlo fuera de un
 # arbol de Chromium se pueden cambiar con APKSIGNER, KEYTOOL, AAPT2 y BUNDLETOOL
