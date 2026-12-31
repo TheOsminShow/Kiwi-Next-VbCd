@@ -2479,7 +2479,7 @@ Osmin pidió un escaneo de seguridad del repositorio y de los commits de los úl
 
 **Qué se probó:** que el archivo es JSON válido, que esta versión de Claude Code (2.1.358) conoce la opción, y los enlaces. No cambió ningún parche, así que no se corrió `06-probar-version.sh`.
 
-### 10.94 Atajos `!yt` y ruido en WebGL y WebGPU (31 dic 2026)
+### 10.94 Atajos `!yt` y ruido en WebGL y WebGPU (30 dic 2026)
 
 **Lo siguiente:** que Osmin decida el pull request y la compilación. Después, abrir `pruebas/ruido-graficos.html` en el teléfono y probar `gatos !yt` en la barra de direcciones.
 
