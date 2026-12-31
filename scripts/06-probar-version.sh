@@ -43,14 +43,6 @@ esac
 echo "Base actual en config.env: $UCA_TAG"
 echo "Version a probar:          $VERSION"
 
-if ! command -v filterdiff >/dev/null 2>&1; then
-  if command -v apt-get >/dev/null 2>&1 && { (( EUID == 0 )) || sudo -n true 2>/dev/null; }; then
-    SUDO=""; (( EUID == 0 )) || SUDO="sudo"
-    $SUDO apt-get install -y -qq patchutils >/dev/null 2>&1 || true
-  fi
-  command -v filterdiff >/dev/null 2>&1 || { echo "Falta filterdiff: sudo apt install patchutils"; exit 1; }
-fi
-
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -61,6 +53,16 @@ if ! ( export UCA_TAG="$VERSION" KN_WORKDIR="$TMP/w" KN_TODO_EN_UNO=1
   echo "No pude preparar la base $VERSION. Si arriba no dice por que, revisa que exista esa etiqueta."
   exit 1
 fi
+
+# Despues de la base: una version sin anotar se rechaza antes de instalar nada.
+if ! command -v filterdiff >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1 && { (( EUID == 0 )) || sudo -n true 2>/dev/null; }; then
+    SUDO=""; (( EUID == 0 )) || SUDO="sudo"
+    $SUDO apt-get install -y -qq patchutils >/dev/null 2>&1 || true
+  fi
+  command -v filterdiff >/dev/null 2>&1 || { echo "Falta filterdiff: sudo apt install patchutils"; exit 1; }
+fi
+
 UCA="$TMP/w/uca"
 # shellcheck disable=SC1091
 source "$UCA/.build_config"
