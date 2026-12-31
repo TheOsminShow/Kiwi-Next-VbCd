@@ -2620,7 +2620,7 @@ Es una de las 2 fallas de 10.95 que se quedaron sin parche en 10.96. Osmin pidi�
 
 ### 10.98 La llave de firma ya no entra donde corren programas de la base (31 dic 2026)
 
-**Lo siguiente:** entra al unir `claude/aportes` a `main`. En la primera compilación con tu llave hay que mirar que el trabajo **Firmar con tu llave** salga bien. Osmin decide cuándo.
+**Lo siguiente:** probar en el teléfono el APK de la corrida 53035583468, que ya trae las 7 correcciones, y que Osmin decida si lo publica.
 
 Es la otra falla de 10.95 que se quedó sin parche en 10.96. Osmin pidió intentarla otra vez.
 
@@ -2650,10 +2650,12 @@ Compilar sin tu llave una versión sin anotar sigue permitido, porque ahí no ha
 - **`06-probar-version.sh`** (con el mismo rodeo de 10.96), también con `--aplicar`: todos los parches entran.
 - **Pruebas:** `base` (44), `tramo` (34), `apks` (27), `publicar` (104) y las demás de `pruebas/`, menos `devkit` y `ublock-navegador`, que no tocan nada de esto. También `shellcheck`, `actionlint` y los enlaces.
 
+**Comprobado en GitHub:** Osmin fusionó el pull request 89 y se lanzó la corrida 53035583468 desde `main`, continuando el árbol de la 52891645492. Terminó en 44 minutos. Solo cambió el parche de las extensiones incluidas, **Firmar con tu llave** tardó menos de 1 minuto y los tramos no recibieron la llave.
+
 **Qué se aprendió:** la primera revisión del pull request 89 falló en una prueba de `base`. `06-probar-version.sh` instalaba `filterdiff` antes de mirar si la versión está anotada, y en GitHub chocó con la prueba `arbol`, que lo instala a la vez. La versión sin anotar se rechazaba igual, pero sin decir cómo anotarla. Ahora mira primero la versión.
 
 **Límites:**
 
-- No se probó en una corrida real de GitHub Actions: esa la lanza Osmin.
+- El APK no se bajó ni se revisó aparte: la red de la sesión no deja entrar a donde GitHub guarda los artefactos.
 - Anotar una versión es confiar en ella. Si trae algo malo y nadie lo ve en los enlaces, puede cambiar el navegador que se compila. En GitHub no alcanza la llave, pero en el servidor rentado y en la PC sí podría, porque ahí la llave está en la misma máquina.
 - Los árboles guardados de antes de este cambio no llevan la marca de base sin anotar. Los 4 que quedan salieron de la base anotada, y duran 3 días.
