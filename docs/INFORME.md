@@ -2578,7 +2578,7 @@ Osmin pidió parches para 7 de las fallas medias de 10.95. Un agente hizo cada a
 | `kn-publicar.sh`, `kn-revisar.sh` y `compilar.yml` | Solo se publica o se continúa una corrida lanzada con **Run workflow** en este repositorio. Las 14 corridas de Compilar que hay cumplen la regla |
 | `10-revisar-css.sh` | Instala stylelint con las versiones y las huellas que fija Chromium, y sin correr programas de instalación |
 
-**2 quedaron sin parche** porque ninguno de sus 2 intentos pasó la revisión. Siguen sin corregir, igual que las demás de 10.95.
+**2 quedaron sin parche** porque ninguno de sus 2 intentos pasó la revisión. Una se corrigió después: 10.97. La otra sigue sin corregir, igual que las demás de 10.95.
 
 **Qué se aprendió:** si se corrige una extensión incluida hay que subirle la versión. El navegador cambia la copia instalada solo cuando cambia ese número, así que sin eso el arreglo no llega a quien ya la tiene.
 
@@ -2592,3 +2592,28 @@ Osmin pidió parches para 7 de las fallas medias de 10.95. Un agente hizo cada a
 **Un detalle de esa máquina:** su red no deja entrar a `boringssl.googlesource.com`, y por eso `06-probar-version.sh` decía que `proteccion-5-saludo-partido` no entra. Se corrió en una copia temporal que baja los mismos 8 archivos, del mismo commit, de `github.com/google/boringssl`. El script del repositorio no cambió.
 
 **Qué no se probó:** `apks` (falta `android.jar`), `shellcheck`, un APK compilado, un teléfono y las tiendas reales.
+
+### 10.97 Copiar cURL ya no obedece lo que pone la página: DevKit 0.2.6 (31 dic 2026)
+
+**Lo siguiente:** entra en la próxima compilación, junto con lo de 10.96. Osmin decide cuándo.
+
+Es una de las 2 fallas de 10.95 que se quedaron sin parche en 10.96. Osmin pidió corregirla aparte.
+
+**El problema.** El DevKit arma un comando `curl` con datos que escribe la página. Las comillas estaban bien para bash, pero una terminal obedece los caracteres de control al pegarlos, antes de que bash las mire. Una página maliciosa podía lograr que se corriera un comando suyo si alguien copiaba el cURL de una petición y lo pegaba en una terminal.
+
+**El arreglo.** Si un valor lleva algo que no sea ASCII visible, o un `!`, sale como `$'...'` y con eso escrito en octal. Lo demás sale igual que antes. El cambio está en `extensiones/kiwi-devkit/red.js`.
+
+**El número.** El DevKit pasa de 0.2.5b a **0.2.6**, igual que la Tienda. Sin número nuevo, el navegador no cambia la copia que ya está instalada: por eso se rechazó el intento anterior.
+
+**Qué se probó:**
+
+- **En una terminal bash 5.2 de verdad**, pegando 8 comandos de 4 formas distintas. Con el código de antes, 2 de los 8 hacían correr lo que puso la página, también con el pegado protegido de bash. Con el de ahora, ninguno.
+- **1500 valores al azar:** bash recibe los mismos bytes.
+- **`devkit`:** 501 comprobaciones, 2 de ellas nuevas. La que mira los caracteres del comando falla con el código de antes.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96), `extensiones` y los enlaces.
+
+**Límites:**
+
+- El comando es para bash. En el símbolo del sistema de Windows no sirve, ni servía antes. La guía ahora lo dice.
+- Un carácter nulo corta el valor en ese punto, porque bash no los admite.
+- No se probó en zsh, en un APK compilado ni en un teléfono.
