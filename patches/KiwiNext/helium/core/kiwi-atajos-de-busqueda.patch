@@ -1,0 +1,1129 @@
+description: Kiwi NXT - atajos de sitios famosos con el signo "!", sobre la busqueda en sitios que Chromium ya trae apagada en Android (kOmniboxSiteSearch), que aqui viene encendida con su pantalla para agregar, editar y borrar. "!yt" abre YouTube, "!yt gatos" y "gatos !yt" buscan ahi, y "!" solo muestra los mas usados. Son 72 sitios: YouTube, Facebook, Google Maps, PedidosYa, Uber, Wikipedia, Amazon, WhatsApp y mas. Los sitios sin direccion de busqueda publica abren su portada. Cada atajo se agrega una sola vez: lo que la persona borre o edite se queda asi al actualizar. Un interruptor en Buscadores, Busqueda en sitios los quita todos, menos el que sea buscador predeterminado. Nada se consulta por internet al escribir un atajo. Se quitan de la lista de "@" los tres que dependen de servicios de Google (@gemini, @page y @aimode). Es la version de Kiwi NXT de los "!" de imputnet/helium: la idea es la misma, el codigo y la lista son propios
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/preferences/BUILD.gn
++++ b/chrome/browser/preferences/BUILD.gn
+@@ -76,6 +76,7 @@
+     "//components/privacy_sandbox/privacy_sandbox_prefs.h",
+     "//components/safe_browsing/core/common/safe_browsing_prefs.h",
+     "//components/safety_check/safety_check_pref_names.h",
++    "//components/search_engines/kiwi_atajos_pref_names.h",
+     "//components/signin/public/base/signin_pref_names.cc",
+     "//components/saved_tab_groups/public/pref_names.h",
+     "//components/supervised_user/core/common/pref_names.h",
+--- a/chrome/browser/search_engines/android/java/res/xml/custom_site_search_preferences.xml
++++ b/chrome/browser/search_engines/android/java/res/xml/custom_site_search_preferences.xml
+@@ -19,6 +19,13 @@
+             android:summary="@string/site_search_site_search_description"
+             app:allowDividerBelow="false" />
+ 
++        <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++            android:key="kiwi_site_shortcuts"
++            android:title="@string/kiwi_site_shortcuts_title"
++            android:summary="@string/kiwi_site_shortcuts_summary"
++            app:allowDividerAbove="false"
++            app:allowDividerBelow="false" />
++
+         <org.chromium.chrome.browser.search_engines.settings.common.SearchEngineListPreference
+             android:key="custom_site_search_item_list"
+             android:layout="@layout/preference_list_recycler_view"
+--- a/chrome/browser/search_engines/android/java/src/org/chromium/chrome/browser/search_engines/settings/SiteSearchSettings.java
++++ b/chrome/browser/search_engines/android/java/src/org/chromium/chrome/browser/search_engines/settings/SiteSearchSettings.java
+@@ -13,6 +13,7 @@
+ import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.browser.preferences.Pref;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.search_engines.R;
+ import org.chromium.chrome.browser.search_engines.TemplateUrlServiceFactory;
+@@ -24,12 +25,15 @@
+ import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
+ import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
+ import org.chromium.chrome.browser.ui.extensions.ExtensionUi;
++import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
+ import org.chromium.components.browser_ui.settings.SettingsFragment;
+ import org.chromium.components.browser_ui.settings.SettingsUtils;
+ import org.chromium.components.browser_ui.settings.search.PreferenceParser;
+ import org.chromium.components.browser_ui.settings.search.SettingsIndexData;
+ import org.chromium.components.omnibox.OmniboxFeatures;
++import org.chromium.components.prefs.PrefService;
+ import org.chromium.components.search_engines.SearchEngineSettingsDataProvider;
++import org.chromium.components.user_prefs.UserPrefs;
+ import org.chromium.ui.modaldialog.ModalDialogManager;
+ import org.chromium.ui.modaldialog.ModalDialogManagerHolder;
+ 
+@@ -44,6 +48,7 @@
+             "keyboard_shortcut_radio_group";
+     private static final String CUSTOM_SEARCH_ENGINE_LIST_PREF = "custom_search_engine_item_list";
+     private static final String CUSTOM_SITE_SEARCH_LIST_PREF = "custom_site_search_item_list";
++    private static final String KIWI_SITE_SHORTCUTS_PREF = "kiwi_site_shortcuts";
+     private static final String INACTIVE_SHORTCUT_LIST_PREF = "inactive_shortcut_list";
+     private static final String EXTENSIONS_PREF_KEY = "extension_item_list";
+ 
+@@ -112,6 +117,16 @@
+                         modalDialogManager,
+                         mSettingsDataProvider);
+ 
++        // Kiwi NXT: the famous sites, like "!yt". The list above updates by itself.
++        ChromeSwitchPreference siteShortcutsPref = findPreference(KIWI_SITE_SHORTCUTS_PREF);
++        PrefService prefs = UserPrefs.get(profile);
++        siteShortcutsPref.setChecked(prefs.getBoolean(Pref.KIWI_SITE_SHORTCUTS_ENABLED));
++        siteShortcutsPref.setOnPreferenceChangeListener(
++                (preference, newValue) -> {
++                    prefs.setBoolean(Pref.KIWI_SITE_SHORTCUTS_ENABLED, (boolean) newValue);
++                    return true;
++                });
++
+         // Inactive Shortcuts
+         SettingsUtils.addPreferencesFromResource(this, R.xml.inactive_shortcut_preferences);
+         SearchEngineListPreference inactiveShortcutPref =
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -541,6 +541,12 @@
+       <message name="IDS_SITE_SEARCH_SITE_SEARCH_DESCRIPTION" desc="Explanation for 'Site Search' section">
+         To search a specific site or part of Chrome, type its shortcut in the address bar, followed by your preferred keyboard shortcut.
+       </message>
++      <message name="IDS_KIWI_SITE_SHORTCUTS_TITLE" desc="Title of the switch that adds famous sites to site search. Each one starts with an exclamation mark, like !yt for YouTube.">
++        Famous sites with !
++      </message>
++      <message name="IDS_KIWI_SITE_SHORTCUTS_SUMMARY" desc="Summary of the switch that adds famous sites to site search. The user types the shortcuts in the address bar. Do not translate !yt.">
++        Type !yt and your search to look for it on YouTube, or just ! to see the list. Each site can also be turned off below
++      </message>
+       <message name="IDS_SITE_SEARCH_LIST_MENU_EDIT" desc="Option in site search list menu. User can click the 'Edit' option to edit the search engine.">
+         Edit
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -7,6 +7,8 @@
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
+ <translation id="4922916910731565382">Ligero deja en memoria hasta 2 páginas por pestaña para volver a ellas al instante, y baja los cuadros por segundo mientras el ahorro de batería del teléfono está encendido. Completo deja hasta 6, tiene un proceso listo para la siguiente página y no limita los cuadros, así que abre antes las páginas y gasta más memoria y batería. Los dos te protegen igual.</translation>
+ <translation id="4311195029067684288">Completo</translation>
++<translation id="2653160457829419895">Sitios famosos con !</translation>
++<translation id="6627712061747431410">Escribe !yt y tu búsqueda para buscarla en YouTube, o solo ! para ver la lista. También puedes desactivar cada sitio más abajo</translation>
+ <translation id="9206209231409991687">Ligero (recomendado)</translation>
+ <translation id="4567953888892005401">Uso del teléfono</translation>
+ <translation id="211842851341074392">A tu gusto</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -7,6 +7,8 @@
+ <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
+ <translation id="4922916910731565382">Ligero deja en memoria hasta 2 páginas por pestaña para volver a ellas al instante, y baja los cuadros por segundo mientras el ahorro de batería del teléfono está encendido. Completo deja hasta 6, tiene un proceso listo para la siguiente página y no limita los cuadros, así que abre antes las páginas y gasta más memoria y batería. Los dos te protegen igual.</translation>
+ <translation id="4311195029067684288">Completo</translation>
++<translation id="2653160457829419895">Sitios famosos con !</translation>
++<translation id="6627712061747431410">Escribe !yt y tu búsqueda para buscarla en YouTube, o solo ! para ver la lista. También puedes desactivar cada sitio más abajo</translation>
+ <translation id="9206209231409991687">Ligero (recomendado)</translation>
+ <translation id="4567953888892005401">Uso del teléfono</translation>
+ <translation id="211842851341074392">A tu gusto</translation>
+--- a/components/omnibox/browser/autocomplete_controller.cc
++++ b/components/omnibox/browser/autocomplete_controller.cc
+@@ -1991,7 +1991,9 @@
+     // autocompletes to a different keyword, offer tab-to-search keyword hint
+     // on the match, except for starter packed keywords or those featured by
+     // policy.
+-    if (input_turl && !added_keywords.count(input_turl->keyword()) &&
++    // Kiwi NXT: nor on the matches of the "!" list, which have their own keyword.
++    if (input_turl && !AutocompleteMatch::IsFeaturedSearchType(match.type) &&
++        !added_keywords.count(input_turl->keyword()) &&
+         input_turl->starter_pack_id() ==
+             template_url_starter_pack_data::StarterPackId::kNone &&
+         !input_turl->featured_by_policy()) {
+@@ -2006,8 +2008,12 @@
+     // Featured keyword matches should always have their corresponding keyword
+     // or they won't work.
+     if (AutocompleteMatch::IsFeaturedSearchType(match.type)) {
+-      CHECK(match_turl);
+-      add_keyword(match, match_turl->keyword());
++      // Kiwi NXT: the "!" list has entries that the user can edit or delete, and
++      // one can stay for a moment from the previous text. Leave it without its
++      // keyword instead of closing the browser.
++      if (match_turl && !added_keywords.count(match_turl->keyword())) {
++        add_keyword(match, match_turl->keyword());
++      }
+       continue;
+     }
+ 
+--- a/components/omnibox/browser/featured_search_provider.cc
++++ b/components/omnibox/browser/featured_search_provider.cc
+@@ -14,7 +14,9 @@
+ #include <vector>
+ 
+ #include "base/feature_list.h"
++#include "base/i18n/case_conversion.h"
+ #include "base/notreached.h"
++#include "base/strings/strcat.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "build/build_config.h"
+@@ -34,6 +36,7 @@
+ #include "components/omnibox/common/omnibox_features.h"
+ #include "components/optimization_guide/core/optimization_guide_features.h"
+ #include "components/prefs/pref_service.h"
++#include "components/search_engines/kiwi_atajos.h"
+ #include "components/search_engines/template_url.h"
+ #include "components/search_engines/template_url_data.h"
+ #include "components/search_engines/template_url_service.h"
+@@ -236,6 +239,8 @@
+ 
+ void FeaturedSearchProvider::AddFeaturedKeywordMatches(
+     const AutocompleteInput& input) {
++  AddKiwiShortcutMatches(input);
++
+   // Don't add featured keywords if input doesn't start with '@'.
+   if (input.GetFeaturedKeywordMode() ==
+       AutocompleteInput::FeaturedKeywordMode::kFalse) {
+@@ -278,6 +283,73 @@
+     }
+   }
+ }
++
++void FeaturedSearchProvider::AddKiwiShortcutMatches(
++    const AutocompleteInput& input) {
++  const std::u16string text = base::i18n::ToLower(input.text());
++  if (!text.starts_with(u'!') || input.in_keyword_mode()) {
++    return;
++  }
++
++  TemplateURLService::TemplateURLVector turls;
++  template_url_service_->AddMatchingKeywords(text, false, &turls);
++  std::erase_if(turls, [&](const TemplateURL* turl) {
++    // The one typed whole comes from KeywordProvider.
++    return turl->keyword() == text || turl->type() != TemplateURL::NORMAL ||
++           !turl->CanBeUsedForKeywordMatching() ||
++           !kiwi::IsShortcut(turl->keyword()) ||
++           template_url_service_->GetTemplateURLForKeyword(turl->keyword()) !=
++               turl;
++  });
++  std::ranges::sort(turls, [](const TemplateURL* a, const TemplateURL* b) {
++    return a->usage_count() != b->usage_count()
++               ? a->usage_count() > b->usage_count()
++               : a->id() < b->id();
++  });
++
++  constexpr size_t kMaxShortcuts = 12;
++  int relevance = kFeaturedEnterpriseSearchRelevance;
++  for (const TemplateURL* turl : turls) {
++    if (matches_.size() >= kMaxShortcuts) {
++      break;
++    }
++    const bool searches =
++        turl->SupportsReplacement(template_url_service_->search_terms_data());
++    // Without a search address there is nothing to type: it opens the site.
++    AutocompleteMatch match(
++        this, --relevance, /*deletable=*/false,
++        searches ? omnibox::AutocompleteMatchType::kStarterPack
++                 : omnibox::AutocompleteMatchType::kHistoryKeyword);
++    match.allowed_to_be_default_match = false;
++    match.fill_into_edit = turl->keyword();
++    if (searches) {
++      // Never opened: a tap starts the search. Each one needs its own address,
++      // or the list would drop it as a duplicate.
++      match.destination_url = GURL(turl->url_ref().ReplaceSearchTerms(
++          TemplateURLRef::SearchTermsArgs(turl->keyword()),
++          template_url_service_->search_terms_data()));
++      match.transition = ui::PAGE_TRANSITION_GENERATED;
++      match.keyword = turl->keyword();
++      match.description = StarterPackDescription(input, *turl);
++      match.description_class = {
++          {0, ACMatchClassification::NONE},
++          {turl->keyword().size(), ACMatchClassification::DIM}};
++    } else {
++      match.destination_url = kiwi::GetHomeForAddress(turl->url());
++      match.transition = ui::PAGE_TRANSITION_TYPED;
++      match.contents = base::UTF8ToUTF16(match.destination_url.host());
++      match.contents_class = {{0, ACMatchClassification::URL}};
++      match.description =
++          base::StrCat({turl->keyword(), u" - ", turl->short_name()});
++      match.description_class = {
++          {0, ACMatchClassification::NONE},
++          {turl->keyword().size(), ACMatchClassification::DIM}};
++    }
++    if (match.destination_url.is_valid()) {
++      matches_.push_back(std::move(match));
++    }
++  }
++}
+ 
+ void FeaturedSearchProvider::AddStarterPackMatch(
+     const TemplateURL& template_url,
+--- a/components/omnibox/browser/featured_search_provider.h
++++ b/components/omnibox/browser/featured_search_provider.h
+@@ -48,6 +48,10 @@
+   void AddStarterPackMatch(const TemplateURL& template_url,
+                            const AutocompleteInput& input);
+ 
++  // Kiwi NXT: lists the sites whose shortcut starts with what was typed ("!",
++  // "!y"), the most used first. Tapping one starts a search in that site.
++  void AddKiwiShortcutMatches(const AutocompleteInput& input);
++
+   // Constructs a NULL_RESULT_MESSAGE match that is informational only and
+   // cannot be acted upon.  This match delivers an IPH message directing users
+   // to the starter pack feature.
+--- a/components/omnibox/browser/keyword_provider.cc
++++ b/components/omnibox/browser/keyword_provider.cc
+@@ -9,6 +9,7 @@
+ #include <utility>
+ #include <vector>
+ 
++#include "base/i18n/case_conversion.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/strings/escape.h"
+ #include "base/strings/string_util.h"
+@@ -23,6 +24,7 @@
+ #include "components/omnibox/browser/omnibox_field_trial.h"
+ #include "components/omnibox/browser/search_provider.h"
+ #include "components/omnibox/common/omnibox_feature_configs.h"
++#include "components/search_engines/kiwi_atajos.h"
+ #include "components/search_engines/template_url.h"
+ #include "components/search_engines/template_url_service.h"
+ #include "components/search_engines/template_url_starter_pack_data.h"
+@@ -134,6 +136,107 @@
+   return template_url;
+ }
+ 
++// static
++const TemplateURL* KeywordProvider::GetKiwiShortcut(
++    const TemplateURLService* model,
++    const std::u16string& text,
++    std::u16string* query,
++    bool* trailing) {
++  if (!model || text.find(u'!') == std::u16string::npos) {
++    return nullptr;
++  }
++  auto find = [model](const std::u16string& keyword) -> const TemplateURL* {
++    if (!kiwi::IsShortcut(keyword)) {
++      return nullptr;
++    }
++    const TemplateURL* turl = model->GetTemplateURLForKeyword(keyword);
++    return turl && turl->type() == TemplateURL::NORMAL &&
++                   turl->CanBeUsedForKeywordMatching()
++               ? turl
++               : nullptr;
++  };
++
++  const std::u16string trimmed(
++      base::TrimWhitespace(text, base::TRIM_LEADING));
++  if (trimmed.empty()) {
++    return nullptr;
++  }
++  std::u16string rest;
++  const std::u16string first = base::i18n::ToLower(
++      AutocompleteInput::SplitKeywordFromInput(trimmed, true, &rest));
++  if (const TemplateURL* turl = find(first)) {
++    *query = std::u16string(base::TrimWhitespace(rest, base::TRIM_ALL));
++    *trailing = false;
++    return turl;
++  }
++  if (auto last = kiwi::SplitTrailingShortcut(trimmed)) {
++    if (const TemplateURL* turl = find(last->keyword)) {
++      *query = last->query;
++      *trailing = true;
++      return turl;
++    }
++  }
++  return nullptr;
++}
++
++bool KeywordProvider::AddKiwiShortcutMatch(const AutocompleteInput& input) {
++  std::u16string query;
++  bool trailing = false;
++  const TemplateURL* turl =
++      GetKiwiShortcut(model_, input.text(), &query, &trailing);
++  if (!turl) {
++    return false;
++  }
++  // The score of a shortcut that was typed whole, as in CalculateRelevance().
++  constexpr int kRelevance = 1500;
++
++  if (!query.empty() &&
++      turl->SupportsReplacement(model_->search_terms_data())) {
++    if (!trailing && input.allow_exact_keyword_match()) {
++      return false;  // SearchProvider makes this one.
++    }
++    AutocompleteMatch match =
++        CreateAutocompleteMatch(turl, input, turl->keyword().length(), query,
++                                /*allowed_to_be_default_match=*/true,
++                                kRelevance, /*deletable=*/false);
++    if (!match.destination_url.is_valid()) {
++      return false;
++    }
++    // What the user has in the address bar, not Chromium's "[keyword] [query]".
++    match.fill_into_edit = input.text();
++    matches_.push_back(std::move(match));
++    return true;
++  }
++
++  const GURL home = kiwi::GetHomeForAddress(turl->url());
++  if (!home.is_valid()) {
++    return false;
++  }
++  AutocompleteMatch match(this, kRelevance, /*deletable=*/false,
++                          omnibox::AutocompleteMatchType::kHistoryKeyword);
++  match.allowed_to_be_default_match = true;
++  match.destination_url = home;
++  match.fill_into_edit = input.text();
++  match.transition = ui::PAGE_TRANSITION_TYPED;
++  match.contents = url_formatter::FormatUrl(
++      home,
++      url_formatter::kFormatUrlOmitDefaults |
++          url_formatter::kFormatUrlOmitHTTPS |
++          url_formatter::kFormatUrlOmitTrivialSubdomains,
++      base::UnescapeRule::SPACES, nullptr, nullptr, nullptr);
++  match.contents_class.emplace_back(0, ACMatchClassification::URL);
++  match.description = turl->short_name();
++  match.description_class.emplace_back(0, ACMatchClassification::MATCH);
++  if (input.in_keyword_mode()) {
++    // Only matches of the keyword may be the default one in this mode.
++    match.keyword = turl->keyword();
++    match.from_keyword = true;
++    match.transition = ui::PAGE_TRANSITION_KEYWORD;
++  }
++  matches_.push_back(std::move(match));
++  return true;
++}
++
+ AutocompleteMatch KeywordProvider::CreateVerbatimMatch(
+     const std::u16string& text,
+     const std::u16string& keyword,
+@@ -209,6 +312,10 @@
+   // for keywords, we might suggest keywords that haven't even been partially
+   // typed, if the user uses them enough and isn't obviously typing something
+   // else.  In this case we'd consider all input here to be query input.
++  if (AddKiwiShortcutMatch(input)) {
++    return;
++  }
++
+   std::u16string keyword, remaining_input;
+   if (!AutocompleteInput::ExtractKeywordFromInput(input, model_, &keyword,
+                                                   &remaining_input)) {
+--- a/components/omnibox/browser/keyword_provider.h
++++ b/components/omnibox/browser/keyword_provider.h
+@@ -76,6 +76,14 @@
+   void Start(const AutocompleteInput& input, bool minimal_changes) override;
+   void Stop(AutocompleteStopReason stop_reason) override;
+ 
++  // Kiwi NXT: the active site search entry that `text` calls with a shortcut
++  // that starts with "!", at its beginning or at its end. Null if none. `query`
++  // gets the rest of the text, and `trailing` whether it was at the end.
++  static const TemplateURL* GetKiwiShortcut(const TemplateURLService* model,
++                                            const std::u16string& text,
++                                            std::u16string* query,
++                                            bool* trailing);
++
+  private:
+   friend class KeywordExtensionsDelegateImpl;
+ 
+@@ -94,6 +102,11 @@
+                                 bool in_keyword_mode,
+                                 bool allow_exact_keyword_match);
+ 
++  // Kiwi NXT: makes the match for the shortcuts that Chromium does not cover:
++  // "!yt" alone and a site without a search address open the site, and
++  // "cats !yt" searches it. Returns whether it made one.
++  bool AddKiwiShortcutMatch(const AutocompleteInput& input);
++
+   // Creates a fully marked-up AutocompleteMatch from the user's input.
+   // If |relevance| is negative, calculate a relevance based on heuristics.
+   AutocompleteMatch CreateAutocompleteMatch(
+--- a/components/omnibox/browser/search_provider.cc
++++ b/components/omnibox/browser/search_provider.cc
+@@ -840,6 +840,15 @@
+   if (input_.text().empty())
+     return false;
+ 
++  // Kiwi NXT: what is searched in a site with a shortcut ("!yt cats") is for that
++  // site. Don't ask the default search engine for suggestions about it.
++  std::u16string query;
++  bool trailing = false;
++  if (KeywordProvider::GetKiwiShortcut(client()->GetTemplateURLService(),
++                                       input_.text(), &query, &trailing)) {
++    return true;
++  }
++
+   // Check the scheme.  If this is UNKNOWN/URL with a scheme that isn't
+   // http/https/ftp, we shouldn't send it.  Sending things like file: and data:
+   // is both a waste of time and a disclosure of potentially private, local
+--- a/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java
++++ b/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java
+@@ -146,7 +146,8 @@
+             newFlag(OmniboxFeatureList.POST_DELAYED_TASK_FOCUS_TAB, FeatureState.ENABLED_IN_PROD);
+ 
+     public static final CachedFlag sOmniboxSiteSearch =
+-            newFlag(OmniboxFeatureList.OMNIBOX_SITE_SEARCH, FeatureState.ENABLED_IN_TEST);
++            // Kiwi NXT: on, as in omnibox_features.cc.
++            newFlag(OmniboxFeatureList.OMNIBOX_SITE_SEARCH, FeatureState.ENABLED_IN_PROD);
+ 
+     public static final CachedFlag sStarterPackExpansion =
+             newFlag(OmniboxFeatureList.STARTER_PACK_EXPANSION, FeatureState.ENABLED_IN_PROD);
+--- a/components/omnibox/common/omnibox_features.cc
++++ b/components/omnibox/common/omnibox_features.cc
+@@ -459,7 +459,9 @@
+ BASE_FEATURE(kAndroidTabSearchCloseTabButton, DISABLED);
+ 
+ // Enables keyword-based site search functionality on Android devices.
+-BASE_FEATURE(kOmniboxSiteSearch, DISABLED);
++// Kiwi NXT: on, to search in a site with a shortcut like "!yt". It comes with the
++// famous sites of components/search_engines/kiwi_atajos.cc.
++BASE_FEATURE(kOmniboxSiteSearch, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ // Enables additional site search providers for the Site search Starter Pack.
+ BASE_FEATURE(kStarterPackExpansion, base::FEATURE_DISABLED_BY_DEFAULT);
+--- a/components/search_engines/BUILD.gn
++++ b/components/search_engines/BUILD.gn
+@@ -30,6 +30,9 @@
+     "keyword_table.h",
+     "keyword_web_data_service.cc",
+     "keyword_web_data_service.h",
++    "kiwi_atajos.cc",
++    "kiwi_atajos.h",
++    "kiwi_atajos_pref_names.h",
+     "reconciling_template_url_data_holder.cc",
+     "reconciling_template_url_data_holder.h",
+     "search_engine_choice/search_engine_choice_metrics_service_accessor.h",
+--- /dev/null
++++ b/components/search_engines/kiwi_atajos.cc
+@@ -0,0 +1,373 @@
++// Copyright 2026 Kiwi NXT
++// Use of this source code is governed by the GPL-3.0 license.
++
++#include "components/search_engines/kiwi_atajos.h"
++
++#include <array>
++
++#include "base/i18n/case_conversion.h"
++#include "base/strings/string_util.h"
++
++namespace kiwi {
++
++namespace {
++
++// The order matters: typing "!" alone lists the first ones until the user has
++// used others.
++constexpr auto kSites = std::to_array<SiteShortcut>({
++    // clang-format off
++    // Videos and music.
++    {"!yt", "YouTube",
++     "https://www.youtube.com/results?search_query={searchTerms}",
++     "",
++     "https://www.youtube.com/", 1},
++    {"!ytm", "YouTube Music",
++     "https://music.youtube.com/search?q={searchTerms}",
++     "",
++     "https://music.youtube.com/", 1},
++    {"!sp", "Spotify",
++     "https://open.spotify.com/search/{searchTerms}",
++     "",
++     "https://open.spotify.com/", 1},
++    {"!sc", "SoundCloud",
++     "https://soundcloud.com/search?q={searchTerms}",
++     "",
++     "https://soundcloud.com/", 1},
++    {"!genius", "Genius",
++     "https://genius.com/search?q={searchTerms}",
++     "",
++     "https://genius.com/", 1},
++    {"!nf", "Netflix",
++     "https://www.netflix.com/search?q={searchTerms}",
++     "",
++     "https://www.netflix.com/", 1},
++    {"!disney", "Disney+",
++     "",
++     "",
++     "https://www.disneyplus.com/", 1},
++    {"!prime", "Prime Video",
++     "",
++     "",
++     "https://www.primevideo.com/", 1},
++    {"!max", "HBO Max",
++     "",
++     "",
++     "https://www.hbomax.com/", 1},
++    {"!tw", "Twitch",
++     "https://www.twitch.tv/search?term={searchTerms}",
++     "",
++     "https://www.twitch.tv/", 1},
++    {"!kick", "Kick",
++     "",
++     "",
++     "https://kick.com/", 1},
++    {"!imdb", "IMDb",
++     "https://www.imdb.com/find/?q={searchTerms}",
++     "",
++     "https://www.imdb.com/", 1},
++    {"!lb", "Letterboxd",
++     "https://letterboxd.com/search/{searchTerms}/",
++     "",
++     "https://letterboxd.com/", 1},
++    // Social networks and messages.
++    {"!fb", "Facebook",
++     "https://www.facebook.com/search/top/?q={searchTerms}",
++     "",
++     "https://www.facebook.com/", 1},
++    {"!ig", "Instagram",
++     "https://www.instagram.com/explore/search/keyword/?q={searchTerms}",
++     "",
++     "https://www.instagram.com/", 1},
++    {"!tt", "TikTok",
++     "https://www.tiktok.com/search?q={searchTerms}",
++     "",
++     "https://www.tiktok.com/", 1},
++    {"!x", "X",
++     "https://x.com/search?q={searchTerms}",
++     "",
++     "https://x.com/", 1},
++    {"!r", "Reddit",
++     "https://www.reddit.com/search/?q={searchTerms}",
++     "",
++     "https://www.reddit.com/", 1},
++    {"!pin", "Pinterest",
++     "https://www.pinterest.com/search/pins/?q={searchTerms}",
++     "",
++     "https://www.pinterest.com/", 1},
++    {"!th", "Threads",
++     "https://www.threads.com/search?q={searchTerms}",
++     "",
++     "https://www.threads.com/", 1},
++    {"!li", "LinkedIn",
++     "https://www.linkedin.com/search/results/all/?keywords={searchTerms}",
++     "",
++     "https://www.linkedin.com/", 1},
++    {"!q", "Quora",
++     "https://www.quora.com/search?q={searchTerms}",
++     "https://es.quora.com/search?q={searchTerms}",
++     "https://www.quora.com/", 1},
++    {"!wa", "WhatsApp Web",
++     "",
++     "",
++     "https://web.whatsapp.com/", 1},
++    {"!tg", "Telegram Web",
++     "",
++     "",
++     "https://web.telegram.org/", 1},
++    {"!dc", "Discord",
++     "",
++     "",
++     "https://discord.com/app", 1},
++    // Search.
++    {"!g", "Google",
++     "https://www.google.com/search?q={searchTerms}",
++     "",
++     "https://www.google.com/", 1},
++    {"!gi", "Google Images",
++     "https://www.google.com/search?udm=2&q={searchTerms}",
++     "",
++     "https://images.google.com/", 1},
++    {"!gn", "Google News",
++     "https://news.google.com/search?q={searchTerms}",
++     "",
++     "https://news.google.com/", 1},
++    {"!ddg", "DuckDuckGo",
++     "https://duckduckgo.com/?q={searchTerms}",
++     "",
++     "https://duckduckgo.com/", 1},
++    {"!b", "Bing",
++     "https://www.bing.com/search?q={searchTerms}",
++     "",
++     "https://www.bing.com/", 1},
++    {"!br", "Brave Search",
++     "https://search.brave.com/search?q={searchTerms}",
++     "",
++     "https://search.brave.com/", 1},
++    {"!start", "Startpage",
++     "https://www.startpage.com/sp/search?query={searchTerms}",
++     "",
++     "https://www.startpage.com/", 1},
++    {"!eco", "Ecosia",
++     "https://www.ecosia.org/search?q={searchTerms}",
++     "",
++     "https://www.ecosia.org/", 1},
++    // Learn and translate.
++    {"!w", "Wikipedia",
++     "https://en.wikipedia.org/w/index.php?search={searchTerms}",
++     "https://es.wikipedia.org/w/index.php?search={searchTerms}",
++     "https://www.wikipedia.org/", 1},
++    {"!rae", "RAE",
++     "https://dle.rae.es/?w={searchTerms}",
++     "",
++     "https://dle.rae.es/", 1},
++    {"!wr", "WordReference",
++     "https://www.wordreference.com/definition/{searchTerms}",
++     "https://www.wordreference.com/es/translation.asp?tranword={searchTerms}",
++     "https://www.wordreference.com/", 1},
++    {"!gt", "Google Translate",
++     "https://translate.google.com/?sl=auto&tl=en&op=translate&text={searchTerms}",
++     "https://translate.google.com/?sl=auto&tl=es&op=translate&text={searchTerms}",
++     "https://translate.google.com/", 1},
++    {"!deepl", "DeepL",
++     "https://www.deepl.com/translator#xx/en/{searchTerms}",
++     "https://www.deepl.com/translator#xx/es/{searchTerms}",
++     "https://www.deepl.com/translator", 1},
++    {"!gs", "Google Scholar",
++     "https://scholar.google.com/scholar?q={searchTerms}",
++     "",
++     "https://scholar.google.com/", 1},
++    {"!wolf", "WolframAlpha",
++     "https://www.wolframalpha.com/input?i={searchTerms}",
++     "",
++     "https://www.wolframalpha.com/", 1},
++    {"!gpt", "ChatGPT",
++     "https://chatgpt.com/?q={searchTerms}",
++     "",
++     "https://chatgpt.com/", 1},
++    {"!claude", "Claude",
++     "https://claude.ai/new?q={searchTerms}",
++     "",
++     "https://claude.ai/", 1},
++    // Food, trips and maps.
++    {"!peya", "PedidosYa",
++     "",
++     "",
++     "https://www.pedidosya.com/", 1},
++    {"!ub", "Uber",
++     "",
++     "",
++     "https://www.uber.com/", 1},
++    {"!ue", "Uber Eats",
++     "",
++     "",
++     "https://www.ubereats.com/", 1},
++    {"!gm", "Google Maps",
++     "https://www.google.com/maps/search/?api=1&query={searchTerms}",
++     "",
++     "https://www.google.com/maps", 1},
++    {"!waze", "Waze",
++     "https://www.waze.com/ul?q={searchTerms}",
++     "",
++     "https://www.waze.com/live-map", 1},
++    {"!osm", "OpenStreetMap",
++     "https://www.openstreetmap.org/search?query={searchTerms}",
++     "",
++     "https://www.openstreetmap.org/", 1},
++    {"!book", "Booking.com",
++     "https://www.booking.com/searchresults.html?ss={searchTerms}",
++     "",
++     "https://www.booking.com/", 1},
++    {"!air", "Airbnb",
++     "https://www.airbnb.com/s/{searchTerms}",
++     "",
++     "https://www.airbnb.com/", 1},
++    {"!ta", "Tripadvisor",
++     "https://www.tripadvisor.com/Search?q={searchTerms}",
++     "",
++     "https://www.tripadvisor.com/", 1},
++    // Shopping.
++    {"!a", "Amazon",
++     "https://www.amazon.com/s?k={searchTerms}",
++     "",
++     "https://www.amazon.com/", 1},
++    {"!ml", "Mercado Libre",
++     "",
++     "",
++     "https://www.mercadolibre.com/", 1},
++    {"!ebay", "eBay",
++     "https://www.ebay.com/sch/i.html?_nkw={searchTerms}",
++     "",
++     "https://www.ebay.com/", 1},
++    {"!ali", "AliExpress",
++     "https://www.aliexpress.com/wholesale?SearchText={searchTerms}",
++     "",
++     "https://www.aliexpress.com/", 1},
++    {"!temu", "Temu",
++     "https://www.temu.com/search_result.html?search_key={searchTerms}",
++     "",
++     "https://www.temu.com/", 1},
++    {"!shein", "SHEIN",
++     "",
++     "",
++     "https://www.shein.com/", 1},
++    {"!etsy", "Etsy",
++     "https://www.etsy.com/search?q={searchTerms}",
++     "",
++     "https://www.etsy.com/", 1},
++    {"!wm", "Walmart",
++     "https://www.walmart.com/search?q={searchTerms}",
++     "",
++     "https://www.walmart.com/", 1},
++    // Mail and files.
++    {"!gmail", "Gmail",
++     "https://mail.google.com/mail/#search/{searchTerms}",
++     "",
++     "https://mail.google.com/", 1},
++    {"!out", "Outlook",
++     "",
++     "",
++     "https://outlook.live.com/", 1},
++    {"!gd", "Google Drive",
++     "https://drive.google.com/drive/search?q={searchTerms}",
++     "",
++     "https://drive.google.com/", 1},
++    {"!wb", "Wayback Machine",
++     "https://web.archive.org/web/*/{searchTerms}",
++     "",
++     "https://web.archive.org/", 1},
++    // Apps, code and games.
++    {"!gp", "Google Play",
++     "https://play.google.com/store/search?c=apps&q={searchTerms}",
++     "",
++     "https://play.google.com/", 1},
++    {"!fd", "F-Droid",
++     "https://search.f-droid.org/?q={searchTerms}",
++     "",
++     "https://f-droid.org/", 1},
++    {"!apk", "APKMirror",
++     "https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s={searchTerms}",
++     "",
++     "https://www.apkmirror.com/", 1},
++    {"!cws", "Chrome Web Store",
++     "https://chromewebstore.google.com/search/{searchTerms}",
++     "",
++     "https://chromewebstore.google.com/", 1},
++    {"!gh", "GitHub",
++     "https://github.com/search?q={searchTerms}",
++     "",
++     "https://github.com/", 1},
++    {"!so", "Stack Overflow",
++     "https://stackoverflow.com/search?q={searchTerms}",
++     "",
++     "https://stackoverflow.com/", 1},
++    {"!mdn", "MDN",
++     "https://developer.mozilla.org/en-US/search?q={searchTerms}",
++     "https://developer.mozilla.org/es/search?q={searchTerms}",
++     "https://developer.mozilla.org/", 1},
++    {"!npm", "npm",
++     "https://www.npmjs.com/search?q={searchTerms}",
++     "",
++     "https://www.npmjs.com/", 1},
++    {"!steam", "Steam",
++     "https://store.steampowered.com/search/?term={searchTerms}",
++     "",
++     "https://store.steampowered.com/", 1},
++    // clang-format on
++});
++
++}  // namespace
++
++base::span<const SiteShortcut> GetSiteShortcuts() {
++  return kSites;
++}
++
++std::string_view GetAddressForLocale(const SiteShortcut& site,
++                                     std::string_view locale) {
++  if (site.search_url.empty()) {
++    return site.home_url;
++  }
++  if (!site.search_url_es.empty() &&
++      (locale == "es" || locale.starts_with("es-"))) {
++    return site.search_url_es;
++  }
++  return site.search_url;
++}
++
++bool IsShortcut(std::u16string_view word) {
++  return word.size() > 1 && word.front() == u'!' && word[1] != u'!' &&
++         word.find_first_of(base::kWhitespaceUTF16) == std::u16string_view::npos;
++}
++
++std::optional<TrailingShortcut> SplitTrailingShortcut(
++    std::u16string_view text) {
++  text = base::TrimWhitespace(text, base::TRIM_ALL);
++  const size_t space = text.find_last_of(base::kWhitespaceUTF16);
++  if (space == std::u16string_view::npos) {
++    return std::nullopt;
++  }
++  const std::u16string_view last = text.substr(space + 1);
++  if (!IsShortcut(last)) {
++    return std::nullopt;
++  }
++  return TrailingShortcut{
++      base::i18n::ToLower(last),
++      std::u16string(
++          base::TrimWhitespace(text.substr(0, space), base::TRIM_ALL))};
++}
++
++GURL GetHomeForAddress(std::string_view address) {
++  for (const SiteShortcut& site : kSites) {
++    if (!address.empty() &&
++        (address == site.search_url || address == site.search_url_es ||
++         address == site.home_url)) {
++      return GURL(site.home_url);
++    }
++  }
++  const GURL url(address);
++  if (!url.SchemeIsHTTPOrHTTPS()) {
++    return url;
++  }
++  return url.GetWithEmptyPath();
++}
++
++}  // namespace kiwi
+--- /dev/null
++++ b/components/search_engines/kiwi_atajos.h
+@@ -0,0 +1,64 @@
++// Copyright 2026 Kiwi NXT
++// Use of this source code is governed by the GPL-3.0 license.
++
++#ifndef COMPONENTS_SEARCH_ENGINES_KIWI_ATAJOS_H_
++#define COMPONENTS_SEARCH_ENGINES_KIWI_ATAJOS_H_
++
++#include <optional>
++#include <string>
++#include <string_view>
++
++#include "base/containers/span.h"
++#include "url/gurl.h"
++
++// Kiwi NXT: the famous sites that Chromium's site search starts with, each with
++// a shortcut such as "!yt". The list lives in the APK: no server is asked. Once
++// loaded they are ordinary site search entries, so the user can edit, turn off
++// or delete them in Settings > Search engine > Manage search engines and site
++// search.
++namespace kiwi {
++
++struct SiteShortcut {
++  // What is typed, in lower case.
++  std::string_view keyword;
++  std::string_view name;
++  // Search address, with {searchTerms}. Empty: the site only opens its home,
++  // because its search address could not be confirmed or needs its app.
++  std::string_view search_url;
++  // The same for a phone in Spanish. Empty: `search_url` works for all.
++  std::string_view search_url_es;
++  std::string_view home_url;
++  // The list version that added it, so that an update only adds the new ones
++  // and never brings back one that the user deleted.
++  int since;
++};
++
++// Raise it when adding sites, and give the new ones that number in `since`.
++inline constexpr int kSiteShortcutsVersion = 1;
++
++base::span<const SiteShortcut> GetSiteShortcuts();
++
++// The address to store for `site` on a phone that uses `locale` ("es-419").
++std::string_view GetAddressForLocale(const SiteShortcut& site,
++                                     std::string_view locale);
++
++// Whether `word` looks like a shortcut: "!" and something else, no spaces.
++bool IsShortcut(std::u16string_view word);
++
++struct TrailingShortcut {
++  std::u16string keyword;
++  std::u16string query;
++};
++
++// Splits "cats !yt" into "!yt" and "cats". Nothing if the text does not end
++// with a shortcut or has nothing before it.
++std::optional<TrailingShortcut> SplitTrailingShortcut(
++    std::u16string_view text);
++
++// The page that "!yt" alone opens. `address` is what the entry has stored; if
++// it is not one of ours (the user made or edited it), the start of that site.
++GURL GetHomeForAddress(std::string_view address);
++
++}  // namespace kiwi
++
++#endif  // COMPONENTS_SEARCH_ENGINES_KIWI_ATAJOS_H_
+--- /dev/null
++++ b/components/search_engines/kiwi_atajos_pref_names.h
+@@ -0,0 +1,21 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef COMPONENTS_SEARCH_ENGINES_KIWI_ATAJOS_PREF_NAMES_H_
++#define COMPONENTS_SEARCH_ENGINES_KIWI_ATAJOS_PREF_NAMES_H_
++
++namespace prefs {
++
++// Kiwi NXT: whether site search has the famous sites of kiwi_atajos.h.
++inline constexpr char kKiwiSiteShortcutsEnabled[] =
++    "kiwi.site_shortcuts_enabled";
++
++// Kiwi NXT: version of the list of famous sites that was already added to site
++// search, so that each one is added only once. 0 if none was.
++inline constexpr char kKiwiSiteShortcutsVersion[] =
++    "kiwi.site_shortcuts_version";
++
++}  // namespace prefs
++
++#endif  // COMPONENTS_SEARCH_ENGINES_KIWI_ATAJOS_PREF_NAMES_H_
+--- a/components/search_engines/template_url_service.cc
++++ b/components/search_engines/template_url_service.cc
+@@ -51,6 +51,8 @@
+ #include "components/search_engines/choice_made_location.h"
+ #include "components/search_engines/enterprise/enterprise_search_manager.h"
+ #include "components/search_engines/keyword_web_data_service.h"
++#include "components/search_engines/kiwi_atajos.h"
++#include "components/search_engines/kiwi_atajos_pref_names.h"
+ #include "components/search_engines/regulatory_extension_type.h"
+ #include "components/search_engines/search_engine_choice/search_engine_choice_service.h"
+ #include "components/search_engines/search_engine_choice/search_engine_choice_utils.h"
+@@ -175,6 +177,49 @@
+   return FindTemplateURL(template_urls, turl) != template_urls->end();
+ }
+ 
++// Kiwi NXT: gives site search its famous sites ("!yt"). Each one is added once,
++// as an entry that the user can edit, turn off or delete; an update of the app
++// only adds the ones that are new in it. If the user turned them off in the
++// settings, takes them away instead.
++void UpdateKiwiSiteShortcuts(TemplateURLService& service, PrefService& prefs) {
++  if (!base::FeatureList::IsEnabled(omnibox::kOmniboxSiteSearch)) {
++    return;
++  }
++
++  const bool enabled = prefs.GetBoolean(prefs::kKiwiSiteShortcutsEnabled);
++  const int added = prefs.GetInteger(prefs::kKiwiSiteShortcutsVersion);
++  const int wanted = enabled ? kiwi::kSiteShortcutsVersion : 0;
++  if (added == wanted || (enabled && added > wanted)) {
++    return;
++  }
++
++  const std::string locale =
++      service.search_terms_data().GetApplicationLocale();
++  for (const kiwi::SiteShortcut& site : kiwi::GetSiteShortcuts()) {
++    const std::u16string keyword = base::UTF8ToUTF16(site.keyword);
++    const TemplateURL* existing = service.GetTemplateURLForKeyword(keyword);
++    if (!enabled) {
++      // The default search engine can't be deleted.
++      if (existing && existing->type() == TemplateURL::NORMAL &&
++          existing != service.GetDefaultSearchProvider()) {
++        service.Remove(existing);
++      }
++      continue;
++    }
++    if (site.since <= added || existing) {
++      continue;
++    }
++    TemplateURLData data;
++    data.SetShortName(base::UTF8ToUTF16(site.name));
++    data.SetKeyword(keyword);
++    data.SetURL(std::string(kiwi::GetAddressForLocale(site, locale)));
++    data.safe_for_autoreplace = false;
++    data.is_active = TemplateURLData::ActiveStatus::kTrue;
++    service.Add(std::make_unique<TemplateURL>(data));
++  }
++  prefs.SetInteger(prefs::kKiwiSiteShortcutsVersion, wanted);
++}
++
+ bool IsCreatedByExtension(const TemplateURL& template_url) {
+   return template_url.type() == TemplateURL::NORMAL_CONTROLLED_BY_EXTENSION ||
+          template_url.type() == TemplateURL::OMNIBOX_API_EXTENSION;
+@@ -633,6 +678,8 @@
+   registry->RegisterBooleanPref(prefs::kDefaultSearchProviderEnabled, true);
+   registry->RegisterBooleanPref(
+       prefs::kDefaultSearchProviderContextMenuAccessAllowed, true);
++  registry->RegisterBooleanPref(prefs::kKiwiSiteShortcutsEnabled, true);
++  registry->RegisterIntegerPref(prefs::kKiwiSiteShortcutsVersion, 0);
+ }
+ 
+ #if BUILDFLAG(IS_ANDROID)
+@@ -1890,6 +1937,8 @@
+       web_data_service_->SetStarterPackKeywordVersion(
+           updated_keywords_metadata.starter_pack_version);
+     }
++
++    UpdateKiwiSiteShortcuts(*this, *prefs_);
+   }
+ 
+   if (default_search_provider_) {
+@@ -2580,6 +2629,10 @@
+       base::BindRepeating(
+           &TemplateURLService::OnDefaultSearchProviderGUIDChanged,
+           base::Unretained(this)));
++  pref_change_registrar_.Add(
++      prefs::kKiwiSiteShortcutsEnabled,
++      base::BindRepeating(&TemplateURLService::OnKiwiSiteShortcutsChanged,
++                          base::Unretained(this)));
+ 
+   DefaultSearchManager::Source source = DefaultSearchManager::FROM_USER;
+   const TemplateURLData* dse =
+@@ -3513,6 +3566,14 @@
+   }
+ }
+ 
++void TemplateURLService::OnKiwiSiteShortcutsChanged() {
++  // If it isn't loaded yet, this is done when it finishes.
++  if (loaded_) {
++    Scoper scoper(this);
++    UpdateKiwiSiteShortcuts(*this, *prefs_);
++  }
++}
++
+ void TemplateURLService::OnDefaultSearchProviderGUIDChanged() {
+   base::AutoReset<DefaultSearchChangeOrigin> change_origin(
+       &dsp_change_origin_, DSP_CHANGE_SYNC_PREF);
+--- a/components/search_engines/template_url_service.h
++++ b/components/search_engines/template_url_service.h
+@@ -879,6 +879,9 @@
+   // `kDefaultSearchProviderGUID` is modified.
+   void OnDefaultSearchProviderGUIDChanged();
+ 
++  // Kiwi NXT: called when the user turns the famous sites on or off.
++  void OnKiwiSiteShortcutsChanged();
++
+   // Goes through a vector of TemplateURLs and sets is_active to true if it was
+   // not previously set (currently kUnspecified) and has been interacted with
+   // by the user.
+--- a/components/search_engines/template_url_starter_pack_data.cc
++++ b/components/search_engines/template_url_starter_pack_data.cc
+@@ -17,7 +17,9 @@
+ namespace template_url_starter_pack_data {
+ 
+ // Update this whenever a change is made to any starter pack data.
+-const int kCurrentDataVersion = 13;
++// Kiwi NXT: Chromium's number times 100, plus one for our own change (no @gemini,
++// no @aimode and no @page), so that it is also applied to existing installs.
++const int kCurrentDataVersion = 1301;
+ 
+ // Only update this if there's an incompatible change that requires force
+ // updating the user's starter pack data. This will overwrite any of the
+@@ -57,43 +59,12 @@
+     .type = SEARCH_ENGINE_STARTER_PACK_TABS,
+ };
+ 
+-const StarterPackEngine gemini = {
+-    .name_message_id = IDS_SEARCH_ENGINES_STARTER_PACK_GEMINI_NAME,
+-    .keyword_message_id = IDS_SEARCH_ENGINES_STARTER_PACK_GEMINI_KEYWORD,
+-    .favicon_url = nullptr,
+-    .search_url = "https://gemini.9oo91e.qjz9zk/app?q={searchTerms}",
+-    .destination_url = "https://gemini.9oo91e.qjz9zk",
+-    .id = StarterPackId::kGemini,
+-    .type = SEARCH_ENGINE_STARTER_PACK_GEMINI,
+-};
+-
+-const StarterPackEngine page = {
+-    .name_message_id = IDS_SEARCH_ENGINES_STARTER_PACK_PAGE_NAME,
+-    .keyword_message_id = IDS_SEARCH_ENGINES_STARTER_PACK_PAGE_KEYWORD,
+-    .favicon_url = nullptr,
+-    .search_url = "chrome://page/?q={searchTerms}",
+-    .destination_url = "chrome://page",
+-    .id = StarterPackId::kPage,
+-    .type = SEARCH_ENGINE_STARTER_PACK_PAGE,
+-};
+-
+-const StarterPackEngine ai_mode = {
+-    .name_message_id = IDS_SEARCH_ENGINES_STARTER_PACK_AI_MODE_NAME,
+-    .keyword_message_id = IDS_SEARCH_ENGINES_STARTER_PACK_AI_MODE_KEYWORD,
+-    .favicon_url = nullptr,
+-    // - `udm=50` triggers AI mode as opposed to traditional search.
+-    // - `aep=48` identifies source of the request as the omnibox as opposed to
+-    //    e.g. the NTP realbox.
+-    .search_url =
+-        "https://www.9oo91e.qjz9zk/"
+-        "search?sourceid=chrome&udm=50&aep=48&q={searchTerms}",
+-    .destination_url = "https://www.9oo91e.qjz9zk",
+-    .id = StarterPackId::kAiMode,
+-    .type = SEARCH_ENGINE_STARTER_PACK_AI_MODE,
+-};
+-
++// Kiwi NXT: @gemini and @aimode ask Google's AI and @page needs it, so only the
++// ones that search in this device stay.
+ const StarterPackEngine* engines[] = {
+-    &bookmarks, &history, &tabs, &gemini, &page, &ai_mode,
++    &bookmarks,
++    &history,
++    &tabs,
+ };
+ 
+ int GetDataVersion() {
