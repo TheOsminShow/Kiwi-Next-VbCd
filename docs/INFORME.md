@@ -2566,7 +2566,7 @@ Osmin pidió escanear todo el repositorio y, aparte, los commits desde el 28 de 
 
 ### 10.96 Primeras 5 correcciones de la revisión de seguridad (31 dic 2026)
 
-**Lo siguiente:** correr las 2 pruebas que faltan (abajo), y que Osmin decida cuándo se compila y se publica.
+**Lo siguiente:** que Osmin decida cuándo se compila y se publica.
 
 Osmin pidió parches para 7 de las fallas medias de 10.95. Un agente hizo cada arreglo y otros 2 lo revisaron: uno corrió las pruebas y el otro buscó cómo saltárselo. Quedaron 5.
 
@@ -2582,10 +2582,13 @@ Osmin pidió parches para 7 de las fallas medias de 10.95. Un agente hizo cada a
 
 **Qué se aprendió:** si se corrige una extensión incluida hay que subirle la versión. El navegador cambia la copia instalada solo cuando cambia ese número, así que sin eso el arreglo no llega a quien ya la tiene.
 
-**Qué se probó:** las 499 comprobaciones de `devkit`, `tramo`, `firma`, `base`, `errores`, `servidor`, `extensiones` y los enlaces. De los parches del navegador solo cambió el de los datos de las extensiones: está al día, y entra limpio en una carpeta vacía, porque solo crea su archivo.
+**Qué se probó:**
 
-**Qué no se probó:**
+- **`06-probar-version.sh`:** los 94 parches de la base y los 92 de Kiwi NXT entran en Chromium 159.0.8154.112, y sus 9 CSS pasan el revisor de estilo.
+- **`publicar`:** 104 comprobaciones, con `apksigner` y `aapt2` reales. Con los scripts de antes, los casos nuevos fallan, así que sí detectan los 2 problemas.
+- **Las demás pruebas:** `devkit` (499), `arbol`, `tramo`, `firma`, `base`, `errores`, `servidor`, `extensiones` y los enlaces.
+- **`10-revisar-css.sh`:** instalado desde cero, acepta un CSS bueno y rechaza uno malo.
 
-- `06-probar-version.sh`: en esta máquina falta `patchutils`.
-- Las pruebas `publicar`, `apks` y `arbol`: faltan `apksigner` y `patchutils`. Los 2 cambios de `kn-publicar.sh` solo corrieron con un `apksigner` de imitación.
-- `shellcheck`, un APK compilado, un teléfono y las tiendas reales.
+**Un detalle de esa máquina:** su red no deja entrar a `boringssl.googlesource.com`, y por eso `06-probar-version.sh` decía que `proteccion-5-saludo-partido` no entra. Se corrió en una copia temporal que baja los mismos 8 archivos, del mismo commit, de `github.com/google/boringssl`. El script del repositorio no cambió.
+
+**Qué no se probó:** `apks` (falta `android.jar`), `shellcheck`, un APK compilado, un teléfono y las tiendas reales.
