@@ -1,10 +1,28 @@
-description: Kiwi NXT - corrige "Cerrar todas las pestanas al salir" (viene en la base, de Cromite): tambien borraba las pestanas y los grupos cuando Android recreaba la ventana sin salir, por ejemplo al cambiar al tema oscuro
+description: Kiwi NXT - corrige "Cerrar todas las pestanas al salir" (viene en la base, de Cromite): tambien borraba las pestanas y los grupos cuando Android recreaba la ventana sin salir, por ejemplo al cambiar al tema oscuro. Y borra los grupos cada vez que empieza una sesion, aunque Android haya dejado vivo el proceso por una descarga o un sonido
 author: Kiwi NXT
 
 ---
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -34,6 +34,7 @@
+   "java/src/org/chromium/chrome/browser/GracefulShutdownServiceImpl.java",
+   "java/src/org/chromium/chrome/browser/IntentHandler.java",
+   "java/src/org/chromium/chrome/browser/KeyboardShortcuts.java",
++  "java/src/org/chromium/chrome/browser/KiwiWindows.java",
+   "java/src/org/chromium/chrome/browser/LaunchIntentDispatcher.java",
+   "java/src/org/chromium/chrome/browser/LauncherShortcutActivity.java",
+   "java/src/org/chromium/chrome/browser/OmahaServiceStartDelayer.java",
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
-@@ -437,6 +437,7 @@ import java.lang.annotation.Retention;
+@@ -293,6 +293,7 @@
+ import org.chromium.chrome.browser.tab_group_suggestion.SuggestionEventObserver;
+ import org.chromium.chrome.browser.tab_group_suggestion.SuggestionMetricsService;
+ import org.chromium.chrome.browser.tab_group_suggestion.SuggestionMetricsServiceFactory;
++import org.chromium.chrome.browser.tab_group_sync.StartupHelper;
+ import org.chromium.chrome.browser.tab_group_sync.TabGroupSyncServiceFactory;
+ import org.chromium.chrome.browser.tab_group_sync.TabGroupSyncUtils;
+ import org.chromium.chrome.browser.tab_ui.ActionConfirmationManager;
+@@ -443,6 +444,7 @@
  import java.lang.annotation.RetentionPolicy;
  import java.util.ArrayList;
  import java.util.Collections;
@@ -12,7 +30,7 @@ author: Kiwi NXT
  import java.util.List;
  import java.util.Map;
  import java.util.Set;
-@@ -470,6 +471,9 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+@@ -476,6 +478,9 @@
  
      private static final String TAG = "ChromeTabbedActivity";
  
@@ -22,7 +40,7 @@ author: Kiwi NXT
      // How long to delay closing the current tab when our app is minimized.  Have to delay this
      // so that we don't show the contents of the next tab while minimizing.
      private static final long CLOSE_TAB_ON_MINIMIZE_DELAY_MS = 500;
-@@ -2606,6 +2610,14 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+@@ -2631,7 +2636,19 @@
                  ContextUtils.getAppSharedPreferences().getBoolean(PREF_CLOSE_TABS_ON_EXIT, false);
              boolean shouldShowNtpAsHomeSurfaceAtStartup = false;
              final AtomicBoolean isActiveUrlNtp = new AtomicBoolean(false);
@@ -35,11 +53,76 @@ author: Kiwi NXT
 +                        CommandLine.getInstance().hasSwitch(ChromeSwitches.NO_RESTORE_STATE);
 +            }
              if (noRestoreState) {
++                // Kiwi NXT: the saved groups go with the tabs, unless another window uses them.
++                if (KiwiWindows.startsSession(this, getSavedInstanceState())) {
++                    StartupHelper.onSessionStarted();
++                }
                  // Clear the state files because they are inconsistent and useless from now on.
                  mTabModelOrchestrator.clearState();
+             } else {
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/KiwiWindows.java
+@@ -0,0 +1,57 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser;
++
++import android.app.Activity;
++import android.app.ActivityManager;
++import android.app.ActivityManager.AppTask;
++import android.app.ActivityManager.RecentTaskInfo;
++import android.content.Context;
++import android.os.Bundle;
++
++import org.chromium.base.ApplicationStatus;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.browser.util.AndroidTaskUtils;
++
++/**
++ * Kiwi NXT: tells whether the user had left the browser. The process does not know it: Android
++ * keeps it alive after the last window is closed while a file downloads or a sound plays.
++ */
++@NullMarked
++public class KiwiWindows {
++    private KiwiWindows() {}
++
++    /**
++     * Whether a window that is opening is the first one of a session: it is a new one, and no other
++     * window is open or waits in the list of recent apps.
++     *
++     * @param activity The window that is opening.
++     * @param savedState What Android kept of it, if it had been open before.
++     */
++    public static boolean startsSession(Activity activity, @Nullable Bundle savedState) {
++        if (savedState != null) return false;
++        for (Activity other : ApplicationStatus.getRunningActivities()) {
++            if (other != activity && !other.isFinishing()) return false;
++        }
++        return !hasOtherTasks(activity);
++    }
++
++    /**
++     * Whether another window waits in the list of recent apps. It may be destroyed, because Android
++     * does that to save memory, but it comes back when the user picks it.
++     */
++    public static boolean hasOtherTasks(Activity activity) {
++        ActivityManager manager =
++                (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
++        for (AppTask task : manager.getAppTasks()) {
++            RecentTaskInfo info = AndroidTaskUtils.getTaskInfoFromTask(task);
++            if (info != null && info.taskId != activity.getTaskId() && info.numActivities > 0) {
++                return true;
++            }
++        }
++        return false;
++    }
++}
 --- a/chrome/browser/tab_group_sync/android/java/src/org/chromium/chrome/browser/tab_group_sync/StartupHelper.java
 +++ b/chrome/browser/tab_group_sync/android/java/src/org/chromium/chrome/browser/tab_group_sync/StartupHelper.java
-@@ -29,6 +29,8 @@ import java.util.Set;
+@@ -29,6 +29,8 @@
  @NullMarked
  public class StartupHelper {
      private static final String TAG = "TG.StartupHelper";
@@ -48,13 +131,28 @@ author: Kiwi NXT
      private final TabModel mTabModel;
      private final TabGroupSyncService mTabGroupSyncService;
      private final LocalTabGroupMutationHelper mLocalTabGroupMutationHelper;
-@@ -74,11 +76,15 @@ public class StartupHelper {
+@@ -58,6 +60,14 @@
+     }
+ 
+     /**
++     * Kiwi NXT: the groups that are saved now belong to a session that ended. The process may be
++     * the same, if something kept it alive.
++     */
++    public static void onSessionStarted() {
++        sRemovedGroupsFromLastSession = false;
++    }
++
++    /**
+      * The startup routine that is executed in order:
+      *
+      * <ol>
+@@ -74,11 +84,15 @@
       */
      public void initializeTabGroupSync() {
          LogUtils.log(TAG, "initializeTabGroupSync");
 -        if (ContextUtils.getAppSharedPreferences().getBoolean("close_tabs_on_exit", false)) {
-+        // Kiwi NXT: only the first time in each process. This also runs when a window is recreated
-+        // or another one opens, and the groups that exist by then belong to this session.
++        // Kiwi NXT: only once in each session. This also runs when a window is recreated or another
++        // one opens, and the groups that exist by then belong to this session.
 +        if (!sRemovedGroupsFromLastSession
 +                && ContextUtils.getAppSharedPreferences().getBoolean("close_tabs_on_exit", false)) {
              for (String tabGroupId : mTabGroupSyncService.getAllGroupIds()) {

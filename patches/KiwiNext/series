@@ -22,3 +22,9 @@ helium/core/network/kiwi-ech-opcional.patch
 helium/core/network/kiwi-pedido-partido-al-proxy.patch
 helium/core/kiwi-atajos-de-busqueda.patch
 helium/core/noise/kiwi-ruido-graficos.patch
+helium/core/noise/kiwi-perfil-al-volver-a-encender.patch
+helium/core/noise/kiwi-ruido-solo-al-destino.patch
+helium/core/network/kiwi-llamadas-con-proxy.patch
+helium/core/noise/kiwi-dibujos-reforzados.patch
+helium/core/noise/kiwi-pantalla-comun.patch
+helium/ui/kiwi-texto-al-zoom.patch

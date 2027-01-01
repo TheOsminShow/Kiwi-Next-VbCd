@@ -26,8 +26,9 @@ export const listaDe = (caminos) => [...caminos.map(palabraDe), ...(!caminos.len
 function buscar(url, host) {
   let h = host.toLowerCase();
   if (h.slice(-1) === '.') h = h.slice(0, -1);
-  if (DATOS.nombres && Object.prototype.hasOwnProperty.call(DATOS.nombres, h)) throw new Error('KIWI ' + h + ' ' + dnsResolve(DATOS.nombres[h]) + ' ');
-  if (Object.prototype.hasOwnProperty.call(DATOS.pruebas, h)) return DATOS.pruebas[h];
+  const sirven = !DATOS.caduca || Date.now() < DATOS.caduca;
+  if (sirven && DATOS.nombres && Object.prototype.hasOwnProperty.call(DATOS.nombres, h)) throw new Error('KIWI ' + h + ' ' + dnsResolve(DATOS.nombres[h]) + ' ');
+  if (sirven && Object.prototype.hasOwnProperty.call(DATOS.pruebas, h)) return DATOS.pruebas[h];
   if (DATOS.local) {
     const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h);
     if (v4 && (v4[1] === '10' || (v4[1] === '192' && v4[2] === '168') || (v4[1] === '169' && v4[2] === '254') || (v4[1] === '172' && v4[2] >= 16 && v4[2] <= 31))) return 'DIRECT';
@@ -40,10 +41,16 @@ function buscar(url, host) {
   return esta === (DATOS.alcance === 'solo') ? DATOS.salida : 'DIRECT';
 }
 
+// Lo que duran las reglas de prueba. Si el navegador se cierra a media revisión nadie las quita: así, al
+// reabrirlo, manda el perfil aunque la extensión todavía no haya despertado. Ninguna revisión usa las mismas
+// más de medio minuto.
+const DURAN = 60000;
+
 // reglas: { alcance, sitios, local }. pruebas: { host: salida } para medir un camino sin tocar lo demás.
 // nombres: { host inventado: nombre que se quiere buscar }, solo mientras se revisa la red.
 export function pacDe(salida, reglas, pruebas = {}, nombres = undefined) {
-  const datos = { nombres, salida, pruebas, alcance: reglas.alcance, sitios: reglas.sitios, local: reglas.local, sufijos: SUFIJOS_LOCALES };
+  const caduca = nombres || Object.keys(pruebas).length ? Date.now() + DURAN : undefined;
+  const datos = { caduca, nombres, salida, pruebas, alcance: reglas.alcance, sitios: reglas.sitios, local: reglas.local, sufijos: SUFIJOS_LOCALES };
   return `const DATOS = ${JSON.stringify(datos)};\nfunction FindProxyForURL(url, host) { return buscar(url, host); }\n${buscar}\n`;
 }
 export const valorPac = (...args) => ({ mode: 'pac_script', pacScript: { data: pacDe(...args), mandatory: true } });

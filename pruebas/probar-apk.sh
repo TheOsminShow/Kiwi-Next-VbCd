@@ -1,10 +1,35 @@
 #!/usr/bin/env bash
 # 11-probar-apk.sh con un adb simulado: app que va bien, que se cierra, instalacion rechazada,
 # ningun equipo o varios, y un equipo trabado. Los registros copian los de un Android 10 de verdad.
+# El telefono simulado entiende las ordenes como uno de verdad: adb junta las palabras y alla las lee un sh.
+# Por eso hay APK preparados, que esconden una orden en sus nombres.
+# GUION=archivo prueba otra version del script: con la de antes de INFORME 10.109 tiene que fallar.
 # Los casos corren a la vez, cada uno en su carpeta ($T/<caso>), y al final se revisan.
 source "$(dirname "$0")/util.sh"
 mkdir -p "$T/bin" "$T/casa"
 cp "$DATOS/base-apk.bin" "$T/app.apk"
+GUION="${GUION:-$RAIZ/scripts/11-probar-apk.sh}"
+python3 -I - "$T" <<'P' || exit 1
+# Un APK minimo, solo con su manifiesto: el nombre del paquete puede ser cualquier texto.
+import struct, sys, zipfile
+def apk(archivo, paquete):
+    textos, lugares, datos = ["package", "versionCode", "versionName", "manifest", paquete, "1"], [], b""
+    for t in textos:
+        lugares.append(len(datos))
+        b = t.encode("utf-16-le")
+        datos += struct.pack("<H", len(b) // 2) + b + b"\0\0"
+    datos += b"\0" * (-len(datos) % 4)
+    inicio, nada = 28 + 4 * len(textos), 0xFFFFFFFF
+    tabla = struct.pack("<HHIIIIII", 1, 28, inicio + len(datos), len(textos), 0, 0, inicio, 0) + b"".join(struct.pack("<I", n) for n in lugares) + datos
+    atributos = b"".join(struct.pack("<IIIHBBI", nada, n, v, 8, 0, 3, v) for n, v in ((0, 4), (1, 5), (2, 5)))
+    manifiesto = struct.pack("<HHIII", 0x102, 16, 36 + len(atributos), 1, nada) + struct.pack("<IIHHHHHH", nada, 3, 20, 20, 3, 0, 0, 0) + atributos
+    with zipfile.ZipFile(f"{sys.argv[1]}/{archivo}.apk", "w") as z:
+        z.writestr("AndroidManifest.xml", struct.pack("<HHI", 3, 8, 8 + len(tabla + manifiesto)) + tabla + manifiesto)
+BUENO = "org.kiwinext.browser"
+for n, x in enumerate([BUENO + ";touch${IFS}$ESTADO/MARCA;:", BUENO + "$(touch${IFS}$ESTADO/MARCA)", BUENO + "\ntouch", BUENO + " " + "0" * 64 + " 9 9.9", "-" + BUENO, "sinpunto", ""]):
+    apk(f"malo{n}", x)
+apk("minimo", BUENO)
+P
 export HOME="$T/casa" KN_LIMITE_ADB=5 P=org.kiwinext.browser
 unset ANDROID_SERIAL ADB
 
@@ -30,7 +55,7 @@ registro() {
       "$h E ActivityManager: ANR in $P.beta ($P.beta/.Main)" "$h I am_crash: [9,0,com.otra.app,1,java.lang.Error,x,A.java,1]" ;;
   esac
 }
-case "$*" in
+atiende() { case "$*" in
   start-server) ;;
   devices)
     echo "List of devices attached"
@@ -56,10 +81,16 @@ case "$*" in
   "shell getconf PAGE_SIZE") echo 4096 ;;
   "shell dumpsys package "*) echo "    versionName=158.0" ;;
   "shell dumpsys activity activities") [[ "$CASO" == permiso ]] && echo "mResumedActivity: com.android.permission/.X" || echo "mResumedActivity: ActivityRecord{1 u0 $P/.Main t1}" ;;
-  "shell cmd package query-activities "*) printf 'priority=0 isDefault=true\r\n  %s/.Main\r\n' "$P" ;;
+  "shell cmd package query-activities "*) # la pantalla que declara la app
+    local m=.Main; case "$CASO" in
+      orden) m='.M;touch${IFS}$ESTADO/MARCA;:' ;;
+      orden2) m='.M$(touch${IFS}$ESTADO/MARCA)' ;;
+      orden3) m=".M';touch\${IFS}\$ESTADO/MARCA;:'" ;;
+      interna) m='.Main$Uno' ;;
+    esac; printf 'priority=0 isDefault=true\r\n  %s/%s\r\n' "$P" "$m" ;;
   "shell date "*) echo "12-29 03:15:00.000" ;;
   "shell echo vivo") echo vivo ;;
-  "shell am start "*) echo $((vuelta + 1)) > "$ESTADO/vuelta"; touch "$ESTADO/viva"; echo "Starting: Intent" ;;
+  "shell am start "*) printf '%s\n' "${!#}" >> "$ESTADO/pantallas"; echo $((vuelta + 1)) > "$ESTADO/vuelta"; touch "$ESTADO/viva"; echo "Starting: Intent" ;;
   "shell am force-stop $P") rm -f "$ESTADO/viva" "$ESTADO/miradas" ;;
   "shell pidof $P")
     [[ -f "$ESTADO/viva" ]] || exit 1
@@ -73,20 +104,23 @@ case "$*" in
   "exec-out screencap -p") [[ "$CASO" == sin-captura ]] || printf '\x89PNG\r\n\x1a\nimagen' ;;
   "logcat -d "*) registro ;;
   *) echo "orden que el adb simulado no conoce: $*" >> "$ESTADO/raras"; exit 1 ;;
-esac
+esac; }
+if [[ "${1:-}" == shell ]]; then shift; eval "atiende shell $*"; else atiende "$@"; fi
 FIN
 chmod +x "$T/bin/adb"
 
 lanzar() {  # caso, opciones...: la carpeta lleva el nombre del caso, con el equipo elegido si lo hay
   local d="$T/$1${3:+-$3}"; mkdir "$d"
   ( export CASO="$1" ESTADO="$d"; shift
-    PATH="$T/bin:$PATH" bash "$RAIZ/scripts/11-probar-apk.sh" "$T/app.apk" --espera 1 --salida "$d/s" "$@" > "$d/log" 2>&1 < /dev/null
+    PATH="$T/bin:$PATH" bash "$GUION" "${ESTE:-$T/app.apk}" --espera 1 --salida "$d/s" "$@" > "$d/log" 2>&1 < /dev/null
     echo $? > "$d/codigo" ) &
 }
 for c in bien java nativa pagina anr evento se-cierra se-reabre no-abre tinydroid ajena sin-captura permiso \
-  firma rechazo-con-0 ninguno sin-permiso varios mudo; do lanzar "$c"; done
+  firma rechazo-con-0 ninguno sin-permiso varios mudo orden orden2 orden3 interna; do lanzar "$c"; done
 lanzar varios --equipo emulator-5554
 lanzar bien --equipo OTRO
+for n in 0 1 2 3 4 5 6; do ESTE="$T/malo$n.apk" lanzar "malo$n"; done
+ESTE="$T/minimo.apk" lanzar minimo
 wait
 sale() { [[ "$(cat "$T/$1/codigo")" == "$2" ]]; }                 # caso, codigo
 dice() { tiene "$T/$1/log" "$2"; }                                # caso, texto
@@ -125,7 +159,16 @@ ok "varios equipos: usa el elegido" eval 'sale varios-emulator-5554 0 && ordeno 
 ok "equipo elegido que no esta: sale con 2" eval 'sale bien-OTRO 2 && ! ordeno bien-OTRO install'
 ok "equipo que no contesta: no se queda esperando" eval 'sale mudo 2 && dice mudo "no contesta"'
 
-rechaza() { local rc=0; CASO=bien ESTADO="$T" PATH="$T/bin:$PATH" bash "$RAIZ/scripts/11-probar-apk.sh" "$@" > "$T/log" 2>&1 < /dev/null || rc=$?; [[ $rc -eq 2 ]]; }
+for n in 0 1 2 3 4 5 6; do
+  ok "nombre de paquete preparado $n: lo rechaza sin tocar el equipo" eval 'sale "malo$n" 2 && dice "malo$n" "nombre de paquete" && [[ ! -e "$T/malo$n/ordenes" && ! -e "$T/malo$n/MARCA" ]]'
+done
+ok "el mismo APK minimo con un nombre normal: pasa" sale minimo 0
+for c in orden orden2 orden3; do
+  ok "orden escondida en la pantalla ($c): el equipo no la ejecuta" eval '[[ -s "$T/$c/pantallas" && ! -e "$T/$c/MARCA" ]]'
+done
+ok "pantalla con \$ en el nombre: la abre entera" eval 'sale interna 0 && [[ "$(sort -u "$T/interna/pantallas")" == "$P/.Main\$Uno" ]]'
+
+rechaza() { local rc=0; CASO=bien ESTADO="$T" PATH="$T/bin:$PATH" bash "$GUION" "$@" > "$T/log" 2>&1 < /dev/null || rc=$?; [[ $rc -eq 2 ]]; }
 echo "no soy un APK" > "$T/falso.apk"
 ok "un archivo que no es APK: sale con 2" rechaza "$T/falso.apk" --salida "$T/s2"
 ok "sin APK: sale con 2" rechaza

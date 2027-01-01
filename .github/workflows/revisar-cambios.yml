@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - run: bash pruebas/correr.sh publicar firma base apks servidor errores arbol tramo ublock extensiones actualizaciones probar-apk capturas reabrir segundo-plano
+      - run: bash pruebas/correr.sh publicar firma base apks servidor errores arbol tramo ublock extensiones pagina-proxy otra-app al-salir ruido interfaz instalar-extensiones actualizaciones probar-apk capturas reabrir segundo-plano
 
   devkit:
     name: Pruebas del DevKit en Chromium

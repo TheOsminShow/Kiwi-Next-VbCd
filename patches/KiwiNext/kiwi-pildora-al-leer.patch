@@ -1,4 +1,4 @@
-description: Kiwi NXT - interruptor "Nombre del sitio al leer" en Ajustes > Apariencia, apagado de fabrica. Al bajar por una pagina y esconderse las barras, deja abajo una pastilla con el candado y el nombre del sitio, para saber siempre donde se esta. Al tocarla vuelven las barras. No aparece en videos a pantalla completa, con el teclado abierto, en el selector de pestanas ni en las paginas propias del navegador. Funciona con la interfaz clasica y con la limpia
+description: Kiwi NXT - interruptor "Nombre del sitio al leer" en Ajustes > Apariencia, apagado de fabrica. Al bajar por una pagina y esconderse las barras, deja abajo una pastilla con el candado y el nombre del sitio, para saber siempre donde se esta. Sale tambien en las paginas que un sitio hace por su cuenta (blob: y about:blank), sin candado, para que nadie pueda dibujar una falsa en su lugar. Al tocarla vuelven las barras. No aparece en videos a pantalla completa, con el teclado abierto, en el selector de pestanas ni en las paginas propias del navegador. Funciona con la interfaz clasica y con la limpia
 author: Kiwi NXT
 
 ---
@@ -65,7 +65,7 @@ author: Kiwi NXT
      }
 --- /dev/null
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/bottombar/KiwiReadingPill.java
-@@ -0,0 +1,313 @@
+@@ -0,0 +1,341 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -108,12 +108,14 @@ author: Kiwi NXT
 +import org.chromium.components.browser_ui.styles.IncognitoColors;
 +import org.chromium.components.embedder_support.util.UrlUtilities;
 +import org.chromium.components.omnibox.SecurityStatusIcon;
++import org.chromium.components.security_state.ConnectionSecurityLevel;
 +import org.chromium.components.security_state.SecurityStateModel;
 +import org.chromium.components.url_formatter.UrlFormatter;
 +import org.chromium.content_public.browser.WebContents;
 +import org.chromium.ui.KeyboardVisibilityDelegate;
 +import org.chromium.ui.KeyboardVisibilityDelegate.KeyboardVisibilityListener;
 +import org.chromium.ui.base.ViewUtils;
++import org.chromium.url.GURL;
 +
 +/**
 + * Kiwi NXT: while the bars are hidden because the user scrolled down, shows a small pill with the
@@ -198,9 +200,30 @@ author: Kiwi NXT
 +        ContextUtils.getAppSharedPreferences().registerOnSharedPreferenceChangeListener(this);
 +    }
 +
++    /**
++     * The name of the site that a page belongs to. Websites can also move a tab to a page that they
++     * made themselves, so those say who made them, or at least what they are. Empty for the pages of
++     * the browser and the extensions.
++     */
++    public static String getSiteName(GURL url) {
++        if (UrlUtilities.isHttpOrHttps(url)) {
++            return UrlFormatter.formatUrlForDisplayOmitSchemePathAndTrivialSubdomains(url);
++        }
++        String scheme = url.getScheme();
++        // A window that a website opened and filled can have no address at all.
++        if (scheme.isEmpty() || scheme.equals("about")) return "about:blank";
++        if (scheme.startsWith("chrome") || scheme.equals("devtools")) return "";
++        if (scheme.equals("blob")) {
++            GURL maker = new GURL(url.getSpec().substring("blob:".length()));
++            if (UrlUtilities.isHttpOrHttps(maker)) return "blob:" + getSiteName(maker);
++        }
++        // The rest of the address is chosen by the page, and could look like the name of a site.
++        return scheme + ":";
++    }
++
 +    private boolean canShow(@Nullable Tab tab) {
 +        if (!mIsEnabled || tab == null || tab.isNativePage()) return false;
-+        if (!UrlUtilities.isHttpOrHttps(tab.getUrl())) return false;
++        if (getSiteName(tab.getUrl()).isEmpty()) return false;
 +        // Full screen videos hide the bars too, but there is nothing to read there.
 +        if (mBrowserControls.isVisibilityForced()) return false;
 +        if (!BrowserControlsUtils.areBrowserControlsOffScreen(mBrowserControls)) return false;
@@ -281,8 +304,7 @@ author: Kiwi NXT
 +    }
 +
 +    private void bind(TextView view, Tab tab) {
-+        String site =
-+                UrlFormatter.formatUrlForDisplayOmitSchemePathAndTrivialSubdomains(tab.getUrl());
++        String site = getSiteName(tab.getUrl());
 +        view.setText(site);
 +        view.setContentDescription(mActivity.getString(R.string.kiwi_reading_pill_action, site));
 +
@@ -310,10 +332,16 @@ author: Kiwi NXT
 +    /** The same warnings as the address bar, with a lock for the secure sites. */
 +    private @Nullable Drawable getSecurityIcon(Tab tab) {
 +        WebContents webContents = tab.getWebContents();
++        // A lock only says something about a page that came from a server.
++        @ConnectionSecurityLevel
++        int securityLevel =
++                UrlUtilities.isHttpOrHttps(tab.getUrl())
++                        ? SecurityStateModel.getSecurityLevelForWebContents(webContents)
++                        : ConnectionSecurityLevel.NONE;
 +        @DrawableRes
 +        int icon =
 +                SecurityStatusIcon.getSecurityIconResource(
-+                        SecurityStateModel.getSecurityLevelForWebContents(webContents),
++                        securityLevel,
 +                        () -> SecurityStateModel.getMaliciousContentStatusForWebContents(webContents),
 +                        /* isSmallDevice= */ true,
 +                        /* skipIconForNeutralState= */ false,

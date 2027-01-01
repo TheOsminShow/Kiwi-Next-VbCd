@@ -6,6 +6,9 @@ const sinPunto = (d) => d.replace(/^\./, '').toLowerCase();
 // ¿La cookie es de este sitio? "mail.ejemplo.com" y ".ejemplo.com" son de "ejemplo.com".
 export const esDelSitio = (dominio, sitio) => sinPunto(dominio) === sitio || sinPunto(dominio).endsWith('.' + sitio);
 
+// ¿Se puede cargar o quitar con esta pagina abierta? Nunca lo de otro sitio, ni un dominio general como "com".
+export const cabeEn = (dominio, { sitio, soloHost }) => !!sitio && (soloHost ? sinPunto(dominio) === sitio : esDelSitio(dominio, sitio));
+
 export function urlDeCookie(c) {
   return (c.secure ? 'https://' : 'http://') + sinPunto(c.domain) + (c.path || '/');
 }
@@ -15,8 +18,10 @@ export async function sitioDe(tabId) {
   const { origen, url, arbol } = await origenDe(tabId);
   const urls = [];
   (function recorrer(n) { if (/^https?:/.test(n.frame.url)) urls.push(n.frame.url); (n.childFrames || []).forEach(recorrer); })(arbol);
-  if (!/^https?:/.test(url)) return { origen, url, urls: [...new Set(urls)], sitio: '' };
-  return { origen, url, urls: [...new Set(urls)], sitio: (arbol.frame.domainAndRegistry || new URL(url).hostname).toLowerCase() };
+  if (!/^https?:/.test(url)) return { origen, url, urls: [...new Set(urls)], sitio: '', soloHost: true };
+  const registrado = arbol.frame.domainAndRegistry;
+  // soloHost: una IP, localhost o un dominio compartido ("github.io"). Lo que cuelga de ahi es de otros.
+  return { origen, url, urls: [...new Set(urls)], sitio: (registrado || new URL(url).hostname).toLowerCase(), soloHost: !registrado };
 }
 
 const porNombre = (a, b) => a.name.localeCompare(b.name) || a.domain.localeCompare(b.domain);

@@ -111,6 +111,8 @@ const STUN = ['stun:stun.cloudflare.com:3478', 'stun:stun.nextcloud.com:443']; /
 export async function probarUdp(limite = 6000) {
   const { value } = await chrome.privacy.network.webRTCIPHandlingPolicy.get({});
   if (value === 'disable_non_proxied_udp' || typeof RTCPeerConnection === 'undefined') return null;
+  // Con otro proxy en el navegador, Kiwi NXT no deja salir las llamadas por UDP: no es cosa de la red.
+  if (!['direct', 'system'].includes((await chrome.proxy.settings.get({})).value.mode)) return null;
   let pc;
   try {
     pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });

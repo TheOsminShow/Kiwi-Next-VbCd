@@ -3,7 +3,7 @@
 // IndexedDB, Cache Storage, service workers, manifiesto, marcos, cache de
 // atras/adelante, uso del almacenamiento y "Borrar datos del sitio".
 import { enviar } from './cdp.js';
-import { ejecutarEnPagina, origenDe } from './pagina.js';
+import { fijarPagina, origenDe } from './pagina.js';
 import { el, botonConfirmar, botonIcono, ponerPestanas, bytes, valorLargo, copiarTexto, bytesDeBase64, visorCodigo } from './ui.js';
 import { sitioDe, cookiesDePagina, cookiesDeSitio, guardarCookie, borrarCookie } from './cookies.js';
 import { aJSON } from './formato-cookies.js';
@@ -299,12 +299,13 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
 
   // --- localStorage / sessionStorage ---
   async function seccionAlmacen(tipo) {
-    const filas = await ejecutarEnPagina(tabId, pLeerAlmacen, tipo);
+    const enPagina = await fijarPagina(tabId);
+    const filas = await enPagina(pLeerAlmacen, tipo);
     const nombre = tipo === 'local' ? 'Local Storage' : 'Session Storage';
     const lista = el('ul', { clase: 'lista datos', 'aria-label': nombre }, ...filas.map(([k, v]) => filaDato(k, k, v, null,
       valorLargo(v), el('div', { clase: 'meta', texto: bytes((k.length + v.length) * 2) }),
-      accionesDato(v, '4', (nuevo) => intentar(() => ejecutarEnPagina(tabId, pEscribirAlmacen, tipo, k, nuevo), 'Guardado.'),
-        () => intentar(() => ejecutarEnPagina(tabId, pBorrarAlmacen, tipo, k), 'Borrado.')))));
+      accionesDato(v, '4', (nuevo) => intentar(() => enPagina(pEscribirAlmacen, tipo, k, nuevo), 'Guardado.'),
+        () => intentar(() => enPagina(pBorrarAlmacen, tipo, k), 'Borrado.')))));
     if (!filas.length) lista.append(el('li', { clase: 'vacio', texto: `${nombre} está vacío.` }));
     const zona = el('div');
     const formulario = () => {
@@ -313,31 +314,32 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
       return el('form', { clase: 'formulario', onsubmit: (ev) => {
         ev.preventDefault();
         if (!clave.value) { avisar('Falta la clave.', true); return; }
-        intentar(() => ejecutarEnPagina(tabId, pEscribirAlmacen, tipo, clave.value, valor.value), 'Agregado.');
+        intentar(() => enPagina(pEscribirAlmacen, tipo, clave.value, valor.value), 'Agregado.');
       } }, el('h4', { texto: 'Nueva entrada' }), clave, valor,
       el('button', { clase: 'boton primario-chico', type: 'submit', texto: 'Agregar', 'data-accion': 'crear' }));
     };
     return [encabezado(`${nombre} (${filas.length})`,
       botonIcono('agregar', 'Agregar', { 'data-accion': 'agregar', onclick: () => zona.replaceChildren(formulario()) }),
       filas.length ? botonIcono('copiar', 'Copiar todo', { 'data-accion': 'copiar-todas', onclick: () => copiar(JSON.stringify(Object.fromEntries(filas), null, 2), `${filas.length} entradas copiadas.`) }) : null,
-      filas.length ? botonConfirmar('Borrar todo', () => intentar(() => ejecutarEnPagina(tabId, pBorrarAlmacen, tipo, null), 'Vaciado.'), 'peligro', 'borrar') : null),
+      filas.length ? botonConfirmar('Borrar todo', () => intentar(() => enPagina(pBorrarAlmacen, tipo, null), 'Vaciado.'), 'peligro', 'borrar') : null),
     buscador(lista, 'Buscar por clave o valor'), zona, lista];
   }
 
   // --- IndexedDB ---
   async function seccionIndexedDB() {
-    const bds = await ejecutarEnPagina(tabId, pLeerIndexedDB);
+    const enPagina = await fijarPagina(tabId);
+    const bds = await enPagina(pLeerIndexedDB);
     const lista = el('ul', { clase: 'lista', 'aria-label': 'Bases de datos' });
     for (const bd of bds) {
       const tiendas = el('ul', { clase: 'sublista' });
       for (const t of bd.tiendas) {
         const registros = el('div', { clase: 'registros' });
         const cargarRegistros = async (desde) => {
-          const filas = await ejecutarEnPagina(tabId, pLeerRegistros, bd.nombre, t.nombre, desde, 50);
+          const filas = await enPagina(pLeerRegistros, bd.nombre, t.nombre, desde, 50);
           const items = filas.map((f) => el('li', { clase: 'registro', 'data-clave': f.clave },
             el('code', { clase: 'clave', texto: f.clave }), valorLargo(f.valor),
             el('button', { clase: 'boton peligro chico', texto: 'Borrar', 'data-accion': 'borrar-registro',
-              onclick: () => intentar(() => ejecutarEnPagina(tabId, pModificarIndexedDB, 'borrar-registro', bd.nombre, t.nombre, f.claveCodificada), 'Registro borrado.') })));
+              onclick: () => intentar(() => enPagina(pModificarIndexedDB, 'borrar-registro', bd.nombre, t.nombre, f.claveCodificada), 'Registro borrado.') })));
           const ol = el('ol', { clase: 'filas' }, ...items);
           if (!filas.length) ol.append(el('li', { clase: 'vacio', texto: 'Sin registros.' }));
           const navegar = el('div', { clase: 'botones' },
@@ -350,14 +352,14 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
           el('div', { clase: 'meta', texto: `keyPath: ${t.keyPath === null ? '(claves aparte)' : t.keyPath}${t.autoIncrement ? ' · autoIncrement' : ''}${t.indices.length ? ' · índices: ' + t.indices.join(', ') : ''}` }),
           el('div', { clase: 'botones' },
             el('button', { clase: 'boton', texto: 'Ver registros', 'data-accion': 'ver', onclick: () => cargarRegistros(0).catch((e) => avisar('No se pudo leer: ' + e.message, true)) }),
-            botonConfirmar('Vaciar', () => intentar(() => ejecutarEnPagina(tabId, pModificarIndexedDB, 'vaciar', bd.nombre, t.nombre, null), 'Tienda vaciada.'))),
+            botonConfirmar('Vaciar', () => intentar(() => enPagina(pModificarIndexedDB, 'vaciar', bd.nombre, t.nombre, null), 'Tienda vaciada.'))),
           registros));
       }
       lista.append(el('li', { clase: 'tarjeta', 'data-nombre': bd.nombre },
         el('div', { clase: 'titulo' }, el('strong', { texto: bd.nombre }), el('span', { clase: 'etiqueta', texto: 'versión ' + bd.version })),
         tiendas,
         el('div', { clase: 'botones' }, botonConfirmar('Borrar base de datos', () => intentar(async () => {
-          const r = await ejecutarEnPagina(tabId, pModificarIndexedDB, 'borrar-bd', bd.nombre, null, null);
+          const r = await enPagina(pModificarIndexedDB, 'borrar-bd', bd.nombre, null, null);
           if (r === 'bloqueada') avisar('La página tiene la base abierta: se borrará cuando la cierre o recargues.');
         }, 'Base de datos borrada.')))));
     }
@@ -410,7 +412,8 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
 
   // --- Service workers ---
   async function seccionServiceWorkers() {
-    const regs = await ejecutarEnPagina(tabId, pLeerServiceWorkers);
+    const enPagina = await fijarPagina(tabId);
+    const regs = await enPagina(pLeerServiceWorkers);
     const lista = el('ul', { clase: 'lista', 'aria-label': 'Service workers' }, ...regs.map((r) => {
       const estado = [r.activo && `activo (${r.activo.estado})`, r.esperando && 'uno esperando', r.instalando && 'uno instalándose'].filter(Boolean).join(' · ') || 'sin worker';
       const script = (r.activo || r.esperando || r.instalando || {}).script || '';
@@ -418,8 +421,8 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
         el('div', { clase: 'titulo' }, el('strong', { texto: r.scope })),
         el('div', { clase: 'meta', texto: estado }), el('code', { clase: 'clave', texto: script }),
         el('div', { clase: 'botones' },
-          el('button', { clase: 'boton', texto: 'Buscar actualización', onclick: () => intentar(() => ejecutarEnPagina(tabId, pAccionServiceWorker, r.scope, 'actualizar'), 'Actualización pedida.') }),
-          botonConfirmar('Desregistrar', () => intentar(() => ejecutarEnPagina(tabId, pAccionServiceWorker, r.scope, 'desregistrar'), 'Service worker desregistrado.'))));
+          el('button', { clase: 'boton', texto: 'Buscar actualización', onclick: () => intentar(() => enPagina(pAccionServiceWorker, r.scope, 'actualizar'), 'Actualización pedida.') }),
+          botonConfirmar('Desregistrar', () => intentar(() => enPagina(pAccionServiceWorker, r.scope, 'desregistrar'), 'Service worker desregistrado.'))));
     }));
     if (!regs.length) lista.append(el('li', { clase: 'vacio', texto: 'Esta página no tiene service workers.' }));
     const saltar = el('input', { type: 'checkbox', id: 'saltar-sw', onchange: async () => {
@@ -514,6 +517,7 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
   // --- Uso y borrar datos ---
   async function seccionUso() {
     const { origen } = await origenDe(tabId);
+    const enPagina = await fijarPagina(tabId, origen);
     const u = await enviar(tabId, 'Storage.getUsageAndQuota', { origin: origen });
     const pct = u.quota ? Math.min(100, (u.usage / u.quota) * 100) : 0;
     const desglose = (u.usageBreakdown || []).filter((x) => x.usage > 0).sort((a, b) => b.usage - a.usage);
@@ -528,8 +532,10 @@ export function crearPanelAplicacion({ tabId, contenedor, avisar, marcosExternos
       el('p', { clase: 'meta', texto: 'Borra cookies, almacenamiento local y de sesión, IndexedDB, Cache Storage y service workers de este sitio.' }),
       el('label', { clase: 'opcion' }, recargar, ' Recargar la página después'),
       botonConfirmar('Borrar datos del sitio', () => intentar(async () => {
-        for (const c of await cookiesDePagina(tabId)) await borrarCookie(tabId, c);
-        await ejecutarEnPagina(tabId, pBorrarAlmacen, 'sesion', null);
+        // Las cookies se leen antes de revisar el sitio: si la pestaña cambió, enPagina falla y no se borra nada.
+        const cookies = await cookiesDePagina(tabId);
+        await enPagina(pBorrarAlmacen, 'sesion', null);
+        for (const c of cookies) await borrarCookie(tabId, c);
         await enviar(tabId, 'Storage.clearDataForOrigin', { origin: origen, storageTypes: 'all' });
         if (recargar.checked) await chrome.tabs.reload(tabId);
       }, 'Datos del sitio borrados.'), 'peligro grande')];

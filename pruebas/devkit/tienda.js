@@ -23,7 +23,7 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   const ctx = await navegador(EXT, { userAgent: TELEFONO, viewport: { width: 412, height: 800 }, isMobile: true, hasTouch: true, acceptDownloads: true }, [`--user-agent=${TELEFONO}`, '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND']);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
   const m = JSON.parse(fs.readFileSync(EXT + '/manifest.json', 'utf8'));
-  ok(new URL(sw.url()).host === 'hcjdabmnhcdmbbbhgpengebklglfamnc' && m.version === '0.2.6', `1) ID fijo ${new URL(sw.url()).host}, versión ${m.version}`);
+  ok(new URL(sw.url()).host === 'hcjdabmnhcdmbbbhgpengebklglfamnc' && m.version === '0.2.7', `1) ID fijo ${new URL(sw.url()).host}, versión ${m.version}`);
 
   // Las respuestas tienen la forma de las reales (2026-12-23).
   await sw.evaluate(({ a, b, o }) => {
@@ -33,6 +33,7 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
       if (self.sinRed) throw new TypeError('Failed to fetch');
       const u = new URL(url); const id = (/id=([a-z]+)/.exec(u.searchParams.get('x') || '') || [])[1];
       const xml = (app) => new Response(`<?xml version="1.0" encoding="UTF-8"?><gupdate protocol="2.0"><daystart elapsed_days="7296"/>${app}</gupdate>`);
+      if (u.host === 'api.github.com') return self.github ? Response.json(self.github) : new Response('{}', { status: 403 });
       if (u.host === 'clients2.google.com') {
         return id === a ? xml(`<app appid="${id}" status="ok"><updatecheck _esbAllowlist="true" codebase="https://clients2.googleusercontent.com/crx/blobs/x/A_2_5.crx" size="9" status="ok" version="2.5"/></app>`)
           : xml(`<app appid="${id}" status="ok"><updatecheck _esbAllowlist="false" status="noupdate"/></app>`);
@@ -177,8 +178,8 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   ok(fila('Vieja de Opera').que === 'Tienes la 1.9.9. En Opera Addons está la 1.78.0.' && fila('Vieja de Opera').ir === 'https://addons.opera.com/extensions/details/mi-bloqueador/', '27) Opera: encuentra la ficha con el ID, y 1.78 es más nueva que 1.9.9');
   ok(fila('Al día de Edge').que === 'Al día: 3.1, de Edge Add-ons.' && !fila('Al día de Edge').ir, '28) Edge: al día, sin botón');
   ok(/no la entrega/.test(fila('Retirada de Edge').que) && /no la entrega/.test(fila('Retirada de Opera').que), '29) dice cuáles ya no entrega su tienda');
-  ok(/No vino de una tienda/.test(fila('Bajada <b>a mano</b>').que) && /No vino de una tienda/.test(fila('De otro sitio').que) && /Viene con Kiwi NXT/.test(fila('uBlock Origin').que), '30) las puestas a mano y las incluidas se explican aparte, y un nombre con HTML no se interpreta');
-  ok(x.filas.length === 8 && x.filas[0].nombre === 'Vieja de Chrome' && x.filas[1].nombre === 'Vieja de Opera' && x.resumen.startsWith('Hay 2 actualizaciones.') && x.ancho, '31) primero lo que se puede actualizar, y cabe en 360 px');
+  ok(/No vino de una tienda/.test(fila('Bajada <b>a mano</b>').que) && /No vino de una tienda/.test(fila('De otro sitio').que) && /GitHub no contestó/.test(fila('uBlock Origin').que), '30) las puestas a mano y las incluidas se explican aparte, y un nombre con HTML no se interpreta');
+  ok(x.filas.length === 8 && x.filas[0].nombre === 'uBlock Origin' && x.filas[1].nombre === 'Vieja de Chrome' && x.filas[2].nombre === 'Vieja de Opera' && x.resumen.startsWith('Hay 2 actualizaciones.') && x.ancho, '31) primero lo que se puede actualizar, y cabe en 360 px');
   const deLa = (host) => hechos.filter((h) => h.includes(host)).map((h) => decodeURIComponent(decodeURIComponent(h)));
   ok(deLa('clients2.google.com').length === 1 && deLa('clients2.google.com')[0].includes(A) && !deLa('edge.microsoft.com').some((h) => h.includes(A)) && !hechos.some((h) => /d{32}|e{32}|f{32}|ejemplo|bncimfm/.test(h)), '32) a cada tienda solo se le pregunta por lo que vino de ella');
   ok(hechos.every((h) => !/v(=|%3D)[1-9]/.test(h)), '33) y no se le dice qué versión tienes');
@@ -212,9 +213,9 @@ const EDGE = 'https://microsoftedge.microsoft.com/addons/detail'; const CHROME =
   ok(/numerar las versiones de otra forma/.test(x.filas[0].que), '42) una que baja de número tampoco se ofrece: el navegador no la dejaría instalar encima');
   const UBO = incluidas.find((z) => z.startsWith('bnci'));
   x = await caso([[UBO, '1.78.2', undefined, 'incluida'], [A, '1.70.0', undefined, 'edge']], '2026.1220.78.0', DE_EDGE);
-  ok(x.filas[0].que === 'Tienes la 1.70.0. Kiwi NXT ya trae la 1.78.2 y en Edge Add-ons está la 1.78.0. Te basta con la que ya viene.' && !x.filas[0].ir && /Viene con Kiwi NXT/.test(x.filas[1].que), '43) otra copia de una incluida: prevalece la 1.78.2 que ya viene');
+  ok(x.filas[1].que === 'Tienes la 1.70.0. Kiwi NXT ya trae la 1.78.2 y en Edge Add-ons está la 1.78.0. Te basta con la que ya viene.' && !x.filas[1].ir && x.filas[0].nombre === 'uBlock Origin', '43) otra copia de una incluida: prevalece la 1.78.2 que ya viene');
   x = await caso([[UBO, '1.78.2', undefined, 'incluida'], [A, '1.70.0', undefined, 'edge']], '2027.105.80.0', { version_name: '1.80.0' });
-  ok(/está la 1\.80\.0/.test(x.filas[0].que) && x.filas[0].ir.endsWith(A), '44) salvo que la tienda ya tenga una más nueva');
+  ok(/está la 1\.80\.0/.test(x.filas[1].que) && x.filas[1].ir.endsWith(A), '44) salvo que la tienda ya tenga una más nueva');
   x = await caso([[A, '3.0']], '3.1', DE_EDGE);
   ok(!(await pedidos()).some((h) => h.includes('getproductdetails')), '45) la ficha solo se consulta cuando la versión va por fecha');
   await sw.evaluate((f) => { self.versionDeEdge = '2026.1220.78.0'; self.fichaDeEdge = f; }, DE_EDGE);

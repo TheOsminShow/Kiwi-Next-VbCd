@@ -1,4 +1,4 @@
-description: Kiwi NXT - interruptor "Reproductor con gestos" en Ajustes > Video y audio, desactivado de fabrica. Con el, un video a pantalla completa se ve con controles propios: deslizar a los lados para moverse por el video, a la izquierda para el brillo y a la derecha para el volumen, dos toques para saltar 10 segundos, mantener el dedo para ir al doble, pellizcar para acercar y deslizar hacia abajo para cerrar. Tambien trae velocidad, subtitulos, ventana flotante, llenar la pantalla, girar y bloquear los toques. Un boton regresa el reproductor del sitio, y si el sitio no suelta el video se le devuelve solo. Mientras esta apagado no corre nada en las paginas. Adaptado de Bare Browser 2.3.0 (https://github.com/BareBrowser/bare-browser), licencia BSD de 3 clausulas, Copyright 2026 Bare contributors. Quedan fuera sus descargas de video, su limite de calidad y su copia de los subtitulos del sitio. No quita la proteccion de ningun video
+description: Kiwi NXT - interruptor "Reproductor con gestos" en Ajustes > Video y audio, desactivado de fabrica. Con el, un video a pantalla completa se ve con controles propios: deslizar a los lados para moverse por el video, a la izquierda para el brillo y a la derecha para el volumen, dos toques para saltar 10 segundos, mantener el dedo para ir al doble, pellizcar para acercar y deslizar hacia abajo para cerrar. Tambien trae velocidad, subtitulos, ventana flotante, llenar la pantalla, girar y bloquear los toques. Un boton regresa el reproductor del sitio, y si el sitio no suelta el video se le devuelve solo. Para dejar el video solo en la pantalla no le dice a la pagina que la tocaron: le da un permiso que solo sirve para eso y que se acaba con esa orden. Mientras esta apagado no corre nada en las paginas. Adaptado de Bare Browser 2.3.0 (https://github.com/BareBrowser/bare-browser), licencia BSD de 3 clausulas, Copyright 2026 Bare contributors. Quedan fuera sus descargas de video, su limite de calidad y su copia de los subtitulos del sitio. No quita la proteccion de ningun video
 author: Kiwi NXT
 
 ---
@@ -300,7 +300,7 @@ author: Kiwi NXT
      @Override
 --- /dev/null
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/media/KiwiPlayer.java
-@@ -0,0 +1,422 @@
+@@ -0,0 +1,431 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -523,7 +523,16 @@ author: Kiwi NXT
 +                            ViewGroup.LayoutParams.MATCH_PARENT,
 +                            ViewGroup.LayoutParams.MATCH_PARENT));
 +        }
-+        run(KiwiPlayerScripts.ENTER, /* isUserAction= */ true);
++        // Nobody touched anything now, so the page must not think that they did.
++        int session = mSession;
++        if (mWebContents == null || mWebContents.isDestroyed()) return;
++        KiwiPlayerBridge.enterFullscreen(
++                mWebContents,
++                mFrameId,
++                KiwiPlayerScripts.ENTER,
++                json -> {
++                    if (session == mSession) update();
++                });
 +    }
 +
 +    /** Runs a script and then updates the controls. */
@@ -725,7 +734,7 @@ author: Kiwi NXT
 +}
 --- /dev/null
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/media/KiwiPlayerBridge.java
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,76 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -770,6 +779,17 @@ author: Kiwi NXT
 +                .runInFrame(webContents, frameId, script, isUserAction, callback);
 +    }
 +
++    /**
++     * Runs a script in one frame that can put an element in full screen without a touch. The page
++     * gets nothing else from it, and it ends with the script.
++     *
++     * @param callback Gets the answer as JSON, or "null".
++     */
++    static void enterFullscreen(
++            WebContents webContents, int frameId, String script, Callback<String> callback) {
++        KiwiPlayerBridgeJni.get().enterFullscreen(webContents, frameId, script, callback);
++    }
++
 +    @NativeMethods
 +    interface Natives {
 +        void runInAllFrames(
@@ -782,6 +802,12 @@ author: Kiwi NXT
 +                int frameId,
 +                @JniType("std::u16string") String script,
 +                boolean isUserAction,
++                Callback<String> callback);
++
++        void enterFullscreen(
++                @JniType("content::WebContents*") WebContents webContents,
++                int frameId,
++                @JniType("std::u16string") String script,
 +                Callback<String> callback);
 +    }
 +}
@@ -2156,7 +2182,7 @@ author: Kiwi NXT
        "metrics/android_atoms_logger.cc",
 --- /dev/null
 +++ b/chrome/browser/android/kiwi_player_bridge.cc
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,179 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -2257,6 +2283,17 @@ author: Kiwi NXT
 +      ISOLATED_WORLD_ID_CHROME_INTERNAL);
 +}
 +
++// If the frame went to another page since it was chosen, the script finds that
++// it has no video there.
++content::RenderFrameHost* FindFrame(content::WebContents& web_contents,
++                                    int frame_id) {
++  content::RenderFrameHost* frame =
++      web_contents.UnsafeFindFrameByFrameTreeNodeId(
++          content::FrameTreeNodeId(frame_id));
++  return frame && frame->IsRenderFrameLive() && frame->IsActive() ? frame
++                                                                  : nullptr;
++}
++
 +}  // namespace
 +
 +static void JNI_KiwiPlayerBridge_RunInAllFrames(
@@ -2291,12 +2328,8 @@ author: Kiwi NXT
 +    const JavaRef<jobject>& j_callback) {
 +  auto callback =
 +      base::BindOnce(&Reply, ScopedJavaGlobalRef<jobject>(j_callback));
-+  // If the frame went to another page since it was chosen, the script finds that
-+  // it has no video there.
-+  content::RenderFrameHost* frame =
-+      web_contents->UnsafeFindFrameByFrameTreeNodeId(
-+          content::FrameTreeNodeId(frame_id));
-+  if (!frame || !frame->IsRenderFrameLive() || !frame->IsActive()) {
++  content::RenderFrameHost* frame = FindFrame(*web_contents, frame_id);
++  if (!frame) {
 +    std::move(callback).Run(base::Value());
 +    return;
 +  }
@@ -2306,6 +2339,26 @@ author: Kiwi NXT
 +        blink::mojom::UserActivationNotificationType::kInteraction);
 +  }
 +  RunScript(*frame, script, std::move(callback));
++}
++
++static void JNI_KiwiPlayerBridge_EnterFullscreen(
++    JNIEnv* env,
++    content::WebContents* web_contents,
++    int frame_id,
++    const std::u16string& script,
++    const JavaRef<jobject>& j_callback) {
++  auto callback =
++      base::BindOnce(&Reply, ScopedJavaGlobalRef<jobject>(j_callback));
++  content::RenderFrameHost* frame = FindFrame(*web_contents, frame_id);
++  if (!frame) {
++    std::move(callback).Run(base::Value());
++    return;
++  }
++  frame->ExecuteJavaScriptToEnterFullscreen(
++      script,
++      mojo::WrapCallbackWithDefaultInvokeIfNotRun(std::move(callback),
++                                                  base::Value()),
++      ISOLATED_WORLD_ID_CHROME_INTERNAL);
 +}
 +
 +DEFINE_JNI(KiwiPlayerBridge)
@@ -2444,3 +2497,147 @@ author: Kiwi NXT
  <translation id="8026596745797816782">Con menos cuadros, tu teléfono trabaja menos mientras deslizas, juegas o ves algo en movimiento, y el movimiento se ve menos fluido. Una página quieta gasta lo mismo con cualquier opción.</translation>
  <translation id="5650228126685701780">Hasta 30, lo que más ahorra</translation>
  <translation id="7382023411914185264">Hasta 60, para pantallas de 90 Hz o más</translation>
+--- a/content/browser/renderer_host/render_frame_host_impl.cc
++++ b/content/browser/renderer_host/render_frame_host_impl.cc
+@@ -4016,6 +4016,20 @@
+       javascript, wants_result, world_id, std::move(callback));
+ }
+ 
++// Kiwi NXT: see the header of RenderFrameHost.
++void RenderFrameHostImpl::ExecuteJavaScriptToEnterFullscreen(
++    const std::u16string& javascript,
++    JavaScriptResultCallback callback,
++    int32_t world_id) {
++  CHECK_CURRENTLY_ON(BrowserThread::UI);
++  CHECK_GT(world_id, ISOLATED_WORLD_ID_GLOBAL);
++  CHECK_LE(world_id, ISOLATED_WORLD_ID_MAX);
++  AssertFrameWasCommitted();
++
++  GetAssociatedLocalFrame()->JavaScriptExecuteRequestToEnterFullscreen(
++      javascript, world_id, std::move(callback));
++}
++
+ void RenderFrameHostImpl::ExecuteJavaScriptForTests(
+     const std::u16string& javascript,
+     JavaScriptResultCallback callback,
+--- a/content/browser/renderer_host/render_frame_host_impl.h
++++ b/content/browser/renderer_host/render_frame_host_impl.h
+@@ -536,6 +536,9 @@
+   void ExecuteJavaScriptInIsolatedWorld(const std::u16string& javascript,
+                                         JavaScriptResultCallback callback,
+                                         int32_t world_id) override;
++  void ExecuteJavaScriptToEnterFullscreen(const std::u16string& javascript,
++                                          JavaScriptResultCallback callback,
++                                          int32_t world_id) override;
+   void ExecuteJavaScriptForTests(const std::u16string& javascript,
+                                  JavaScriptResultCallback callback,
+                                  int32_t world_id) override;
+--- a/content/public/browser/render_frame_host.h
++++ b/content/public/browser/render_frame_host.h
+@@ -646,6 +646,15 @@
+       JavaScriptResultCallback callback,
+       int32_t world_id) = 0;
+ 
++  // Kiwi NXT: like ExecuteJavaScriptInIsolatedWorld(), but the script can put an
++  // element in full screen without a user activation, if the page is already in
++  // full screen. The page doesn't get an activation, and what the script didn't
++  // use is gone when it ends.
++  virtual void ExecuteJavaScriptToEnterFullscreen(
++      const std::u16string& javascript,
++      JavaScriptResultCallback callback,
++      int32_t world_id) = 0;
++
+   // This runs the JavaScript, but without restrictions. Specify a `world_id` of
+   // `ISOLATED_WORLD_ID_GLOBAL` to run the code in the global world. THIS IS
+   // ONLY FOR TESTS.
+--- a/content/public/test/fake_local_frame.h
++++ b/content/public/test/fake_local_frame.h
+@@ -121,6 +121,10 @@
+       bool wants_result,
+       int32_t world_id,
+       JavaScriptExecuteRequestInIsolatedWorldCallback callback) override;
++  void JavaScriptExecuteRequestToEnterFullscreen(
++      const std::u16string& javascript,
++      int32_t world_id,
++      JavaScriptExecuteRequestToEnterFullscreenCallback callback) override;
+   void GetSavableResourceLinks(
+       GetSavableResourceLinksCallback callback) override;
+ #if BUILDFLAG(IS_MAC)
+--- a/content/public/test/fake_local_frame.cc
++++ b/content/public/test/fake_local_frame.cc
+@@ -146,6 +146,11 @@
+     int32_t world_id,
+     JavaScriptExecuteRequestInIsolatedWorldCallback callback) {}
+ 
++void FakeLocalFrame::JavaScriptExecuteRequestToEnterFullscreen(
++    const std::u16string& javascript,
++    int32_t world_id,
++    JavaScriptExecuteRequestToEnterFullscreenCallback callback) {}
++
+ void FakeLocalFrame::GetSavableResourceLinks(
+     GetSavableResourceLinksCallback callback) {}
+ 
+--- a/third_party/blink/public/mojom/frame/frame.mojom
++++ b/third_party/blink/public/mojom/frame/frame.mojom
+@@ -1090,6 +1090,13 @@
+       bool wants_result,
+       int32 world_id) => (mojo_base.mojom.Value result);
+ 
++  // Kiwi NXT: same as JavaScriptExecuteRequestInIsolatedWorld above, but the
++  // script can use the fullscreen capability, and only that one, without a user
++  // activation. It does not outlive the script.
++  JavaScriptExecuteRequestToEnterFullscreen(
++      mojo_base.mojom.BigString16 javascript,
++      int32 world_id) => (mojo_base.mojom.Value result);
++
+   // Invokes the script tool identified by `tool` in the frame. Returns true if
+   // the tool was found and invocation started.
+   // TODO(crbug.com/515541906): This method is to be merged with the InvokeTool
+--- a/third_party/blink/renderer/core/frame/local_frame_mojo_handler.h
++++ b/third_party/blink/renderer/core/frame/local_frame_mojo_handler.h
+@@ -176,6 +176,10 @@
+       bool wants_result,
+       int32_t world_id,
+       JavaScriptExecuteRequestInIsolatedWorldCallback callback) final;
++  void JavaScriptExecuteRequestToEnterFullscreen(
++      const String& javascript,
++      int32_t world_id,
++      JavaScriptExecuteRequestToEnterFullscreenCallback callback) final;
+   void InvokeScriptToolForInspector(
+       const ToolInvocationToken& invocation_id,
+       mojom::blink::ScriptToolSelectorPtr tool,
+--- a/third_party/blink/renderer/core/frame/local_frame_mojo_handler.cc
++++ b/third_party/blink/renderer/core/frame/local_frame_mojo_handler.cc
+@@ -25,6 +25,7 @@
+ #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink.h"
+ #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom-blink.h"
+ #include "third_party/blink/public/mojom/frame/media_player_action.mojom-blink.h"
++#include "third_party/blink/public/mojom/messaging/delegated_capability.mojom-blink.h"
+ #include "third_party/blink/public/mojom/opengraph/metadata.mojom-blink.h"
+ #include "third_party/blink/public/mojom/timing/resource_timing.mojom-blink-forward.h"
+ #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
+@@ -1029,6 +1030,24 @@
+       /*script_injector_id=*/String());
+ }
+ 
++// Kiwi NXT: the token is the one that a page gets when another one delegates it
++// the full screen. Everything happens in one task, so the page can't take it.
++void LocalFrameMojoHandler::JavaScriptExecuteRequestToEnterFullscreen(
++    const String& javascript,
++    int32_t world_id,
++    JavaScriptExecuteRequestToEnterFullscreenCallback callback) {
++  LocalDOMWindow* window = frame_->DomWindow();
++  if (!window) {
++    std::move(callback).Run(base::Value());
++    return;
++  }
++  window->ActivateDelegatedCapability(
++      mojom::blink::DelegatedCapability::kFullscreenRequest);
++  JavaScriptExecuteRequestInIsolatedWorld(javascript, /*wants_result=*/true,
++                                          world_id, std::move(callback));
++  window->ConsumeFullscreenRequestToken();
++}
++
+ void LocalFrameMojoHandler::InvokeScriptToolForInspector(
+     const ToolInvocationToken& invocation_id,
+     mojom::blink::ScriptToolSelectorPtr tool,

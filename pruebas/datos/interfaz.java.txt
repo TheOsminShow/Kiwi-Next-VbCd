@@ -1,0 +1,263 @@
+//== org/chromium/build/annotations/NullMarked.java
+package org.chromium.build.annotations;
+public @interface NullMarked {}
+//== org/chromium/build/annotations/Nullable.java
+package org.chromium.build.annotations;
+import java.lang.annotation.*;
+@Target(ElementType.TYPE_USE) public @interface Nullable {}
+//== org/jni_zero/JniType.java
+package org.jni_zero;
+import java.lang.annotation.*;
+@Target(ElementType.TYPE_USE) public @interface JniType { String value(); }
+//== org/jni_zero/NativeMethods.java
+package org.jni_zero;
+public @interface NativeMethods {}
+//== android/app/Activity.java
+package android.app;
+public class Activity extends android.content.Context {}
+//== android/content/Context.java
+package android.content;
+public class Context {
+    public String getPackageName() { return ""; }
+    public void startActivity(Intent i) {}
+    public android.content.pm.ApplicationInfo getApplicationInfo() { return new android.content.pm.ApplicationInfo(); }
+}
+//== android/content/Intent.java
+package android.content;
+public class Intent {
+    public static final String ACTION_VIEW = ""; public static final int FLAG_ACTIVITY_NEW_TASK = 1;
+    public Intent(String a, android.net.Uri u) {}
+    public void putExtra(String k, Object v) {} public void setPackage(String p) {} public void addFlags(int f) {}
+}
+//== android/content/pm/PackageInfo.java
+package android.content.pm;
+public class PackageInfo { public String versionName = "1"; public long lastUpdateTime = 5; }
+//== android/content/pm/ApplicationInfo.java
+package android.content.pm;
+public class ApplicationInfo { public String sourceDir = "/"; }
+//== android/net/Uri.java
+package android.net;
+public class Uri { public static Uri parse(String s) { return new Uri(); } }
+//== android/provider/Browser.java
+package android.provider;
+public class Browser { public static final String EXTRA_APPLICATION_ID = "", EXTRA_CREATE_NEW_TAB = ""; }
+//== org/json/JSONException.java
+package org.json;
+public class JSONException extends Exception {}
+//== org/chromium/base/Callback.java
+package org.chromium.base;
+public interface Callback<T> { void onResult(T t); }
+//== org/chromium/base/ContextUtils.java
+package org.chromium.base;
+public class ContextUtils { public static android.content.Context getApplicationContext() { return new android.content.Context(); } }
+//== org/chromium/base/FileUtils.java
+package org.chromium.base;
+public class FileUtils { public static byte[] readStream(java.io.InputStream s) { return new byte[0]; } }
+//== org/chromium/base/Log.java
+package org.chromium.base;
+public class Log { public static void w(String t, String m, Object... a) {} }
+//== org/chromium/base/PackageUtils.java
+package org.chromium.base;
+public class PackageUtils { public static android.content.pm.PackageInfo getApplicationPackageInfo(int f) { return new android.content.pm.PackageInfo(); } }
+//== org/chromium/base/ThreadUtils.java
+package org.chromium.base;
+public class ThreadUtils { public static void assertOnUiThread() {} }
+//== org/chromium/base/task/TaskTraits.java
+package org.chromium.base.task;
+public class TaskTraits { public static final int USER_VISIBLE_MAY_BLOCK = 0, UI_DEFAULT = 1; }
+//== org/chromium/base/task/PostTask.java
+package org.chromium.base.task;
+public class PostTask { public static void postTask(int t, Runnable r) { r.run(); } }
+//== org/chromium/base/shared_preferences/SharedPreferencesManager.java
+package org.chromium.base.shared_preferences;
+import java.util.*;
+public class SharedPreferencesManager {
+    public final Map<String, Object> todo = new HashMap<>();
+    public long readLong(String k, long d) { return (long) todo.getOrDefault(k, d); }
+    public void writeLong(String k, long v) { todo.put(k, v); }
+    public String readString(String k, String d) { return (String) todo.getOrDefault(k, d); }
+    public void writeString(String k, String v) { todo.put(k, v); }
+    public void removeKey(String k) { todo.remove(k); }
+}
+//== org/chromium/chrome/browser/preferences/ChromeSharedPreferences.java
+package org.chromium.chrome.browser.preferences;
+import org.chromium.base.shared_preferences.SharedPreferencesManager;
+public class ChromeSharedPreferences { static SharedPreferencesManager m = new SharedPreferencesManager(); public static SharedPreferencesManager getInstance() { return m; } }
+//== org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+package org.chromium.chrome.browser.preferences;
+public class ChromePreferenceKeys { public static final String KIWI_UPDATE_AUTO = "a", KIWI_UPDATE_NEXT_CHECK = "b", KIWI_UPDATE_AVAILABLE = "c", KIWI_UPDATE_CHECKED_INSTALL = "d", KIWI_UPDATE_LAST_CHECK = "e", KIWI_UPDATE_PRERELEASES = "f"; }
+//== org/chromium/chrome/browser/preferences/KiwiPreferences.java
+package org.chromium.chrome.browser.preferences;
+public class KiwiPreferences { public static boolean isEnabled(String k) { return true; } public static void setEnabled(String k, boolean v) {} }
+//== org/chromium/net/NetworkTrafficAnnotationTag.java
+package org.chromium.net;
+public class NetworkTrafficAnnotationTag { public static NetworkTrafficAnnotationTag createComplete(String a, String b) { return null; } }
+//== org/chromium/net/ChromiumNetworkAdapter.java
+package org.chromium.net;
+public class ChromiumNetworkAdapter {
+    public static boolean directo;
+    public static java.net.URLConnection openConnection(java.net.URL u, NetworkTrafficAnnotationTag t) throws java.io.IOException { directo = true; throw new java.io.IOException(); }
+}
+//== org/chromium/chrome/browser/omaha/UpdateStatusProvider.java
+package org.chromium.chrome.browser.omaha;
+public class UpdateStatusProvider { static UpdateStatusProvider i = new UpdateStatusProvider(); static UpdateStatusProvider getInstance() { return i; } void onKiwiUpdateChecked() {} }
+//== org/chromium/chrome/browser/omaha/KiwiReleases.java
+package org.chromium.chrome.browser.omaha;
+public class KiwiReleases {
+    interface InstalledApk { String getVersion(); long getInstallTime(); long getSize(); String getSha256() throws java.io.IOException; }
+    static String findUpdate(String r, boolean p, InstalledApk a) throws java.io.IOException, org.json.JSONException { if (!r.equals("lista")) throw new org.json.JSONException(); return "v2"; }
+}
+//== org/chromium/chrome/browser/omaha/KiwiUpdateCheckerJni.java
+package org.chromium.chrome.browser.omaha;
+public class KiwiUpdateCheckerJni {
+    public static String contesta; public static java.util.List<String> pedidos = new java.util.ArrayList<>();
+    public static KiwiUpdateCheckerJni get() { return new KiwiUpdateCheckerJni(); }
+    public void download(String url, org.chromium.base.Callback<String> c) { pedidos.add(url); c.onResult(contesta); }
+}
+//== android/R.java
+package android;
+public class R { public static class id { public static final int content = 1; } }
+//== prueba/Actualizaciones.java
+package prueba;
+import org.chromium.chrome.browser.omaha.*;
+import org.chromium.chrome.browser.preferences.*;
+import org.chromium.net.ChromiumNetworkAdapter;
+class Actualizaciones {
+    static Boolean busca(String contesta) {
+        Boolean[] r = new Boolean[1]; KiwiUpdateCheckerJni.contesta = contesta;
+        KiwiUpdateChecker.check(ok -> r[0] = ok); return r[0];
+    }
+    static void corre() {
+        Prueba.dice(Boolean.TRUE.equals(busca("lista")) && "v2".equals(KiwiUpdateChecker.getAvailableUpdate()), "con la lista de GitHub dice que hay una versión nueva");
+        Prueba.dice(!ChromiumNetworkAdapter.directo, "no usa la conexión de Android, que se salta el proxy");
+        Prueba.dice(Boolean.FALSE.equals(busca("")) && "v2".equals(KiwiUpdateChecker.getAvailableUpdate()), "si no se pudo preguntar lo dice, y no olvida lo que ya sabía");
+        Prueba.dice(Boolean.FALSE.equals(busca("<html>")), "una respuesta que no es la lista también es un error");
+        var m = ChromeSharedPreferences.getInstance(); m.writeLong(ChromePreferenceKeys.KIWI_UPDATE_NEXT_CHECK, 1);
+        KiwiUpdateCheckerJni.contesta = ""; KiwiUpdateCheckerJni.pedidos.clear(); ChromiumNetworkAdapter.directo = false;
+        KiwiUpdateChecker.checkIfDue(); KiwiUpdateChecker.checkIfDue();
+        Prueba.dice(KiwiUpdateCheckerJni.pedidos.size() == 1 && !ChromiumNetworkAdapter.directo, "la automática también va por ahí, y si falla espera al día siguiente");
+    }
+}
+//== prueba/Paginas.java
+package prueba;
+import java.util.*;
+@interface StyleRes {} @interface Nullable {} @interface DrawableRes {} @interface ConnectionSecurityLevel { int NONE = 0, SECURE = 3; }
+class GURL {
+    final String s; GURL(String s) { this.s = s; }
+    String getSpec() { return s; }
+    String getScheme() { int i = s.indexOf(':'); return i < 0 ? "" : s.substring(0, i); }
+}
+class UrlUtilities { static boolean isHttpOrHttps(GURL u) { return u.getScheme().equals("http") || u.getScheme().equals("https"); } }
+class UrlFormatter { static String formatUrlForDisplayOmitSchemePathAndTrivialSubdomains(GURL u) { return u.s.replaceFirst("^https?://([^/@]*@)?(www\\.)?", "").replaceFirst("/.*", ""); } }
+class WebContents {}
+class Tab {
+    GURL url; String titulo = ""; boolean propia; Tab(String u) { url = new GURL(u); }
+    GURL getUrl() { return url; } String getTitle() { return titulo; } boolean isNativePage() { return propia; } WebContents getWebContents() { return null; }
+}
+class SecurityStateModel { static int getSecurityLevelForWebContents(WebContents w) { return 3; } static int getMaliciousContentStatusForWebContents(WebContents w) { return 0; } }
+class Drawable { Drawable mutate() { return this; } }
+class AppCompatResources { static int pedido; static Drawable getDrawable(Object c, int i) { pedido = i; return new Drawable(); } }
+class SecurityStatusIcon { static int getSecurityIconResource(int nivel, java.util.function.Supplier<Integer> m, boolean a, boolean b, boolean c, boolean d) { return nivel == 3 ? 33 : 11; } }
+class BrowserControlsUtils { static boolean areBrowserControlsOffScreen(Object o) { return true; } }
+class TextUtils { enum TruncateAt { START, END } static boolean isEmpty(String s) { return s == null || s.isEmpty(); } }
+class View { static final int VISIBLE = 0, GONE = 8, TEXT_DIRECTION_LTR = 3, TEXT_DIRECTION_INHERIT = 0, IMPORTANT_FOR_ACCESSIBILITY_NO = 2; }
+class TextView {
+    String t = ""; TextUtils.TruncateAt corte; int ver; TextView(Object a) {}
+    void setTextAppearance(int s) {} void setSingleLine() {} void setEllipsize(TextUtils.TruncateAt c) { corte = c; }
+    void setImportantForAccessibility(int i) {} void setTextDirection(int d) {} void setText(String s) { t = s; } void setVisibility(int v) { ver = v; }
+    String seVe() { int n = 40; return ver == View.GONE ? "" : t.length() <= n ? t : corte == TextUtils.TruncateAt.START ? "…" + t.substring(t.length() - n) : t.substring(0, n) + "…"; }
+}
+class IncognitoColors { static int getTextMediumPrimary(boolean b) { return 0; } static int getTextSmallSecondary(boolean b) { return 0; } }
+class KiwiReadingPill {
+    boolean mIsEnabled = true; Object mParent, mActivity;
+    static class Barras { boolean isVisibilityForced() { return false; } } Barras mBrowserControls = new Barras();
+    static class Teclado { boolean isKeyboardObscuring(Object o) { return false; } } Teclado mKeyboardDelegate = new Teclado();
+/* [[NOMBRE]] */
+/* [[PUEDE]] */
+/* [[ICONO]] */
+    String dice(Tab tab) {
+        if (!canShow(tab)) return "no sale";
+/* [[TEXTO_PILDORA]] */
+        getSecurityIcon(tab);
+        return site + (AppCompatResources.pedido == 33 ? " con candado" : " sin candado");
+    }
+}
+class Fila {
+    boolean mIsIncognito; Object mActivity, mPicture; TextView mTitle, mSite;
+/* [[CREA]] */
+    Fila(Tab tab) {
+/* [[LINEAS]] */
+/* [[UNE]] */
+    }
+}
+class Paginas {
+    static void pildora(String url, String espera, String que) { String r = new KiwiReadingPill().dice(new Tab(url)); Prueba.dice(r.equals(espera), "píldora, " + que + (r.equals(espera) ? "" : ": " + r)); }
+    static void corre() {
+        pildora("https://www.sitio.example/a", "sitio.example con candado", "página normal: como siempre");
+        pildora("blob:https://sitio.example/123", "blob:sitio.example sin candado", "blob: dice qué sitio la hizo");
+        pildora("blob:https://banco.example@sitio.example/1", "blob:sitio.example sin candado", "blob: con un nombre falso delante");
+        pildora("blob:null/banco.example", "blob: sin candado", "blob: sin dueño: no repite lo que escribió la página");
+        pildora("about:blank", "about:blank sin candado", "about:blank");
+        pildora("about:blank#banco.example", "about:blank sin candado", "about:blank con un nombre falso detrás");
+        pildora("", "about:blank sin candado", "ventana que un sitio abrió sin dirección");
+        pildora("data:text/html,banco.example", "data: sin candado", "data:");
+        pildora("chrome://settings", "no sale", "páginas del navegador: no sale");
+        pildora("chrome-extension://abc/x.html", "no sale", "páginas de extensiones: no sale");
+        pildora("devtools://devtools/x.html", "no sale", "herramientas de desarrollo: no sale");
+        Tab propia = new Tab("chrome-native://newtab"); propia.propia = true;
+        Prueba.dice(new KiwiReadingPill().dice(propia).equals("no sale"), "píldora, pestaña nueva: no sale");
+
+        Tab larga = new Tab("https://accounts.google.com.una-parte-larga.otra-parte-larga.sitio-falso.example/");
+        larga.titulo = "Cuentas de Google"; Fila f = new Fila(larga);
+        Prueba.dice(f.mSite.seVe().endsWith("sitio-falso.example") && f.mTitle.seVe().equals("Cuentas de Google"), "panel, un nombre largo deja ver de quién es: " + f.mSite.seVe());
+        larga.titulo = ""; f = new Fila(larga);
+        Prueba.dice(f.mTitle.seVe().endsWith("sitio-falso.example"), "panel, sin título también");
+        larga.titulo = "accounts.google.com.una-parte-larga.otra-parte-larga.sitio-falso.example"; f = new Fila(larga);
+        Prueba.dice((f.mTitle.seVe() + f.mSite.seVe()).contains("sitio-falso.example"), "panel, ni con el nombre del sitio como título");
+        Tab corta = new Tab("https://sitio.example/"); corta.titulo = "Un título muy largo que no cabe en una sola línea del panel";
+        f = new Fila(corta);
+        Prueba.dice(f.mSite.seVe().equals("sitio.example") && f.mTitle.seVe().startsWith("Un título"), "panel, lo demás se ve igual que antes");
+        Tab blob = new Tab("blob:https://sitio.example/1"); blob.titulo = "Mi banco";
+        Prueba.dice(new Fila(blob).mSite.seVe().equals("blob:sitio.example"), "panel, blob: también dice qué sitio la hizo");
+        Tab ajustes = new Tab("chrome://settings"); ajustes.titulo = "Ajustes";
+        Prueba.dice(new Fila(ajustes).mSite.seVe().isEmpty(), "panel, las páginas del navegador quedan igual");
+    }
+}
+//== prueba/Video.java
+package prueba;
+import org.chromium.base.Callback;
+class Pagina { boolean isDestroyed() { return false; } }
+class ViewGroup { static class LayoutParams { static final int MATCH_PARENT = -1; LayoutParams(int a, int b) {} } void addView(Object v, LayoutParams p) {} }
+class KiwiPlayerView { KiwiPlayerView(Object a, Object b) {} }
+class KiwiPlayerScripts { static final String ENTER = "entra"; }
+class KiwiPlayerBridge {
+    static boolean tocada; static String corrio = "";
+    static void runInFrame(Pagina w, int f, String s, boolean isUserAction, Callback<String> c) { tocada |= isUserAction; corrio += s; c.onResult("null"); }
+    static void enterFullscreen(Pagina w, int f, String s, Callback<String> c) { corrio += s; c.onResult("null"); }
+}
+class Video {
+    static class Act { ViewGroup findViewById(int i) { return new ViewGroup(); } }
+    static class Handler { void removeCallbacks(Runnable r) {} void postDelayed(Runnable r, int ms) {} }
+    static final int GIVE_UP_MS = 1600;
+    Act mActivity = new Act(); Handler mHandler = new Handler(); Runnable mGiveUpRunnable = () -> {};
+    Pagina mWebContents = new Pagina(); KiwiPlayerView mView; int mFrameId, mSession, puesto;
+    boolean mIsLooking, mIsVideoAlone;
+    void update() { puesto++; }
+/* [[TOMA]] */
+/* [[CORRE]] */
+    static void corre() {
+        Video v = new Video(); v.take(4);
+        Prueba.dice(KiwiPlayerBridge.corrio.equals("entra") && v.puesto == 1, "reproductor, toma el video y pone sus controles");
+        Prueba.dice(!KiwiPlayerBridge.tocada, "reproductor, sin decirle a la página que la tocaron");
+        for (int i = 0; i < 5; i++) v.take(4);
+        Prueba.dice(!KiwiPlayerBridge.tocada, "reproductor, tampoco si la página cambia de video muchas veces");
+        v.run("pausa", true);
+        Prueba.dice(KiwiPlayerBridge.tocada, "reproductor, el botón de pausa sí cuenta como toque");
+    }
+}
+//== prueba/Prueba.java
+package prueba;
+public class Prueba {
+    static void dice(boolean bien, String que) { System.out.println((bien ? "PASA  " : "FALLA ") + que); }
+    public static void main(String[] a) { Actualizaciones.corre(); Paginas.corre(); Video.corre(); }
+}

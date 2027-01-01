@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Kiwi NXT Proxy",
-  "version": "0.0.5.1",
+  "version": "0.0.6",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAttq0XkyzRu6sceJB/o/6t83/K0oEAekOnFhbZOHlaYb0uzZhN278Y1OQ+q8ZprazBHmrCCX2LUEc5c2fe0wImEI3Nm/IzR9ZQBut4Db8pHrJgrWXG70gcvdPLqUHTagvlc1Cxmhs5UAgqzrJjiyqEsbCOFdN4YioG0bhCy9O4JP23aBwTXffXJQnlGVc2qoc+ixTf7sNxGknxUcg2HTk7ZEIXsS3+bQTqTcWmTnxc3+30wh9Lyb7T8ZHRBqB6Sq96FyT3WEozMwAJ3d9wPXzU7UfAyxOEMn9l+XqcvYlowqhcEG7coAPccoC10XsfRsnzfcEZgHfXIAPgxxZRVeQwQIDAQAB",
   "description": "Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5 por perfiles, encuentra el camino que tu red deja pasar y te dice qué está bloqueando.",
   "minimum_chrome_version": "122",
   "permissions": [
     "browsingData",
+    "declarativeNetRequest",
     "privacy",
     "proxy",
     "storage",

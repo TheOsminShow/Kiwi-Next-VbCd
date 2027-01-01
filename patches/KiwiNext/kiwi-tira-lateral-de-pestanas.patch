@@ -232,7 +232,7 @@ author: Kiwi NXT
          if (!shouldShowBookmarkPref(getContext())) {
 --- /dev/null
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/KiwiTabPanel.java
-@@ -0,0 +1,1283 @@
+@@ -0,0 +1,1287 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -329,6 +329,7 @@ author: Kiwi NXT
 +import org.chromium.build.annotations.NullMarked;
 +import org.chromium.build.annotations.Nullable;
 +import org.chromium.chrome.R;
++import org.chromium.chrome.browser.bottombar.KiwiReadingPill;
 +import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
 +import org.chromium.chrome.browser.preferences.KiwiPreferences;
 +import org.chromium.chrome.browser.preferences.KiwiPreferences.TabPanel;
@@ -351,7 +352,6 @@ author: Kiwi NXT
 +import org.chromium.chrome.browser.ui.messages.snackbar.SnackbarManager.ParentOverrideSlot;
 +import org.chromium.components.browser_ui.styles.IncognitoColors;
 +import org.chromium.components.embedder_support.util.UrlUtilities;
-+import org.chromium.components.url_formatter.UrlFormatter;
 +import org.chromium.ui.base.ViewUtils;
 +import org.chromium.url.GURL;
 +
@@ -1202,6 +1202,9 @@ author: Kiwi NXT
 +
 +            mTitle = createText(IncognitoColors.getTextMediumPrimary(mIsIncognito));
 +            mSite = createText(IncognitoColors.getTextSmallSecondary(mIsIncognito));
++            // The end of a long name says whose site it is, so that is the part to keep.
++            mSite.setEllipsize(TextUtils.TruncateAt.START);
++            mSite.setTextDirection(View.TEXT_DIRECTION_LTR);
 +            LinearLayout texts = new LinearLayout(mActivity);
 +            texts.setOrientation(LinearLayout.VERTICAL);
 +            texts.addView(mTitle);
@@ -1261,22 +1264,23 @@ author: Kiwi NXT
 +        void bind(Tab tab, boolean isSelected) {
 +            mTab = tab;
 +            GURL url = tab.getUrl();
-+            String site =
-+                    UrlUtilities.isHttpOrHttps(url)
-+                            ? UrlFormatter.formatUrlForDisplayOmitSchemePathAndTrivialSubdomains(
-+                                    url)
-+                            : "";
++            String site = tab.isNativePage() ? "" : KiwiReadingPill.getSiteName(url);
 +            String title = tab.getTitle();
 +            if (TextUtils.isEmpty(title)) title = site.isEmpty() ? url.getSpec() : site;
 +            boolean showsSite = !site.isEmpty() && !site.equals(title);
 +            mTitle.setText(title);
++            // Without a title of its own, this is the only line with the name of the site.
++            boolean isName = title.equals(site);
++            mTitle.setEllipsize(isName ? TextUtils.TruncateAt.START : TextUtils.TruncateAt.END);
++            mTitle.setTextDirection(
++                    isName ? View.TEXT_DIRECTION_LTR : View.TEXT_DIRECTION_INHERIT);
 +            mSite.setText(site);
 +            mSite.setVisibility(showsSite && mPicture == null ? View.VISIBLE : View.GONE);
 +
 +            Bitmap favicon = TabFavicon.getBitmap(tab);
 +            showIcon(favicon, site);
 +            // The tabs that have not been loaded since the browser started have none at hand.
-+            if (favicon == null && !site.isEmpty()) loadIcon(tab, url, site);
++            if (favicon == null && UrlUtilities.isHttpOrHttps(url)) loadIcon(tab, url, site);
 +
 +            @ColorInt
 +            int color =

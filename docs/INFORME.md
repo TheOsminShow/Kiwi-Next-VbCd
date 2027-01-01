@@ -2620,7 +2620,7 @@ Es una de las 2 fallas de 10.95 que se quedaron sin parche en 10.96. Osmin pidi�
 
 ### 10.98 La llave de firma ya no entra donde corren programas de la base (31 dic 2026)
 
-**Lo siguiente:** entra al unir `claude/aportes` a `main`. En la primera compilación con tu llave hay que mirar que el trabajo **Firmar con tu llave** salga bien. Osmin decide cuándo.
+**Lo siguiente:** probar la r6 en el teléfono. Ya trae las 7 correcciones.
 
 Es la otra falla de 10.95 que se quedó sin parche en 10.96. Osmin pidió intentarla otra vez.
 
@@ -2650,10 +2650,454 @@ Compilar sin tu llave una versión sin anotar sigue permitido, porque ahí no ha
 - **`06-probar-version.sh`** (con el mismo rodeo de 10.96), también con `--aplicar`: todos los parches entran.
 - **Pruebas:** `base` (44), `tramo` (34), `apks` (27), `publicar` (104) y las demás de `pruebas/`, menos `devkit` y `ublock-navegador`, que no tocan nada de esto. También `shellcheck`, `actionlint` y los enlaces.
 
+**Comprobado en GitHub:** Osmin fusionó el pull request 89 y se lanzó la corrida 53035583468 desde `main`, continuando el árbol de la 52891645492. Terminó en 44 minutos. Solo cambió el parche de las extensiones incluidas, **Firmar con tu llave** tardó menos de 1 minuto y los tramos no recibieron la llave.
+
+**Publicado:** con el permiso de Osmin salió como `v159.0.8154.112-r6`. Se bajaron los 2 APK del Release y se revisaron: llevan el mismo certificado que la r5, sus huellas cuadran y las 3 librerías del smallinstall siguen en múltiplos de 16 KB. El smallinstall trae completos los datos de Proxy 0.0.5.1, Tienda 0.2.6 y DevKit 0.2.6, y nada de las versiones anteriores.
+
 **Qué se aprendió:** la primera revisión del pull request 89 falló en una prueba de `base`. `06-probar-version.sh` instalaba `filterdiff` antes de mirar si la versión está anotada, y en GitHub chocó con la prueba `arbol`, que lo instala a la vez. La versión sin anotar se rechazaba igual, pero sin decir cómo anotarla. Ahora mira primero la versión.
 
 **Límites:**
 
-- No se probó en una corrida real de GitHub Actions: esa la lanza Osmin.
+- Nadie ha probado todavía la r6 en un teléfono.
 - Anotar una versión es confiar en ella. Si trae algo malo y nadie lo ve en los enlaces, puede cambiar el navegador que se compila. En GitHub no alcanza la llave, pero en el servidor rentado y en la PC sí podría, porque ahí la llave está en la misma máquina.
 - Los árboles guardados de antes de este cambio no llevan la marca de base sin anotar. Los 4 que quedan salieron de la base anotada, y duran 3 días.
+
+### 10.99 Kiwi NXT Proxy 0.0.5.2: las 2 fallas bajas del Proxy (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue.
+
+Osmin pidió corregir las fallas bajas de 10.95 por grupos. Este es el primero. Las 2 existían en el código. Él vio el plan y aprobó corregir las 2.
+
+| Dónde | Qué cambia |
+|---|---|
+| `fondo.js` | Al abrir el navegador se pone siempre el proxy del perfil activo, o se quita si estaba apagado. Antes se confiaba en el que hubiera quedado, que podía ser el de una revisión a medias |
+| `fondo.js` | Si Android cierra la extensión durante una revisión, eso se arregla antes de atender otra cosa |
+| `pac.js` | Las reglas de prueba caducan solas al minuto |
+| `vps.js` | En el guion de VLESS + REALITY con un proxy comprado, las búsquedas de nombres por UDP van siempre a `1.1.1.1`. Nada más sale directo del VPS |
+
+**Lo que se pierde:** en ese VPS ya no se puede usar otro DNS por UDP, y Cloudflare ve esas búsquedas.
+
+**Un VPS que ya está hecho no cambia solo.** Hay que copiar el guion otra vez y correrlo ahí. Quedó anotado en `extensiones/README.md`. El puente HTTPS no cambia.
+
+**Qué se probó:**
+
+- **`proxy-a-medias` (nueva) y `vps`:** con el código de antes fallan 6 comprobaciones. Con el de ahora pasan todas.
+- **`devkit`:** 509 comprobaciones, en Chromium 159.0.8154.112 de escritorio. También `extensiones`.
+- **La configuración del VPS** con Xray 26.12.31 y 26.12.22 de verdad, en una red aislada: los nombres se encuentran, también si la app pide otro DNS, y a los demás destinos por UDP, también por nombre o IPv6, no les llega nada.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96), `shellcheck` y los enlaces.
+
+**Qué se aprendió:** Chromium guarda en el disco el proxy que pone una extensión, también si es uno de prueba. En cambio, lo de `storage.session` se pierde al cerrar. Una marca de "esto quedó a medias" guardada ahí no sirve si se cierra todo el navegador.
+
+**Límites:**
+
+- El cierre del navegador se imitó: Chromium de escritorio borra la extensión de prueba al reabrir. Falta hacerlo en un teléfono.
+- Si el navegador se cierra a media revisión y se abre antes de un minuto, una pestaña podría cargar con las reglas de prueba en el instante antes de que despierte la extensión.
+- No se probó un VPS rentado, v2rayNG ni un APK compilado. `vps-real.js` no se corrió completo, porque aquí no se pudo bajar mihomo.
+
+### 10.100 Kiwi NXT DevKit 0.2.7: las 4 fallas bajas del DevKit (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue.
+
+Es el segundo grupo de las fallas bajas de 10.95. Las 4 existían en el código y se reprodujeron antes de tocarlo. Osmin vio el plan y lo aprobó. Entre las 2 formas de limpiar el HAR se usó la estricta, que era la recomendada.
+
+| Dónde | Qué cambia |
+|---|---|
+| `cookies.js`, `sesion.js`, `pasar-sesion.js` | **Pasar sesión** solo carga las cookies del sitio abierto. Si el archivo trae de otros sitios, dice cuáles y no las toca |
+| `sesion.js` | La limpieza de antes de cargar tampoco sale del sitio abierto. En un dominio compartido, como `github.io`, no toca los de otras personas |
+| `pagina.js`, `aplicacion.js` | Los datos guardados, IndexedDB, los service workers y **Borrar datos del sitio** quedan atados al sitio de la lista. Si la pestaña ya está en otro, no cambian nada y avisan |
+| `red.js` | El HAR sin claves ya no lleva los valores de las direcciones, lo que va después de `#`, el título ni encabezados fuera de una lista de inofensivos |
+
+**Lo que se pierde:** un archivo con varios sitios se carga sitio por sitio. El HAR sin claves sirve menos para depurar. Con la casilla puesta sale completo, como antes.
+
+**Qué se probó:**
+
+- **`datos-ajenos` (nueva), 28 comprobaciones:** con el código de antes fallan 24. Con el de ahora pasan todas. Desregistrar un service worker ya estaba a salvo: ahí solo cambia el aviso.
+- **`devkit`:** 537 comprobaciones, en Chromium 159.0.8154.112 de escritorio. También `extensiones`.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96), `shellcheck` y los enlaces.
+
+**Qué se aprendió:** una lista de encabezados con claves nunca se completa, porque cada sitio inventa el suyo. Es más seguro listar los inofensivos. Y el sitio se revisa dentro de la página, en el mismo paso que el cambio, para que no quede un hueco entre mirar y hacer.
+
+**Límites:**
+
+- Si la clave es parte de la ruta, o del nombre de un parámetro con valor, sigue en el HAR. El mensaje al guardar pide revisar las rutas.
+- No se probó en un teléfono ni en un APK compilado.
+
+### 10.101 `chrome://proxy`: las 4 fallas bajas de la página de proxy (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue. Este arreglo es del navegador: llega con un APK nuevo.
+
+Es el tercer grupo de las fallas bajas de 10.95. Las 4 existían en el código. Osmin vio el plan y pidió aceptar también los proxies escritos como `socks5://1.2.3.4:1080`.
+
+Todo va en un parche nuevo, `kiwi-proxy-pagina-sin-errores-callados`. El de la base no se tocó.
+
+| Antes | Ahora |
+|---|---|
+| Una lista que no se entendía se guardaba como conexión directa | No se guarda nada, sigue lo que había, y la página marca la casilla y dice cómo escribirlo |
+| Una dirección PAC inválida también, aunque estuviera marcado que no se conectara directo | Igual: se rechaza. Solo se aceptan `https`, `http` y `data`, las que Chromium sabe abrir |
+| De una cadena de proxies solo quedaba el primero | Se guarda y se enseña completa |
+| Un proxy HTTP en **Fallback** se guardaba como SOCKS4 | Cada proxy se guarda con su tipo |
+
+**Lo que se pierde:** una lista con una parte mala se rechaza entera. Antes se guardaba lo que se entendiera.
+
+**Lo que ya se guardó mal no se corrige solo.** Hay que escribirlo otra vez en `chrome://proxy` y tocar **Apply**.
+
+**Qué se probó:**
+
+- **`pagina-proxy` (nueva), 63 comprobaciones:** compila las funciones reales de Chromium 159 y de los parches con piezas simuladas, y abre la página real en Chromium. Sin el parche fallan 40. Con el parche pasan todas, también compilada con clang.
+- **En Chromium 159.0.8154.112 de escritorio**, con un proxy y un sitio de mentira: una lista que no se entiende sale directo al sitio, `socks=` sin tipo habla SOCKS4, y con `http://` delante llega bien al proxy.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 93 de Kiwi NXT entran en la 159. También `shellcheck`, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `extensiones` y `segundo-plano`.
+
+**Qué se aprendió:** guardar la cadena completa sin nada más habría cerrado el navegador al abrir `chrome://proxy`. `ProxyList::ToPacString()` se detiene si encuentra una cadena, así que la página la escribe por su cuenta.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. Las piezas simuladas leen los nombres y las direcciones de forma más simple que Chromium.
+- Una casilla vacía en el modo por tipo sigue saliendo por **Fallback**, o directo si **Fallback** también está vacía. Así funciona Chromium.
+- `publicar` no se corrió: aquí falta `apksigner`, y este cambio no lo toca.
+
+**Qué probar en el teléfono:** escribir en `chrome://proxy` una lista mala y ver el error, poner `socks5://` con un proxy de verdad, y poner una cadena, cerrar la página y volver a abrirla.
+
+### 10.102 Descargar con otra app: el proxy, las cookies y lo que va sin cifrar (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue. Es un cambio del navegador: llega con un APK nuevo.
+
+Es el cuarto grupo de las fallas bajas de 10.95. Las 3 existían en el código, y la de los archivos sin cifrar era más amplia de lo que decía el informe. Solo afectan a quien enciende la opción, que viene apagada.
+
+| Antes | Ahora |
+|---|---|
+| El archivo iba a la otra app aunque hubiera un proxy en el navegador, y esa app no lo usa | Con un proxy puesto, por una extensión o en `chrome://proxy`, se baja en Kiwi NXT |
+| Las cookies iban a cualquier app con el nombre de la elegida | Solo si la firma es la misma que tenía al encender las cookies. Si cambia, se apagan |
+| Solo se quedaba un archivo `http` si lo pedía una página `https` | Se queda todo lo que va sin cifrar en algún paso, y lo que pide una página `http` |
+
+**Interruptor nuevo, pedido por Osmin:** Ajustes > Descargas > **Preguntar si hay un proxy encendido**, apagado de fábrica. Su texto dice que el proxy del navegador no protege la IP en la app de descargas. Encendido, cada archivo muestra un aviso con 2 botones, **Descargar aquí** y **Enviar a la app**. El aviso sale también después de elegir la app en la lista.
+
+**Lo que se pierde:**
+
+- Con un proxy puesto, aunque sea solo para algunos sitios, la otra app no recibe archivos sin ese interruptor.
+- Los archivos de sitios `http`, o de un servidor de casa sin `https`, se bajan siempre en Kiwi NXT.
+- Quien ya mandaba cookies tiene que encenderlo otra vez, porque no había firma guardada. También si la app cambia de llave de firma, que es raro.
+
+**Lo que no cambia:** una VPN del teléfono y el proxy del wifi de Android no cuentan como proxy del navegador.
+
+**Qué se probó:**
+
+- **`otra-app` (nueva), 62 comprobaciones:** compila el código real del parche, el de C++ y el de Java, con piezas simuladas. Con el parche de antes fallan 29. Con el nuevo pasan todas.
+- El Java también compila contra las clases reales de Android 14. Las funciones de Chromium que usa se compararon con las de la 159.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 93 de Kiwi NXT entran en la 159. También pasan `shellcheck` sin avisos, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones` y `pagina-proxy`.
+
+**Qué falló en el camino:** los textos y las claves nuevas quedaron junto a líneas que otros parches usan para ubicarse, y 18 dejaron de entrar. Se movieron. Las 2 claves nuevas están lejos de las demás de Kiwi en `ChromePreferenceKeys.java` por eso.
+
+**Límites:** no se compiló el navegador, no se vio la pantalla de Ajustes dibujada y no se pasó un archivo a una app de verdad. `publicar` no se corrió, porque aquí falta `apksigner`.
+
+**Qué probar en el teléfono:**
+
+1. Con el Proxy conectado, bajar un archivo: debe bajarse en Kiwi NXT.
+2. Encender **Preguntar si hay un proxy encendido** y repetir: debe salir el aviso. Probar los 2 botones.
+3. Apagar el Proxy y repetir: debe ir a la app, sin preguntar.
+4. Encender las cookies, salir de Ajustes y volver: deben seguir encendidas.
+
+### 10.103 Borrar datos y cerrar pestañas al salir (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue. Es un cambio del navegador: llega con un APK nuevo.
+
+Es el quinto grupo de las fallas bajas de 10.95. Las 3 existían en el código. Solo afectan a quien enciende estas opciones, que vienen apagadas.
+
+| Antes | Ahora |
+|---|---|
+| El historial se borraba al abrir, pero cada pestaña que volvía recordaba sus páginas anteriores | Si elegiste borrar el historial, cada pestaña que vuelve olvida las páginas de atrás y de adelante. Se queda en la que muestra |
+| Si Android dejaba vivo el proceso, por ejemplo por una descarga o un sonido, al volver a abrir no siempre se borraba | Se borra cada vez que empieza una sesión, antes de cargar páginas |
+| En ese mismo caso, **Cerrar todas las pestañas al salir** quitaba las pestañas pero dejaba los grupos guardados | Los grupos se van junto con las pestañas |
+
+**Qué cuenta como sesión nueva:** la ventana que se abre es nueva, y no hay otra de Kiwi NXT abierta ni en la lista de aplicaciones recientes. Cambiar de tema, abrir otra ventana, o un enlace de otra app con tu ventana aún en recientes, no borran nada.
+
+**Decisión de Osmin:** las pestañas se quedan abiertas en su página. Para cerrarlas está la otra opción. La pantalla **Borrar datos al salir** ahora lo explica.
+
+**Además:**
+
+- Las pestañas que Chromium archiva por llevar mucho tiempo sin usarse vuelven más tarde que las demás. También olvidan lo anterior.
+- Si lo último abierto era Ajustes u otra pantalla, al deslizar el navegador también se borra.
+- Cerrar una ventana que abrió otra app ya no borra si la tuya sigue en recientes.
+
+**Qué se probó:**
+
+- **`al-salir` (nueva), 39 comprobaciones:** compila el código real de los 2 parches con piezas simuladas. Con los parches de antes fallan 15. Con los nuevos pasan todas.
+- El Java también compila contra las clases reales de Android 14. Las funciones de Chromium se compararon con las de la 159.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 93 de Kiwi NXT entran en la 159. También pasan `shellcheck` sin avisos, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `pagina-proxy` y `otra-app`.
+
+**Qué falló en el camino:** al cambiar el texto de la pantalla, 6 parches que lo usan para ubicarse dejaron de entrar. El texto nuevo va aparte, en su propio párrafo.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. La lista de recientes de la prueba es simulada.
+- La página que muestra cada pestaña se queda guardada, porque así se decidió.
+- Las pestañas de una ventana que no se vuelve a abrir olvidan lo anterior cuando se abra esa ventana, no antes.
+- `publicar` no se corrió: aquí falta `apksigner`, y este cambio no lo toca.
+
+**Qué probar en el teléfono:**
+
+1. Elegir borrar el historial, visitar 3 páginas en una pestaña, cerrar desde recientes y volver a abrir: la pestaña sigue ahí, y el botón de atrás ya no lleva a las anteriores.
+2. Elegir cookies, entrar a un sitio, empezar una descarga larga, cerrar desde recientes y volver a abrir: el sitio pide entrar otra vez.
+3. Encender **Cerrar todas las pestañas al salir**, hacer un grupo y repetir el paso 2: no vuelven ni las pestañas ni el grupo.
+4. Con todo encendido, cambiar al tema oscuro y abrir otra ventana: no se pierde nada.
+5. Abrir un enlace desde otra app con Kiwi NXT cerrado: la página carga bien y la dirección se ve en la barra.
+
+### 10.104 Instalar y manejar extensiones (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue. Es un cambio del navegador: llega con un APK nuevo. También pidió que uBlock Origin se pueda actualizar desde GitHub: falta que apruebe el plan.
+
+Es el sexto grupo de las fallas bajas de 10.95. De las 7, se corrigieron 6.
+
+| Antes | Ahora |
+|---|---|
+| Un archivo elegido con **+ .crx / .zip** se instalaba y encendía al momento | Sale lo que podrá hacer, y se puede cancelar. Al aceptar queda encendida, como antes. También al arrastrar un `.zip` |
+| Una extensión ajena con la identidad de una incluida ocupaba su lugar sin decir nada, y podía leer lo que tenía guardado (eran 2 fallas con la misma causa) | El aviso dice "Cuidado: esto reemplaza a..." y explica el riesgo |
+| El aviso de que una extensión está depurando se escondía con todas | Se esconde solo con Kiwi NXT DevKit y Tamper Dev |
+| En Almacenamiento (ajustes de Android), el botón de borrar los datos de extensiones no hacía nada | Ese botón ya no está. El de borrar todos los datos sigue y sí funciona |
+| Las ventanas de las extensiones decían "Thorium" a los sitios | Dicen lo mismo que Chrome en Android |
+
+**Cómo decide la advertencia:** compara todos los archivos con los de la extensión incluida. Si son los mismos, el aviso es el normal: sirve para recuperar una que quitaste. Si cambia algo, aunque sea un archivo, sale la advertencia. Al cargar una carpeta siempre sale, porque su contenido puede cambiar después.
+
+**Decisiones de Osmin:** esconder el aviso de depuración fue pedido suyo (10.40). Aceptó mostrarlo con las demás extensiones. Reemplazar una incluida se advierte pero no se prohíbe, para poder probar a mano un DevKit nuevo.
+
+**No se corrigió:** una regla de red muy nueva que la consulta de nombres de uBlock no respeta. Casi ningún sitio la usa, y el arreglo toca el camino por el que pasan todas las peticiones. Solo se puede comprobar compilando.
+
+**Archivos:** `kiwi-preguntar-al-instalar`, `kiwi-sin-boton-que-no-borra` y `kiwi-ventanas-de-extension-sin-marca` son nuevos. Cambió `kiwi-sin-aviso-depuracion`.
+
+**Qué se probó:**
+
+- **`instalar-extensiones` (nueva), 54 comprobaciones:** compila el código real con piezas simuladas y usa el contenido real de las 5 extensiones incluidas. Con los parches de antes fallan 38. Con los nuevos pasan todas.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 96 de Kiwi NXT entran en la 159.
+- También pasan `shellcheck` sin avisos, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `ublock`, `pagina-proxy`, `otra-app` y `al-salir`: 446 comprobaciones con las de `instalar-extensiones`.
+- No se corrieron `publicar` (aquí falta `apksigner`) ni las del DevKit: este cambio no las toca.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. Los avisos y el instalador de la prueba son simulados.
+- Si alguien acepta la advertencia, la extensión que entra sí puede leer lo que guardó la otra.
+- Cargar una carpeta cualquiera sigue sin preguntar, como en Chromium. Es para quien programa extensiones.
+
+**Qué probar en el teléfono:**
+
+1. Instalar una `.crx` y un `.zip` con **+ .crx / .zip**: sale el aviso. Cancelar no instala nada. Aceptar la deja encendida.
+2. Quitar Kiwi NXT Proxy e instalar `kiwi-proxy.zip` de la misma versión: aviso normal.
+3. Instalar un DevKit de otra versión: sale la advertencia, y al aceptar funciona.
+4. Abrir el DevKit y Tamper Dev: no sale el aviso de depuración.
+5. Ajustes de Android > Aplicaciones > Kiwi NXT > Almacenamiento > administrar espacio: no está el botón de extensiones, y la pantalla abre bien.
+6. Abrir la ventana de varias extensiones: se ven igual que antes.
+
+### 10.105 uBlock Origin desde GitHub, con preliminares (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`. Va en Kiwi NXT Tienda 0.2.7 y llega con un APK nuevo.
+
+Osmin pidió poder actualizar uBlock Origin desde su GitHub, y bajar las versiones preliminares con una advertencia. Antes la Tienda solo decía que viene con el navegador.
+
+**Cómo quedó:** **Buscar actualizaciones** mira el GitHub de su autor. Si hay una estable más nueva, sale **Actualizar**. Las preliminares están apagadas, y al marcarlas se lee que son de prueba y pueden fallar. La Tienda baja el `.zip`, lo prepara y lo guarda. Se instala con **+ .crx / .zip**. Los pasos están en `extensiones/README.md`.
+
+**Por qué hay que prepararlo:** el `.zip` de GitHub entra como otra extensión, sin los filtros de la persona ni las 2 mejoras de Kiwi NXT. La Tienda le pone la identidad del incluido, las 2 mejoras, su permiso y el aviso de licencia.
+
+**Decisiones:**
+
+- **No se instala sola.** El navegador pregunta siempre (10.104), y esa advertencia de reemplazo es normal con este archivo. La Tienda lo explica.
+- **Si una mejora no entra** en la versión nueva, avisa antes de guardar. uBlock funciona sin ella.
+- **Revisa la huella** SHA-256 que publica GitHub, el nombre y la versión. Si algo no coincide, no guarda nada.
+- **Se agregó volver a la estable**, para quien pruebe una preliminar y no le guste.
+- **Permisos nuevos de la Tienda:** `github.com`, `api.github.com` y `release-assets.githubusercontent.com`, que es donde GitHub guarda los archivos. Solo los usa al tocar los botones.
+
+**Qué se probó:**
+
+- **`devkit/tienda-ublock.js` (nueva), 26 comprobaciones**, con un GitHub simulado y el `.zip` de verdad. Con la versión incluida salen los mismos 671 archivos que arma el navegador. El manifest lleva lo mismo, con unas líneas en otro orden.
+- **Contra el GitHub real**, en Chromium de escritorio: leyó las versiones (estable 1.78.2 y preliminar 1.78.3b5), bajó la preliminar y rechazó una huella equivocada.
+- **La 1.78.3b5 real, ya preparada**, pasa las 13 comprobaciones de `ublock-navegador` en Chrome 138. Las 2 mejoras entran.
+- También pasan `devkit` completo, `ublock`, `ublock-navegador`, `extensiones` e `instalar-extensiones` (686 comprobaciones), `shellcheck`, los enlaces y `06-probar-version.sh` con el rodeo de 10.96.
+- `publicar` no se corrió (falta `apksigner`): este cambio no la toca.
+
+**Qué falló en el camino:** `tienda.js` esperaba la lista sin GitHub y se puso al día.
+
+**Límites:** no se probó en Kiwi NXT ni en un teléfono. GitHub limita cuántas veces se le pregunta por hora desde una misma red: si se pasa, la Tienda dice que no contestó.
+
+**Qué probar en el teléfono:**
+
+1. Marcar **Ver versiones preliminares**, bajar una e instalarla con **+ .crx / .zip**: sale la advertencia, y al aceptar siguen tus filtros.
+2. Cerrar y abrir el navegador: sigue la preliminar.
+3. Quitar la marca, **Volver a la** estable e instalarla.
+4. Que **Abrir Extensiones** abra la página.
+
+### 10.106 El ruido contra el rastreo (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y si sigue el octavo y último grupo. Es un cambio del navegador: llega con un APK nuevo.
+
+Es el séptimo grupo de las fallas bajas de 10.95. De las 4, se corrigieron 2. Las otras 2 quedan como límite conocido, por decisión de Osmin.
+
+| Antes | Ahora |
+|---|---|
+| Con Privacidad Kiwi, si apagabas el ruido y lo volvías a encender, las pestañas abiertas seguían con la regla normal de las llamadas (WebRTC) | Se enteran al momento, y las llamadas nuevas van solo a través de servidores |
+| Al ir de un sitio a otro, el ruido del segundo le llegaba un momento antes a la página que dejabas | Solo lo recibe la página nueva, cuando entra |
+
+**Cómo quedó:** la vista de la página nueva guarda su ruido y lo usa cuando esa página entra. Las demás vistas de la pestaña, que son de marcos de otros sitios, lo reciben después, cuando la página vieja ya salió. Helium tiene hoy el mismo aviso adelantado.
+
+**Páginas guardadas para el botón Atrás:** no reciben los avisos de ajustes. Por eso se descartan cuando cambia la regla de las llamadas. Lo único que se nota es que esa vez Atrás vuelve a cargar la página.
+
+**No se corrigió:** el ruido del sonido y el de las medidas. Sirven contra rastreadores comunes, pero no frenan a un sitio que se proponga quitarlos. Hacerlos más fuertes podía romper páginas, y el mismo dato sale por otros caminos del navegador. Está explicado en `docs/PARCHES-HELIUM.md`, sección 3.
+
+**Archivos:** `kiwi-perfil-al-volver-a-encender` y `kiwi-ruido-solo-al-destino`, nuevos, en `helium/core/noise/`.
+
+**Qué se probó:**
+
+- **`ruido` (nueva), 40 comprobaciones:** compila el código real con piezas simuladas. Con los parches de antes fallan 19. Con los nuevos pasan todas.
+- **Otros caminos que se intentaron:** que las 2 páginas compartan vista, que el destino no lleve ruido, un documento que la página vieja hace ella misma, los marcos de otros sitios, otra navegación que empieza antes de que termine la primera, y volver con Atrás.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 98 de Kiwi NXT entran en la 159.
+- También pasan `shellcheck` sin avisos, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `ublock`, `pagina-proxy`, `otra-app`, `al-salir` e `instalar-extensiones`: 486 comprobaciones con las de `ruido`.
+- No se corrieron `publicar` (aquí falta `apksigner`) ni las del DevKit: este cambio no las toca.
+
+**Qué falló en el camino:** la primera idea era mandar el ruido solo a la vista de la página nueva. No alcanzaba cuando las 2 páginas comparten vista, así que ahora se guarda hasta que la nueva entra.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. El orden de los avisos se revisó leyendo el código de Chromium, y la prueba lo simula.
+- Una llamada que ya está en curso no cambia al encender el ruido: hay que colgar y volver a llamar.
+
+**Qué probar en el teléfono:**
+
+1. Con un proxy y Privacidad Kiwi, abrir una página que muestre la dirección de WebRTC. Apagar el ruido, encenderlo y repetir la medida sin recargar: no sale tu dirección real.
+2. En una página que mida la huella del canvas, entrar, ir a otro sitio y volver con Atrás: la huella de cada sitio se mantiene.
+3. Abrir una página con marcos de otros sitios, como un video de YouTube dentro de un blog: todo carga igual.
+
+### 10.107 Actualizaciones, reproductor, panel lateral y píldora de lectura (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`. Es un cambio del navegador: llega con un APK nuevo. Este es el octavo y último grupo de las fallas bajas de 10.95. Las medias siguen aparte.
+
+| Antes | Ahora |
+|---|---|
+| Buscar actualizaciones usaba la conexión de Android, que no pasa por el proxy del navegador | Usa la red del navegador, con su proxy y su DNS seguro. Si el proxy falla, dice que no pudo y no pregunta por otro lado |
+| El reproductor con gestos, al tomar el video solo, le decía a la página que la habían tocado | Le da un permiso que solo sirve para la pantalla completa y que se acaba con esa orden |
+| En el panel lateral, un nombre de sitio muy largo perdía el final, que es la parte que dice de quién es | Se corta por el principio, también cuando ocupa el lugar del título |
+| **Nombre del sitio al leer** no salía en páginas `blob:` ni `about:blank` | Sale, sin candado. En `blob:` dice qué sitio la hizo. El panel lateral dice lo mismo |
+
+**Cómo quedó:**
+
+- **Actualizaciones:** la búsqueda automática cada 15 días sigue igual (10.42). Cambia lo que decía 10.42 de su privacidad: ya no usa la conexión de Android. GitHub ve el mismo nombre de navegador que cualquier página, y no uno que diga Kiwi NXT. Siguen sin ir cookies.
+- **Reproductor:** los botones que sí tocas, como pausa o la ventana flotante, siguen contando como toque.
+- **Píldora:** en las páginas `data:`, `file:` y parecidas dice solo el tipo de dirección, porque el resto lo puede escribir la página. No sale en las páginas del navegador, de las extensiones ni de las herramientas de desarrollo.
+
+**Archivos:** `kiwi-buscar-actualizaciones`, `reproductor-con-gestos`, `kiwi-tira-lateral-de-pestanas` y `kiwi-pildora-al-leer`.
+
+**Qué se probó:**
+
+- **`interfaz` (nueva), 38 comprobaciones:** compila el código real de los 4 parches con piezas simuladas. Con los parches de antes fallan 19. Con los nuevos pasan todas.
+- **El permiso de pantalla completa,** en Chromium de escritorio con una página de prueba: el video entra, y la página no queda como tocada, ni siquiera cuando impide que el video entre. Ahí se usó la forma en que Chromium ya presta ese permiso entre páginas, no nuestro código.
+- **Otros caminos que se intentaron:** que la página cambie de video muchas veces, que se vaya a la mitad, buscar desde Incógnito, sin perfil o con el proxy caído, una respuesta que no es la lista, y nombres falsos dentro de direcciones `blob:`, `about:` y `data:`.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 98 de Kiwi NXT entran en la 159.
+- También pasan `shellcheck` sin avisos, los enlaces y las pruebas `actualizaciones`, `ruido`, `al-salir`, `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `ublock`, `pagina-proxy`, `otra-app` e `instalar-extensiones`: 542 comprobaciones con las de `interfaz`.
+- No se corrieron `publicar` (aquí falta `apksigner`) ni las del DevKit: este cambio no las toca.
+
+**Qué falló en el camino:** la primera idea para el reproductor era no avisar de un toque solo cuando el video ya estaba en pantalla completa. No aguantaba, porque la página puede impedir que el video entre. Por eso el permiso aparte, que obliga a tocar 8 archivos más de Chromium.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. Lo que más puede fallar al compilar es el reproductor y la consulta de actualizaciones, que ahora tienen partes nuevas en C++.
+- Si el proxy pide contraseña y el navegador todavía no la tiene, la búsqueda de actualizaciones puede fallar. Se puede repetir después de abrir una página.
+- El panel con miniaturas muestra solo el título, como antes, y el título lo escribe la página.
+
+**Qué probar en el teléfono:**
+
+1. **Ajustes > Acerca de > Buscar actualizaciones**, sin proxy y con uno puesto. Con el proxy apagado en el otro extremo, tiene que decir que no pudo.
+2. El reproductor con gestos en YouTube y en otro sitio de videos: que tome el video solo, que salgan sus controles, y que pausa y ventana flotante respondan. También al pasar al siguiente video de una lista y con anuncios.
+3. El panel lateral con sitios de nombre corto y largo, y una pestaña de Ajustes.
+4. **Nombre del sitio al leer** en una página normal, en una `blob:` y en una `about:blank` con contenido largo.
+
+### 10.108 Las llamadas con un proxy, y Kiwi NXT Proxy 0.0.6 (1 ene 2027)
+
+Tres fallas medias de la revisión de 10.95. Las tres existían en el código y están en la r6. Con estas hay 39 de 45 corregidas.
+
+| Parte | Qué cambia |
+|---|---|
+| Llamadas de los sitios (WebRTC) | Si hay un proxy de `chrome://proxy` o de una extensión, solo pasan por servidores. Antes podían mostrar la dirección de verdad aunque el proxy estuviera puesto |
+| Kiwi NXT Proxy, al revisar la red o un servidor | Mientras dura la revisión, los sitios que se visitan sin proxy solo los puede pedir la extensión. En otra pestaña no abren |
+| Kiwi NXT Proxy, guion del VPS | El puente se instala con una configuración más cerrada |
+
+**Lo que decidió Osmin:**
+
+- **Un interruptor para las llamadas:** en **Protección contra el rastreo > Avanzado** está **Proteger las llamadas cuando hay un proxy**, encendido de fábrica. Quien no logre conectar sus llamadas lo puede apagar, y ahí dice el riesgo que asume. Apagado, vale lo elegido en **Lo que ven las llamadas**, aunque una extensión pida otra cosa: si no, con Kiwi NXT Proxy conectado el interruptor no serviría. Con el perfil **Privacidad Kiwi** las llamadas se protegen siempre, y el interruptor sale encendido y sin poderse tocar.
+- **La versión 0.0.6:** tiene tres números, como la Tienda y el DevKit. El tema de colores, las letras y los tamaños ya eran el mismo archivo en las tres.
+
+**Quien ya tiene un VPS de puente** tiene que copiar otra vez el guion y correrlo ahí, porque la extensión no puede cambiar un servidor que ya está hecho. Lo dicen sus **Guías** y `extensiones/README.md`.
+
+**Archivos:** `helium/core/network/kiwi-llamadas-con-proxy` (nuevo) y `extensiones/kiwi-proxy/`. La extensión pide un permiso nuevo, `declarativeNetRequest`. No muestra un aviso distinto, porque ya tenía acceso a todos los sitios.
+
+**Qué se probó:**
+
+- **`llamadas` (nueva), 22 comprobaciones:** compila el código real del parche con piezas simuladas. Con los parches de antes fallan 15. Con los nuevos pasan todas.
+- **`devkit/solo-la-extension` (nueva), 16 comprobaciones** en un Chromium de verdad: una página intenta llegar a un sitio que se está revisando, con pedidos, imágenes, marcos, ventanas, enlaces, WebSocket y trabajadores. Con la extensión de antes llegaba. Ahora no, ni con un perfil conectado ni con otro proxy en el navegador. Si la revisión se corta a la mitad, no queda nada bloqueado.
+- **`devkit/vps-real`** con Caddy 2.11.9 y su módulo de proxy, compilados aquí: el puente conecta, no deja entrar a su red interna y su panel está apagado. Xray y mihomo no se probaron.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 99 de Kiwi NXT entran en la 159.
+- **Resto:** `shellcheck` sin avisos, 208 enlaces sin rotos, 620 comprobaciones de `pruebas/` y 325 del Proxy, la Tienda y el tema en `devkit`, sin fallas.
+- No se corrieron `publicar` (aquí falta `apksigner`), `apks`, `servidor`, `capturas`, `ublock-navegador` ni las pruebas propias del DevKit: este cambio no las toca.
+
+**Qué falló en el camino:**
+
+- La primera versión dejaba abrir en una pestaña los sitios que se están revisando. Una página podía aprovecharlo abriendo ella la ventana, así que ahora tampoco abren.
+- El parche de las llamadas pedía los ajustes de una forma que Chromium no permite en ese archivo. `06-probar-version.sh` no ve eso, porque solo revisa que el parche entre. Se vio leyendo el código original.
+- La prueba de UDP de **Revisar mi red** habría dicho que la red bloquea el UDP cuando lo que lo frena es la protección nueva. Con otro proxy puesto ahora dice que no se puede saber.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono.
+- El proxy de la red Wi-Fi de Android y las VPN no encienden la protección de las llamadas: el navegador no los ve en ese ajuste.
+- Con un proxy puesto, las llamadas directas entre dos personas pueden no conectar. Para eso está el interruptor.
+- **En Incógnito, el proxy de una extensión no se usa** si no se le da permiso. Así es Chromium y no cambió, pero no estaba escrito en ningún lado. Ya lo dice `extensiones/README.md`.
+
+**Qué probar en el teléfono:**
+
+1. Con Kiwi NXT Proxy conectado, una página de fugas de WebRTC: no tiene que salir tu dirección. Repetir con un proxy de `chrome://proxy` y sin la extensión.
+2. Con la misma página abierta, conectar y desconectar el proxy, y recargarla cada vez.
+3. Apagar **Proteger las llamadas cuando hay un proxy** y hacer una llamada en un sitio, con el proxy puesto. Después volver a encenderlo.
+4. Elegir el perfil **Privacidad Kiwi**: el interruptor tiene que verse encendido y gris.
+5. **Revisar mi red** con el proxy conectado, mientras otra pestaña carga páginas. Al terminar, todo tiene que abrir normal.
+6. Que al actualizar el APK, Kiwi NXT Proxy siga encendida, en la versión 0.0.6 y con tus servidores.
+
+### 10.109 El script que prueba los APK no confía en los nombres que trae el APK (1 ene 2027)
+
+Las 2 fallas medias de `scripts/11-probar-apk.sh` de la revisión de 10.95. Con estas hay 41 de 45 corregidas.
+
+**Qué pasaba:** el script lee del APK el nombre del paquete y el de su pantalla principal, y los usa en órdenes de `adb shell`. Un APK preparado por otra persona podía traer ahí una orden escondida, y el equipo conectado la ejecutaba. Afectaba a quien probara con el script un APK ajeno, no a quien usa el navegador.
+
+**Qué cambia:**
+
+- Si el nombre del paquete no es válido, el script se detiene con código 2 antes de hablar con el equipo. De paso, ese nombre ya no puede poner un SHA-256 falso en el informe.
+- Todo lo que se manda por `adb shell` va entre comillas, así que el equipo lo lee como texto. De paso, abre bien las pantallas con `$` en el nombre, que es válido.
+
+**Qué se probó:** `probar-apk`, 45 comprobaciones, 12 de ellas nuevas. El equipo simulado ahora junta las palabras y las pasa por un `sh`, como el de verdad. Se intentó con `;`, `$( )`, comillas, saltos de línea, espacios, un guion al principio y un nombre vacío. Con el script de antes fallan 10 y con el nuevo pasan todas. `shellcheck` y los enlaces también pasan. No se corrió con un teléfono ni con un emulador real.
+
+**Otros sitios revisados:** `scripts/12-capturas.py` y los scripts de **Capturas** usan el nombre de paquete fijo de Kiwi NXT o el que escribe la persona, no uno que venga del APK. No se cambiaron.
+
+### 10.110 Dibujos con ruido fuerte, pantalla común y texto que se ajusta al zoom (1 ene 2027)
+
+La última falla media de la revisión de 10.95 (con esta hay 42 de 45 corregidas) y 2 mejoras que pidió Osmin. Quedan 3 bajas que se dejaron a propósito.
+
+**Qué cambió**
+
+- **Dibujos (`helium/core/noise/kiwi-dibujos-reforzados`).** Se suma un ruido propio al de Helium, que queda sin tocar por si ellos lo mejoran. Con el perfil **Helium** solo actúa en Incógnito. Con **Privacidad Kiwi** actúa en Incógnito y en las pestañas normales. Ningún color cambia más de 4 de 255 en total. Vale también para lo que se lee de WebGL y WebGPU donde ya había ruido.
+- **Pantalla (`helium/core/noise/kiwi-pantalla-comun`).** Solo con Privacidad Kiwi. El ancho queda igual y el largo sube a una medida común, elegida por sitio: 360 × 740 se ve como 360 × 780, 360 × 800 o 360 × 804. Nunca baja. En pantalla completa se ve la real, para no cortar los videos. No se usó 16:9, porque habría que decir una pantalla menor que la parte visible de la página, y esa contradicción delata más.
+- **Texto al zoom (`helium/ui/kiwi-texto-al-zoom`).** Ajustes > Accesibilidad > **Ajustar el texto al hacer zoom**, apagado de fábrica. Al soltar los dedos, los párrafos, los botones y las cajas de texto se angostan a lo que se ve. Al alejar, la página vuelve a como estaba. No toca barras fijas, tablas ni código. La idea es de Kiwi Browser (`text_rewrap`), y el código es nuevo: el original, probado en Chromium, perdía el lugar de la lectura y escondía las barras fijas.
+
+**Qué se corrió**
+
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 102 de Kiwi NXT entran en la 159.
+- **`dibujos` (nueva), 35 comprobaciones** con el código real de los parches. Sin este parche fallan 9. Las pestañas normales con Helium dan exactamente los mismos puntos que antes.
+- **`pantalla` (nueva), 18 comprobaciones**, con más de 47,000 combinaciones de pantalla, densidad y sitio.
+- **`devkit/texto-al-zoom` (nueva), 52 comprobaciones** en un Chromium de verdad con 2 dedos simulados y 6 tipos de página. Se corrió 3 veces seguidas sin fallas.
+- La clase de Java nueva compila con piezas simuladas, no corre con el ajuste apagado ni en páginas internas, y entrega el mismo script que se probó.
+
+**Qué falta comprobar**
+
+- Nada de esto se compiló con Chromium completo ni se probó en un teléfono. Ahí hay que ver el interruptor, un zoom en páginas largas, un video en pantalla completa con Privacidad Kiwi y un editor de fotos.
+
+**Límites**
+
+- El ruido de los dibujos no es un candado: un sitio que lo busque a propósito puede notar que hay ruido, y eso solo pasa en Incógnito o con Privacidad Kiwi.
+- El texto al zoom cambia la página, así que un sitio puede notarlo. Por eso viene apagado. Si el sitio se redibuja mientras hay zoom, el ajuste vuelve con el siguiente gesto.
+- Si un sitio no deja hacer zoom, hay que encender también **Forzar habilitación de zoom**.
+
+**Qué se aprendió**
+
+- Medir la página justo después de soltar los dedos engaña: puede seguir deslizándose. El ajuste y la prueba esperan a que pare.

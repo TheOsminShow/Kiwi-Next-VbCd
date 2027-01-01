@@ -1,0 +1,75 @@
+description: Kiwi NXT - quita de Ajustes de Android > Kiwi NXT > Almacenamiento el boton para borrar los datos de las extensiones. Decia que los borraba para siempre, pero no hacia nada: la base trae esa llamada apagada. El de borrar todos los datos sigue igual y si funciona.
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/layout/manage_space_activity.xml
++++ b/chrome/android/java/res/layout/manage_space_activity.xml
+@@ -94,17 +94,5 @@
+             android:id="@+id/clear_all_data"
+             android:text="@string/storage_management_clear_all_data_button"
+                 style="@style/ManageSpaceActivityButton" />
+-
+-        <!-- ======== Extension storage info ======== -->
+-        <TextView
+-            android:id="@+id/all_extension_description"
+-            android:text="@string/storage_management_extension_storage_description"
+-            android:paddingTop="12dp"
+-            style="@style/ManageSpaceActivityExplanationTextView" />
+-
+-        <Button
+-            android:id="@+id/clear_extension_data"
+-            android:text="@string/storage_management_clear_all_extension_button"
+-                style="@style/ManageSpaceActivityButton" />
+     </LinearLayout>
+ </ScrollView>
+\ No newline at end of file
+--- a/chrome/android/java/src/org/chromium/chrome/browser/site_settings/ManageSpaceActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/site_settings/ManageSpaceActivity.java
+@@ -41,7 +41,6 @@
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.profiles.ProfileManager;
+ import org.chromium.chrome.browser.settings.SettingsNavigationFactory;
+-import org.chromium.chrome.browser.ui.extensions.ExtensionActionsBridge;
+ import org.chromium.chrome.browser.ui.searchactivityutils.SearchActivityPreferencesManager;
+ import org.chromium.components.browser_ui.settings.SettingsNavigation;
+ import org.chromium.components.browser_ui.site_settings.AllSiteSettings;
+@@ -70,7 +69,6 @@
+     private Button mClearUnimportantButton;
+     private Button mManageSiteDataButton;
+     private Button mClearAllDataButton;
+-    private Button mClearExtensionDataButton;
+     // Stored for testing.
+     private @Nullable AlertDialog mUnimportantDialog;
+ 
+@@ -111,9 +109,6 @@
+ 
+         mClearAllDataButton = findViewById(R.id.clear_all_data);
+         mClearAllDataButton.setOnClickListener(this);
+-
+-        mClearExtensionDataButton = findViewById(R.id.clear_extension_data);
+-        mClearExtensionDataButton.setOnClickListener(this);
+         super.onCreate(savedInstanceState);
+ 
+         BrowserParts parts =
+@@ -301,21 +296,6 @@
+             builder.setTitle(R.string.storage_management_reset_app_dialog_title);
+             builder.setMessage(R.string.storage_management_reset_app_dialog_text);
+             builder.create().show();
+-        } else if (view == mClearExtensionDataButton) {
+-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+-            builder.setPositiveButton(
+-                    R.string.ok,
+-                    new DialogInterface.OnClickListener() {
+-                        @Override
+-                        public void onClick(DialogInterface dialog, int id) {
+-                            Profile profile = ProfileManager.getLastUsedRegularProfile();
+-                            // ExtensionActionsBridge.get(profile).clearExtensionData();
+-                        }
+-                    });
+-            builder.setNegativeButton(R.string.cancel, null);
+-            builder.setTitle(R.string.storage_management_extension_reset_app_dialog_title);
+-            builder.setMessage(R.string.storage_management_extension_reset_app_dialog_text);
+-            builder.create().show();
+         }
+     }
+ 

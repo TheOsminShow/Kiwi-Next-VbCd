@@ -1,0 +1,367 @@
+description: Kiwi NXT - chrome://proxy ya no deja al navegador sin proxy sin decirlo. En la pagina de la base (Cromite), una lista o una direccion PAC que no se entendia se guardaba como conexion directa, una cadena de proxies perdia todos menos el primero, y un proxy HTTP en "Fallback" se guardaba como SOCKS4. Ahora, si algo no se entiende, no se guarda nada: sigue lo que habia y la pagina dice que casilla corregir. Las cadenas se guardan y se ensenan completas, y cada proxy se guarda con su tipo. Tambien acepta los proxies escritos como direccion: socks5://1.2.3.4:1080. Lo que ya se guardo mal hay que escribirlo otra vez.
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/resources/proxy_config.css
++++ b/chrome/browser/resources/proxy_config.css
+@@ -59,3 +59,13 @@
+   width: 95%;
+   height: 4em;
+ }
++
++/* Kiwi NXT: what was not understood. */
++#apply-error {
++  color: #c5221f;
++  font-weight: bold;
++}
++
++[aria-invalid] {
++  outline: 2px solid #c5221f;
++}
+--- a/chrome/browser/resources/proxy_config.html
++++ b/chrome/browser/resources/proxy_config.html
+@@ -66,6 +66,7 @@
+             <input type="checkbox" id="reverse-bypass" name="reverse-bypass"><label for="reverse-bypass">Reverse the meaning of bypass rules</label>
+           </div>
+       </div>
++      <p id="apply-error" role="alert" hidden></p>
+       <button id="apply">Apply</button>
+       <button id="clear">Clear</button>
+       <div class="section-container">
+--- a/chrome/browser/resources/proxy_config.js
++++ b/chrome/browser/resources/proxy_config.js
+@@ -95,6 +95,32 @@
+       $('extension-controlled').hidden = !controlled;
+     },
+ 
++    // Kiwi NXT: a box could not be understood and nothing was saved. What the user
++    // wrote stays there to be corrected.
++    onApplyError: function(id) {
++      var box = $(id);
++      var error = $('apply-error');
++      error.textContent = 'Nothing was saved, and your previous settings are still in use. ' +
++          (id == kIdPacURL ?
++               'The PAC URL must start with https://, http:// or data:.' :
++           box.value.trim() ?
++               'The marked box has something that is not a proxy. Write each one as ' +
++               'SOCKS5 1.2.3.4:1080 or socks5://1.2.3.4:1080, separated by semicolons. ' +
++               'Use PROXY or http:// for an HTTP proxy. The username and password do not go here.' :
++               'Write at least one proxy, or choose Direct.');
++      box.after(error);
++      error.hidden = false;
++      box.setAttribute('aria-invalid', 'true');
++      box.focus();
++      this.toggleButtons_(false);
++    },
++
++    clearApplyError_: function() {
++      $('apply-error').hidden = true;
++      document.querySelectorAll('[aria-invalid]').forEach(
++          (box) => box.removeAttribute('aria-invalid'));
++    },
++
+     /**
+      * Updates the UI to reflect the current state. The state transitions are
+      * sent by the browser controller (ProxyConfigMessageHandler):
+@@ -129,6 +155,7 @@
+         this.currentConfig = state.config;
+       }
+ 
++      this.clearApplyError_();
+       this.renderConfig_();
+ 
+       this.toggleButtons_(false);
+@@ -245,6 +272,7 @@
+      * Apply the configuration currently displayed.
+      */
+     onApply_: function() {
++      this.clearApplyError_();
+       var config = this.serializeConfig_();
+ 
+       // disable buttons; will be enabled back when UI receives a state update
+@@ -275,6 +303,7 @@
+      * Reset currently displayed configuration to the last known configuration in use.
+      */
+     onReset_: function() {
++      this.clearApplyError_();
+       this.renderConfig_();
+     }
+   };
+--- a/chrome/browser/ui/webui/proxy_config_ui.cc
++++ b/chrome/browser/ui/webui/proxy_config_ui.cc
+@@ -27,6 +27,7 @@
+ #include "base/logging.h"
+ #include "base/lazy_instance.h"
+ #include "base/memory/ref_counted.h"
++#include "base/strings/string_split.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/values.h"
+@@ -47,6 +48,10 @@
+ #include "content/public/browser/web_ui.h"
+ #include "content/public/browser/web_ui_data_source.h"
+ #include "content/public/browser/web_ui_message_handler.h"
++#include "net/base/proxy_chain.h"
++#include "net/base/proxy_server.h"
++#include "net/base/proxy_string_util.h"
++#include "net/proxy_resolution/proxy_list.h"
+ 
+ #include "url/gurl.h"
+ 
+@@ -56,6 +61,57 @@
+ 
+ namespace {
+ 
++// Kiwi NXT: reads what the user wrote in a box. Each proxy is written as in a PAC
++// script ("SOCKS5 1.2.3.4:1080"), as an address ("socks5://1.2.3.4:1080") or as a
++// chain ("[https://in.example:443 socks5://out.example:1080]"). Returns false if
++// any part can't be understood: ProxyList::SetFromPacString() skips that part and
++// connects directly when nothing is left.
++bool ReadProxyList(const std::string& text, net::ProxyList* proxies) {
++  for (const auto& entry :
++       base::SplitStringPiece(text, ";", base::TRIM_WHITESPACE,
++                              base::SPLIT_WANT_NONEMPTY)) {
++    // The saved rules use these characters as separators.
++    if (entry.find_first_of(",=\r\n") != std::string_view::npos) {
++      return false;
++    }
++    const net::ProxyChain chain =
++        entry.front() != '[' && entry.find("://") != std::string_view::npos
++            ? net::ProxyUriToProxyChain(entry, net::ProxyServer::SCHEME_INVALID)
++            : net::PacResultElementToProxyChain(entry);
++    if (!chain.IsValid()) {
++      return false;
++    }
++    proxies->AddProxyChain(chain);
++  }
++  return !proxies->IsEmpty() ||
++         base::TrimWhitespaceASCII(text, base::TRIM_ALL).empty();
++}
++
++// Kiwi NXT: the opposite, for the page. ProxyList::ToPacString() stops the
++// browser if there is a chain.
++std::string WriteProxyList(const net::ProxyList& proxies) {
++  std::string text;
++  for (const auto& chain : proxies.AllChains()) {
++    if (!text.empty()) {
++      text += ";";
++    }
++    if (chain.is_direct()) {
++      text += "DIRECT";
++    } else if (!chain.is_multi_proxy()) {
++      text += net::ProxyServerToPacResultElement(chain.First());
++    } else {
++      std::string servers;
++      for (const auto& server : chain.proxy_servers()) {
++        servers += servers.empty() ? "" : " ";
++        servers += server.is_http() ? "http://" : "";
++        servers += net::ProxyServerToProxyUri(server);
++      }
++      text += "[" + servers + "]";
++    }
++  }
++  return text;
++}
++
+ // This class receives javascript messages from the renderer.
+ // Note that the WebUI infrastructure runs on the UI thread, therefore all of
+ // this class's public methods are expected to run on the UI thread.
+@@ -100,6 +156,9 @@
+ 
+   void apply(const net::ProxyConfig& config);
+ 
++  // Kiwi NXT: tells the page which box has the problem. Nothing is saved.
++  void RejectBox(const char* box);
++
+   void NotifyExtensionControl();
+ 
+   base::WeakPtrFactory<ProxyConfigMessageHandler> weak_ptr_factory_{this};
+@@ -181,15 +240,15 @@
+     case net::ProxyConfig::ProxyRules::Type::PROXY_LIST:
+       type = "list";
+ 
+-      state.SetByDottedPath("config.rules.single_proxies", base::Value(omitDirect(rules.single_proxies.ToPacString())));
++      state.SetByDottedPath("config.rules.single_proxies", base::Value(omitDirect(WriteProxyList(rules.single_proxies))));
+       break;
+     case net::ProxyConfig::ProxyRules::Type::PROXY_LIST_PER_SCHEME:
+       type = "list_per_scheme";
+ 
+-      state.SetByDottedPath("config.rules.proxies_for_http", base::Value(omitDirect(rules.proxies_for_http.ToPacString())));
+-      state.SetByDottedPath("config.rules.proxies_for_https", base::Value(omitDirect(rules.proxies_for_https.ToPacString())));
+-      state.SetByDottedPath("config.rules.proxies_for_ftp", base::Value(omitDirect(rules.proxies_for_ftp.ToPacString())));
+-      state.SetByDottedPath("config.rules.fallback_proxies", base::Value(omitDirect(rules.fallback_proxies.ToPacString())));
++      state.SetByDottedPath("config.rules.proxies_for_http", base::Value(omitDirect(WriteProxyList(rules.proxies_for_http))));
++      state.SetByDottedPath("config.rules.proxies_for_https", base::Value(omitDirect(WriteProxyList(rules.proxies_for_https))));
++      state.SetByDottedPath("config.rules.proxies_for_ftp", base::Value(omitDirect(WriteProxyList(rules.proxies_for_ftp))));
++      state.SetByDottedPath("config.rules.fallback_proxies", base::Value(omitDirect(WriteProxyList(rules.fallback_proxies))));
+       break;
+     default:
+      NOTREACHED();
+@@ -288,8 +347,15 @@
+ 
+   if (const std::string* pacURL = config.FindString("pac_url")) {
+     std::optional<bool> pacMandatory = config.FindBool("pac_mandatory");
+-    auto proxyConfig = net::ProxyConfig::CreateFromCustomPacURL(
+-                                GURL(*pacURL));
++    const GURL pac_gurl(*pacURL);
++    // Kiwi NXT: an invalid URL would be saved as a direct connection. These are
++    // the schemes that PacFileFetcherImpl accepts.
++    if (!pac_gurl.is_valid() ||
++        !(pac_gurl.SchemeIsHTTPOrHTTPS() || pac_gurl.SchemeIs("data"))) {
++      RejectBox("pac-url");
++      return;
++    }
++    auto proxyConfig = net::ProxyConfig::CreateFromCustomPacURL(pac_gurl);
+     proxyConfig.set_pac_mandatory(pacMandatory.value_or(false));
+     apply(proxyConfig);
+     return;
+@@ -311,7 +377,11 @@
+       if (single_proxies == nullptr)
+         return;
+       proxyConfig.proxy_rules().type = net::ProxyConfig::ProxyRules::Type::PROXY_LIST;
+-      proxyConfig.proxy_rules().single_proxies.SetFromPacString(*single_proxies);
++      if (!ReadProxyList(*single_proxies, &proxyConfig.proxy_rules().single_proxies) ||
++          proxyConfig.proxy_rules().single_proxies.IsEmpty()) {
++        RejectBox("single-proxies");
++        return;
++      }
+       readBypass = true;
+   } else if (*type == "list_per_scheme") {
+       const std::string* http = rules->FindString("proxies_for_http");
+@@ -320,14 +390,30 @@
+       const std::string* fallback = rules->FindString("fallback_proxies");
+ 
+       proxyConfig.proxy_rules().type = net::ProxyConfig::ProxyRules::Type::PROXY_LIST_PER_SCHEME;
+-      if (http)
+-        proxyConfig.proxy_rules().proxies_for_http.SetFromPacString(*http);
+-      if (https)
+-        proxyConfig.proxy_rules().proxies_for_https.SetFromPacString(*https);
+-      if (ftp)
+-        proxyConfig.proxy_rules().proxies_for_ftp.SetFromPacString(*ftp);
+-      if (fallback)
+-        proxyConfig.proxy_rules().fallback_proxies.SetFromPacString(*fallback);
++      auto& per_scheme = proxyConfig.proxy_rules();
++      if (http && !ReadProxyList(*http, &per_scheme.proxies_for_http)) {
++        RejectBox("http-proxies");
++        return;
++      }
++      if (https && !ReadProxyList(*https, &per_scheme.proxies_for_https)) {
++        RejectBox("https-proxies");
++        return;
++      }
++      if (ftp && !ReadProxyList(*ftp, &per_scheme.proxies_for_ftp)) {
++        RejectBox("ftp-proxies");
++        return;
++      }
++      if (fallback && !ReadProxyList(*fallback, &per_scheme.fallback_proxies)) {
++        RejectBox("fallback-proxies");
++        return;
++      }
++      if (per_scheme.proxies_for_http.IsEmpty() &&
++          per_scheme.proxies_for_https.IsEmpty() &&
++          per_scheme.proxies_for_ftp.IsEmpty() &&
++          per_scheme.fallback_proxies.IsEmpty()) {
++        RejectBox("http-proxies");
++        return;
++      }
+       readBypass = true;
+   } else if (*type == "direct") {
+       proxyConfig.proxy_rules().type = net::ProxyConfig::ProxyRules::Type::EMPTY;
+@@ -356,6 +442,11 @@
+   apply(proxyConfig);
+ }
+ 
++void ProxyConfigMessageHandler::RejectBox(const char* box) {
++  web_ui()->CallJavascriptFunctionUnsafe(
++      "ProxyConfigView.getInstance().onApplyError", base::Value(box));
++}
++
+ void ProxyConfigMessageHandler::apply(const net::ProxyConfig& proxyConfig) {
+   if (proxyConfig.auto_detect()) {
+     const base::DictValue cfg = ProxyConfigDictionary::CreateAutoDetect();
+--- a/net/proxy_resolution/proxy_config.cc
++++ b/net/proxy_resolution/proxy_config.cc
+@@ -166,54 +166,40 @@
+ }
+ 
+ std::string ProxyConfig::ProxyRules::ToString() const {
+-  if (type == Type::PROXY_LIST) {
+-    std::string proxy_list;
+-    for (const auto& proxy_chain : single_proxies.AllChains()) {
+-      if (proxy_chain.length()) {
+-        net::ProxyServer proxy_server = proxy_chain.GetProxyServer(/*chain_index=*/0);
+-        proxy_list += ProxyServerToProxyUri(proxy_server) + ";";
+-      }
+-    }
+-    // remove last semicolon
+-    if (proxy_list.length() != 0 ) {
+-      proxy_list.pop_back();
+-    }
+-    return proxy_list;
+-  } else if (type == Type::PROXY_LIST_PER_SCHEME) {
+-    // start to build a per-scheme list
+-    std::string list;
+-    for (const auto& proxy_chain : proxies_for_http.AllChains()) {
+-      if (proxy_chain.length()) {
+-        net::ProxyServer proxy_server = proxy_chain.First();
+-        list += "http=" + ProxyServerToProxyUri(proxy_server) + ";";
+-      }
+-    }
+-    for (const auto& proxy_chain : proxies_for_https.AllChains()) {
+-      if (proxy_chain.length()) {
+-        net::ProxyServer proxy_server = proxy_chain.First();
+-        list += "https=" + ProxyServerToProxyUri(proxy_server) + ";";
++  // Kiwi NXT: every server of a chain is written, always with its scheme. Without
++  // it, ParseFromString() takes an HTTP proxy after "socks=" for a SOCKS4 one.
++  std::string rules;
++  auto add = [&rules](std::string_view prefix, const ProxyList& proxies) {
++    for (const auto& proxy_chain : proxies.AllChains()) {
++      if (proxy_chain.is_direct()) {
++        continue;
+       }
+-    }
+-    for (const auto& proxy_chain : proxies_for_ftp.AllChains()) {
+-      if (proxy_chain.length()) {
+-        net::ProxyServer proxy_server = proxy_chain.First();
+-        list += "ftp=" + ProxyServerToProxyUri(proxy_server) + ";";
++      std::string servers;
++      for (const auto& proxy_server : proxy_chain.proxy_servers()) {
++        if (!servers.empty()) {
++          servers += " ";
++        }
++        if (proxy_server.is_http()) {
++          servers += "http://";
++        }
++        servers += ProxyServerToProxyUri(proxy_server);
+       }
+-    }
+-    for (const auto& proxy_chain : fallback_proxies.AllChains()) {
+-      if (proxy_chain.length()) {
+-        net::ProxyServer proxy_server = proxy_chain.First();
+-        list += "socks=" + ProxyServerToProxyUri(proxy_server) + ";";
++      if (!rules.empty()) {
++        rules += ";";
+       }
++      rules += prefix;
++      rules += proxy_chain.is_multi_proxy() ? "[" + servers + "]" : servers;
+     }
+-    if (list.length() != 0 ) {
+-      // remove last semicolon
+-      list.pop_back();
+-    }
+-    return list;
+-  } else {
+-    return "";
++  };
++  if (type == Type::PROXY_LIST) {
++    add("", single_proxies);
++  } else if (type == Type::PROXY_LIST_PER_SCHEME) {
++    add("http=", proxies_for_http);
++    add("https=", proxies_for_https);
++    add("ftp=", proxies_for_ftp);
++    add("socks=", fallback_proxies);
+   }
++  return rules;
+ }
+ 
+ const ProxyList* ProxyConfig::ProxyRules::MapUrlSchemeToProxyList(

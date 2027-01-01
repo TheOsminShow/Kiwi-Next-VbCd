@@ -19,7 +19,7 @@ La licencia de Helium es la GPL-3.0, la misma de este proyecto. Cada parche nues
 
 ## 2. Lo que se pasó ahora
 
-Los 17 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
+Los 19 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
 
 | Parche | Qué hace | Origen | Privacidad | Carga |
 |---|---|---|---|---|
@@ -33,8 +33,14 @@ Los 17 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Hel
 | `helium/core/kiwi-wifi-con-inicio-de-sesion` | Si una página no carga porque la wifi pide iniciar sesión, como en un hotel, lo dice y abre la página de esa red | Versión propia de `connectivity-check`, sin servidor | Igual | Igual |
 | `helium/core/network/kiwi-ech-opcional` | En **Avanzado**, un ajuste para apagar ECH cuando una red o un sitio falla con él. Viene encendido. Si una página no carga y puede ser por eso, el navegador ofrece probar sin él | Versión propia de `disable-ech-flag` | Baja solo mientras lo apagues | Igual |
 | `helium/core/network/kiwi-pedido-partido-al-proxy` | **Partir el inicio de las conexiones seguras** (`proteccion-5`) sirve también con proxies HTTP: el pedido, que va sin cifrar y dice el nombre del sitio, sale en cuatro trozos. Viene apagado | Propio, amplía `split-clienthello` (INFORME 10.85) | Mejora si lo enciendes | Igual |
+| `helium/core/network/kiwi-llamadas-con-proxy` | Si el navegador o una extensión usa un proxy, las llamadas de los sitios (WebRTC) solo pasan por servidores. En **Avanzado**, un interruptor lo apaga para quien no logre conectarlas (INFORME 10.108) | Propio, amplía `kiwi-perfil-privacidad` | Mejora | Igual. Con un proxy, algunas llamadas no conectan |
+| `helium/core/noise/kiwi-dibujos-reforzados` | Ruido más fuerte en los dibujos: con Helium, solo en Incógnito; con Privacidad Kiwi, en todas las pestañas (INFORME 10.110) | Propio, se suma al de `proteccion-1` sin cambiarlo | Mejora | Una cuenta más por punto, solo cuando la página lee un dibujo. Un editor de fotos puede guardar colores apenas distintos |
+| `helium/core/noise/kiwi-pantalla-comun` | Con Privacidad Kiwi, la pantalla que ve un sitio es la de un teléfono común parecido (INFORME 10.110) | Propio, amplía `kiwi-perfil-privacidad` | Mejora | Igual |
+| `helium/ui/kiwi-texto-al-zoom` | **Ajustar el texto al hacer zoom**, en Accesibilidad, apagado de fábrica (INFORME 10.110) | Propio. La idea es de Kiwi Browser | Igual. Encendido, un sitio puede notar que el texto se acomodó | Nada si está apagado |
 | `helium/core/kiwi-atajos-de-busqueda` | 72 sitios famosos con `!` en la barra de direcciones: `!yt gatos` o `gatos !yt` buscan en YouTube. Usa la búsqueda en sitios de Chromium, que en Android venía apagada. Un interruptor en Ajustes los quita | Versión propia de `add-native-bangs`, sin servidor | Igual: no consulta nada por internet mientras escribes | Igual |
 | `helium/core/noise/kiwi-ruido-graficos` | Ruido en lo que las páginas leen de WebGL y WebGPU, en los 2 perfiles. Ver la sección 3 | Propio, sobre el ruido de Helium | Mejora | Igual, salvo páginas que leen dibujos grandes en cada cuadro |
+| `helium/core/noise/kiwi-perfil-al-volver-a-encender` | Al apagar o encender el ruido, las pestañas abiertas se enteran enseguida de la regla de las llamadas (WebRTC) de Privacidad Kiwi (INFORME 10.106) | Propio, amplía `kiwi-perfil-privacidad` | Mejora | Igual |
+| `helium/core/noise/kiwi-ruido-solo-al-destino` | El ruido del sitio al que vas ya no le llega a la página que dejas (INFORME 10.106) | Propio, corrige el aviso de `noise/core` de Helium | Mejora | Igual |
 | `helium/ui/improve-flags-webui` | `chrome://flags` dice si "Default" significa encendido o apagado, y muestra la descripción completa en el teléfono | Helium | Igual | Igual |
 | `helium/ui/generate-standard-qr-codes` | Los códigos QR de Compartir salen normales, sin el dinosaurio, y se leen mejor | Helium | Igual | Igual |
 | `upstream-fixes/devtools-detached-contents-context` | El navegador ya no se cierra si una extensión depura una página justo cuando esa página se cierra | Arreglo de Chromium, por Helium | Igual | Igual |
@@ -51,8 +57,8 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 
 | Qué puede ver un sitio | Predeterminado (Helium) | Privacidad Kiwi |
 |---|---|---|
-| Imágenes que dibuja la página (canvas) | Con ruido distinto en cada sitio | Igual |
-| Sonido (audio) | Con ruido | Igual |
+| Imágenes que dibuja la página (canvas) | Con ruido distinto en cada sitio, y más fuerte en Incógnito | Con el ruido más fuerte en todas las pestañas |
+| Sonido (audio) | Con ruido. Ver **Hasta dónde protege** | Igual |
 | Núcleos del procesador | Cambiados | Igual |
 | Dibujos de WebGL y WebGPU en un lienzo, leídos punto por punto | Con ruido, por cualquier camino | Igual |
 | Dibujos escondidos de WebGPU, que la página nunca muestra | Con ruido | Igual |
@@ -65,8 +71,9 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | Tipo y velocidad de la conexión | Los reales, redondeados | Siempre los mismos. Tampoco avisa cuando cambias de red |
 | Voces instaladas | Todas, y delatan tus idiomas | Solo las de tu idioma principal |
 | Lista de idiomas | Completa | Solo el primero, como en Incógnito |
-| Medidas de textos y elementos | Exactas | Con un cambio de menos de 0.0004 %, distinto en cada sitio |
-| Dirección real detrás de un proxy, en las llamadas (WebRTC) | Según tu ajuste | Nunca |
+| Tamaño de la pantalla | El real | El de un teléfono común parecido, que puede cambiar de un sitio a otro. Por ejemplo, 360 × 740 se ve como 360 × 780, 800 u 804 |
+| Medidas de textos y elementos | Exactas | Con un cambio de menos de 0.0004 %, distinto en cada sitio. Ver **Hasta dónde protege** |
+| Dirección real detrás de un proxy, en las llamadas (WebRTC) | No, salvo que apagues **Proteger las llamadas cuando hay un proxy** | Nunca |
 
 **Cómo está cuidado**
 
@@ -74,6 +81,14 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 - Los valores son de un teléfono común. La memoria nunca sube, para que los sitios no manden páginas más pesadas.
 - Apagado no cuesta nada, y encendido casi nada: son cuentas pequeñas solo cuando la página pregunta.
 - Se puede quitar por sitio con el permiso del ruido.
+
+**Hasta dónde protege**
+
+El ruido del sonido y el de las medidas sirven contra los rastreadores comunes, que toman el dato tal como sale. No frenan a un sitio que se proponga a propósito quitar ese ruido. Es un límite conocido (INFORME 10.106). No cuentes con esas dos filas como si fueran un candado.
+
+El ruido fuerte de los dibujos aguanta mucho más que el normal, pero tampoco es un candado. Un sitio que lo busque a propósito puede notar que hay ruido.
+
+El tamaño de la pantalla cambia solo en teléfonos de 18:9 o más largos. En teléfonos 16:9, tabletas y plegables abiertos se ve el real, y también en pantalla completa, para no cortar los videos. La parte de la pantalla donde se ve la página sigue siendo la real, porque los sitios la necesitan para acomodarse.
 
 **Qué precio tiene**
 
@@ -84,7 +99,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 
 **¿No basta con borrar los datos?** Borrar los datos, a mano o al salir, quita las cookies y también cambia el ruido. Con cualquiera de los 2 perfiles, el sitio te ve como alguien nuevo en lo que el ruido cambia. Lo que no cambia al borrar es lo demás: modelo, gráficos, voces, idiomas, medidas. Eso es lo que cubre Privacidad Kiwi. Además, antes, borrar los datos de **un solo sitio** no le cambiaba el ruido. Ahora sí, en los 2 perfiles.
 
-**Lo que ningún perfil cambia:** tu dirección IP, tu cuenta si inicias sesión, el tamaño de la pantalla y la forma en que el navegador inicia la conexión segura. Los precios también dependen de tu ubicación, la fecha y la demanda. Por eso no promete precios más bajos. Lo que hace es quitarles formas de saber que ya habías entrado.
+**Lo que ningún perfil cambia:** tu dirección IP, tu cuenta si inicias sesión, el tamaño de la parte donde se ve la página y la forma en que el navegador inicia la conexión segura. Los precios también dependen de tu ubicación, la fecha y la demanda. Por eso no promete precios más bajos. Lo que hace es quitarles formas de saber que ya habías entrado.
 
 **ECH y el ruido.** Son cosas distintas: el ruido cambia lo que mide la página, y ECH es parte del primer mensaje de la conexión. Apagar ECH no cambia el ruido, pero la conexión deja de parecerse a la de un Chrome normal, y algunos sitios comparan eso. Con Privacidad Kiwi conviene dejarlo encendido. Por eso su ajuste está en la misma pantalla, en **Avanzado**, y lo explica.
 

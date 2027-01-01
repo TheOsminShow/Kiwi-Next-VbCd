@@ -77,7 +77,9 @@ Kiwi NXT ligero, con extras opcionales
 
 - Las descargas de Incógnito nunca salen del navegador.
 - Una página no puede abrir otra app por su cuenta: hace falta que toques algo.
-- Las cookies van aparte, apagadas, y solo a la app que hayas elegido.
+- Con un proxy puesto en el navegador, los archivos se bajan aquí, porque la otra app no lo usa. Un interruptor, apagado, hace que pregunte con cada archivo y avise que se verá tu IP (INFORME 10.102).
+- Lo que viaja sin cifrar (`http`) se baja siempre aquí.
+- Las cookies van aparte, apagadas, y solo a la app que hayas elegido, mientras tenga la misma firma.
 - Si la app falla o se desinstaló, el archivo se baja aquí, como siempre.
 
 ## 6. Funciones que quedaban por elegir

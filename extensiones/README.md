@@ -6,9 +6,9 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 0.2.6 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
-| Kiwi NXT Tienda | 0.2.6 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
-| Kiwi NXT Proxy | 0.0.5.1 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
+| Kiwi NXT DevKit | 0.2.7 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT Tienda | 0.2.7 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
+| Kiwi NXT Proxy | 0.0.6 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
 
@@ -17,12 +17,12 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 **Cómo se comporta:**
 1. La primera vez que abres el navegador, las instala solas (unos segundos después de arrancar).
 2. Si el navegador trae otra versión de ellas, las cambia por esa. Tus datos se conservan: el ID no cambia. Si pusiste una a mano encima, solo la cambia por una más nueva.
-3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**: se sigue actualizando como antes.
+3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**: se sigue actualizando como antes. Si el archivo no es igual al que trae Kiwi NXT (por ejemplo, un DevKit más nuevo), sale una advertencia de que reemplaza a la incluida: sigue solo si confías en quien te lo dio.
 4. **Si una se pierde sin que la quites, vuelve sola** la siguiente vez que abres el navegador, con sus ajustes y filtros. Los `.zip` van dentro del APK, así que no se pueden borrar por error.
 5. **Si ya tenías una con el mismo nombre** (por ejemplo, uBlock Origin instalado desde su `.zip`), se queda la tuya y no se agrega otra.
 6. Funcionan con el **Modo de desarrollador apagado**, igual que cualquier extensión que instales desde un `.zip` (como en Kiwi). Para volver a la regla de Chromium (extensiones .zip apagadas sin modo desarrollador): `chrome://flags/#kiwi-unpacked-require-developer-mode`.
 
-**uBlock Origin se actualiza solo en el repositorio.** El navegador no puede actualizar el código de uBlock Origin por su cuenta (va instalado desde un `.zip`, sin dirección de actualización), pero sus **listas de filtros sí se actualizan solas** en el teléfono, que es lo que importa para la protección. Para el código:
+**uBlock Origin se actualiza con cada Kiwi NXT nuevo.** Si no quieres esperar, [Kiwi NXT Tienda lo baja de GitHub](#ublock-origin-desde-github). El navegador no puede actualizar el código de uBlock Origin por su cuenta (va instalado desde un `.zip`, sin dirección de actualización), pero sus **listas de filtros sí se actualizan solas** en el teléfono, que es lo que importa para la protección. Para el código:
 1. Cada lunes, el flujo **Actualizar uBlock Origin** (Actions) revisa si salió una versión estable nueva (las de prueba, como `1.77.5rc4`, no cuentan).
 2. Si salió, baja `uBlock0_<versión>.chromium.zip` de [sus releases](https://github.com/gorhill/uBlock/releases), revisa que sea uBlock Origin MV2 con la versión correcta, regenera el parche y abre un pull request. Tú solo lo revisas y lo unes.
 3. Compilas como siempre. Quien ya tenga Kiwi NXT recibe el uBlock Origin nuevo al instalar el APK encima, con sus filtros y ajustes.
@@ -64,7 +64,21 @@ Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El
 2. Sale tu lista con la versión que tienes y la que hay en su tienda. Primero van las que se pueden actualizar.
 3. Toca **Actualizar**: se abre su ficha. Ahí toca **Añadir a Kiwi NXT** y confirma.
 
-El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se le pregunta solo por las extensiones que vinieron de ella, sin decirle qué versión tienes. Cada tienda usa sus propios ID, por eso no se compara una extensión de Chrome con la de Edge. Las que pusiste a mano (un `.zip`, por ejemplo) salen en la lista, pero hay que revisarlas donde las bajaste. Las cinco incluidas se actualizan con Kiwi NXT.
+El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se le pregunta solo por las extensiones que vinieron de ella, sin decirle qué versión tienes. Cada tienda usa sus propios ID, por eso no se compara una extensión de Chrome con la de Edge. Las que pusiste a mano (un `.zip`, por ejemplo) salen en la lista, pero hay que revisarlas donde las bajaste. Las cinco incluidas se actualizan con Kiwi NXT, y uBlock Origin también desde GitHub.
+
+### uBlock Origin desde GitHub
+
+1. Toca **Buscar actualizaciones**. uBlock Origin sale de primero, con la versión que tienes y la última estable de [su autor](https://github.com/gorhill/uBlock/releases).
+2. Toca **Actualizar**. La Tienda baja el `.zip` oficial, revisa que sea el que publicó su autor, lo prepara y lo guarda en tus descargas.
+3. Toca **Abrir Extensiones**, luego **+ .crx / .zip**, y elige ese archivo.
+4. Sale una advertencia de que reemplaza a uBlock Origin. Con ese archivo es normal: confirma. Tus filtros y ajustes se conservan.
+
+**Versiones preliminares:** marca **Ver versiones preliminares**. Son de prueba: pueden fallar o dejar pasar anuncios. Si tienes una y quitas la marca, la Tienda ofrece **volver a la estable**.
+
+- **No uses el `.zip` de GitHub sin preparar:** entra como otra extensión, sin tus filtros y sin las 2 mejoras de Kiwi NXT. La Tienda se las pone, junto con la identidad del incluido.
+- **Si una mejora no entra en la versión nueva**, lo dice antes de guardar el archivo y tú decides.
+- **El navegador respeta la que pusiste:** solo la cambia cuando trae una más nueva.
+- Las piezas están en `kiwi-tienda/ublock.json`. Lo genera `07-extensiones-incluidas.py` con lo mismo que lleva el incluido: no se edita a mano.
 
 **Si una tienda numera las versiones de otra forma:** algunas usan la fecha. uBlock Origin 1.78.0 sale en Edge como 2026.1220.78.0, que siempre parece mayor.
 
@@ -87,9 +101,9 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 - **Lo que instales así no se actualiza solo.** Usa **Buscar actualizaciones** de vez en cuando.
 - No todas las extensiones de escritorio funcionan en un teléfono.
 - **La tienda de Edge** manda a los teléfonos a bajar la app de Edge. Para poder verla, la extensión pide esa página como si fuera una computadora. Solo ahí: en los demás sitios no cambia nada.
-- No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones cuando tocas **Buscar actualizaciones**. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
+- No guarda datos tuyos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones y a GitHub cuando tocas **Buscar actualizaciones**. Solo recuerda el tema y si quieres ver preliminares. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
 
-**Pruebas** (`pruebas/devkit/tienda.js`, 48 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
+**Pruebas** (`pruebas/devkit/tienda.js`, 48 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas. Lo de uBlock Origin va aparte (`pruebas/devkit/tienda-ublock.js`, 26 comprobaciones).
 
 ## Kiwi NXT Proxy (`kiwi-proxy.zip`)
 
@@ -112,9 +126,11 @@ Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los j
 | **Guías** | Cómo tener tu propio VPS de puente sin saber Linux, y qué VPN usar si no quieres rentar nada |
 | **Ruido en la conexión** | Visitas de relleno por el proxy, con tamaños y tiempos al azar. Viene apagado |
 
-**Si el proxy se cae, no sales con tu IP.** Los sitios dejan de cargar hasta que vuelva o la apagues. Mientras está conectada, las llamadas de los sitios (WebRTC) tampoco muestran tu IP.
+**Si el proxy se cae, no sales con tu IP.** Los sitios dejan de cargar hasta que vuelva o la apagues. Mientras está conectada, las llamadas de los sitios (WebRTC) tampoco muestran tu IP. Si tus llamadas no conectan, en **Ajustes > Privacidad y seguridad > Protección contra el rastreo > Avanzado** puedes apagar **Proteger las llamadas cuando hay un proxy**: entonces los sitios sí podrán ver tu IP de verdad.
 
-**Privacidad:** los servidores, sus contraseñas y las llaves de tu VPS se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. **Revisar mi red** visita varios sitios sin el proxy: esos sitios ven tu IP y tu red ve que los pediste. La pantalla dice cuáles son antes de empezar, y el resultado no sale del teléfono.
+**En Incógnito no va el proxy** si no le das permiso a la extensión: en `chrome://extensions`, en los detalles de Kiwi NXT Proxy, activa **Permitir en Incógnito**. Sin eso, esas pestañas salen con tu IP.
+
+**Privacidad:** los servidores, sus contraseñas y las llaves de tu VPS se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. **Revisar mi red** visita varios sitios sin el proxy: esos sitios ven tu IP y tu red ve que los pediste. Con un proxy puesto, mientras dura la revisión esos sitios no abren en ninguna pestaña, para que otra página no los use y vea tu IP. La pantalla dice cuáles son antes de empezar, y el resultado no sale del teléfono.
 
 ### En redes que bloquean los proxies
 
@@ -152,6 +168,10 @@ Un VPS es una computadora encendida siempre, en otra red, de unos 5 dólares al 
 El puente es HTTPS y no SOCKS5 por 2 razones: Chromium no acepta otro tipo como primer salto, y SOCKS5 viaja sin cifrar, así que tu red lo reconocería.
 
 **Cómo queda el servidor:** solo abre SSH y los puertos que usa. Pide usuario y contraseña, y a quien no los tiene le enseña una página normal. No deja entrar a la red interna del proveedor. Lo que hizo queda en `/var/log/kiwi-vps.log`.
+
+**Si hiciste un VPS de puente antes de la versión 0.0.6**, copia el guion otra vez y córrelo como root en ese VPS: trae un arreglo de seguridad. Si no tocas **Hacer otras claves**, lo que ya guardaste en Servidores sigue igual.
+
+**Si hiciste un VPS con VLESS + REALITY que sale por tu proxy comprado** antes de la versión 0.0.5.2, copia el guion otra vez y córrelo en ese VPS: la extensión no puede cambiar un servidor que ya está hecho. Desde esa versión, las búsquedas de nombres que la app manda por UDP se le preguntan siempre a `1.1.1.1`, aunque en la app pongas otro DNS.
 
 **Si prefieres hacerlo a mano con Caddy** (cambia el dominio, el usuario, la contraseña y el nombre secreto):
 
@@ -203,7 +223,7 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
    - **Filtros:** por tipo (Fetch/XHR, Doc, CSS, JS, Img, Media, Socket, Wasm, Con error…) y por texto. Con `-` al inicio, excluye.
    - **Tocar una petición** abre su detalle: **Encabezados** (los reales, de petición y respuesta, más quién la pidió), **Cookies** (las que se mandaron y las que no, con el porqué; también las `HttpOnly`), **Carga** (parámetros de la URL, formulario o JSON enviado), **Respuesta** (texto con colores y { } Formatear, imágenes, o descargar) y **Tiempos** (DNS, conexión, TLS, espera, descarga, y los `Server-Timing`).
    - En el detalle, **URL** y **cURL** copian la petición (el cURL es para una terminal con bash: Linux, WSL o Git Bash; en el símbolo del sistema de Windows no sirve). Los **WebSocket** salen con sus mensajes.
-   - En **Opciones** (el icono de los controles): ordenar por más pesadas o más lentas, **Conservar la lista** al recargar, **Sin caché** mientras el DevKit está abierto y **Guardar HAR** para abrirlo en DevTools de una PC; sin cookies ni claves salvo que se pidan.
+   - En **Opciones** (el icono de los controles): ordenar por más pesadas o más lentas, **Conservar la lista** al recargar, **Sin caché** mientras el DevKit está abierto y **Guardar HAR** para abrirlo en DevTools de una PC. Sin la casilla **Incluir cookies, claves y valores de las direcciones**, el archivo no lleva cookies, datos enviados, encabezados privados ni los valores que van después de `?`. Las rutas sí van: si una lleva una clave, como en un enlace para recuperar la cuenta, bórrala antes de compartirlo.
 4. **Pestaña del DevKit > Consola** (como Console de DevTools):
    - **Registros** de la página y de sus `iframe`: `console.log`, avisos, errores, excepciones y peticiones que fallan. Se filtran por nivel y por texto. Toca un objeto para ver lo que tiene dentro.
    - **Ejecutar JavaScript** en la página, abajo. Trae las teclas que cuestan en el teléfono, como `{ }` y `=>`, y recuerda lo que ya escribiste (flechas arriba y abajo, con teclado).
@@ -234,7 +254,7 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
    - **Memoria:** memoria JS, nodos del DOM, listeners, hilo principal ocupado, layouts y estilos, con gráfico de los últimos 3 minutos.
    - **Grabar traza:** "Grabar" o "Grabar recarga". Guarda un `.json` que se abre en una PC con DevTools > Rendimiento > Cargar perfil, o en ui.perfetto.dev.
    - **Recargar y medir** mide desde el inicio. Si abres el panel tarde, avisa que los toques rápidos de antes no cuentan.
-8. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
+8. Mientras hay una velocidad activa o el DevKit está abierto, Chromium puede avisar que la extensión está depurando la página: es normal. En Kiwi NXT ese aviso no sale con el DevKit ni con Tamper Dev, pero sí con cualquier otra extensión que depure. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
 
 **Perfiles de red**
 
@@ -266,7 +286,7 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 - Cookies enviadas y las que no, con el motivo (ruta, dominio, SameSite…). Carga: parámetros de la URL, formulario y JSON con acentos. Respuesta JSON con y sin formato, imágenes, y respuesta de un `iframe` de otro sitio.
 - Tiempos con el desglose y los `Server-Timing` del servidor. Mensajes de un **WebSocket**, sin ejecutar su HTML.
 - **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo). Desde la 0.2.6 se prueba también con caracteres de control, `!` y acentos: el comando los lleva escritos en octal y el servidor los recibe igual. Con eso son 39 comprobaciones.
-- **HAR 1.2** válido, sin cookies ni claves salvo que se pidan. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
+- **HAR 1.2** válido. Sin la casilla de claves, no lleva ninguna de las que puso la prueba en direcciones, encabezados, redirecciones, título y datos enviados. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
 
 **Consola probada** en Chromium 159.0.8154.112, 68 de 68 comprobaciones: cada nivel, formatos como `%s` y `%d`, objetos y listas de la página y de un `iframe` de otro sitio, promesas, excepciones, filtros, historial y 1050 registros seguidos. También `Map`, `Set`, listas de 50 000, una promesa que nunca termina, ráfagas de 4000 registros, filtrar, navegar con Conservar y volver a conectar (INFORME 10.89). Un `iframe` que se recarga, o que llama a `console.clear()`, no borra lo demás. Al cerrar el DevKit con una velocidad activa, la Consola se apaga y la velocidad sigue. La pestaña Consola la hizo [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd).
 
@@ -278,6 +298,7 @@ En **Aplicación > Pasar sesión** puedes mover tu sesión (la cuenta ya abierta
 
 - **Enviar:** junta **todas** las cookies del sitio (también las `HttpOnly`, que son las que de verdad abren la sesión y que la página no puede leer) y las muestra en el formato que elijas: **JSON** (como Cookie-Editor), **cadena de encabezado** (`nombre=valor; …`) o **Netscape** (`cookies.txt`). Las guardas en un archivo o las copias al portapapeles. Aviso claro: **equivale a tu contraseña**.
 - **Recibir:** en el otro teléfono eliges el archivo o pegas el texto. Detecta solo el formato (JSON, Netscape o cadena de encabezado), muestra de qué dominios es y cuántas cookies trae, y al cargar la página se recarga con tu cuenta abierta. Hazlo en la misma página de la que son las cookies.
+- **Solo el sitio abierto (desde la 0.2.7):** se cargan y se limpian nada más las cookies del sitio que tienes en la pestaña. Si el archivo trae de otros, te dice cuáles y no las toca. Para cargarlas, abre ese sitio y carga el archivo ahí.
 - **Nada va comprimido ni cifrado:** es el mismo texto que usarías en cualquier editor de cookies. Un chat puede cambiar comillas o tabulaciones; si al pegar falla, usa el archivo.
 - **Fiel (en JSON):** las cookies quedan con los mismos campos (Secure, HttpOnly, SameSite, dominio, ruta, partición, prioridad y `source scheme/port`). Netscape y la cadena de encabezado llevan menos datos (lo que define cada formato), pero bastan para entrar. La recarga final la dispara la propia página (mismo sitio), para que viajen también las cookies `SameSite=Strict`.
 - Avisos honestos: algunos sitios atan la sesión al teléfono, la red o el navegador (bancos, a veces Google) y pueden cerrarla; los que guardan la cuenta en localStorage o IndexedDB (como WhatsApp Web) no se pasan solo con cookies; y si cierras sesión en el primer teléfono, el sitio la cancela en los dos.
@@ -342,6 +363,6 @@ cd extensiones/kiwi-devkit && rm -f ../kiwi-devkit.zip && zip -q -r -X ../kiwi-d
 
 Con la Tienda y con Kiwi NXT Proxy se hace lo mismo. El navegador usa la carpeta, así que un `.zip` viejo no da error y es fácil olvidarlo:
 ```bash
-cd extensiones/kiwi-tienda && rm -f ../kiwi-tienda.zip && zip -q -r -X ../kiwi-tienda.zip manifest.json *.js *.html *.css iconos
+cd extensiones/kiwi-tienda && rm -f ../kiwi-tienda.zip && zip -q -r -X ../kiwi-tienda.zip *.json *.js *.html *.css iconos
 cd ../kiwi-proxy && rm -f ../kiwi-proxy.zip && zip -q -r -X ../kiwi-proxy.zip manifest.json *.js *.html *.css iconos
 ```

@@ -47,7 +47,7 @@ ADB="${ADB:-$(command -v adb || true)}"
 
 # --- Que APK es: paquete, version y SHA-256, sin pedir el SDK de Android ---
 DATOS="$(python3 -I - "$APK" <<'EOF'
-import hashlib, struct, sys, zipfile
+import hashlib, re, struct, sys, zipfile
 try:
     d = zipfile.ZipFile(sys.argv[1]).read("AndroidManifest.xml")
     u16 = lambda i: struct.unpack_from("<H", d, i)[0]
@@ -66,6 +66,9 @@ try:
                 v[texto(u32(a + 4))] = texto(u32(a + 8)) or str(u32(a + 16))
             break
         i += u32(i + 4)
+    # El nombre se usa en ordenes para el equipo. Las mismas letras que acepta Android, y nada mas.
+    if not re.fullmatch(r"[A-Za-z]\w*(\.[A-Za-z]\w*)+", v["package"], re.A):
+        sys.exit(3)
     h = hashlib.sha256()
     with open(sys.argv[1], "rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):
@@ -74,14 +77,25 @@ try:
 except Exception:
     sys.exit(1)
 EOF
-)" || no_se_puede "$APK no es un APK que se pueda leer."
+)"
+case $? in
+  0) ;;
+  3) no_se_puede "El nombre de paquete de $APK no es valido. No lo instales: un APK normal no viene asi." ;;
+  *) no_se_puede "$APK no es un APK que se pueda leer." ;;
+esac
 read -r PAQUETE SHA CODIGO VERSION <<< "$DATOS"
 
 # --- adb, siempre con limite de tiempo: un emulador trabado no debe dejar esto esperando ---
+# adb junta lo que va despues de "shell" y se lo da a un sh del equipo. Cada dato va entre comillas, para que
+# un nombre que venga del APK nunca se lea como una orden.
 a() {  # segundos, argumentos de adb...: sale con 124 si no contesto a tiempo
   python3 -I -c '
-import subprocess, sys
-try: sys.exit(subprocess.run(sys.argv[2:], stdin=subprocess.DEVNULL, timeout=float(sys.argv[1])).returncode)
+import shlex, subprocess, sys
+orden = sys.argv[2:]
+if "shell" in orden:
+    i = orden.index("shell") + 1
+    orden[i:] = map(shlex.quote, orden[i:])
+try: sys.exit(subprocess.run(orden, stdin=subprocess.DEVNULL, timeout=float(sys.argv[1])).returncode)
 except subprocess.TimeoutExpired: sys.exit(124)' "$1" "$ADB" ${EQUIPO:+-s "$EQUIPO"} "${@:2}"
 }
 shell() { a "${KN_LIMITE_ADB:-60}" shell "$@" 2>/dev/null | tr -d '\r'; }
@@ -159,7 +173,7 @@ INICIO=(-a android.intent.action.MAIN -c android.intent.category.LAUNCHER)
 PANTALLA="$(shell cmd package query-activities --brief "${INICIO[@]}" "$PAQUETE" | tr -d ' ' | grep -m 1 "^$PAQUETE/")"
 [[ -n "$PANTALLA" ]] || { falla "La app no tiene una pantalla que abrir desde el inicio."; terminar; }
 proceso() { shell pidof "$PAQUETE" | awk '{print $1; exit}'; }
-ahora() { shell "date '+%m-%d %H:%M:%S.000'"; }
+ahora() { shell date '+%m-%d %H:%M:%S.000'; }
 
 # Cierres de esta app y de sus procesos (paquete:algo), no de otras. Lee un logcat -v threadtime.
 cierres() {

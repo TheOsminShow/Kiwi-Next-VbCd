@@ -79,7 +79,7 @@ Está listo cuando el trabajo **Resumen** tiene palomita verde y dice `Kiwi NXT 
 1. Abre Kiwi NXT y espera unos segundos.
 2. Abre `chrome://extensions`: deben estar **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Proxy**, **Tamper Dev** y **uBlock Origin**.
 3. Si uBlock Origin aparece sin el aviso "ya no es compatible", **MV2 funciona**.
-4. Para instalar otras: **+ .crx / .zip** y elige el `.zip` (el **Modo de desarrollador** ya viene activado; si lo apagas, siguen funcionando, como en Kiwi).
+4. Para instalar otras: **+ .crx / .zip**, elige el `.zip`, revisa qué podrá hacer y confirma (el **Modo de desarrollador** ya viene activado; si lo apagas, siguen funcionando, como en Kiwi).
 5. **Comprueba que se quedan:** deja abierto el navegador 1 minuto, ciérralo desde recientes y vuelve a abrirlo. Deben seguir las 5. En los APK hasta la r3 desaparecían (sección 10.36 de [`docs/INFORME.md`](../docs/INFORME.md)).
 6. Opcional: en Ajustes > Privacidad y seguridad > **Usar DNS seguro** elige **AdGuard DNS (Ads + Malware)**, que bloquea anuncios y malware, u [otro de la lista](../docs/DNS-SEGURO.md).
 

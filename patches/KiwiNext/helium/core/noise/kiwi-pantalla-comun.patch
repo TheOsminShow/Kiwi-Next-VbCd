@@ -1,0 +1,233 @@
+description: Kiwi NXT - con el perfil Privacidad Kiwi, la pantalla que ve una pagina es la de un telefono comun parecido, y no la exacta. El ancho queda igual, para que nada se desacomode; el largo sube a una de las medidas comunes (19.5:9 o 20:9), que puede cambiar de un sitio a otro. Por ejemplo, 360 x 740 puede verse como 360 x 780 o 360 x 800. Nunca dice menos que la real. Vale igual para JavaScript y para las reglas CSS. En pantalla completa dice la real, para no cortar los videos. Las tabletas y los telefonos mas cortos que 18:9 o mas largos que los comunes no cambian. La parte visible de la pagina (innerHeight) sigue siendo la real. Necesita helium/core/noise/kiwi-perfil-privacidad y kiwi-dibujos-reforzados.
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1465,7 +1465,7 @@
+         Default (Helium). Changes a little the pictures, the sound and the number of processor cores that websites see, and the pictures more in Incognito. They almost never notice it.
+       </message>
+       <message name="IDS_KIWI_NOISE_PROFILE_KIWI_SUMMARY" desc="Explains the noise profile that hides more about the phone.">
+-        Kiwi Privacy. It also changes the pictures more, in every tab, and hides the model of the phone and of its graphics, the memory, the type of connection, the installed voices and your other languages. Calls only go through servers. Some websites may ask you to prove that you’re not a robot. Reload the pages that are already open.
++        Kiwi Privacy. It also changes the pictures more, in every tab, and hides the model of the phone and of its graphics, the memory, the exact size of the screen, the type of connection, the installed voices and your other languages. Calls only go through servers. Some websites may ask you to prove that you’re not a robot. Reload the pages that are already open.
+       </message>
+       <message name="IDS_KIWI_CALLS_ADDRESS_BY_PROFILE" desc="Shown in the setting of what calls can see, when the Kiwi Privacy noise profile decides it.">
+         Only through servers, because of the Kiwi Privacy profile
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -78,7 +78,7 @@
+ <translation id="3538586800613098749">Predeterminado (Helium)</translation>
+ <translation id="701431329510525136">Privacidad Kiwi</translation>
+ <translation id="7831247188105534441">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y la cantidad de núcleos del procesador que ven los sitios, y en Incógnito cambia más las imágenes. Casi nunca lo notan.</translation>
+-<translation id="2869704262615544331">Privacidad Kiwi. También cambia más las imágenes, en todas las pestañas, y esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
++<translation id="3711086800087596270">Privacidad Kiwi. También cambia más las imágenes, en todas las pestañas, y esconde el modelo del teléfono y de sus gráficos, la memoria, la medida exacta de la pantalla, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
+ <translation id="1887599683434456610">Solo a través de servidores, por el perfil Privacidad Kiwi</translation>
+ <translation id="6552256915474684860">Proteger las llamadas cuando hay un proxy</translation>
+ <translation id="8986751367906969131">Si el navegador o una extensión usa un proxy, las llamadas solo pasan por servidores, para que los sitios no vean tu dirección real. Apágalo solo si tus llamadas no conectan: los sitios podrán ver tu dirección real aunque el proxy esté puesto.</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -78,7 +78,7 @@
+ <translation id="3538586800613098749">Predeterminado (Helium)</translation>
+ <translation id="701431329510525136">Privacidad Kiwi</translation>
+ <translation id="7831247188105534441">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y el número de núcleos del procesador que ven los sitios, y en Incógnito cambia más las imágenes. Casi nunca lo notan.</translation>
+-<translation id="2869704262615544331">Privacidad Kiwi. También cambia más las imágenes, en todas las pestañas, y esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
++<translation id="3711086800087596270">Privacidad Kiwi. También cambia más las imágenes, en todas las pestañas, y esconde el modelo del teléfono y de sus gráficos, la memoria, la medida exacta de la pantalla, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
+ <translation id="1887599683434456610">Solo a través de servidores, por el perfil Privacidad Kiwi</translation>
+ <translation id="6552256915474684860">Proteger las llamadas cuando hay un proxy</translation>
+ <translation id="8986751367906969131">Si el navegador o una extensión usa un proxy, las llamadas solo pasan por servidores, para que los sitios no vean tu dirección real. Apágalo solo si tus llamadas no conectan: los sitios podrán ver tu dirección real aunque el proxy esté puesto.</translation>
+--- a/third_party/blink/renderer/core/css/media_values.cc
++++ b/third_party/blink/renderer/core/css/media_values.cc
+@@ -19,6 +19,7 @@
+ #include "third_party/blink/renderer/core/frame/local_frame.h"
+ #include "third_party/blink/renderer/core/frame/local_frame_view.h"
+ #include "third_party/blink/renderer/core/frame/settings.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/layout/adjust_for_absolute_zoom.h"
+ #include "third_party/blink/renderer/core/layout/layout_view.h"
+ #include "third_party/blink/renderer/core/media_type_names.h"
+@@ -166,7 +167,9 @@
+   DCHECK(frame && frame->View() && frame->GetSettings() && frame->GetPage());
+   const display::ScreenInfo& screen_info =
+       frame->GetPage()->GetChromeClient().GetScreenInfo(*frame);
+-  int device_width = screen_info.rect.width();
++  // Kiwi NXT: the same as Screen::GetRect().
++  int device_width = screen_info.rect.width() +
++                     KiwiNoise::ExtraScreenSize(*frame, screen_info).width();
+   if (frame->GetSettings()->GetReportScreenSizeInPhysicalPixelsQuirk()) {
+     device_width = static_cast<int>(
+         lroundf(device_width * screen_info.device_scale_factor));
+@@ -178,7 +181,9 @@
+   DCHECK(frame && frame->View() && frame->GetSettings() && frame->GetPage());
+   const display::ScreenInfo& screen_info =
+       frame->GetPage()->GetChromeClient().GetScreenInfo(*frame);
+-  int device_height = screen_info.rect.height();
++  // Kiwi NXT: the same as Screen::GetRect().
++  int device_height = screen_info.rect.height() +
++                      KiwiNoise::ExtraScreenSize(*frame, screen_info).height();
+   if (frame->GetSettings()->GetReportScreenSizeInPhysicalPixelsQuirk()) {
+     device_height = static_cast<int>(
+         lroundf(device_height * screen_info.device_scale_factor));
+--- a/third_party/blink/renderer/core/frame/screen.cc
++++ b/third_party/blink/renderer/core/frame/screen.cc
+@@ -35,6 +35,7 @@
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+ #include "third_party/blink/renderer/core/frame/local_frame.h"
+ #include "third_party/blink/renderer/core/frame/settings.h"
++#include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ #include "third_party/blink/renderer/core/page/chrome_client.h"
+ #include "ui/display/screen_info.h"
+ #include "ui/display/screen_infos.h"
+@@ -175,6 +176,11 @@
+   LocalFrame* frame = DomWindow()->GetFrame();
+   const display::ScreenInfo& screen_info = GetScreenInfo();
+   gfx::Rect rect = available ? screen_info.available_rect : screen_info.rect;
++  // Kiwi NXT: "Kiwi Privacy" shows the screen of a common phone. The bars of
++  // Android keep their size.
++  const gfx::Size extra = KiwiNoise::ExtraScreenSize(*frame, screen_info);
++  rect.set_width(rect.width() + extra.width());
++  rect.set_height(rect.height() + extra.height());
+   if (frame->GetSettings()->GetReportScreenSizeInPhysicalPixelsQuirk())
+     return gfx::ScaleToRoundedRect(rect, screen_info.device_scale_factor);
+   if (frame->GetDocument() && frame->GetDocument()->TextScaleMetaTagPresent()) {
+--- a/third_party/blink/renderer/core/helium_noise/kiwi_noise.cc
++++ b/third_party/blink/renderer/core/helium_noise/kiwi_noise.cc
+@@ -5,17 +5,25 @@
+ #include "third_party/blink/renderer/core/helium_noise/kiwi_noise.h"
+ 
+ #include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstddef>
+ #include <cstdint>
+ #include <optional>
+ 
+ #include "third_party/blink/public/common/helium_noise/kiwi_noise_values.h"
+ #include "third_party/blink/public/common/helium_noise/noise_token.h"
++#include "third_party/blink/public/mojom/manifest/display_mode.mojom-blink.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
++#include "third_party/blink/renderer/core/frame/local_dom_window.h"
++#include "third_party/blink/renderer/core/frame/local_frame.h"
+ #include "third_party/blink/renderer/core/helium_noise/helium_noise_hash.h"
+ #include "third_party/blink/renderer/core/helium_noise/kiwi_gpu_generations.h"
+ #include "third_party/blink/renderer/platform/wtf/text/ascii_ctype.h"
+ #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
++#include "third_party/blink/renderer/platform/widget/frame_widget.h"
+ #include "third_party/blink/renderer/platform/wtf/text/string_view.h"
++#include "ui/display/screen_info.h"
+ 
+ namespace blink {
+ 
+@@ -25,6 +33,12 @@
+ constexpr uint64_t kGpuSeed = 1;
+ constexpr uint64_t kSizeXSeed = 2;
+ constexpr uint64_t kSizeYSeed = 3;
++constexpr uint64_t kScreenSeed = 4;
++
++// The screens of most phones: how wide they are in pixels when held upright,
++// and how long for every 1080 of those.
++constexpr std::array<int, 3> kScreenWidths = {720, 1080, 1440};
++constexpr std::array<int, 3> kScreenLengths = {2340, 2400, 2412};
+ 
+ constexpr int kSizeSteps = 30000;
+ constexpr double kSizeStep = 1e-10;
+@@ -46,6 +60,49 @@
+   return hash ? 1.0 + (hash->GetValueBelow(kSizeSteps) + 1) * kSizeStep : 1.0;
+ }
+ 
++// How much longer than |size|, in CSS pixels, is the phone that the page sees.
++// |scale| is how many pixels of the screen there are in one of those.
++gfx::Size GetExtraScreenSize(const ExecutionContext* context,
++                             const gfx::Size& size,
++                             float scale) {
++  std::optional<HeliumNoiseHash> hash = GetHash(context, kScreenSeed);
++  const int short_side = std::min(size.width(), size.height());
++  const int long_side = std::max(size.width(), size.height());
++  // Tablets are not that many, and pages use their screen in other ways.
++  if (!hash || scale <= 0 || short_side < 300 || short_side >= 600) {
++    return gfx::Size();
++  }
++
++  // Android rounds the sides up, so 411.43 is 412.
++  double width = short_side;
++  for (const int pixels : kScreenWidths) {
++    if (std::abs(short_side - pixels / static_cast<double>(scale)) < 1.0) {
++      width = pixels / static_cast<double>(scale);
++      break;
++    }
++  }
++  // For a phone this short, a common one would be much longer than the page.
++  if (long_side < std::floor(width * 2)) {
++    return gfx::Size();
++  }
++
++  std::array<int, kScreenLengths.size()> longer;
++  int count = 0;
++  for (const int length : kScreenLengths) {
++    const int side =
++        static_cast<int>(std::ceil(width * length / 1080 - 0.001));
++    if (side >= long_side) {
++      longer[count++] = side;
++    }
++  }
++  if (count == 0) {
++    return gfx::Size();
++  }
++  const int extra = longer[hash->GetValueBelow(count)] - long_side;
++  return size.width() > size.height() ? gfx::Size(extra, 0)
++                                      : gfx::Size(0, extra);
++}
++
+ }  // namespace
+ 
+ // static
+@@ -113,4 +170,18 @@
+   return GetSizeFactor(context, kSizeYSeed);
+ }
+ 
++// static
++gfx::Size KiwiNoise::ExtraScreenSize(LocalFrame& frame,
++                                     const display::ScreenInfo& screen_info) {
++  // In full screen the page takes all of it, so it already knows the size, and
++  // some players use it to place the video.
++  const FrameWidget* widget = frame.GetWidgetForLocalRoot();
++  if (widget &&
++      widget->DisplayMode() == mojom::blink::DisplayMode::kFullscreen) {
++    return gfx::Size();
++  }
++  return GetExtraScreenSize(frame.DomWindow(), screen_info.rect.size(),
++                            screen_info.device_scale_factor);
++}
++
+ }  // namespace blink
+--- a/third_party/blink/renderer/core/helium_noise/kiwi_noise.h
++++ b/third_party/blink/renderer/core/helium_noise/kiwi_noise.h
+@@ -7,10 +7,16 @@
+ 
+ #include "third_party/blink/renderer/core/core_export.h"
+ #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
++#include "ui/gfx/geometry/size.h"
++
++namespace display {
++struct ScreenInfo;
++}
+ 
+ namespace blink {
+ 
+ class ExecutionContext;
++class LocalFrame;
+ 
+ // Kiwi NXT: what the "Kiwi Privacy" profile of the noise adds to the default
+ // one. A few things change from one website to another, like the noise of the
+@@ -36,6 +42,12 @@
+   // 0.0004%, never down, so that nothing stops fitting. 1 without the profile.
+   static double SizeFactorX(const ExecutionContext* context);
+   static double SizeFactorY(const ExecutionContext* context);
++
++  // What to add to the screen of |screen_info|, so that the page sees the one
++  // of a common phone. Only the long side changes, never to a smaller one.
++  // Nothing in full screen, in tablets, or without the profile.
++  static gfx::Size ExtraScreenSize(LocalFrame& frame,
++                                   const display::ScreenInfo& screen_info);
+ };
+ 
+ }  // namespace blink
