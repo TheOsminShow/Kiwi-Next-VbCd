@@ -2990,7 +2990,7 @@ Es el séptimo grupo de las fallas bajas de 10.95. De las 4, se corrigieron 2. L
 - También pasan `shellcheck` sin avisos, los enlaces y las pruebas `actualizaciones`, `ruido`, `al-salir`, `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `ublock`, `pagina-proxy`, `otra-app` e `instalar-extensiones`: 542 comprobaciones con las de `interfaz`.
 - No se corrieron `publicar` (aquí falta `apksigner`) ni las del DevKit: este cambio no las toca.
 
-**Qué falló en el camino:** la primera idea para el reproductor era no avisar de un toque solo cuando el video ya estaba en pantalla completa. No aguantaba, porque la página puede impedir que el video entre. Por eso el permiso aparte, que obliga a tocar 7 archivos más de Chromium.
+**Qué falló en el camino:** la primera idea para el reproductor era no avisar de un toque solo cuando el video ya estaba en pantalla completa. No aguantaba, porque la página puede impedir que el video entre. Por eso el permiso aparte, que obliga a tocar 8 archivos más de Chromium.
 
 **Límites:**
 
@@ -3000,7 +3000,7 @@ Es el séptimo grupo de las fallas bajas de 10.95. De las 4, se corrigieron 2. L
 
 **Qué probar en el teléfono:**
 
-1. **Ajustes > Información de Kiwi NXT**, buscar actualizaciones, sin proxy y con uno puesto. Con el proxy apagado en el otro extremo, tiene que decir que no pudo.
+1. **Ajustes > Acerca de > Buscar actualizaciones**, sin proxy y con uno puesto. Con el proxy apagado en el otro extremo, tiene que decir que no pudo.
 2. El reproductor con gestos en YouTube y en otro sitio de videos: que tome el video solo, que salgan sus controles, y que pausa y ventana flotante respondan. También al pasar al siguiente video de una lista y con anuncios.
 3. El panel lateral con sitios de nombre corto y largo, y una pestaña de Ajustes.
 4. **Nombre del sitio al leer** en una página normal, en una `blob:` y en una `about:blank` con contenido largo.
