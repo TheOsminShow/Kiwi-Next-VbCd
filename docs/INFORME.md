@@ -2693,3 +2693,31 @@ Osmin pidió corregir las fallas bajas de 10.95 por grupos. Este es el primero. 
 - El cierre del navegador se imitó: Chromium de escritorio borra la extensión de prueba al reabrir. Falta hacerlo en un teléfono.
 - Si el navegador se cierra a media revisión y se abre antes de un minuto, una pestaña podría cargar con las reglas de prueba en el instante antes de que despierte la extensión.
 - No se probó un VPS rentado, v2rayNG ni un APK compilado. `vps-real.js` no se corrió completo, porque aquí no se pudo bajar mihomo.
+
+### 10.100 Kiwi NXT DevKit 0.2.7: las 4 fallas bajas del DevKit (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue.
+
+Es el segundo grupo de las fallas bajas de 10.95. Las 4 existían en el código y se reprodujeron antes de tocarlo. Osmin vio el plan y lo aprobó. Entre las 2 formas de limpiar el HAR se usó la estricta, que era la recomendada.
+
+| Dónde | Qué cambia |
+|---|---|
+| `cookies.js`, `sesion.js`, `pasar-sesion.js` | **Pasar sesión** solo carga las cookies del sitio abierto. Si el archivo trae de otros sitios, dice cuáles y no las toca |
+| `sesion.js` | La limpieza de antes de cargar tampoco sale del sitio abierto. En un dominio compartido, como `github.io`, no toca los de otras personas |
+| `pagina.js`, `aplicacion.js` | Los datos guardados, IndexedDB, los service workers y **Borrar datos del sitio** quedan atados al sitio de la lista. Si la pestaña ya está en otro, no cambian nada y avisan |
+| `red.js` | El HAR sin claves ya no lleva los valores de las direcciones, lo que va después de `#`, el título ni encabezados fuera de una lista de inofensivos |
+
+**Lo que se pierde:** un archivo con varios sitios se carga sitio por sitio. El HAR sin claves sirve menos para depurar. Con la casilla puesta sale completo, como antes.
+
+**Qué se probó:**
+
+- **`datos-ajenos` (nueva), 28 comprobaciones:** con el código de antes fallan 24. Con el de ahora pasan todas. Desregistrar un service worker ya estaba a salvo: ahí solo cambia el aviso.
+- **`devkit`:** 537 comprobaciones, en Chromium 159.0.8154.112 de escritorio. También `extensiones`.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96), `shellcheck` y los enlaces.
+
+**Qué se aprendió:** una lista de encabezados con claves nunca se completa, porque cada sitio inventa el suyo. Es más seguro listar los inofensivos. Y el sitio se revisa dentro de la página, en el mismo paso que el cambio, para que no quede un hueco entre mirar y hacer.
+
+**Límites:**
+
+- Si la clave es parte de la ruta, o del nombre de un parámetro con valor, sigue en el HAR. El mensaje al guardar pide revisar las rutas.
+- No se probó en un teléfono ni en un APK compilado.

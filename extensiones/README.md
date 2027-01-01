@@ -6,7 +6,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
-| Kiwi NXT DevKit | 0.2.6 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
+| Kiwi NXT DevKit | 0.2.7 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.6 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
 | Kiwi NXT Proxy | 0.0.5.2 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
@@ -205,7 +205,7 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
    - **Filtros:** por tipo (Fetch/XHR, Doc, CSS, JS, Img, Media, Socket, Wasm, Con error…) y por texto. Con `-` al inicio, excluye.
    - **Tocar una petición** abre su detalle: **Encabezados** (los reales, de petición y respuesta, más quién la pidió), **Cookies** (las que se mandaron y las que no, con el porqué; también las `HttpOnly`), **Carga** (parámetros de la URL, formulario o JSON enviado), **Respuesta** (texto con colores y { } Formatear, imágenes, o descargar) y **Tiempos** (DNS, conexión, TLS, espera, descarga, y los `Server-Timing`).
    - En el detalle, **URL** y **cURL** copian la petición (el cURL es para una terminal con bash: Linux, WSL o Git Bash; en el símbolo del sistema de Windows no sirve). Los **WebSocket** salen con sus mensajes.
-   - En **Opciones** (el icono de los controles): ordenar por más pesadas o más lentas, **Conservar la lista** al recargar, **Sin caché** mientras el DevKit está abierto y **Guardar HAR** para abrirlo en DevTools de una PC; sin cookies ni claves salvo que se pidan.
+   - En **Opciones** (el icono de los controles): ordenar por más pesadas o más lentas, **Conservar la lista** al recargar, **Sin caché** mientras el DevKit está abierto y **Guardar HAR** para abrirlo en DevTools de una PC. Sin la casilla **Incluir cookies, claves y valores de las direcciones**, el archivo no lleva cookies, datos enviados, encabezados privados ni los valores que van después de `?`. Las rutas sí van: si una lleva una clave, como en un enlace para recuperar la cuenta, bórrala antes de compartirlo.
 4. **Pestaña del DevKit > Consola** (como Console de DevTools):
    - **Registros** de la página y de sus `iframe`: `console.log`, avisos, errores, excepciones y peticiones que fallan. Se filtran por nivel y por texto. Toca un objeto para ver lo que tiene dentro.
    - **Ejecutar JavaScript** en la página, abajo. Trae las teclas que cuestan en el teléfono, como `{ }` y `=>`, y recuerda lo que ya escribiste (flechas arriba y abajo, con teclado).
@@ -268,7 +268,7 @@ También probado: la insignia sigue después de recargar, la página de prueba c
 - Cookies enviadas y las que no, con el motivo (ruta, dominio, SameSite…). Carga: parámetros de la URL, formulario y JSON con acentos. Respuesta JSON con y sin formato, imágenes, y respuesta de un `iframe` de otro sitio.
 - Tiempos con el desglose y los `Server-Timing` del servidor. Mensajes de un **WebSocket**, sin ejecutar su HTML.
 - **Copiar cURL:** el comando se corrió de verdad y el servidor recibió exactamente la misma petición (método, cookies, encabezado propio y cuerpo). Desde la 0.2.6 se prueba también con caracteres de control, `!` y acentos: el comando los lleva escritos en octal y el servidor los recibe igual. Con eso son 39 comprobaciones.
-- **HAR 1.2** válido, sin cookies ni claves salvo que se pidan. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
+- **HAR 1.2** válido. Sin la casilla de claves, no lleva ninguna de las que puso la prueba en direcciones, encabezados, redirecciones, título y datos enviados. Filtros por tipo, `-texto` que excluye, ordenar por más lentas, **Sin caché** y **Conservar la lista**. Redirección 302→200 como dos renglones. En 412 px no se desborda; en 1280 px es una tabla con el detalle al lado.
 
 **Consola probada** en Chromium 159.0.8154.112, 68 de 68 comprobaciones: cada nivel, formatos como `%s` y `%d`, objetos y listas de la página y de un `iframe` de otro sitio, promesas, excepciones, filtros, historial y 1050 registros seguidos. También `Map`, `Set`, listas de 50 000, una promesa que nunca termina, ráfagas de 4000 registros, filtrar, navegar con Conservar y volver a conectar (INFORME 10.89). Un `iframe` que se recarga, o que llama a `console.clear()`, no borra lo demás. Al cerrar el DevKit con una velocidad activa, la Consola se apaga y la velocidad sigue. La pestaña Consola la hizo [duchuAz](https://github.com/duchuAz/Kiwi-Next-VbCd).
 
@@ -280,6 +280,7 @@ En **Aplicación > Pasar sesión** puedes mover tu sesión (la cuenta ya abierta
 
 - **Enviar:** junta **todas** las cookies del sitio (también las `HttpOnly`, que son las que de verdad abren la sesión y que la página no puede leer) y las muestra en el formato que elijas: **JSON** (como Cookie-Editor), **cadena de encabezado** (`nombre=valor; …`) o **Netscape** (`cookies.txt`). Las guardas en un archivo o las copias al portapapeles. Aviso claro: **equivale a tu contraseña**.
 - **Recibir:** en el otro teléfono eliges el archivo o pegas el texto. Detecta solo el formato (JSON, Netscape o cadena de encabezado), muestra de qué dominios es y cuántas cookies trae, y al cargar la página se recarga con tu cuenta abierta. Hazlo en la misma página de la que son las cookies.
+- **Solo el sitio abierto (desde la 0.2.7):** se cargan y se limpian nada más las cookies del sitio que tienes en la pestaña. Si el archivo trae de otros, te dice cuáles y no las toca. Para cargarlas, abre ese sitio y carga el archivo ahí.
 - **Nada va comprimido ni cifrado:** es el mismo texto que usarías en cualquier editor de cookies. Un chat puede cambiar comillas o tabulaciones; si al pegar falla, usa el archivo.
 - **Fiel (en JSON):** las cookies quedan con los mismos campos (Secure, HttpOnly, SameSite, dominio, ruta, partición, prioridad y `source scheme/port`). Netscape y la cadena de encabezado llevan menos datos (lo que define cada formato), pero bastan para entrar. La recarga final la dispara la propia página (mismo sitio), para que viajen también las cookies `SameSite=Strict`.
 - Avisos honestos: algunos sitios atan la sesión al teléfono, la red o el navegador (bancos, a veces Google) y pueden cerrarla; los que guardan la cuenta en localStorage o IndexedDB (como WhatsApp Web) no se pasan solo con cookies; y si cierras sesión en el primer teléfono, el sitio la cancela en los dos.

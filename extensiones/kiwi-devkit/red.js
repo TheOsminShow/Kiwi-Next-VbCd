@@ -111,9 +111,26 @@ export function aCurl(r) {
 }
 
 const aISO = (s) => new Date(s * 1000).toISOString();
+// Sin secretos, el HAR lleva solo encabezados conocidos que no traen claves. Una lista de los que si las
+// traen nunca se completa: cada sitio inventa el suyo.
+const INOFENSIVOS = new RegExp('^(:method|:scheme|:authority|:status|accept|accept-(encoding|language|ranges)|age|allow|cache-control|connection|'
+  + 'content-(type|length|encoding|language|range)|date|expires|host|last-modified|origin|pragma|range|retry-after|'
+  + 'sec-ch-ua(-mobile|-platform)?|sec-fetch-(dest|mode|site|user|storage)|server|strict-transport-security|timing-allow-origin|'
+  + 'transfer-encoding|upgrade|upgrade-insecure-requests|user-agent|vary|via|x-content-type-options|x-frame-options|'
+  + 'access-control-(allow-(origin|methods|headers|credentials)|expose-headers|max-age|request-(method|headers)))$', 'i');
+// La direccion sin lo que va despues de "#", sin usuario ni contrasena y sin los valores de la consulta.
+// En "?clave" o "?clave==" lo que parece nombre es el dato.
+function direccionLimpia(texto) {
+  let u;
+  try { u = new URL(texto); } catch (e) { return ''; }
+  u.hash = ''; u.username = ''; u.password = '';
+  if (u.search) u.search = new URLSearchParams([...u.searchParams].map(([k, v]) => (/^=*$/.test(v) ? ['oculto', ''] : [k, 'oculto']))).toString();
+  return u.href;
+}
 // HAR 1.2: se abre en DevTools de una PC (Network > Import HAR).
 export function aHAR(lista, { titulo, url, dcl, carga, conSecretos }) {
-  const limpiar = (h) => h.filter(([k]) => conSecretos || !SENSIBLES.test(k)).map(([name, value]) => ({ name, value: String(value) }));
+  const dir = (t) => (conSecretos || !t ? t || '' : direccionLimpia(t));
+  const limpiar = (h) => h.filter(([k]) => conSecretos || INOFENSIVOS.test(k)).map(([name, value]) => ({ name, value: String(value) }));
   const entradas = lista.filter((r) => /^https?:/.test(r.url)).map((r) => {
     const f = fases(r);
     const ms = (n) => (f[n] === undefined ? -1 : f[n] * 1000);
@@ -121,14 +138,14 @@ export function aHAR(lista, { titulo, url, dcl, carga, conSecretos }) {
     const res = encabezados(r, 'respuesta');
     return {
       pageref: 'page_1', startedDateTime: aISO(r.reloj), time: r.fin ? (r.fin - r.inicio) * 1000 : 0,
-      request: { method: r.metodo, url: r.url, httpVersion: (r.respuesta && r.respuesta.protocol) || '', headers: limpiar(pet),
-        queryString: [...new URL(r.url).searchParams].map(([name, value]) => ({ name, value })),
+      request: { method: r.metodo, url: dir(r.url), httpVersion: (r.respuesta && r.respuesta.protocol) || '', headers: limpiar(pet),
+        queryString: [...new URL(dir(r.url)).searchParams].map(([name, value]) => ({ name, value })),
         cookies: conSecretos ? cookiesEnviadas(r).filter((c) => !c.motivos.length).map((c) => ({ name: c.nombre, value: c.valor })) : [],
         headersSize: -1, bodySize: r.peticion.postData ? r.peticion.postData.length : 0,
         ...(r.peticion.postData && conSecretos ? { postData: { mimeType: valorDe(pet, 'content-type'), text: r.peticion.postData } } : {}) },
       response: { status: r.estado || 0, statusText: (r.respuesta && r.respuesta.statusText) || '', httpVersion: (r.respuesta && r.respuesta.protocol) || '',
         headers: limpiar(res), cookies: conSecretos ? cookiesDeRespuesta(r).map((c) => ({ name: c.nombre, value: c.valor })) : [],
-        content: { size: r.recurso || 0, mimeType: (r.respuesta && r.respuesta.mimeType) || '' }, redirectURL: r.redirige || '',
+        content: { size: r.recurso || 0, mimeType: (r.respuesta && r.respuesta.mimeType) || '' }, redirectURL: dir(r.redirige),
         headersSize: -1, bodySize: r.tamano || 0, _transferSize: r.tamano || 0, _error: r.error || null },
       cache: {}, serverIPAddress: (r.respuesta && r.respuesta.remoteIPAddress) || '', _resourceType: (r.tipo || 'other').toLowerCase(),
       timings: { blocked: ms('cola'), dns: ms('dns'), connect: ms('conexion'), ssl: ms('tls'), send: Math.max(0, ms('envio')), wait: Math.max(0, ms('espera')), receive: Math.max(0, ms('descarga')) },
@@ -136,7 +153,7 @@ export function aHAR(lista, { titulo, url, dcl, carga, conSecretos }) {
   });
   const m = globalThis.chrome && chrome.runtime ? chrome.runtime.getManifest() : { version: '' };
   return { log: { version: '1.2', creator: { name: 'Kiwi NXT DevKit', version: m.version_name || m.version },
-    pages: [{ id: 'page_1', startedDateTime: entradas.length ? entradas[0].startedDateTime : new Date().toISOString(), title: titulo || url || '',
+    pages: [{ id: 'page_1', startedDateTime: entradas.length ? entradas[0].startedDateTime : new Date().toISOString(), title: (conSecretos && titulo) || dir(url),
       pageTimings: { onContentLoad: dcl === null ? -1 : dcl * 1000, onLoad: carga === null ? -1 : carga * 1000 } }], entries: entradas } };
 }
 
@@ -208,7 +225,7 @@ export function crearPanelRed({ tabId, contenedor, avisar, alRecargar, pagina })
       el('label', { clase: 'opcion' }, sinCache, 'Sin caché'),
       el('h2', { texto: 'Guardar HAR' }),
       el('p', { clase: 'meta', texto: 'Se abre en DevTools de una PC: Network > importar HAR.' }),
-      el('label', { clase: 'opcion' }, harSecretos, 'Incluir cookies y claves (no lo compartas)'),
+      el('label', { clase: 'opcion' }, harSecretos, 'Incluir cookies, claves y valores de las direcciones (no lo compartas)'),
       el('button', { clase: 'boton', id: 'guardar-har', texto: 'Guardar HAR', onclick: () => guardarHAR() })));
   const zonaLista = el('div', { id: 'red-lista' },
     el('div', { clase: 'barra-herramientas' },
@@ -672,7 +689,7 @@ export function crearPanelRed({ tabId, contenedor, avisar, alRecargar, pagina })
     let sitio = 'pagina';
     try { sitio = new URL(p.url).hostname; } catch (e) { /* sin url */ }
     descargarBlob(new Blob([JSON.stringify(har, null, 1)], { type: 'application/json' }), `${sitio}.har`);
-    avisar(`HAR guardado con ${har.log.entries.length} peticiones` + (harSecretos.checked ? '. Lleva tus cookies: no lo compartas.' : ', sin cookies ni claves.'));
+    avisar(`HAR guardado con ${har.log.entries.length} peticiones` + (harSecretos.checked ? '. Lleva tus cookies: no lo compartas.' : '. Sin cookies, datos enviados ni valores de las direcciones. Las rutas sí van: revísalas antes de compartirlo.'));
   }
 
   pintarChips();

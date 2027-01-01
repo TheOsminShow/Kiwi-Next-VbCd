@@ -69,8 +69,8 @@ Al 31 de diciembre de 2026:
 - **También en `main` desde el 30 de diciembre y en ese APK:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
 - **En la r5, además de lo de la r4:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
 - **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas (INFORME 10.95).
-- **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir, menos las 2 del punto que sigue.
-- **En `claude/aportes`, sin publicar:** Kiwi NXT Proxy 0.0.5.2, con las 2 fallas bajas del Proxy corregidas (INFORME 10.99).
+- **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir, menos las 6 del punto que sigue.
+- **En `claude/aportes`, sin publicar:** Kiwi NXT Proxy 0.0.5.2, con las 2 fallas bajas del Proxy corregidas (INFORME 10.99), y Kiwi NXT DevKit 0.2.7, con las 4 del DevKit (INFORME 10.100).
 
 Lo que trae:
 
@@ -91,11 +91,11 @@ Lo que trae:
 
 ---
 
-## 4. El Kiwi NXT DevKit 0.2.6
+## 4. El Kiwi NXT DevKit 0.2.7
 
 Es una extensión MV3 propia que usa `chrome.debugger` para dar herramientas tipo F12 dentro del navegador Android, donde no hay DevTools cómodo. Se puede probar sin compilar el APK: se carga el `.zip` en Chrome de escritorio. ID fijo `daeaildgcdpanmpafgjopdcddbljnclm`.
 
-Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red. La 0.1.7 solo cambia el número: es la que acompaña a las correcciones de INFORME 10.46. La 0.2.0 trae tema oscuro, interfaz formal y tamaños por pantalla (`docs/PLAN-DEVKIT-0.2.0.md`). La 0.2.1 reordena los paneles: todo empieza más arriba y con menos cajas (`docs/PLAN-DEVKIT-0.2.1.md`). La 0.2.5 trae el interruptor de tema claro y oscuro, y se numeró igual que la Tienda porque Osmin así lo pidió. La 0.2.5b trae la pestaña Consola, de duchuAz, corregida (INFORME 10.88 y 10.89). Unas horas se llamó 0.3.0, y Osmin pidió este número porque todavía no se había compilado. Chromium no acepta letras en la versión: por dentro es la 0.2.5.1, y así la recibe también quien ya tenga la 0.2.5. La 0.2.6 corrige **Copiar cURL** (INFORME 10.97) y lleva el mismo número que la Tienda.
+Se renombró de 1.4.1 a **0.1.5** porque es preliminar: el usuario piensa seguir mejorándola. La 0.1.6 corrige que el documento de un `iframe` de otro sitio se quedara cargando en Red. La 0.1.7 solo cambia el número: es la que acompaña a las correcciones de INFORME 10.46. La 0.2.0 trae tema oscuro, interfaz formal y tamaños por pantalla (`docs/PLAN-DEVKIT-0.2.0.md`). La 0.2.1 reordena los paneles: todo empieza más arriba y con menos cajas (`docs/PLAN-DEVKIT-0.2.1.md`). La 0.2.5 trae el interruptor de tema claro y oscuro, y se numeró igual que la Tienda porque Osmin así lo pidió. La 0.2.5b trae la pestaña Consola, de duchuAz, corregida (INFORME 10.88 y 10.89). Unas horas se llamó 0.3.0, y Osmin pidió este número porque todavía no se había compilado. Chromium no acepta letras en la versión: por dentro es la 0.2.5.1, y así la recibe también quien ya tenga la 0.2.5. La 0.2.6 corrige **Copiar cURL** (INFORME 10.97) y lleva el mismo número que la Tienda. La 0.2.7 corrige 4 fallas bajas en Pasar sesión, Aplicación y Guardar HAR (INFORME 10.100).
 
 **Paneles (todos probados en Chromium 158):**
 
@@ -172,7 +172,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 9 corregidas, INFORME 10.96 a 10.99), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
+**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 13 corregidas, INFORME 10.96 a 10.100), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
 
 1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
 2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.

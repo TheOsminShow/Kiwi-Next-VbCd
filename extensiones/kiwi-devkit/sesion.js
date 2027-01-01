@@ -3,7 +3,7 @@
 // por su cuenta: lo mueve la persona. Los formatos los arma formato-cookies.js.
 import { enviar } from './cdp.js';
 import { ejecutarEnPagina } from './pagina.js';
-import { cookiesDeSitio, esDelSitio, guardarCookie, borrarCookie } from './cookies.js';
+import { cookiesDeSitio, cabeEn, guardarCookie, borrarCookie } from './cookies.js';
 
 // Corre dentro de la pagina: recarga (o navega) como el propio sitio, para que
 // viajen tambien las cookies SameSite=Strict (una recarga de la extension no las manda).
@@ -22,14 +22,16 @@ function esperarCarga(tabId, ms = 20000) {
   });
 }
 
-export async function cargarCookies(tabId, cookies, dominios, { limpiar, sitio }) {
+export async function cargarCookies(tabId, todas, { limpiar, pagina }) {
+  // El archivo lo escribe otro: solo entra lo del sitio abierto, y la limpieza tampoco sale de ahi.
+  const cookies = todas.filter((c) => cabeEn(c.domain, pagina));
+  if (!cookies.length) throw new Error('ninguna cookie es del sitio abierto.');
   const ahora = Date.now() / 1000;
   const vigentes = cookies.filter((c) => c.session || c.expires > ahora);
   if (limpiar && vigentes.length) {
-    // Solo las de los mismos dominios: mezclar una sesion vieja con la nueva suele dejarte fuera.
-    const objetivo = sitio && dominios.every((d) => esDelSitio(d, sitio)) ? [sitio] : dominios;
+    // Mezclar una sesion vieja con la nueva suele dejarte fuera.
     for (const c of (await enviar(tabId, 'Network.getAllCookies')).cookies) {
-      if (objetivo.some((d) => esDelSitio(c.domain, d))) await borrarCookie(tabId, c);
+      if (cabeEn(c.domain, pagina)) await borrarCookie(tabId, c);
     }
   }
   const malas = [];
@@ -39,5 +41,5 @@ export async function cargarCookies(tabId, cookies, dominios, { limpiar, sitio }
   const asentar = esperarCarga(tabId).catch(() => {});
   try { await ejecutarEnPagina(tabId, pRecargar, null); } catch (e) { /* la recarga corta el evaluate */ }
   await asentar;
-  return { puestas: vigentes.length - malas.length, malas, vencidas: cookies.length - vigentes.length };
+  return { puestas: vigentes.length - malas.length, malas, vencidas: cookies.length - vigentes.length, ajenas: todas.length - cookies.length };
 }

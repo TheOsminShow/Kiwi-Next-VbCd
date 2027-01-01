@@ -2,7 +2,7 @@
 // (JSON, cadena de encabezado o Netscape) para pasarlas a otro Kiwi o a otro editor
 // de cookies, y recibirlas de vuelta. Texto plano, sin nada "encriptado".
 import { el, bytes, copiarTexto, descargarBlob } from './ui.js';
-import { sitioDe } from './cookies.js';
+import { sitioDe, cabeEn } from './cookies.js';
 import { FORMATOS, exportar, parsear } from './formato-cookies.js';
 import { leerCookies, cargarCookies } from './sesion.js';
 
@@ -66,7 +66,8 @@ export function crearPasarSesion({ tabId, avisar }) {
   }
 
   async function recibir() {
-    const { origen, sitio } = await sitioDe(tabId);
+    const pagina = await sitioDe(tabId);
+    const { origen, sitio } = pagina;
     const archivo = el('input', { type: 'file', id: 'archivo-sesion', accept: '.txt,.json,text/plain,application/json', clase: 'oculto',
       onchange: async () => { if (archivo.files[0]) await leer(await archivo.files[0].text(), origen); } });
     const area = el('textarea', { clase: 'campo', id: 'texto-sesion', rows: '4', placeholder: 'O pega aquí las cookies (JSON, Netscape o cadena de encabezado)', 'aria-label': 'Texto de las cookies', spellcheck: 'false', autocomplete: 'off',
@@ -81,12 +82,18 @@ export function crearPasarSesion({ tabId, avisar }) {
       const s = recibido;
       const casilla = el('input', { type: 'checkbox', id: 'limpiar-antes', onchange: () => { limpiar = casilla.checked; } });
       casilla.checked = limpiar;
-      const otro = sitio && !s.dominios.some((d) => d === sitio || d.endsWith('.' + sitio) || sitio.endsWith('.' + d));
+      const ajenas = s.cookies.filter((c) => !cabeEn(c.domain, pagina));
+      const deOtros = s.dominios.filter((d) => !cabeEn(d, pagina));
+      const ninguna = ajenas.length === s.cookies.length;
       const cargarla = el('button', { clase: 'primario', id: 'cargar-sesion', texto: 'Cargar cookies', onclick: async () => {
         cargarla.disabled = true; cargarla.textContent = 'Cargando...';
         try {
-          const r = await cargarCookies(tabId, s.cookies, s.dominios, { limpiar, sitio });
+          // Lo que se reviso en pantalla era para ese sitio: si la pestaña cambio, se revisa otra vez.
+          const ahora = await sitioDe(tabId);
+          if (ahora.sitio !== sitio) { avisar(`La pestaña ahora está en ${ahora.sitio || 'una página sin sitio'}. Revisa y toca otra vez "Cargar cookies".`, true); volver(); return; }
+          const r = await cargarCookies(tabId, s.cookies, { limpiar, pagina });
           resultado = [`Listo: ${r.puestas} ${r.puestas === 1 ? 'cookie puesta' : 'cookies puestas'}`, r.vencidas ? `${r.vencidas} ya habían vencido` : '',
+            r.ajenas ? `${r.ajenas} de otros sitios, sin cargar` : '',
             r.malas.length ? `Chromium no aceptó: ${r.malas.join(', ')}` : ''].filter(Boolean).join(' · ') + '.';
           recibido = null; pegado = '';
           avisar('Cookies cargadas. Vuelve a la pestaña de la página y revisa tu cuenta.');
@@ -98,7 +105,8 @@ export function crearPasarSesion({ tabId, avisar }) {
           el('p', { clase: 'meta', texto: `${s.cookies.length} ${s.cookies.length === 1 ? 'cookie' : 'cookies'} · ${s.dominios.length} ${s.dominios.length === 1 ? 'dominio' : 'dominios'}` }),
           el('p', { clase: 'meta', texto: 'Dominios: ' + s.dominios.join(', ') }),
           s.vencidas ? el('p', { clase: 'motivo', texto: `${s.vencidas} cookies ya vencieron y no se cargan. Si no entra tu cuenta, exporta la sesión otra vez.` }) : null,
-          otro ? el('p', { clase: 'motivo', texto: `Estas cookies son de otro sitio (${s.dominios[0]}). Ábrelo primero en esta pestaña y vuelve a cargar.` }) : null),
+          ninguna ? el('p', { clase: 'motivo', texto: `Estas cookies son de otro sitio (${s.dominios[0]}). Ábrelo primero en esta pestaña y vuelve a cargar.` })
+            : ajenas.length ? el('p', { clase: 'motivo', texto: `${ajenas.length} ${ajenas.length === 1 ? 'cookie no es' : 'cookies no son'} de ${sitio} y no se ${ajenas.length === 1 ? 'carga' : 'cargan'}: ${deOtros.join(', ')}. Si también las quieres, abre ese sitio y carga el archivo ahí.` }) : null),
         aviso('Carga solo cookies tuyas: si son de otra persona, entrarías a su cuenta.'),
         el('label', { clase: 'opcion' }, casilla, ' Quitar antes las cookies que este sitio ya tenía (recomendado)'), cargarla);
     }
