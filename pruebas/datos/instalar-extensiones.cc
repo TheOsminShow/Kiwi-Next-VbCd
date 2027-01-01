@@ -71,6 +71,7 @@ class FilePath {
   FilePath() = default;
   explicit FilePath(std::string s) : s_(std::move(s)) {}
   const std::string& value() const { return s_; }
+  bool operator==(const FilePath&) const = default;
   bool empty() const { return s_.empty(); }
   FilePath Append(const std::string& x) const { return FilePath(s_ + "/" + x); }
   FilePath Append(const FilePath& x) const { return Append(x.s_); }
@@ -156,9 +157,9 @@ std::unique_ptr<content::WebContents> pagina;
 
 namespace extensions {
 struct Extension {
-  std::string id_; std::u16string nombre_; base::FilePath path_;
+  std::string id_, nombre_; base::FilePath path_;
   const std::string& id() const { return id_; }
-  const std::u16string& name() const { return nombre_; }
+  const std::string& name() const { return nombre_; }
   const base::FilePath& path() const { return path_; }
 };
 using ExtensionId = std::string;
@@ -171,6 +172,12 @@ struct ExtensionPrefs { static ExtensionPrefs* Get(content::BrowserContext*) { s
 struct ExtensionRegistrar {
   static ExtensionRegistrar* Get(content::BrowserContext*) { static ExtensionRegistrar r; return &r; }
   base::FilePath unpacked_install_directory() { return base::FilePath(t + "/perfil"); }
+};
+// Las que la persona ya tiene, de la tienda o de un archivo.
+struct ExtensionRegistry {
+  static ExtensionRegistry* Get(content::BrowserContext*) { static ExtensionRegistry r; return &r; }
+  const Extension* GetInstalledExtension(const std::string& id) const { auto i = tiene.find(id); return i == tiene.end() ? nullptr : &i->second; }
+  static inline std::map<std::string, Extension> tiene;
 };
 struct LoadErrorReporter {
   static LoadErrorReporter* GetInstance() { static LoadErrorReporter l; return &l; }
@@ -220,7 +227,8 @@ Extension LeerExtension(const base::FilePath& d) {
     std::string n;
     if (e.is_directory() && base::ReadFileToString(base::FilePath(e.path()).Append("manifest.json"), &n) && !key(m).empty() && key(m) == key(n)) id = e.path().filename();
   }
-  return {id, u"Linterna", d};
+  if (id == "ajena" && !key(m).empty()) id = key(m).substr(1);
+  return {id, "Linterna", d};
 }
 struct PreloadCheck { enum class Error { kDisallowedByPolicy }; using Errors = std::set<Error>; std::u16string GetErrorMessage() { return u"no"; } };
 class UnpackedInstaller : public std::enable_shared_from_this<UnpackedInstaller> {
@@ -352,6 +360,9 @@ Visto instala(const std::string& ruta, Por por, Toca respuesta) {
   auto r = por == Por::kBoton ? boton.respuestas : carpeta.respuestas;
   return {avisos, !instaladas.empty(), !fs::is_empty(t + "/perfil"), r, errores};
 }
+// Ocupar el lugar de una que la persona ya tenía, y no de una incluida.
+bool tuya(const Visto& v) { return v.avisos.size() == 1 && v.avisos[0].titulo == u"Cuidado: esto reemplaza a Mi Bóveda" && v.avisos[0].puede.size() == 2 &&
+  v.avisos[0].puede[0].find(u"leer todo lo que tiene guardado") != std::u16string::npos && v.avisos[0].puede[0].find(u"de su autor") != std::u16string::npos && v.avisos[0].puede[0].find(u"Kiwi NXT") == std::u16string::npos; }
 bool normal(const Visto& v) { return v.avisos.size() == 1 && v.avisos[0].titulo == u"Añadir Linterna" && v.avisos[0].puede.size() == 1; }
 bool cuidado(const Visto& v, const std::string& nombre) {
   return v.avisos.size() == 1 && v.avisos[0].titulo == u"Cuidado: esto reemplaza a " + base::UTF8ToUTF16(nombre) && v.avisos[0].puede.size() == 2 &&
@@ -415,6 +426,29 @@ int main(int, char** a) {
   prueba("en otro idioma, la advertencia sale en inglés", en.avisos.size() == 1 && en.avisos[0].titulo == u"Warning: this replaces Kiwi NXT Proxy");
   c = instala(archivo("linterna.zip"), Por::kCarpeta, Toca::kCancelar);
   prueba("una carpeta cualquiera se carga como en Chromium", c.avisos.empty() && c.instalo && c.respuestas == std::vector<std::string>{"bien"});
+
+  // Una extensión que la persona ya tiene, por ejemplo de la tienda, y otra que copió su "key", que es pública.
+  const std::string boveda = archivo("boveda.zip"), linterna = archivo("linterna.zip");
+  escribe(boveda + "/manifest.json", "{\"key\": \"boveda\"}"); fs::copy(boveda, archivo("carpeta"));
+  idioma = "es-MX";
+  prueba("un .zip con una identidad que no tienes: aviso normal", normal(instala(boveda, Por::kBoton, Toca::kAceptar)));
+  ExtensionRegistry::tiene["boveda"] = {"boveda", "Mi Bóveda", base::FilePath("/perfil/Extensions/boveda/1.0_0")};
+  for (auto [por, como] : {std::pair{Por::kBoton, "un .zip con el botón"}, {Por::kArrastrar, "un .zip al arrastrarlo"}, {Por::kCarpeta, "una carpeta"}}) {
+    const std::string ruta = por == Por::kCarpeta ? archivo("carpeta") : boveda;
+    auto si = instala(ruta, por, Toca::kAceptar), no = instala(ruta, por, Toca::kCancelar), cierra = instala(ruta, por, Toca::kCerrarPagina);
+    prueba(std::string("ocupar el lugar de una que ya tienes, ") + como + ": lo dice, y que es normal al actualizar", tuya(si) && tuya(no));
+    prueba(std::string(como) + ": entra solo si se acepta", si.instalo && !no.instalo && !cierra.instalo);
+  }
+  prueba("con esa ya instalada, otra identidad sigue con el aviso normal", normal(instala(linterna, Por::kBoton, Toca::kAceptar)));
+  prueba("una .crx sigue igual: su identidad sale de la firma, y no se puede copiar", normal(instala(archivo("linterna.crx"), Por::kBoton, Toca::kAceptar)));
+  idioma = "en-US";
+  en = instala(boveda, Por::kBoton, Toca::kCancelar);
+  prueba("y en inglés", en.avisos.size() == 1 && en.avisos[0].titulo == u"Warning: this replaces Mi Bóveda" && en.avisos[0].puede[0].find(u"from its author") != std::u16string::npos);
+  // Quien programa extensiones vuelve a cargar su misma carpeta muchas veces.
+  ExtensionRegistry::tiene["boveda"].path_ = base::FilePath(archivo("carpeta"));
+  c = instala(archivo("carpeta"), Por::kCarpeta, Toca::kCancelar);
+  prueba("volver a cargar la misma carpeta no pregunta", c.avisos.empty() && c.instalo);
+  ExtensionRegistry::tiene.clear();
 
   auto avisa = [](const std::string& id) { Depurador d{id}; d.Avisar(); return d.aviso; };
   for (auto& i : kiwi::lista) {

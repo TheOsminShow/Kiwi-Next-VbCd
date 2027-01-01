@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Instalar y manejar extensiones: que un archivo no entre sin preguntar, que una extensión ajena no
-# ocupe en silencio el lugar de una incluida, que el aviso de depuración solo se esconda con las
+# ocupe en silencio el lugar de otra, incluida o no, que el aviso de depuración solo se esconda con las
 # nuestras, que sus ventanas digan lo mismo que Chrome y que ningún botón de Almacenamiento mienta.
 # Aplica los parches al código de Chromium, saca las funciones de verdad y las compila con piezas
 # simuladas (datos/instalar-extensiones.cc). El contenido de las extensiones incluidas es el real.
-# PARCHES=carpeta prueba otra versión: con la de antes de INFORME 10.104 tiene que fallar.
+# PARCHES=carpeta prueba otra versión: con la de antes de INFORME 10.111 tiene que fallar.
 source "$(dirname "$0")/util.sh"
 # shellcheck source=../config.env
 source "$RAIZ/config.env"
@@ -60,7 +60,7 @@ sin_incluir = lambda s: re.sub(r'^#(?:include .*|ifndef .*|define .*|endif.*)$',
 U, C, A = ('DeveloperPrivate' + n + 'Function::' for n in ('LoadUnpacked', 'LoadCRX', 'InstallDroppedFile'))
 hay = bool(nuevos)
 titulo = funcion(IP, 'InstallPromptData::GetDialogTitle')
-titulo = titulo[:titulo.index('  int id = -1;')] + '  return u"Añadir " + extension_->name();\n}\n'
+titulo = titulo[:titulo.index('  int id = -1;')] + '  return u"Añadir " + base::UTF8ToUTF16(extension_->name());\n}\n'
 codigo = {
     'HAY': f'#define HAY_PREGUNTA {int(hay)}',
     'INSTALADOR': funcion(UI, 'UnpackedInstaller::OnInstallChecksComplete') + funcion(UI, 'UnpackedInstaller::OnConfirmed', ''),

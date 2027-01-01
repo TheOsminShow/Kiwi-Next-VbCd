@@ -1,4 +1,4 @@
-description: Kiwi NXT - antes de instalar una extension desde un archivo (.crx o .zip) se muestra lo que podra hacer, y se puede cancelar. Antes se encendia al momento. Si el archivo ocupa el lugar de una extension incluida (DevKit, Tienda, Proxy, Tamper Dev o uBlock Origin) y no es la misma que trae el navegador, el aviso lo dice: la que entra puede leer lo que guardo la otra.
+description: Kiwi NXT - antes de instalar una extension desde un archivo (.crx o .zip) se muestra lo que podra hacer, y se puede cancelar. Antes se encendia al momento. Si el archivo ocupa el lugar de una extension incluida (DevKit, Tienda, Proxy, Tamper Dev o uBlock Origin) y no es la misma que trae el navegador, o el de otra que la persona ya tiene, el aviso lo dice: la que entra puede leer lo que guardo la otra.
 author: Kiwi NXT
 
 ---
@@ -27,7 +27,7 @@ author: Kiwi NXT
    installer->set_be_noisy_on_failure(!fail_quietly_);
    installer->set_completion_callback(base::BindOnce(
        &DeveloperPrivateLoadUnpackedFunction::OnLoadComplete, this));
-+  // Kiwi NXT: asks if the folder replaces an extension that comes with Kiwi NXT.
++  // Kiwi NXT: asks if the folder replaces an extension from somewhere else.
 +  installer->set_confirm_callback(kiwi::PreguntarAntesDeInstalar(
 +      GetSenderWebContents(), kiwi::Origen::kCarpeta));
    installer->Load(file_path);
@@ -139,7 +139,7 @@ author: Kiwi NXT
    scoped_refptr<ui::SelectFileDialog> select_file_dialog_;
 --- /dev/null
 +++ b/chrome/browser/extensions/kiwi_preguntar_al_instalar.cc
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,284 @@
 +// Kiwi NXT. Use of this source code is governed by a
 +// BSD-style license that can be found in the LICENSE file.
 +
@@ -168,6 +168,7 @@ author: Kiwi NXT
 +#include "extensions/browser/extension_file_task_runner.h"
 +#include "extensions/browser/extension_prefs.h"
 +#include "extensions/browser/extension_registrar.h"
++#include "extensions/browser/extension_registry.h"
 +#include "extensions/browser/install_prompt_data.h"
 +#include "extensions/browser/load_error_reporter.h"
 +#include "extensions/browser/zipfile_installer.h"
@@ -259,12 +260,13 @@ author: Kiwi NXT
 +                           (sin_sitios && pagina));
 +}
 +
-+// Shows what the extension can do. `reemplaza` is the name of the bundled
-+// extension whose place it takes, or empty.
++// Shows what the extension can do. `reemplaza` is the name of the extension
++// whose place it takes, or empty. `incluida`: that one comes with Kiwi NXT.
 +void MostrarAviso(base::WeakPtr<content::WebContents> pagina,
 +                  scoped_refptr<const Extension> extension,
 +                  Responder responder,
-+                  const std::string& reemplaza) {
++                  const std::string& reemplaza,
++                  bool incluida) {
 +  if (!pagina) {
 +    std::move(responder).Run(false);
 +    return;
@@ -282,13 +284,18 @@ author: Kiwi NXT
 +    mensajes.emplace_back(
 +        es ? base::StrCat(
 +                 {u"Ocupar el lugar de ", nombre,
-+                  u" y leer todo lo que tiene guardado. No es la que trae "
-+                  u"Kiwi NXT: sigue solo si confías en quien te la dio"})
++                  u" y leer todo lo que tiene guardado. ",
++                  incluida ? u"No es la que trae Kiwi NXT: sigue solo si "
++                             u"confías en quien te la dio"
++                           : u"Es normal si la actualizas con un archivo de su "
++                             u"autor. Si no, cancela"})
 +           : base::StrCat(
 +                 {u"Take the place of ", nombre,
-+                  u" and read everything it has saved. It is not the one that "
-+                  u"comes with Kiwi NXT: go on only if you trust who gave it "
-+                  u"to you"}),
++                  u" and read everything it has saved. ",
++                  incluida ? u"It is not the one that comes with Kiwi NXT: go "
++                             u"on only if you trust who gave it to you"
++                           : u"That is normal if you are updating it with a "
++                             u"file from its author. If not, cancel"}),
 +        PermissionIDSet());
 +    datos->AddPermissionMessages(mensajes);
 +  }
@@ -308,35 +315,43 @@ author: Kiwi NXT
 +                const std::string& nombre,
 +                bool es_la_incluida) {
 +  MostrarAviso(std::move(pagina), std::move(extension), std::move(responder),
-+               es_la_incluida ? std::string() : nombre);
++               es_la_incluida ? std::string() : nombre, /*incluida=*/true);
 +}
 +
 +void Preguntar(base::WeakPtr<content::WebContents> pagina,
 +               Origen origen,
 +               scoped_refptr<const Extension> extension,
 +               Responder responder) {
-+  const std::string nombre = NombreDeIncluida(extension->id());
-+  if (origen == Origen::kCarpeta) {
-+    if (nombre.empty()) {
-+      std::move(responder).Run(true);
-+      return;
-+    }
++  const std::string id = extension->id();
++  const std::string incluida = NombreDeIncluida(id);
++  if (!incluida.empty() && origen == Origen::kZip) {
++    const base::FilePath carpeta = extension->path();
++    GetExtensionFileTaskRunner()->PostTaskAndReplyWithResult(
++        FROM_HERE, base::BindOnce(&EsLaIncluida, id, carpeta),
++        base::BindOnce(&AlComparar, std::move(pagina), std::move(extension),
++                       std::move(responder), incluida));
++    return;
++  }
++  if (!incluida.empty()) {
 +    // Without comparing: what is in a folder of the phone can change later.
 +    MostrarAviso(std::move(pagina), std::move(extension), std::move(responder),
-+                 nombre);
++                 incluida, /*incluida=*/true);
 +    return;
 +  }
-+  if (nombre.empty()) {
-+    MostrarAviso(std::move(pagina), std::move(extension), std::move(responder),
-+                 std::string());
++  // The "key" of the rest is public too: it comes inside every .crx.
++  const Extension* instalada =
++      pagina ? ExtensionRegistry::Get(pagina->GetBrowserContext())
++                   ->GetInstalledExtension(id)
++             : nullptr;
++  // Loading a folder again is what developers do all the time.
++  if (origen == Origen::kCarpeta && pagina &&
++      (!instalada || instalada->path() == extension->path())) {
++    std::move(responder).Run(true);
 +    return;
 +  }
-+  const std::string id = extension->id();
-+  const base::FilePath carpeta = extension->path();
-+  GetExtensionFileTaskRunner()->PostTaskAndReplyWithResult(
-+      FROM_HERE, base::BindOnce(&EsLaIncluida, id, carpeta),
-+      base::BindOnce(&AlComparar, std::move(pagina), std::move(extension),
-+                     std::move(responder), nombre));
++  MostrarAviso(std::move(pagina), std::move(extension), std::move(responder),
++               instalada ? instalada->name() : std::string(),
++               /*incluida=*/false);
 +}
 +
 +void AlCargar(const base::FilePath& carpeta,
@@ -435,7 +450,7 @@ author: Kiwi NXT
 +  // A .zip, unpacked inside the profile: always asks.
 +  kZip,
 +  // A folder of the phone ("Load unpacked"), for developers: asks only if it
-+  // replaces an extension that comes with Kiwi NXT.
++  // replaces an extension from somewhere else.
 +  kCarpeta,
 +};
 +

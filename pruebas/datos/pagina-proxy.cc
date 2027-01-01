@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -54,6 +55,15 @@ inline bool EqualsCaseInsensitiveASCII(std::string_view a, std::string_view b) {
 }
 inline std::string NumberToString(int n) { return std::to_string(n); }
 inline std::string StrCat(std::initializer_list<std::string_view> l) { std::string r; for (auto s : l) r += s; return r; }
+inline std::string ToLowerASCII(std::string s) { std::transform(s.begin(), s.end(), s.begin(), tolower); return s; }
+template <class... A> void StringAppendF(std::string* s, const char* f, A... a) { char b[300]; snprintf(b, sizeof b, f, a...); *s += b; }
+// "*" vale por cualquier cosa y "?" por una letra o ninguna.
+inline bool MatchPattern(std::string_view s, std::string_view p) {
+  if (p.empty()) return s.empty();
+  if (p[0] == '*') return MatchPattern(s, p.substr(1)) || (!s.empty() && MatchPattern(s.substr(1), p));
+  if (p[0] == '?' && MatchPattern(s, p.substr(1))) return true;
+  return !s.empty() && (p[0] == '?' || p[0] == s[0]) && MatchPattern(s.substr(1), p.substr(1));
+}
 class StringViewTokenizer {
  public:
   StringViewTokenizer(std::string_view s, std::string_view sep) : s_(s), sep_(sep) {}
@@ -134,6 +144,11 @@ class GURL {
   bool SchemeIsHTTPOrHTTPS() const { return v_ && (e_ == "http" || e_ == "https"); }
   bool SchemeIs(std::string_view e) const { return v_ && e_ == e; }
   const std::string& spec() const { return s_; }
+  const std::string& GetScheme() const { return e_; }
+  bool IsStandard() const { return v_ && std::set<std::string>{"http", "https", "ws", "wss", "ftp", "file"}.contains(e_); }
+  // Solo para direcciones sencillas, como https://nombre:puerto/ruta.
+  std::string GetHost() const { auto r = s_.substr(s_.find("//") + 2); r = r.substr(0, r.find('/')); return base::ToLowerASCII(r.substr(0, r[0] == '[' ? r.find(']') + 1 : r.find(':'))); }
+  int EffectiveIntPort() const { auto r = s_.substr(s_.find("//") + 2); r = r.substr(0, r.find('/')); auto c = r.rfind(':'); return c == r.npos || r.back() == ']' ? (e_ == "http" ? 80 : 443) : std::stoi(r.substr(c + 1)); }
  private:
   std::string s_, e_; bool v_ = false;
 };
@@ -207,7 +222,62 @@ class ProxyList {
   std::vector<ProxyChain> proxy_chains_;
 };
 // [[net/proxy_resolution/proxy_list.cc]]
-struct Reglas { std::string t; std::string ToString() const { return t; } void ParseFromString(std::string_view s) { t = s; } };
+// Las reglas de los sitios que no usan el proxy. Las direcciones IP van simuladas.
+enum class SchemeHostPortMatcherResult { kNoMatch, kInclude, kExclude };
+using R = SchemeHostPortMatcherResult;
+struct IPAddress {
+  std::string t;
+  bool AssignFromIPLiteral(std::string_view s) {
+    t = s; auto puntos = std::count(t.begin(), t.end(), '.'), dobles = std::count(t.begin(), t.end(), ':');
+    return dobles ? dobles > 1 && t.find_first_not_of("0123456789abcdefABCDEF:") == t.npos : puntos == 3 && t.find_first_not_of("0123456789.") == t.npos;
+  }
+};
+struct IPEndPoint { IPAddress ip; int puerto; };
+bool ParseCIDRBlock(std::string_view s, IPAddress* ip, size_t* n) { auto b = s.find('/'); auto r = s.substr(b + 1); if (r.empty() || r.size() > 3 || r.find_first_not_of("0123456789") != r.npos) return false; *n = std::stoi(std::string(r)); return ip->AssignFromIPLiteral(s.substr(0, b)); }
+enum class ParseIntFormat { NON_NEGATIVE };
+bool ParseInt32(std::string_view s, ParseIntFormat, int* n) { if (s.empty() || s.size() > 9 || s.find_first_not_of("0123456789") != s.npos) return false; *n = std::stoi(std::string(s)); return true; }
+bool ParseHostAndPort(std::string_view s, std::string* h, int* p) {
+  *p = -1; auto c = s.rfind(':'); if (c != s.npos && s.back() != ']') { if (!ParseInt32(s.substr(c + 1), {}, p)) return false; s = s.substr(0, c); }
+  if (s.empty() || (s[0] == '[') != (s.back() == ']') || (s[0] != '[' && s.find(':') != s.npos)) return false;
+  *h = s[0] == '[' ? s.substr(1, s.size() - 2) : s; return true;
+}
+struct SchemeHostPortMatcherRule {
+  virtual ~SchemeHostPortMatcherRule() = default;
+  static std::unique_ptr<SchemeHostPortMatcherRule> FromUntrimmedRawString(std::string_view);
+  virtual R Evaluate(const GURL&) const = 0; virtual std::string ToString() const = 0; virtual bool IsHostnamePatternRule() const { return false; }
+};
+struct SchemeHostPortMatcherHostnamePatternRule : SchemeHostPortMatcherRule {
+  SchemeHostPortMatcherHostnamePatternRule(const std::string& e, const std::string& h, int p) : optional_scheme_(base::ToLowerASCII(e)), hostname_pattern_(base::ToLowerASCII(h)), optional_port_(p) {}
+  R Evaluate(const GURL&) const override; std::string ToString() const override; bool IsHostnamePatternRule() const override { return true; }
+  std::string optional_scheme_, hostname_pattern_; int optional_port_;
+};
+struct ReglaIP : SchemeHostPortMatcherRule { std::string e, t; R Evaluate(const GURL&) const override { return R::kNoMatch; } std::string ToString() const override { return (e.empty() ? "" : e + "://") + t; } };
+struct SchemeHostPortMatcherIPBlockRule : ReglaIP { SchemeHostPortMatcherIPBlockRule(std::string d, std::string s, IPAddress, size_t) { t = d; e = s; } };
+struct SchemeHostPortMatcherIPHostRule : ReglaIP {
+  SchemeHostPortMatcherIPHostRule(std::string s, IPEndPoint p) { e = s; h = p.ip.t.find(':') == std::string::npos ? p.ip.t : "[" + p.ip.t + "]"; t = h + (p.puerto ? ":" + std::to_string(p.puerto) : ""); }
+  R Evaluate(const GURL& u) const override { return u.GetHost() == h && (e.empty() || e == u.GetScheme()) ? R::kInclude : R::kNoMatch; } std::string h;
+};
+struct BypassSimpleHostnamesRule : ReglaIP { BypassSimpleHostnamesRule() { t = "<local>"; } R Evaluate(const GURL& u) const override { return u.GetHost().find('.') == std::string::npos ? R::kInclude : R::kNoMatch; } };
+struct SubtractImplicitBypassesRule : ReglaIP { SubtractImplicitBypassesRule() { t = "<-loopback>"; } };
+// [[net/base/scheme_host_port_matcher_rule.cc]]
+struct SchemeHostPortMatcher {
+  static constexpr char kParseRuleListDelimiterList[] = ",;", kPrintRuleListDelimiter = ';';
+  std::vector<std::shared_ptr<SchemeHostPortMatcherRule>> rules_;
+  void AddAsLastRule(std::unique_ptr<SchemeHostPortMatcherRule> r) { rules_.push_back(std::move(r)); }
+  R Evaluate(const GURL&) const; std::string ToString() const;
+};
+// [[net/base/scheme_host_port_matcher.cc]]
+const char kBypassSimpleHostnames[] = "<local>", kSubtractImplicitBypasses[] = "<-loopback>";
+class ProxyHostMatchingRules {
+ public:
+  const auto& rules() const { return matcher_.rules_; }
+  bool Matches(const GURL&, bool) const; void ParseFromString(const std::string&); bool AddRuleFromString(std::string_view);
+  std::string ToString() const { return matcher_.ToString(); } void Clear() { matcher_ = {}; }
+  static bool MatchesImplicitRules(const GURL& u) { return u.GetHost() == "localhost"; }
+ private:
+  SchemeHostPortMatcher matcher_;
+};
+// [[net/proxy_resolution/proxy_host_matching_rules.cc]]
 class ProxyConfig {
  public:
   struct ProxyRules {
@@ -216,7 +286,7 @@ class ProxyConfig {
     std::string ToString() const;
     ProxyList* MapUrlSchemeToProxyListNoFallback(std::string_view);
     Type type = Type::EMPTY;
-    Reglas bypass_rules; bool reverse_bypass = false;
+    ProxyHostMatchingRules bypass_rules; bool reverse_bypass = false;
     ProxyList single_proxies, proxies_for_http, proxies_for_https, proxies_for_ftp, fallback_proxies;
   };
   static ProxyConfig CreateAutoDetect() { ProxyConfig c; c.auto_ = true; return c; }
@@ -314,5 +384,22 @@ int main() {
   ok(ver("fallback_proxies") == "SOCKS f:1;SOCKS5 g:2;HTTPS i:3", "y se leen igual: " + ver("fallback_proxies"));
   // Lo que se ensena se puede volver a aplicar sin que cambie nada.
   for (std::string t : {cadena, std::string("PROXY a:1;SOCKS5 b:2;SOCKS c:3;HTTPS d:4")}) { auto uno = aplicar(lista(t)); auto dos = aplicar(lista(ver("single_proxies"))); ok(uno == dos && uno.starts_with("fixed"), "aplicar 2 veces da lo mismo: " + dos); }
+  // Las reglas de los sitios que no usan el proxy. Al revés, son los únicos que lo usan: si una se pierde, ese sitio ve la IP.
+  auto reglas = [&](std::string t, bool al_reves) { D c = lista("PROXY a:1"), r = *c.FindDict("rules"); r.Set("bypass_rules", base::Value(t)); r.Set("reverse_bypass", base::Value(al_reves)); c.Set("rules", base::Value(r)); return c; };
+  auto sale = [&](std::string u) {  // como lo lee el navegador de lo guardado
+    net::ProxyHostMatchingRules g; if (auto* s = h.pref.d.FindString("bypass_list")) g.ParseFromString(*s);
+    return std::string(g.Matches(GURL(u), h.pref.d.FindBool("reverse_bypass").value_or(false)) ? "directo" : "proxy");
+  };
+  const std::string con_proxy = "fixed_servers http://a:1";
+  for (std::string t : {"https://banco.com/", "banco.com/cuenta", "https//banco.com", "banco.com:443x", "banco.com:", "banco.com:443:80", "banco .com", "banco.com otro.com", "ana@banco.com", "ba\u00f1co.com", "htps://banco.com", "socks5://banco.com",
+       "banco.com.", "2001:db8::1", "[::1", "[banco.com]", ":443", "10.0.0.0/8x", "htps://1.2.3.4", "otro.com, https://banco.com/", "otro.com\nbanco.com/"})
+    for (bool al_reves : {true, false}) es(reglas(t, al_reves), "rechaza bypass-rules", std::string("regla que no sirve") + (al_reves ? ", al reves" : "") + ", '" + t + "'");
+  for (std::string t : {"", "  ", ";", "\n"}) { es(reglas(t, true), "rechaza bypass-rules", "al reves y sin reglas nada usaria el proxy, '" + t + "'"); es(reglas(t, false), con_proxy, "sin reglas, '" + t + "'"); ok(sale("https://banco.com/") == "proxy", "y todo usa el proxy"); }
+  for (std::string t : {"banco.com", "BANCO.com", "https://banco.com", "HTTPS://banco.com:443", "banco.com:443", "*.banco.com,banco.com", ".banco.com;banco.com;", "otro.com\nbanco.com", "otro.com\r\n banco.com \r\n", "10.0.0.0/8 ; banco.*", "<local>, b?nco.com", "fe80::/10, [::1]:80, 1.2.3.4, banco.com"})
+    for (bool al_reves : {true, false}) {
+      es(reglas(t, al_reves), con_proxy, std::string("regla buena") + (al_reves ? ", al reves" : "") + ", '" + t + "'");
+      const std::string b = sale("https://banco.com/cuenta"), o = sale("https://nada.com/"); ok(al_reves ? b == "proxy" && o == "directo" : b == "directo" && o == "proxy", "y se cumple: banco.com " + b + ", los demas " + o);
+      auto* s = h.pref.d.FindString("bypass_list"); const std::string antes = s ? *s : ""; aplicar(reglas(antes, al_reves)); s = h.pref.d.FindString("bypass_list"); ok(s && *s == antes, "y volver a aplicar lo que se ensena no cambia nada");
+    }
   D directo; D r; r.Set("type", base::Value("direct")); directo.Set("rules", base::Value(r)); es(directo, "direct", "Direct elegido en la pagina");
 }

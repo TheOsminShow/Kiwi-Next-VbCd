@@ -2874,7 +2874,7 @@ Es el sexto grupo de las fallas bajas de 10.95. De las 7, se corrigieron 6.
 
 - No se compiló el navegador ni se probó en un teléfono. Los avisos y el instalador de la prueba son simulados.
 - Si alguien acepta la advertencia, la extensión que entra sí puede leer lo que guardó la otra.
-- Cargar una carpeta cualquiera sigue sin preguntar, como en Chromium. Es para quien programa extensiones.
+- Cargar una carpeta cualquiera sigue sin preguntar, como en Chromium. Es para quien programa extensiones. Desde INFORME 10.111 sí avisa si reemplaza a una que ya tienes.
 
 **Qué probar en el teléfono:**
 
@@ -3094,10 +3094,61 @@ La última falla media de la revisión de 10.95 (con esta hay 42 de 45 corregida
 
 **Límites**
 
-- El ruido de los dibujos no es un candado: un sitio que lo busque a propósito puede notar que hay ruido, y eso solo pasa en Incógnito o con Privacidad Kiwi.
+- El ruido de los dibujos no es un candado. Frena a los rastreadores comunes y a los que repiten o agrandan el dibujo, pero un sitio que se lo proponga puede notarlo y también quitarlo (corregido el 1 ene 2027: antes esta línea solo decía que podía notarlo, INFORME 10.111).
 - El texto al zoom cambia la página, así que un sitio puede notarlo. Por eso viene apagado. Si el sitio se redibuja mientras hay zoom, el ajuste vuelve con el siguiente gesto.
 - Si un sitio no deja hacer zoom, hay que encender también **Forzar habilitación de zoom**.
 
 **Qué se aprendió**
 
 - Medir la página justo después de soltar los dedos engaña: puede seguir deslizándose. El ajuste y la prueba esperan a que pare.
+
+### 10.111 Segunda revisión: 2 huecos pequeños más (1 ene 2027)
+
+Mientras corría la compilación 29, Osmin pidió volver a revisar los 19 parches y las extensiones que cambiaron desde la r6, buscando cómo saltarse los arreglos. No salió nada grave. Sí 2 huecos pequeños que ya estaban en la r6, y una explicación del ruido de los dibujos que se quedaba corta. Osmin vio el plan y pidió corregir los 2.
+
+| Antes | Ahora |
+|---|---|
+| Un `.zip` o una carpeta con la identidad de una extensión que ya tienes ocupaba su lugar, y podía leer lo que tenía guardado. Solo se advertía con las 5 incluidas | El aviso dice "Cuidado: esto reemplaza a..." con cualquiera que ya tengas |
+| En `chrome://proxy`, una regla de sitios mal escrita se ignoraba sin decirlo. Con **Reverse the meaning of bypass rules** marcado, ese sitio salía sin proxy | No se guarda nada, sigue lo que había, y la página marca la casilla y dice cómo escribirla |
+| Con esa casilla marcada y ninguna regla, nada usaba el proxy | Pide escribir al menos una |
+
+**Detalles de las extensiones (`kiwi-preguntar-al-instalar`):**
+
+- El aviso también sale cuando actualizas a mano con un `.zip` bueno. Por eso dice que es normal si el archivo es de su autor.
+- Volver a cargar la misma carpeta no pregunta, como en Chromium: lo hace todo el tiempo quien programa extensiones.
+- Las `.crx` siguen igual: su identidad sale de una firma que no se puede copiar.
+
+**Detalles del proxy (`kiwi-proxy-pagina-sin-errores-callados`):**
+
+- Las reglas también se pueden escribir una por línea.
+- La página explica que `example.com` no incluye `www.example.com`. Para eso hay que agregar `*.example.com`.
+- Kiwi NXT Proxy no tenía este problema: su lista de sitios ya avisaba de lo que no entiende.
+
+**El ruido de los dibujos no cambió.** Se corrigió el límite escrito en 10.110. Para cerrarlo del todo habría que impedir que las páginas lean sus dibujos, y eso rompe editores de fotos y algunas verificaciones.
+
+**Qué se corrió**
+
+- **`instalar-extensiones`, 65 comprobaciones**, 11 nuevas. Con el parche de antes fallan 5.
+- **`pagina-proxy`, 193 comprobaciones**, 130 nuevas. Con el parche de antes fallan 53. Ahora usa también el código real de Chromium que lee las reglas.
+- **En Chromium 159.0.8154.112 de escritorio:** 23 reglas, una por una. Las 10 que el parche acepta sirven, y las 13 que rechaza no hacían nada. Ahí también se vio el hueco de las extensiones: la segunda reemplazó a la primera y leyó su dato.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 102 de Kiwi NXT entran en la 159.
+- Las otras 21 pruebas de scripts, `shellcheck` sin avisos y los enlaces: con las 2 de arriba son 906 comprobaciones. No se corrieron `publicar` ni `apks`, porque aquí falta `apksigner`, ni las del DevKit, que este cambio no toca.
+
+**Qué falta comprobar**
+
+- No se compiló el navegador ni se probó en un teléfono. **La compilación 29 empezó antes de este cambio, así que su APK no lo trae.**
+- El reemplazo de una extensión instalada desde una tienda se leyó en el código de Chromium. Lo que se probó fue con extensiones cargadas desde carpeta.
+
+**Límites**
+
+- El aviso informa, no impide: quien lo acepta deja entrar a la otra extensión.
+- **Cargar descomprimida** sigue siendo para quien programa extensiones. El navegador solo mira la carpeta al cargarla, como Chromium, así que no conviene cargar carpetas de desconocidos.
+
+**Qué probar en el teléfono**
+
+1. Instalar una extensión desde una tienda y después un `.zip` de la misma: sale la advertencia. Cancelar deja la que había.
+2. En `chrome://proxy`, escribir `https://example.com/` en **Bypass rules** y tocar **Apply**: marca la casilla y no guarda nada. Sin la barra final, sí guarda.
+
+**Qué se aprendió**
+
+- Un arreglo que cubre solo los casos que nombró la revisión puede dejar fuera al vecino. Aquí, la misma falla seguía en las demás extensiones y en la última casilla de la página.
