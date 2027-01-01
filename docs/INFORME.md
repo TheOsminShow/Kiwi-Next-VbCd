@@ -2620,7 +2620,7 @@ Es una de las 2 fallas de 10.95 que se quedaron sin parche en 10.96. Osmin pidi�
 
 ### 10.98 La llave de firma ya no entra donde corren programas de la base (31 dic 2026)
 
-**Lo siguiente:** probar en el teléfono el APK de la corrida 53035583468, que ya trae las 7 correcciones, y que Osmin decida si lo publica.
+**Lo siguiente:** probar la r6 en el teléfono. Ya trae las 7 correcciones.
 
 Es la otra falla de 10.95 que se quedó sin parche en 10.96. Osmin pidió intentarla otra vez.
 
@@ -2652,10 +2652,12 @@ Compilar sin tu llave una versión sin anotar sigue permitido, porque ahí no ha
 
 **Comprobado en GitHub:** Osmin fusionó el pull request 89 y se lanzó la corrida 53035583468 desde `main`, continuando el árbol de la 52891645492. Terminó en 44 minutos. Solo cambió el parche de las extensiones incluidas, **Firmar con tu llave** tardó menos de 1 minuto y los tramos no recibieron la llave.
 
+**Publicado:** con el permiso de Osmin salió como `v159.0.8154.112-r6`. Se bajaron los 2 APK del Release y se revisaron: llevan el mismo certificado que la r5, sus huellas cuadran y las 3 librerías del smallinstall siguen en múltiplos de 16 KB. El smallinstall trae completos los datos de Proxy 0.0.5.1, Tienda 0.2.6 y DevKit 0.2.6, y nada de las versiones anteriores.
+
 **Qué se aprendió:** la primera revisión del pull request 89 falló en una prueba de `base`. `06-probar-version.sh` instalaba `filterdiff` antes de mirar si la versión está anotada, y en GitHub chocó con la prueba `arbol`, que lo instala a la vez. La versión sin anotar se rechazaba igual, pero sin decir cómo anotarla. Ahora mira primero la versión.
 
 **Límites:**
 
-- El APK no se bajó ni se revisó aparte: la red de la sesión no deja entrar a donde GitHub guarda los artefactos.
+- Nadie ha probado todavía la r6 en un teléfono.
 - Anotar una versión es confiar en ella. Si trae algo malo y nadie lo ve en los enlaces, puede cambiar el navegador que se compila. En GitHub no alcanza la llave, pero en el servidor rentado y en la PC sí podría, porque ahí la llave está en la misma máquina.
 - Los árboles guardados de antes de este cambio no llevan la marca de base sin anotar. Los 4 que quedan salieron de la base anotada, y duran 3 días.

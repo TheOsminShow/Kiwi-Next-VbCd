@@ -48,7 +48,7 @@ Detalle completo: `docs/INFORME.md`, secciones 10.2 a 10.7, 10.18, 10.27 a 10.34
 
 Al 31 de diciembre de 2026:
 
-- **Publicado como estable:** la `v159.0.8154.112-r5`, del 31 de diciembre, hecha con el código `95fe22c`. Es la que GitHub marca como última versión. Antes salieron la r4, del 30 de diciembre (`792410e`), y la r3, del 27 (`146f3f7`).
+- **Publicado como estable:** la `v159.0.8154.112-r6`, del 1 de enero de 2027 (hora UTC), hecha con el código `b34aedf`. Es la que GitHub marca como última versión. Se publicó sin probarla antes en un teléfono. Antes salieron la r5, del 31 de diciembre (`95fe22c`), la r4, del 30 de diciembre (`792410e`), y la r3, del 27 (`146f3f7`).
 - **Lo que anunció Osmin en la r5:** la siguiente actualización será solo para corregir errores, sin funciones nuevas.
 - **Qué trae la r3:**
   - Las 7 etapas de `docs/PLAN-LIGERO-Y-EXTRAS.md`: interfaz limpia opcional, menú desde abajo, panel lateral, negro puro, protección contra el rastreo, reproductor con gestos, sonido con la pantalla apagada, descargas con otra app, modo Ligero o Completo, borrar datos al salir y enlaces limpios (INFORME 10.61 a 10.68). Lo que se ve viene apagado: arranca con la interfaz clásica de Kiwi.
@@ -69,7 +69,7 @@ Al 31 de diciembre de 2026:
 - **También en `main` desde el 30 de diciembre y en ese APK:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
 - **En la r5, además de lo de la r4:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
 - **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas (INFORME 10.95).
-- **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y compiladas ese día, sin publicar ni probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir.
+- **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir.
 
 Lo que trae:
 
@@ -171,7 +171,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 7 corregidas, INFORME 10.96 a 10.98), y probar la r5 en un teléfono con los puntos 9 a 12. El APK con esas correcciones ya está compilado (corrida 53035583468): falta probarlo en el teléfono y publicarlo.
+**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 7 corregidas, INFORME 10.96 a 10.98), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
 
 1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
 2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.
