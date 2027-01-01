@@ -1,4 +1,4 @@
-description: Kiwi NXT - buscar actualizaciones en Ajustes > Acerca de: a mano o cada 15 dias, comparando el APK instalado con las releases de KN_REPO en GitHub. Si hay una nueva lo dice ahi y en el menu, y abre la pagina de releases; no descarga ni instala nada. KN_REPO lo pone 01-preparar.sh
+description: Kiwi NXT - buscar actualizaciones en Ajustes > Acerca de: a mano o cada 15 dias, comparando el APK instalado con las releases de KN_REPO en GitHub. Si hay una nueva lo dice ahi y en el menu, y abre la pagina de releases; no descarga ni instala nada. Pregunta por la red del navegador, asi que pasa por el proxy que este puesto y por el DNS seguro; si el proxy falla, no pregunta por otro lado. KN_REPO lo pone 01-preparar.sh
 author: Kiwi NXT
 
 ---
@@ -187,17 +187,6 @@ author: Kiwi NXT
      }
  
      /**
---- a/chrome/browser/omaha/android/BUILD.gn
-+++ b/chrome/browser/omaha/android/BUILD.gn
-@@ -8,6 +8,8 @@ android_library("java") {
-   resources_package = "org.chromium.chrome.browser.omaha"
-   sources = [
-     "java/src/org/chromium/chrome/browser/omaha/ExponentialBackoffScheduler.java",
-+    "java/src/org/chromium/chrome/browser/omaha/KiwiReleases.java",
-+    "java/src/org/chromium/chrome/browser/omaha/KiwiUpdateChecker.java",
-     "java/src/org/chromium/chrome/browser/omaha/MarketURLGetter.java",
-     "java/src/org/chromium/chrome/browser/omaha/OmahaBase.java",
-     "java/src/org/chromium/chrome/browser/omaha/OmahaDelegate.java",
 --- /dev/null
 +++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/KiwiReleases.java
 @@ -0,0 +1,147 @@
@@ -350,7 +339,7 @@ author: Kiwi NXT
 +}
 --- /dev/null
 +++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/KiwiUpdateChecker.java
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,248 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -364,11 +353,12 @@ author: Kiwi NXT
 +import android.net.Uri;
 +import android.provider.Browser;
 +
++import org.jni_zero.JniType;
++import org.jni_zero.NativeMethods;
 +import org.json.JSONException;
 +
 +import org.chromium.base.Callback;
 +import org.chromium.base.ContextUtils;
-+import org.chromium.base.FileUtils;
 +import org.chromium.base.Log;
 +import org.chromium.base.PackageUtils;
 +import org.chromium.base.ThreadUtils;
@@ -380,16 +370,11 @@ author: Kiwi NXT
 +import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
 +import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
 +import org.chromium.chrome.browser.preferences.KiwiPreferences;
-+import org.chromium.net.ChromiumNetworkAdapter;
-+import org.chromium.net.NetworkTrafficAnnotationTag;
 +
 +import java.io.File;
 +import java.io.FileInputStream;
 +import java.io.IOException;
 +import java.io.InputStream;
-+import java.net.HttpURLConnection;
-+import java.net.URL;
-+import java.nio.charset.StandardCharsets;
 +import java.security.MessageDigest;
 +import java.security.NoSuchAlgorithmException;
 +import java.util.ArrayList;
@@ -416,7 +401,6 @@ author: Kiwi NXT
 +
 +    private static final long AUTOMATIC_INTERVAL_MS = TimeUnit.DAYS.toMillis(15);
 +    private static final long RETRY_INTERVAL_MS = TimeUnit.DAYS.toMillis(1);
-+    private static final int TIMEOUT_MS = 15_000;
 +
 +    /** Who is waiting for the check in progress. Null if there is none. */
 +    private static @Nullable List<Callback<Boolean>> sPendingCallbacks;
@@ -458,12 +442,20 @@ author: Kiwi NXT
 +        }
 +        sPendingCallbacks = new ArrayList<>();
 +        sPendingCallbacks.add(callback);
-+        PostTask.postTask(
-+                TaskTraits.USER_VISIBLE_MAY_BLOCK,
-+                () -> {
-+                    boolean success = checkInBackground();
-+                    PostTask.postTask(TaskTraits.UI_DEFAULT, () -> onCheckFinished(success));
-+                });
++        // Through the network of the browser, and not the one of Android, which would skip the
++        // proxy of the user and show their real address.
++        KiwiUpdateCheckerJni.get()
++                .download(
++                        RELEASES_API_URL,
++                        releases ->
++                                PostTask.postTask(
++                                        TaskTraits.USER_VISIBLE_MAY_BLOCK,
++                                        () -> {
++                                            boolean success = checkInBackground(releases);
++                                            PostTask.postTask(
++                                                    TaskTraits.UI_DEFAULT,
++                                                    () -> onCheckFinished(success));
++                                        }));
 +    }
 +
 +    /** Returns the name of the new version found by the last check, or null if there is none. */
@@ -519,11 +511,15 @@ author: Kiwi NXT
 +        for (Callback<Boolean> callback : callbacks) callback.onResult(success);
 +    }
 +
-+    /** Asks GitHub and stores the result. Returns whether it could. */
-+    private static boolean checkInBackground() {
++    /**
++     * Stores the result of a check. Returns whether it could.
++     *
++     * @param releases What GitHub answered, or empty if it could not be asked.
++     */
++    private static boolean checkInBackground(String releases) {
++        if (releases.isEmpty()) return false;
 +        try {
 +            PackageInfo info = PackageUtils.getApplicationPackageInfo(0);
-+            String releases = download();
 +            boolean includePrereleases =
 +                    KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_UPDATE_PRERELEASES);
 +            String update =
@@ -543,51 +539,6 @@ author: Kiwi NXT
 +        } catch (IOException | JSONException e) {
 +            Log.w(TAG, "Could not check for updates", e);
 +            return false;
-+        }
-+    }
-+
-+    private static String download() throws IOException {
-+        NetworkTrafficAnnotationTag annotation =
-+                NetworkTrafficAnnotationTag.createComplete(
-+                        "kiwi_update_check",
-+                        """
-+                        semantics {
-+                          sender: 'Kiwi NXT update check'
-+                          description:
-+                            'Gets the list of published versions of the browser from GitHub, '
-+                            'to tell the user if there is a newer one.'
-+                          trigger:
-+                            'The user taps "Check for updates" in the settings, or 15 days '
-+                            'have gone by since the last check.'
-+                          data: 'None. The installed version is compared on the device.'
-+                          destination: OTHER
-+                          destination_other: 'The GitHub API.'
-+                        }
-+                        policy {
-+                          cookies_allowed: NO
-+                          setting:
-+                            'The automatic check can be turned off in Settings > About.'
-+                          policy_exception_justification: 'Not implemented.'
-+                        }\
-+                        """);
-+        HttpURLConnection connection =
-+                (HttpURLConnection)
-+                        ChromiumNetworkAdapter.openConnection(
-+                                new URL(RELEASES_API_URL), annotation);
-+        try {
-+            connection.setConnectTimeout(TIMEOUT_MS);
-+            connection.setReadTimeout(TIMEOUT_MS);
-+            connection.setUseCaches(false);
-+            connection.setRequestProperty("Accept", "application/vnd.github+json");
-+            // GitHub requires a user agent. The default one tells the model of the phone.
-+            connection.setRequestProperty("User-Agent", "KiwiNXT");
-+            int code = connection.getResponseCode();
-+            if (code != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + code);
-+            try (InputStream stream = connection.getInputStream()) {
-+                return new String(FileUtils.readStream(stream), StandardCharsets.UTF_8);
-+            }
-+        } finally {
-+            connection.disconnect();
 +        }
 +    }
 +
@@ -629,6 +580,12 @@ author: Kiwi NXT
 +                throw new IOException(e);
 +            }
 +        }
++    }
++
++    @NativeMethods
++    interface Natives {
++        /** Gives the text at an address of the web, or an empty one if it could not get it. */
++        void download(@JniType("std::string") String url, Callback<String> callback);
 +    }
 +}
 --- a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateMenuItemHelper.java
@@ -691,3 +648,160 @@ author: Kiwi NXT
              if (VersionNumberGetter.isNewerVersionAvailable()) {
                  status.updateUrl = MarketURLGetter.getMarketUrl();
                  status.latestVersion = VersionNumberGetter.getInstance().getLatestKnownVersion();
+--- /dev/null
++++ b/chrome/browser/android/kiwi_update_download.cc
+@@ -0,0 +1,100 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include <memory>
++#include <optional>
++#include <string>
++#include <utility>
++
++#include "base/android/callback_android.h"
++#include "base/android/jni_string.h"
++#include "base/android/scoped_java_ref.h"
++#include "base/functional/bind.h"
++#include "base/time/time.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/profiles/profile_manager.h"
++#include "content/public/browser/storage_partition.h"
++#include "net/base/load_flags.h"
++#include "net/http/http_request_headers.h"
++#include "net/traffic_annotation/network_traffic_annotation.h"
++#include "services/network/public/cpp/resource_request.h"
++#include "services/network/public/cpp/shared_url_loader_factory.h"
++#include "services/network/public/cpp/simple_url_loader.h"
++#include "services/network/public/mojom/fetch_api.mojom.h"
++#include "url/gurl.h"
++
++// Must come after all headers that specialize FromJniType() / ToJniType().
++#include "chrome/browser/omaha/android/jni_headers/KiwiUpdateChecker_jni.h"
++
++namespace {
++
++using base::android::JavaRef;
++using base::android::ScopedJavaGlobalRef;
++
++constexpr base::TimeDelta kTimeout = base::Seconds(30);
++
++constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
++    net::DefineNetworkTrafficAnnotation("kiwi_update_check", R"(
++      semantics {
++        sender: "Kiwi NXT update check"
++        description:
++          "Gets the list of published versions of the browser from GitHub, to "
++          "tell the user if there is a newer one."
++        trigger:
++          "The user taps 'Check for updates' in the settings, or 15 days have "
++          "gone by since the last check."
++        data: "None. The installed version is compared on the device."
++        destination: OTHER
++        destination_other: "The GitHub API."
++      }
++      policy {
++        cookies_allowed: NO
++        setting: "The automatic check can be turned off in Settings > About."
++        policy_exception_justification: "Not implemented."
++      })");
++
++}  // namespace
++
++// Kiwi NXT: asks through the profile of the user, so that the request follows
++// the same proxy and the same secure DNS as the pages. If the proxy does not
++// work, the request fails instead of going out on its own.
++static void JNI_KiwiUpdateChecker_Download(JNIEnv* env,
++                                           const std::string& url,
++                                           const JavaRef<jobject>& j_callback) {
++  ScopedJavaGlobalRef<jobject> callback(j_callback);
++  Profile* profile = ProfileManager::GetLastUsedProfileIfLoaded();
++  if (!profile) {
++    base::android::RunStringCallbackAndroid(callback, std::string());
++    return;
++  }
++
++  auto request = std::make_unique<network::ResourceRequest>();
++  request->url = GURL(url);
++  request->credentials_mode = network::mojom::CredentialsMode::kOmit;
++  request->load_flags = net::LOAD_DISABLE_CACHE;
++  request->headers.SetHeader(net::HttpRequestHeaders::kAccept,
++                             "application/vnd.github+json");
++
++  std::unique_ptr<network::SimpleURLLoader> loader =
++      network::SimpleURLLoader::Create(std::move(request), kTrafficAnnotation);
++  loader->SetTimeoutDuration(kTimeout);
++  network::SimpleURLLoader* loader_ptr = loader.get();
++  // The callback keeps the loader until it ends.
++  loader_ptr->DownloadToString(
++      profile->GetOriginalProfile()
++          ->GetDefaultStoragePartition()
++          ->GetURLLoaderFactoryForBrowserProcess()
++          .get(),
++      base::BindOnce(
++          [](std::unique_ptr<network::SimpleURLLoader> loader,
++             ScopedJavaGlobalRef<jobject> callback,
++             std::optional<std::string> body) {
++            base::android::RunStringCallbackAndroid(
++                callback, std::move(body).value_or(std::string()));
++          },
++          std::move(loader), std::move(callback)),
++      network::SimpleURLLoader::kMaxBoundedStringDownloadSize);
++}
++
++DEFINE_JNI(KiwiUpdateChecker)
+--- a/chrome/browser/android/BUILD.gn
++++ b/chrome/browser/android/BUILD.gn
+@@ -546,6 +546,7 @@
+       "media/media_capture_devices_dispatcher_android.cc",
+       "messages_resource_mapper_initializer.cc",
+       "metrics/android_atoms_logger.cc",
++      "kiwi_update_download.cc",
+       "metrics/android_atoms_logger.h",
+       "metrics/android_session_durations_service.cc",
+       "metrics/android_session_durations_service.h",
+@@ -758,6 +759,7 @@
+       "//chrome/browser/notifications/chime/android",
+       "//chrome/browser/ntp_customization",
+       "//chrome/browser/ntp_customization:jni_headers",
++      "//chrome/browser/omaha/android:jni_headers",
+       "//chrome/browser/optimization_guide/android:jni_headers",
+       "//chrome/browser/optimization_guide/android:native",
+       "//chrome/browser/page_content_annotations:factory_jni_headers",
+--- a/chrome/browser/omaha/android/BUILD.gn
++++ b/chrome/browser/omaha/android/BUILD.gn
+@@ -3,11 +3,15 @@
+ # found in the LICENSE file.
+ 
+ import("//build/config/android/rules.gni")
++import("//third_party/jni_zero/jni_zero.gni")
+ 
+ android_library("java") {
++  srcjar_deps = [ ":jni_headers" ]
+   resources_package = "org.chromium.chrome.browser.omaha"
+   sources = [
+     "java/src/org/chromium/chrome/browser/omaha/ExponentialBackoffScheduler.java",
++    "java/src/org/chromium/chrome/browser/omaha/KiwiReleases.java",
++    "java/src/org/chromium/chrome/browser/omaha/KiwiUpdateChecker.java",
+     "java/src/org/chromium/chrome/browser/omaha/MarketURLGetter.java",
+     "java/src/org/chromium/chrome/browser/omaha/OmahaBase.java",
+     "java/src/org/chromium/chrome/browser/omaha/OmahaDelegate.java",
+@@ -58,10 +62,17 @@
+     "//third_party/android_deps:playcore_app_update_java",
+     "//third_party/android_deps:protobuf_lite_runtime_java",
+     "//third_party/androidx:androidx_annotation_annotation_java",
++    "//third_party/jni_zero:jni_zero_java",
+     "//ui/android:ui_no_recycler_view_java",
+   ]
+ }
+ 
++# Kiwi NXT: KiwiUpdateChecker asks through the network of the browser.
++generate_jni("jni_headers") {
++  sources =
++      [ "java/src/org/chromium/chrome/browser/omaha/KiwiUpdateChecker.java" ]
++}
++
+ proto_java_library("update_proto_java") {
+   proto_path = "java/src/org/chromium/chrome/browser/omaha/metrics"
+   sources = [ "$proto_path/update_success_tracking.proto" ]

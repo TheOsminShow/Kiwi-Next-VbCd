@@ -27,6 +27,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `otra-app` | Que **Descargar con otra app** no salte el proxy del navegador sin avisar, que las cookies solo vayan a la app aprobada y que lo que va sin cifrar se baje aquí: compila el código real del parche con piezas simuladas de Android y de Chromium |
 | `al-salir` | Que **Borrar datos al salir** y **Cerrar todas las pestañas al salir** borren cada vez que empieza una sesión, aunque el proceso siga vivo, y nunca a media sesión: compila el código real de los 2 parches con piezas simuladas de Android y de Chromium |
 | `ruido` | Que el ruido del sitio al que vas no le llegue a la página que dejas, que la nueva nunca entre sin el suyo, y que las pestañas abiertas se enteren al apagar o encender el ruido: compila el código real con piezas simuladas |
+| `interfaz` | Que buscar actualizaciones vaya por la red del navegador y falle cerrado sin proxy, que el reproductor con gestos no le diga a la página que la tocaron, y que el panel lateral y la píldora de lectura digan de quién es cada página. Compila el código real de los 4 parches con piezas simuladas |
 | `instalar-extensiones` | Que una extensión de un archivo no entre sin decir qué puede hacer, que una ajena con la identidad de una incluida avise, que el aviso de depuración solo se esconda con el DevKit y Tamper Dev, que las ventanas de las extensiones se presenten como Chrome y que los botones de Almacenamiento hagan algo: compila el código real con piezas simuladas |
 | `actualizaciones` | Que **Buscar actualizaciones** acierte: compila la clase del parche que compara el APK instalado con las releases y la corre con 16 casos (versión nueva, versiones de prueba, APK sin publicar, respuestas raras) |
 | `probar-apk` | `11-probar-apk.sh` con un adb simulado: app que va bien, que se cierra (Java, nativa, sin responder o sin dejar registro), instalación rechazada, ningún equipo o varios, y un equipo trabado. También que nunca desinstale ni borre datos |
@@ -42,7 +43,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 ## Qué necesitan
 
 - Java, `apksigner` y un `android.jar`: el SDK de Android, o en Ubuntu `sudo apt install default-jdk-headless apksigner aapt android-sdk-platform-23`.
-- Para `extensiones`, `pagina-proxy`, `otra-app`, `al-salir`, `ruido` e `instalar-extensiones`: `g++` (`sudo apt install g++`). `otra-app` y `al-salir` también piden `javac` (`sudo apt install default-jdk-headless`).
+- Para `extensiones`, `pagina-proxy`, `otra-app`, `al-salir`, `ruido`, `interfaz` e `instalar-extensiones`: `g++` (`sudo apt install g++`). `otra-app`, `al-salir` e `interfaz` también piden `javac` (`sudo apt install default-jdk-headless`).
 - Para `devkit`: Node y un Chromium 158. `npx playwright install chromium` dentro de `pruebas/devkit` lo baja. Si ya tienes uno, pon su ruta en la variable `CHROMIUM`.
 - Para `ublock-navegador`: Node, y un Chrome 138, el último que acepta extensiones MV2. Lo baja solo (170 MB). Si ya tienes uno, pon su ruta en `CHROMIUM_MV2`.
 - Internet la primera vez, para `bundletool`, `org.json`, los scripts de la base y 11 archivos de Chromium. Quedan en `~/.cache/kiwi-next`.

@@ -2961,3 +2961,46 @@ Es el séptimo grupo de las fallas bajas de 10.95. De las 4, se corrigieron 2. L
 1. Con un proxy y Privacidad Kiwi, abrir una página que muestre la dirección de WebRTC. Apagar el ruido, encenderlo y repetir la medida sin recargar: no sale tu dirección real.
 2. En una página que mida la huella del canvas, entrar, ir a otro sitio y volver con Atrás: la huella de cada sitio se mantiene.
 3. Abrir una página con marcos de otros sitios, como un video de YouTube dentro de un blog: todo carga igual.
+
+### 10.107 Actualizaciones, reproductor, panel lateral y píldora de lectura (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`. Es un cambio del navegador: llega con un APK nuevo. Este es el octavo y último grupo de las fallas bajas de 10.95. Las medias siguen aparte.
+
+| Antes | Ahora |
+|---|---|
+| Buscar actualizaciones usaba la conexión de Android, que no pasa por el proxy del navegador | Usa la red del navegador, con su proxy y su DNS seguro. Si el proxy falla, dice que no pudo y no pregunta por otro lado |
+| El reproductor con gestos, al tomar el video solo, le decía a la página que la habían tocado | Le da un permiso que solo sirve para la pantalla completa y que se acaba con esa orden |
+| En el panel lateral, un nombre de sitio muy largo perdía el final, que es la parte que dice de quién es | Se corta por el principio, también cuando ocupa el lugar del título |
+| **Nombre del sitio al leer** no salía en páginas `blob:` ni `about:blank` | Sale, sin candado. En `blob:` dice qué sitio la hizo. El panel lateral dice lo mismo |
+
+**Cómo quedó:**
+
+- **Actualizaciones:** la búsqueda automática cada 15 días sigue igual (10.42). Cambia lo que decía 10.42 de su privacidad: ya no usa la conexión de Android. GitHub ve el mismo nombre de navegador que cualquier página, y no uno que diga Kiwi NXT. Siguen sin ir cookies.
+- **Reproductor:** los botones que sí tocas, como pausa o la ventana flotante, siguen contando como toque.
+- **Píldora:** en las páginas `data:`, `file:` y parecidas dice solo el tipo de dirección, porque el resto lo puede escribir la página. No sale en las páginas del navegador, de las extensiones ni de las herramientas de desarrollo.
+
+**Archivos:** `kiwi-buscar-actualizaciones`, `reproductor-con-gestos`, `kiwi-tira-lateral-de-pestanas` y `kiwi-pildora-al-leer`.
+
+**Qué se probó:**
+
+- **`interfaz` (nueva), 38 comprobaciones:** compila el código real de los 4 parches con piezas simuladas. Con los parches de antes fallan 19. Con los nuevos pasan todas.
+- **El permiso de pantalla completa,** en Chromium de escritorio con una página de prueba: el video entra, y la página no queda como tocada, ni siquiera cuando impide que el video entre. Ahí se usó la forma en que Chromium ya presta ese permiso entre páginas, no nuestro código.
+- **Otros caminos que se intentaron:** que la página cambie de video muchas veces, que se vaya a la mitad, buscar desde Incógnito, sin perfil o con el proxy caído, una respuesta que no es la lista, y nombres falsos dentro de direcciones `blob:`, `about:` y `data:`.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 98 de Kiwi NXT entran en la 159.
+- También pasan `shellcheck` sin avisos, los enlaces y las pruebas `actualizaciones`, `ruido`, `al-salir`, `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `ublock`, `pagina-proxy`, `otra-app` e `instalar-extensiones`: 542 comprobaciones con las de `interfaz`.
+- No se corrieron `publicar` (aquí falta `apksigner`) ni las del DevKit: este cambio no las toca.
+
+**Qué falló en el camino:** la primera idea para el reproductor era no avisar de un toque solo cuando el video ya estaba en pantalla completa. No aguantaba, porque la página puede impedir que el video entre. Por eso el permiso aparte, que obliga a tocar 7 archivos más de Chromium.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. Lo que más puede fallar al compilar es el reproductor y la consulta de actualizaciones, que ahora tienen partes nuevas en C++.
+- Si el proxy pide contraseña y el navegador todavía no la tiene, la búsqueda de actualizaciones puede fallar. Se puede repetir después de abrir una página.
+- El panel con miniaturas muestra solo el título, como antes, y el título lo escribe la página.
+
+**Qué probar en el teléfono:**
+
+1. **Ajustes > Información de Kiwi NXT**, buscar actualizaciones, sin proxy y con uno puesto. Con el proxy apagado en el otro extremo, tiene que decir que no pudo.
+2. El reproductor con gestos en YouTube y en otro sitio de videos: que tome el video solo, que salgan sus controles, y que pausa y ventana flotante respondan. También al pasar al siguiente video de una lista y con anuncios.
+3. El panel lateral con sitios de nombre corto y largo, y una pestaña de Ajustes.
+4. **Nombre del sitio al leer** en una página normal, en una `blob:` y en una `about:blank` con contenido largo.
