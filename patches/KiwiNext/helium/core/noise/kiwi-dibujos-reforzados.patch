@@ -1,0 +1,261 @@
+description: Kiwi NXT - refuerza el ruido de las imagenes que dibujan las paginas (canvas, WebGL y WebGPU). El de Helium depende del lugar de cada punto; aqui se le suma otro que depende de su color y del sitio: el mismo color cambia siempre igual, asi que repetir o agrandar un dibujo ya no devuelve el original. Tambien cambia la transparencia. Con el perfil predeterminado (Helium) solo actua en Incognito, y las pestanas normales quedan igual. Con Privacidad Kiwi actua en todas. No reescribe el ruido de Helium: se aplica antes, en el mismo sitio. Un editor de fotos puede guardar colores apenas distintos; se arregla quitando el ruido en ese sitio. Necesita proteccion-1-ruido-contra-huellas, helium/core/noise/kiwi-perfil-privacidad y kiwi-ruido-graficos.
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1462,10 +1462,10 @@
+         Kiwi Privacy
+       </message>
+       <message name="IDS_KIWI_NOISE_PROFILE_DEFAULT_SUMMARY" desc="Explains the default noise profile.">
+-        Default (Helium). Changes a little the pictures, the sound and the number of processor cores that websites see. They almost never notice it.
++        Default (Helium). Changes a little the pictures, the sound and the number of processor cores that websites see, and the pictures more in Incognito. They almost never notice it.
+       </message>
+       <message name="IDS_KIWI_NOISE_PROFILE_KIWI_SUMMARY" desc="Explains the noise profile that hides more about the phone.">
+-        Kiwi Privacy. It also hides the model of the phone and of its graphics, the memory, the type of connection, the installed voices and your other languages. Calls only go through servers. Some websites may ask you to prove that you’re not a robot. Reload the pages that are already open.
++        Kiwi Privacy. It also changes the pictures more, in every tab, and hides the model of the phone and of its graphics, the memory, the type of connection, the installed voices and your other languages. Calls only go through servers. Some websites may ask you to prove that you’re not a robot. Reload the pages that are already open.
+       </message>
+       <message name="IDS_KIWI_CALLS_ADDRESS_BY_PROFILE" desc="Shown in the setting of what calls can see, when the Kiwi Privacy noise profile decides it.">
+         Only through servers, because of the Kiwi Privacy profile
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -77,8 +77,8 @@
+ <translation id="4173112129457432691">Perfil del ruido</translation>
+ <translation id="3538586800613098749">Predeterminado (Helium)</translation>
+ <translation id="701431329510525136">Privacidad Kiwi</translation>
+-<translation id="3375729096805898432">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y la cantidad de núcleos del procesador que ven los sitios. Casi nunca lo notan.</translation>
+-<translation id="7806899670518435074">Privacidad Kiwi. También esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
++<translation id="7831247188105534441">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y la cantidad de núcleos del procesador que ven los sitios, y en Incógnito cambia más las imágenes. Casi nunca lo notan.</translation>
++<translation id="2869704262615544331">Privacidad Kiwi. También cambia más las imágenes, en todas las pestañas, y esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
+ <translation id="1887599683434456610">Solo a través de servidores, por el perfil Privacidad Kiwi</translation>
+ <translation id="6552256915474684860">Proteger las llamadas cuando hay un proxy</translation>
+ <translation id="8986751367906969131">Si el navegador o una extensión usa un proxy, las llamadas solo pasan por servidores, para que los sitios no vean tu dirección real. Apágalo solo si tus llamadas no conectan: los sitios podrán ver tu dirección real aunque el proxy esté puesto.</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -77,8 +77,8 @@
+ <translation id="4173112129457432691">Perfil del ruido</translation>
+ <translation id="3538586800613098749">Predeterminado (Helium)</translation>
+ <translation id="701431329510525136">Privacidad Kiwi</translation>
+-<translation id="3375729096805898432">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y el número de núcleos del procesador que ven los sitios. Casi nunca lo notan.</translation>
+-<translation id="7806899670518435074">Privacidad Kiwi. También esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
++<translation id="7831247188105534441">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y el número de núcleos del procesador que ven los sitios, y en Incógnito cambia más las imágenes. Casi nunca lo notan.</translation>
++<translation id="2869704262615544331">Privacidad Kiwi. También cambia más las imágenes, en todas las pestañas, y esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
+ <translation id="1887599683434456610">Solo a través de servidores, por el perfil Privacidad Kiwi</translation>
+ <translation id="6552256915474684860">Proteger las llamadas cuando hay un proxy</translation>
+ <translation id="8986751367906969131">Si el navegador o una extensión usa un proxy, las llamadas solo pasan por servidores, para que los sitios no vean tu dirección real. Apágalo solo si tus llamadas no conectan: los sitios podrán ver tu dirección real aunque el proxy esté puesto.</translation>
+--- a/content/browser/helium_noise/noise_token_data.cc
++++ b/content/browser/helium_noise/noise_token_data.cc
+@@ -95,6 +95,8 @@
+         blink::HeliumNoiseToken(base::RandUint64());
+     it->second[blink::HeliumNoiseFeature::kKiwi] =
+         blink::HeliumNoiseToken(base::RandUint64());
++    it->second[blink::HeliumNoiseFeature::kKiwiColors] =
++        blink::HeliumNoiseToken(base::RandUint64());
+   }
+ 
+   return it->second;
+@@ -124,6 +126,12 @@
+     if (feature == blink::HeliumNoiseFeature::kKiwi && !kiwi_profile) {
+       continue;
+     }
++    // Kiwi NXT: the default profile only makes the noise of the pictures
++    // stronger in Incognito, where photo editors and games are less common.
++    if (feature == blink::HeliumNoiseFeature::kKiwiColors && !kiwi_profile &&
++        !context->IsOffTheRecord()) {
++      continue;
++    }
+     result.insert({feature, DeriveTokenFromSite(session_token, site)});
+   }
+ 
+--- a/third_party/blink/public/common/helium_noise/noise_token.h
++++ b/third_party/blink/public/common/helium_noise/noise_token.h
+@@ -27,6 +27,9 @@
+   // Kiwi NXT: only there while the "Kiwi Privacy" profile is in use, for what
+   // it adds. See renderer/core/helium_noise/kiwi_noise.h.
+   kKiwi,
++  // Kiwi NXT: makes the noise of the pictures stronger. There with "Kiwi
++  // Privacy", and in Incognito with any profile.
++  kKiwiColors,
+ };
+ 
+ // A wrapper class for a uint64_t noise token.
+--- a/third_party/blink/public/common/helium_noise/noise_token_mojom_traits.h
++++ b/third_party/blink/public/common/helium_noise/noise_token_mojom_traits.h
+@@ -34,6 +34,8 @@
+         return blink::mojom::HeliumNoiseFeature::kHardware;
+       case blink::HeliumNoiseFeature::kKiwi:
+         return blink::mojom::HeliumNoiseFeature::kKiwi;
++      case blink::HeliumNoiseFeature::kKiwiColors:
++        return blink::mojom::HeliumNoiseFeature::kKiwiColors;
+     }
+     NOTREACHED();
+   }
+@@ -49,6 +51,8 @@
+         return blink::HeliumNoiseFeature::kHardware;
+       case blink::mojom::HeliumNoiseFeature::kKiwi:
+         return blink::HeliumNoiseFeature::kKiwi;
++      case blink::mojom::HeliumNoiseFeature::kKiwiColors:
++        return blink::HeliumNoiseFeature::kKiwiColors;
+     }
+ 
+     NOTREACHED();
+--- a/third_party/blink/public/mojom/helium_noise/noise_token.mojom
++++ b/third_party/blink/public/mojom/helium_noise/noise_token.mojom
+@@ -11,6 +11,8 @@
+   kHardware,
+   // Kiwi NXT: only there while the "Kiwi Privacy" profile is in use.
+   kKiwi,
++  // Kiwi NXT: makes the noise of the pictures stronger.
++  kKiwiColors,
+ };
+ 
+ // Typemapped to blink::HeliumNoiseToken
+--- a/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.cc
++++ b/third_party/blink/renderer/core/helium_noise/canvas_noising_helper.cc
+@@ -15,6 +15,7 @@
+ #include <cstdint>
+ #include <limits>
+ #include <optional>
++#include <utility>
+ 
+ #include "base/check_op.h"
+ #include "base/containers/span.h"
+@@ -443,6 +444,82 @@
+   }
+ }
+ 
++// Kiwi NXT: how much a channel changes because of the color of its pixel. Never
++// 0, so that no color stays as it was.
++constexpr std::array<int, 4> kKiwiColorNoise = {-2, -1, 1, 2};
++
++// Kiwi NXT: |pixels| are as in HeliumNoisePixelBuffer(). Adds to each one a
++// change that depends on |token| and on its color, not on where it is. The rest
++// of the noise depends on the place, so it can be told apart by repeating a
++// picture. This one is the same in every copy.
++void AddKiwiColorNoise(uint64_t token,
++                       const NoiseSource& source,
++                       SkColorType color_type,
++                       base::span<uint8_t> pixels,
++                       const gfx::Rect& rect) {
++  const bool is_bgra = color_type == kBGRA_8888_SkColorType;
++  const gfx::Rect noised_rect = gfx::IntersectRects(rect, source.canvas);
++  for (int y = noised_rect.y(); y < noised_rect.bottom(); ++y) {
++    for (int x = noised_rect.x(); x < noised_rect.right(); ++x) {
++      uint32_t color = source.At(x, y);
++      if (color == 0u) {
++        continue;
++      }
++      // The same color has to change the same way in every format.
++      if (is_bgra) {
++        color = (color & 0xff00ff00u) | ((color & 0xffu) << 16) |
++                ((color >> 16) & 0xffu);
++      }
++      const uint64_t bits =
++          MixCanvasCoordinateSeed(token ^ MixCanvasCoordinateSeed(color));
++      std::array<int, kChannelsPerPixel> noise;
++      for (size_t i = 0; i < noise.size(); ++i) {
++        noise[i] = kKiwiColorNoise[(bits >> (i * 2)) & 3u];
++      }
++      if (is_bgra) {
++        std::swap(noise[0], noise[2]);
++      }
++
++      const size_t index = PixelIndex(rect, x, y);
++      if (color_type == kRGBA_8888_SkColorType || is_bgra) {
++        auto pixel = GetPixel<kChannelsPerPixel>(pixels, index);
++        for (size_t i = 0; i < noise.size(); ++i) {
++          const bool is_alpha = i == kChannelsPerPixel - 1;
++          // Keep alpha limits stable, as HeliumNoisePixel().
++          if (is_alpha && (pixel[i] == 0 || pixel[i] == 255)) {
++            continue;
++          }
++          pixel[i] = base::checked_cast<uint8_t>(
++              std::clamp(pixel[i] + noise[i], is_alpha ? 1 : 0, 255));
++        }
++        continue;
++      }
++
++      const auto change = [&noise](std::array<float, kChannelsPerPixel> pixel) {
++        for (size_t i = 0; i < noise.size(); ++i) {
++          const bool is_alpha = i == kChannelsPerPixel - 1;
++          if (!std::isfinite(pixel[i]) ||
++              (is_alpha && (pixel[i] <= 0.0f || pixel[i] >= 1.0f))) {
++            continue;
++          }
++          pixel[i] += noise[i] * kFloatChannelScale;
++          pixel[i] =
++              is_alpha ? std::clamp(pixel[i], kFloatChannelScale, 1.0f)
++                       : std::max(pixel[i], 0.0f);
++        }
++        return pixel;
++      };
++      if (color_type == kRGBA_F16_SkColorType) {
++        auto pixel = GetPixel<kHalfFloatPixelBytes>(pixels, index);
++        StoreHalfFloatPixel(pixel, change(LoadHalfFloatPixel(pixel)));
++      } else if (color_type == kRGBA_F32_SkColorType) {
++        auto pixel = GetPixel<kFloatPixelBytes>(pixels, index);
++        StoreFloatPixel(pixel, change(LoadFloatPixel(pixel)));
++      }
++    }
++  }
++}
++
+ // Noises |pixels| of |color_type| in place. They cover |rect| on the canvas,
+ // tightly packed with 4 channels per pixel.
+ void HeliumNoisePixelBuffer(const HeliumNoiseHash& token_hash,
+@@ -450,6 +527,11 @@
+                             SkColorType color_type,
+                             base::span<uint8_t> pixels,
+                             const gfx::Rect& rect) {
++  // |source| has the colors from before any noise, so the order doesn't matter.
++  if (token_hash.kiwi_color_token()) {
++    AddKiwiColorNoise(*token_hash.kiwi_color_token(), source, color_type,
++                      pixels, rect);
++  }
+   switch (color_type) {
+     case kRGBA_8888_SkColorType:
+     case kBGRA_8888_SkColorType:
+@@ -511,8 +593,13 @@
+     return std::nullopt;
+   }
+ 
+-  return HeliumNoiseHash(execution_context->GetHeliumNoiseTokens().at(
+-      HeliumNoiseFeature::kCanvas));
++  const auto& tokens = execution_context->GetHeliumNoiseTokens();
++  HeliumNoiseHash token_hash(tokens.at(HeliumNoiseFeature::kCanvas));
++  if (tokens.contains(HeliumNoiseFeature::kKiwiColors)) {
++    token_hash.set_kiwi_color_token(
++        tokens.at(HeliumNoiseFeature::kKiwiColors).Value());
++  }
++  return token_hash;
+ }
+ 
+ bool IsSupportedNoisingColorType(SkColorType color_type) {
+--- a/third_party/blink/renderer/core/helium_noise/helium_noise_hash.h
++++ b/third_party/blink/renderer/core/helium_noise/helium_noise_hash.h
+@@ -10,6 +10,7 @@
+ #define THIRD_PARTY_BLINK_RENDERER_CORE_HELIUM_NOISE_HELIUM_NOISE_HASH_H_
+ 
+ #include <cstdint>
++#include <optional>
+ 
+ #include "third_party/blink/renderer/core/core_export.h"
+ 
+@@ -33,9 +34,17 @@
+   // the available bits, use Update().
+   int GetValueBelow(const int max_value);
+ 
++  // Kiwi NXT: travels with the noise of the pictures. Only there when it has to
++  // be stronger. It doesn't change the values above.
++  void set_kiwi_color_token(uint64_t token) { kiwi_color_token_ = token; }
++  const std::optional<uint64_t>& kiwi_color_token() const {
++    return kiwi_color_token_;
++  }
++
+  private:
+   uint64_t token_hash_ = 0;
+   int remaining_bits_ = 0;
++  std::optional<uint64_t> kiwi_color_token_;
+ };
+ 
+ }  // namespace blink

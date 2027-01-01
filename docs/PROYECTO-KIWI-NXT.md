@@ -70,7 +70,7 @@ Al 31 de diciembre de 2026:
 - **En la r5, además de lo de la r4:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
 - **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas (INFORME 10.95).
 - **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir, menos las 31 del punto que sigue.
-- **En `claude/aportes`, sin publicar:** Kiwi NXT Proxy 0.0.6, con 2 fallas bajas (INFORME 10.99) y 2 medias (INFORME 10.108) corregidas, y Kiwi NXT DevKit 0.2.7, con las 4 del DevKit (INFORME 10.100). También las 4 de `chrome://proxy` (INFORME 10.101), las 3 de **Descargar con otra app** (INFORME 10.102), las 3 de borrar datos y pestañas al salir (INFORME 10.103), 6 de instalar y manejar extensiones (INFORME 10.104), 2 del ruido (INFORME 10.106) y las 4 de la interfaz y las actualizaciones (INFORME 10.107), en parches del navegador: llegan con el siguiente APK. Con ellas va otra media: las llamadas con un proxy puesto, con un interruptor en **Avanzado** (INFORME 10.108). Las 2 medias del script que prueba los APK también están corregidas (INFORME 10.109): esas no necesitan compilar.
+- **En `claude/aportes`, sin publicar:** el ruido fuerte de los dibujos, la pantalla común de Privacidad Kiwi y **Ajustar el texto al hacer zoom** (INFORME 10.110). Kiwi NXT Proxy 0.0.6, con 2 fallas bajas (INFORME 10.99) y 2 medias (INFORME 10.108) corregidas, y Kiwi NXT DevKit 0.2.7, con las 4 del DevKit (INFORME 10.100). También las 4 de `chrome://proxy` (INFORME 10.101), las 3 de **Descargar con otra app** (INFORME 10.102), las 3 de borrar datos y pestañas al salir (INFORME 10.103), 6 de instalar y manejar extensiones (INFORME 10.104), 2 del ruido (INFORME 10.106) y las 4 de la interfaz y las actualizaciones (INFORME 10.107), en parches del navegador: llegan con el siguiente APK. Con ellas va otra media: las llamadas con un proxy puesto, con un interruptor en **Avanzado** (INFORME 10.108). Las 2 medias del script que prueba los APK también están corregidas (INFORME 10.109): esas no necesitan compilar.
 - **uBlock Origin desde GitHub** (Kiwi NXT Tienda 0.2.7, INFORME 10.105, en `claude/aportes`): la Tienda baja la última estable, y las preliminares si se activan, con su advertencia. Falta probarlo en un teléfono.
 
 Lo que trae:
@@ -161,7 +161,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 **Más adelante, sin año fijo (3):** botón "mano" para alcanzar arriba; gestor de descargas externo (ADM); aceptar avisos de cookies solo.
 
-**Descartadas (4):** deslizar arriba para ver pestañas; reacomodar texto al zoom; preferir apps nativas; cerrar el navegador al cerrar la última pestaña.
+**Descartadas (3):** deslizar arriba para ver pestañas; preferir apps nativas; cerrar el navegador al cerrar la última pestaña.
 
 **Cómo se porta cada función:**
 1. Un parche por función en `patches/KiwiNext/`, con el código de Kiwi como guía y reescrito para Chromium 158.
@@ -173,7 +173,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 41 de 45 corregidas, INFORME 10.96 a 10.109; queda 1 media, la del ruido en dibujos, y 3 bajas que se dejaron a propósito), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
+**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 42 de 45 corregidas, INFORME 10.96 a 10.110; quedan 3 bajas que se dejaron a propósito), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
 
 1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
 2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.

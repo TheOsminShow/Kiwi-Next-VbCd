@@ -1,0 +1,432 @@
+description: Kiwi NXT - interruptor "Ajustar el texto al hacer zoom" en Ajustes > Accesibilidad, desactivado de fabrica. Con el, al soltar los dedos despues de un zoom, los parrafos, los botones y las cajas de texto que no caben se angostan a lo que muestra la pantalla; al alejar, la pagina vuelve a como estaba. La lectura sigue en la misma linea. No toca las barras fijas, las tablas ni el codigo. Corre en un mundo aparte de los scripts de la pagina y solo despues del primer zoom. La idea es la opcion text_rewrap de Kiwi Browser (https://github.com/kiwibrowser/src.next, licencia BSD de 3 clausulas, Copyright (c) 2022, Geometry OU); el codigo es nuevo, porque el original angostaba la pagina entera, escondia las barras fijas y perdia el lugar de la lectura. Necesita reproductor-con-gestos, que corre el script.
+author: Kiwi NXT
+
+---
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -61,6 +61,7 @@
+   "java/src/org/chromium/chrome/browser/about_settings/LegalInformationSettings.java",
+   "java/src/org/chromium/chrome/browser/about_settings/LongClickCopySummaryPreference.java",
+   "java/src/org/chromium/chrome/browser/accessibility/AccessibilityTabHelper.java",
++  "java/src/org/chromium/chrome/browser/accessibility/KiwiZoomText.java",
+   "java/src/org/chromium/chrome/browser/accessibility/PageZoomIphController.java",
+   "java/src/org/chromium/chrome/browser/accessibility/PageZoomMenuItemView.java",
+   "java/src/org/chromium/chrome/browser/accessibility/PageZoomMenuItemViewBinder.java",
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/accessibility/KiwiZoomText.java
+@@ -0,0 +1,231 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.accessibility;
++
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.browser.media.KiwiPlayerBridge;
++import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
++import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.tab.TabWebContentsUserData;
++import org.chromium.components.embedder_support.util.UrlUtilities;
++import org.chromium.content_public.browser.GestureListenerManager;
++import org.chromium.content_public.browser.GestureStateListener;
++import org.chromium.content_public.browser.WebContents;
++
++/**
++ * Kiwi NXT: after a zoom, makes the text of the page as wide as what the screen shows. Websites
++ * don't get anything until the person zooms.
++ */
++@NullMarked
++public final class KiwiZoomText extends TabWebContentsUserData {
++    private static final Class<KiwiZoomText> USER_DATA_KEY = KiwiZoomText.class;
++
++    // Runs in a world of its own: the scripts of the website don't see it, only what it changes.
++    // The first time it stays in the page to notice the next zooms.
++    private static final String SCRIPT =
++            """
++            (() => {
++              const V = window.visualViewport;
++              if (window !== window.top || !V) return;
++              const k = window.__kiwiZoomText ||= {changed: new Map(), width: 0, timer: 0, touches: 0};
++              if (!k.later) {
++                const MARGIN = 8;
++                const SKIP = 'pre,code,svg,math,select,[contenteditable]:not([contenteditable=false])';
++
++                // Gives back to every element what the website had put.
++                k.undo = () => {
++                  for (const [e, styles] of k.changed) {
++                    for (const [name, ours, value, priority] of styles) {
++                      // The website may have changed it since.
++                      if (e.style.getPropertyValue(name) === ours) e.style.setProperty(name, value, priority);
++                    }
++                    if (e.getAttribute('style') === '') e.removeAttribute('style');
++                  }
++                  k.changed.clear();
++                };
++                k.set = (e, styles) => {
++                  k.changed.set(e, Object.entries(styles).map(([name, value]) => {
++                    const before = [e.style.getPropertyValue(name), e.style.getPropertyPriority(name)];
++                    e.style.setProperty(name, value, 'important');
++                    return [name, e.style.getPropertyValue(name), ...before];
++                  }));
++                };
++
++                // The elements with text, or that the person writes in or presses, that are wider than what
++                // the screen shows. Reads the whole page before anything changes.
++                k.find = (width) => {
++                  const styles = new Map();
++                  const styleOf = (e) => {
++                    if (!styles.has(e)) styles.set(e, getComputedStyle(e));
++                    return styles.get(e);
++                  };
++                  const stays = new Map();
++                  // Bars that stay in place while the page moves.
++                  const isBar = (e) => {
++                    if (!e || e === document.body) return false;
++                    if (!stays.has(e)) {
++                      stays.set(e, /fixed|sticky/.test(styleOf(e).position) || isBar(e.parentElement));
++                    }
++                    return stays.get(e);
++                  };
++                  const found = new Map();
++                  const add = (e) => {
++                    if (found.has(e)) return;
++                    found.set(e, null);
++                    const s = styleOf(e);
++                    if (s.display.startsWith('table') || e.matches(SKIP) || e.closest(SKIP) || isBar(e)) return;
++                    if (/^(nowrap|pre)$/.test(s.whiteSpace) && !e.matches('button,input')) return;
++                    // At least room for a few letters, however close the zoom is.
++                    const target = Math.max(width - 2 * MARGIN, 6 * parseFloat(s.fontSize));
++                    if (e.offsetWidth <= target) return;
++                    const around = s.boxSizing === 'border-box' ? 0 :
++                        ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
++                            .reduce((sum, side) => sum + parseFloat(s[side]), 0);
++                    const change = {'max-width': Math.max(0, Math.floor(target - around)) + 'px'};
++                    if (parseFloat(s.minWidth) > target) change['min-width'] = '0px';
++                    if (s.overflowWrap === 'normal') change['overflow-wrap'] = 'break-word';
++                    found.set(e, change);
++                  };
++                  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
++                  for (let n = 0; n < 50000 && texts.nextNode(); n++) {
++                    if (!/\\S/.test(texts.currentNode.data)) continue;
++                    let e = texts.currentNode.parentElement;
++                    while (e && /^(inline|contents)$/.test(styleOf(e).display)) e = e.parentElement;
++                    if (e && styleOf(e).display !== 'none' && document.body.contains(e)) add(e);
++                  }
++                  document.body.querySelectorAll('button,input,textarea').forEach(add);
++                  return [...found].filter(([e, change]) => change);
++                };
++
++                // The letter in the middle of the screen, or the closest one that there is.
++                k.letter = () => {
++                  for (const y of [.5, .35, .65, .2, .8]) {
++                    for (const x of [.5, .25, .75]) {
++                      const r = document.caretRangeFromPoint(
++                          V.offsetLeft + V.width * x, V.offsetTop + V.height * y);
++                      const n = r && r.startContainer;
++                      if (!n || n.nodeType !== Node.TEXT_NODE || !/\\S/.test(n.data)) continue;
++                      r.setStart(n, Math.min(r.startOffset, n.length - 1));
++                      r.setEnd(n, r.startOffset + 1);
++                      const b = r.getBoundingClientRect();
++                      if (b.height && b.bottom > V.offsetTop && b.top < V.offsetTop + V.height) return r;
++                    }
++                  }
++                  return null;
++                };
++                k.top = (range) => range.getBoundingClientRect().top - V.offsetTop;
++                k.scroll = (range, top) => {
++                  const by = k.top(range) - top;
++                  if (Math.abs(by) < 1) return;
++                  let e = range.startContainer.parentElement;
++                  // Some websites move a box of their own instead of the page.
++                  while (e && e !== document.body && e !== document.documentElement &&
++                      !(e.scrollHeight > e.clientHeight + 1 &&
++                        /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement;
++                  const box = e && e !== document.body && e !== document.documentElement ? e : window;
++                  box.scrollBy({top: by, behavior: 'instant'});
++                };
++
++                k.fit = () => {
++                  if (!document.body || document.fullscreenElement) return;
++                  const whole = document.documentElement.clientWidth;
++                  const width = V.width < whole - 1 ? V.width : 0;
++                  // The keyboard and the address bar only change the height.
++                  if (Math.abs(width - k.width) <= 1) return;
++                  k.width = width;
++
++                  const letter = k.letter();
++                  const top = letter && k.top(letter);
++                  k.undo();
++                  const wide = width ? k.find(width) : [];
++                  for (const [e, change] of wide) k.set(e, change);
++                  if (!letter) return;
++
++                  let e = letter.startContainer.parentElement;
++                  while (e && !k.changed.has(e)) e = e.parentElement;
++                  if (e) {
++                    // Puts the start of the lines on the screen.
++                    const margin = [e.style.getPropertyValue('scroll-margin'),
++                      e.style.getPropertyPriority('scroll-margin')];
++                    e.style.setProperty('scroll-margin', `0 ${MARGIN}px`, 'important');
++                    e.scrollIntoView({block: 'nearest', inline: 'start', behavior: 'instant'});
++                    e.style.setProperty('scroll-margin', ...margin);
++                  }
++                  k.scroll(letter, top);
++                  requestAnimationFrame(() => k.scroll(letter, top));
++                };
++
++                // Waits until the fingers are up and nothing moves: a page that is still sliding would take
++                // the text somewhere else.
++                k.later = () => {
++                  clearTimeout(k.timer);
++                  k.timer = setTimeout(() => {
++                    k.timer = 0;
++                    if (!k.touches) k.fit();
++                  }, 200);
++                };
++                const moved = () => { if (k.timer) k.later(); };
++                const touch = (event) => {
++                  k.touches = event.touches.length;
++                  if (!k.touches && k.width !== (V.width < document.documentElement.clientWidth - 1 ?
++                      V.width : 0)) k.later();
++                };
++                for (const type of ['touchstart', 'touchend', 'touchcancel']) {
++                  window.addEventListener(type, touch, {capture: true, passive: true});
++                }
++                // Also for the zoom of two quick taps, and to put everything back at the end.
++                V.addEventListener('resize', k.later);
++                V.addEventListener('scroll', moved);
++                window.addEventListener('scroll', moved, {capture: true, passive: true});
++              }
++              k.later();
++            })();
++            """;
++
++    private final GestureStateListener mGestureListener =
++            new GestureStateListener() {
++                @Override
++                public void onPinchEnded() {
++                    fitText();
++                }
++            };
++
++    /** Starts to listen to the zooms of {@code tab}, if it wasn't already. */
++    public static void from(Tab tab) {
++        if (tab.getUserDataHost().getUserData(USER_DATA_KEY) == null) {
++            tab.getUserDataHost().setUserData(USER_DATA_KEY, new KiwiZoomText(tab));
++        }
++    }
++
++    private KiwiZoomText(Tab tab) {
++        super(tab);
++    }
++
++    @Override
++    public void initWebContents(WebContents webContents) {
++        GestureListenerManager manager = GestureListenerManager.fromWebContents(webContents);
++        if (manager != null) manager.addListener(mGestureListener);
++    }
++
++    @Override
++    public void cleanupWebContents(@Nullable WebContents webContents) {
++        if (webContents == null) return;
++        GestureListenerManager manager = GestureListenerManager.fromWebContents(webContents);
++        if (manager != null) manager.removeListener(mGestureListener);
++    }
++
++    private void fitText() {
++        WebContents webContents = getWebContents();
++        if (webContents == null
++                || webContents.isDestroyed()
++                || !KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_ZOOM_TEXT)
++                || !UrlUtilities.isHttpOrHttps(webContents.getLastCommittedUrl())) {
++            return;
++        }
++        KiwiPlayerBridge.runInAllFrames(webContents, SCRIPT, (result) -> {});
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/accessibility/settings/ChromeAccessibilitySettingsDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/accessibility/settings/ChromeAccessibilitySettingsDelegate.java
+@@ -11,6 +11,7 @@
+ import org.chromium.chrome.browser.image_descriptions.ImageDescriptionsController;
+ import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
+ import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
++import org.chromium.chrome.browser.preferences.KiwiPreferences;
+ import org.chromium.chrome.browser.preferences.Pref;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.reader_mode.ReaderModeServiceFactory;
+@@ -80,6 +81,23 @@
+         }
+     }
+ 
++    private static class KiwiZoomTextDelegate implements BooleanPreferenceDelegate {
++        @Override
++        public boolean getValue() {
++            return KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_ZOOM_TEXT);
++        }
++
++        @Override
++        public void setValue(boolean value) {
++            KiwiPreferences.setEnabled(ChromePreferenceKeys.KIWI_ZOOM_TEXT, value);
++        }
++    }
++
++    @Override
++    public BooleanPreferenceDelegate getKiwiZoomTextDelegate() {
++        return new KiwiZoomTextDelegate();
++    }
++
+     @Override
+     public BooleanPreferenceDelegate getForceTabletUIDelegate() {
+         return new ForceTabletUIDelegate();
+--- a/chrome/android/java/src/org/chromium/chrome/browser/media/KiwiPlayerBridge.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/media/KiwiPlayerBridge.java
+@@ -13,7 +13,7 @@
+ 
+ /** Kiwi NXT: runs the scripts of the player in the frames of a page. */
+ @NullMarked
+-class KiwiPlayerBridge {
++public class KiwiPlayerBridge {
+     private KiwiPlayerBridge() {}
+ 
+     /**
+@@ -21,7 +21,8 @@
+      *
+      * @param callback Gets a JSON list of {frame, result}, with the frames that did not answer null.
+      */
+-    static void runInAllFrames(WebContents webContents, String script, Callback<String> callback) {
++    public static void runInAllFrames(
++            WebContents webContents, String script, Callback<String> callback) {
+         KiwiPlayerBridgeJni.get().runInAllFrames(webContents, script, callback);
+     }
+ 
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabHelpers.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabHelpers.java
+@@ -10,6 +10,7 @@
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.browser.SwipeRefreshHandler;
+ import org.chromium.chrome.browser.accessibility.AccessibilityTabHelper;
++import org.chromium.chrome.browser.accessibility.KiwiZoomText;
+ import org.chromium.chrome.browser.app.tabmodel.TabStateStore;
+ import org.chromium.chrome.browser.complex_tasks.TaskTabHelper;
+ import org.chromium.chrome.browser.contextualsearch.ContextualSearchTabHelper;
+@@ -73,6 +74,7 @@
+         TrustedCdn.from(tab);
+         TabAssociatedApp.from(tab);
+         TabGestureStateListener.from(tab);
++        KiwiZoomText.from(tab);
+ 
+         // Initialize the display cutout helper if the tab is eligible for drawing edge to edge.
+         if (!tab.isCustomTab()
+--- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
++++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
+@@ -570,6 +570,7 @@
+     public static final String KIWI_UPDATE_LAST_CHECK = "Chrome.Kiwi.UpdateLastCheck";
+     public static final String KIWI_UPDATE_NEXT_CHECK = "Chrome.Kiwi.UpdateNextCheck";
+     public static final String KIWI_UPDATE_PRERELEASES = "Chrome.Kiwi.UpdatePrereleases";
++    public static final String KIWI_ZOOM_TEXT = "Chrome.Kiwi.ZoomText";
+ 
+     /** Whether Google is set as Chrome's default search engine. Default value is false. */
+     public static final String IS_CHROME_DEFAULT_SEARCH_ENGINE_GOOGLE =
+@@ -1378,6 +1379,7 @@
+                 KIWI_UPDATE_LAST_CHECK,
+                 KIWI_UPDATE_NEXT_CHECK,
+                 KIWI_UPDATE_PRERELEASES,
++                KIWI_ZOOM_TEXT,
+                 IS_LAST_VISITED_TAB_SRP,
+                 IS_DSE_GOOGLE,
+                 IS_MVT_VISIBLE,
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1452,6 +1452,12 @@
+       <message name="IDS_KIWI_BOOKMARK_SUGGESTIONS_SUMMARY" desc="Summary of the switch that shows bookmarks while the user types in the address bar.">
+         The address bar shows the bookmarks that match what you type
+       </message>
++      <message name="IDS_KIWI_ZOOM_TEXT_TITLE" desc="Title of the switch that makes the text of a page fit the screen after the person zooms in with two fingers.">
++        Fit text when zooming
++      </message>
++      <message name="IDS_KIWI_ZOOM_TEXT_SUMMARY" desc="Explains the switch that makes the text of a page fit the screen after a zoom. “Force enable zoom” is the title of the setting above it.">
++        When you zoom with two fingers, the text and the buttons fit the screen again, so you don’t have to move the page sideways to read. If a website doesn’t let you zoom, turn on “Force enable zoom”. Websites can notice this change.
++      </message>
+       <message name="IDS_KIWI_NOISE_PROFILE_TITLE" desc="Title of the setting to choose how much the noise hides about the phone. The noise changes a little what websites use to recognize a phone.">
+         Noise profile
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -74,6 +74,8 @@
+ <translation id="443549216192204644">Zona horaria que ven los sitios</translation>
+ <translation id="2818169568139821165">La de tu teléfono</translation>
+ <translation id="1319299225730868905">Si usas una VPN o un proxy, elige la de ese país. Los sitios te mostrarán las horas con ella.</translation>
++<translation id="6474171316287410485">Ajustar el texto al hacer zoom</translation>
++<translation id="217028000857894755">Cuando haces zoom con 2 dedos, el texto y los botones se acomodan otra vez a la pantalla, sin mover la página a los lados para leer. Si un sitio no te deja hacer zoom, enciende “Forzar habilitación de zoom”. Los sitios pueden notar este cambio.</translation>
+ <translation id="4173112129457432691">Perfil del ruido</translation>
+ <translation id="3538586800613098749">Predeterminado (Helium)</translation>
+ <translation id="701431329510525136">Privacidad Kiwi</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -74,6 +74,8 @@
+ <translation id="443549216192204644">Zona horaria que ven los sitios</translation>
+ <translation id="2818169568139821165">La de tu teléfono</translation>
+ <translation id="1319299225730868905">Si usas una VPN o un proxy, elige la de ese país. Los sitios te mostrarán las horas con ella.</translation>
++<translation id="6474171316287410485">Ajustar el texto al hacer zoom</translation>
++<translation id="217028000857894755">Cuando haces zoom con 2 dedos, el texto y los botones se acomodan otra vez a la pantalla, sin mover la página a los lados para leer. Si un sitio no te deja hacer zoom, enciende “Forzar zoom”. Los sitios pueden notar este cambio.</translation>
+ <translation id="4173112129457432691">Perfil del ruido</translation>
+ <translation id="3538586800613098749">Predeterminado (Helium)</translation>
+ <translation id="701431329510525136">Privacidad Kiwi</translation>
+--- a/components/browser_ui/accessibility/android/java/res/xml/accessibility_preferences.xml
++++ b/components/browser_ui/accessibility/android/java/res/xml/accessibility_preferences.xml
+@@ -29,6 +29,11 @@
+         android:title="@string/force_enable_zoom_title"/>
+ 
+     <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_zoom_text"
++        android:summary="@string/kiwi_zoom_text_summary"
++        android:title="@string/kiwi_zoom_text_title"/>
++
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
+         android:key="reader_for_accessibility"
+         android:summary="@string/reader_for_accessibility_summary"
+         android:title="@string/reader_for_accessibility_title"/>
+--- a/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettings.java
++++ b/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettings.java
+@@ -87,6 +87,7 @@
+ 
+     private BooleanPreferenceDelegate mForceTabletUIDelegate;
+     static final String PREF_FORCE_TABLET_UI = "force_tablet_ui";
++    static final String PREF_KIWI_ZOOM_TEXT = "kiwi_zoom_text";
+ 
+     private PageZoomPreference mPageZoomDefaultZoomPref;
+     private ChromeSwitchPreference mPageZoomIncludeOSAdjustment;
+@@ -163,6 +164,10 @@
+         forceTabletUiPref.setChecked(mForceTabletUIDelegate.getValue());
+         forceTabletUiPref.setOnPreferenceChangeListener(this);
+ 
++        ChromeSwitchPreference kiwiZoomTextPref = findPreference(PREF_KIWI_ZOOM_TEXT);
++        kiwiZoomTextPref.setChecked(mDelegate.getKiwiZoomTextDelegate().getValue());
++        kiwiZoomTextPref.setOnPreferenceChangeListener(this);
++
+         Preference captions = findPreference(PREF_CAPTIONS);
+         captions.setOnPreferenceClickListener(
+                 preference -> {
+@@ -280,6 +285,8 @@
+             mDelegate.getForceEnableZoomAccessibilityDelegate().setValue((Boolean) newValue);
+         } else if (PREF_FORCE_TABLET_UI.equals(preference.getKey())) {
+             mForceTabletUIDelegate.setValue((Boolean) newValue);
++        } else if (PREF_KIWI_ZOOM_TEXT.equals(preference.getKey())) {
++            mDelegate.getKiwiZoomTextDelegate().setValue((Boolean) newValue);
+         } else if (PREF_READER_FOR_ACCESSIBILITY.equals(preference.getKey())) {
+             boolean readerModeEnabled = (Boolean) newValue;
+             mDelegate.getReaderAccessibilityDelegate().setValue(readerModeEnabled);
+--- a/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettingsDelegate.java
++++ b/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettingsDelegate.java
+@@ -47,6 +47,9 @@
+ 
+     BooleanPreferenceDelegate getForceTabletUIDelegate();
+ 
++    /** Kiwi NXT: whether the text of a page fits the screen again after a zoom. */
++    BooleanPreferenceDelegate getKiwiZoomTextDelegate();
++
+     /**
+      * @return boolean value specifying if the Image Descriptions user setting should be shown.
+      */

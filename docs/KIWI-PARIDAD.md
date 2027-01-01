@@ -8,11 +8,11 @@ Qué tiene el Kiwi original (`kiwibrowser/src.next`, rama `kiwi`, Chromium 105) 
 
 ## Actualización 2027 (decidida el 22 dic 2026)
 
-De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 quedan para más adelante** y **5 se descartan** (⛔). Una de esas 5, instalar desde las tiendas, se retomó el 23 de diciembre con una extensión propia (INFORME 10.46). Las 10 ya tienen su parche o ya venían en Chromium 158 o en la base (22 dic 2026, INFORME 10.41): se compilaron y se probaron en un Galaxy S10 el 23 de diciembre, y de ahí salieron las correcciones de INFORME 10.46. Falta el Note 9.
+De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 quedan para más adelante** y **5 se descartan** (⛔). Dos de esas 5 se retomaron después: instalar desde las tiendas, el 23 de diciembre, con una extensión propia (INFORME 10.46), y reacomodar el texto al hacer zoom, el 1 de enero (INFORME 10.110). Las 10 ya tienen su parche o ya venían en Chromium 158 o en la base (22 dic 2026, INFORME 10.41): se compilaron y se probaron en un Galaxy S10 el 23 de diciembre, y de ahí salieron las correcciones de INFORME 10.46. Falta el Note 9.
 
 - **Añadir (10):** mostrar extensiones primero · iconos propios del menú · modo noche directo en el menú · modo noche en grises/contraste · deslizar en los bordes para atrás/adelante · barra siempre visible · no borrar lo escrito en la barra · borrar datos desde el menú · cerrar todas las pestañas al salir · selector de pestañas clásico en lista (opcional, cuadrícula de Chromium por defecto). En el DevKit, además: modo oscuro propio e interfaz formal con tamaño por dispositivo.
 - **Más adelante (3):** botón "mano" para alcanzar arriba · aceptar avisos de cookies solo · gestor de descargas externo (ADM), que ya está hecho desde el 26 de diciembre (INFORME 10.65).
-- **Descartadas (4):** deslizar arriba para ver pestañas · reacomodar texto al zoom · preferir apps nativas · cerrar el navegador al cerrar la última pestaña.
+- **Descartadas (3):** deslizar arriba para ver pestañas · preferir apps nativas · cerrar el navegador al cerrar la última pestaña.
 
 ## 1. Extensiones (el corazón de Kiwi)
 
@@ -79,7 +79,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Botón "mano" para alcanzar arriba (barra abajo) | 🔧 Más adelante | Sin año fijo. Kiwi: `overscroll_button` |
 | Barra siempre visible al desplazar | ✅ por probar en el Note 9 | Ajustes > Apariencia (`kiwi-barra-siempre-visible`). Apagado por defecto; con videos en pantalla completa se oculta igual |
 | No borrar lo escrito al tocar la barra | ✅ por probar en el Note 9 | Ajustes > Apariencia (`kiwi-direccion-sin-borrar`). Apagado por defecto. La dirección de la página se queda seleccionada |
-| Reacomodar texto al hacer zoom | ⛔ descartada | Descartada para 2027: delicada de portar. Kiwi: `text_rewrap` |
+| Reacomodar texto al hacer zoom | ✅ por probar en teléfonos | Ajustes > Accesibilidad > **Ajustar el texto al hacer zoom** (`helium/ui/kiwi-texto-al-zoom`). Apagado por defecto. Actúa al soltar los dedos, conserva el lugar de la lectura y deja quietas las barras fijas. Kiwi: `text_rewrap` |
 | Selector de pestañas clásico / lista | ✅ por probar en el Note 9 | Ajustes > Apariencia > **Cómo mostrar las pestañas** (`kiwi-pestanas-en-lista`): cuadrícula de Chromium (**de fábrica**), lista clásica de títulos o buzón de carpetas (tarjetas encimadas con el título y un trozo de la página). Al salir con otra opción, pregunta si reiniciar. Por dentro, un grupo de pestañas sigue en cuadrícula |
 
 ## 4. Modo noche y apariencia

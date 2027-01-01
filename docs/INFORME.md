@@ -3069,3 +3069,35 @@ Las 2 fallas medias de `scripts/11-probar-apk.sh` de la revisión de 10.95. Con 
 **Qué se probó:** `probar-apk`, 45 comprobaciones, 12 de ellas nuevas. El equipo simulado ahora junta las palabras y las pasa por un `sh`, como el de verdad. Se intentó con `;`, `$( )`, comillas, saltos de línea, espacios, un guion al principio y un nombre vacío. Con el script de antes fallan 10 y con el nuevo pasan todas. `shellcheck` y los enlaces también pasan. No se corrió con un teléfono ni con un emulador real.
 
 **Otros sitios revisados:** `scripts/12-capturas.py` y los scripts de **Capturas** usan el nombre de paquete fijo de Kiwi NXT o el que escribe la persona, no uno que venga del APK. No se cambiaron.
+
+### 10.110 Dibujos con ruido fuerte, pantalla común y texto que se ajusta al zoom (1 ene 2027)
+
+La última falla media de la revisión de 10.95 (con esta hay 42 de 45 corregidas) y 2 mejoras que pidió Osmin. Quedan 3 bajas que se dejaron a propósito.
+
+**Qué cambió**
+
+- **Dibujos (`helium/core/noise/kiwi-dibujos-reforzados`).** Se suma un ruido propio al de Helium, que queda sin tocar por si ellos lo mejoran. Con el perfil **Helium** solo actúa en Incógnito. Con **Privacidad Kiwi** actúa en Incógnito y en las pestañas normales. Ningún color cambia más de 4 de 255 en total. Vale también para lo que se lee de WebGL y WebGPU donde ya había ruido.
+- **Pantalla (`helium/core/noise/kiwi-pantalla-comun`).** Solo con Privacidad Kiwi. El ancho queda igual y el largo sube a una medida común, elegida por sitio: 360 × 740 se ve como 360 × 780, 360 × 800 o 360 × 804. Nunca baja. En pantalla completa se ve la real, para no cortar los videos. No se usó 16:9, porque habría que decir una pantalla menor que la parte visible de la página, y esa contradicción delata más.
+- **Texto al zoom (`helium/ui/kiwi-texto-al-zoom`).** Ajustes > Accesibilidad > **Ajustar el texto al hacer zoom**, apagado de fábrica. Al soltar los dedos, los párrafos, los botones y las cajas de texto se angostan a lo que se ve. Al alejar, la página vuelve a como estaba. No toca barras fijas, tablas ni código. La idea es de Kiwi Browser (`text_rewrap`), y el código es nuevo: el original, probado en Chromium, perdía el lugar de la lectura y escondía las barras fijas.
+
+**Qué se corrió**
+
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 102 de Kiwi NXT entran en la 159.
+- **`dibujos` (nueva), 35 comprobaciones** con el código real de los parches. Sin este parche fallan 9. Las pestañas normales con Helium dan exactamente los mismos puntos que antes.
+- **`pantalla` (nueva), 18 comprobaciones**, con más de 47,000 combinaciones de pantalla, densidad y sitio.
+- **`devkit/texto-al-zoom` (nueva), 52 comprobaciones** en un Chromium de verdad con 2 dedos simulados y 6 tipos de página. Se corrió 3 veces seguidas sin fallas.
+- La clase de Java nueva compila con piezas simuladas, no corre con el ajuste apagado ni en páginas internas, y entrega el mismo script que se probó.
+
+**Qué falta comprobar**
+
+- Nada de esto se compiló con Chromium completo ni se probó en un teléfono. Ahí hay que ver el interruptor, un zoom en páginas largas, un video en pantalla completa con Privacidad Kiwi y un editor de fotos.
+
+**Límites**
+
+- El ruido de los dibujos no es un candado: un sitio que lo busque a propósito puede notar que hay ruido, y eso solo pasa en Incógnito o con Privacidad Kiwi.
+- El texto al zoom cambia la página, así que un sitio puede notarlo. Por eso viene apagado. Si el sitio se redibuja mientras hay zoom, el ajuste vuelve con el siguiente gesto.
+- Si un sitio no deja hacer zoom, hay que encender también **Forzar habilitación de zoom**.
+
+**Qué se aprendió**
+
+- Medir la página justo después de soltar los dedos engaña: puede seguir deslizándose. El ajuste y la prueba esperan a que pare.
