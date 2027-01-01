@@ -19,7 +19,7 @@ La licencia de Helium es la GPL-3.0, la misma de este proyecto. Cada parche nues
 
 ## 2. Lo que se pasó ahora
 
-Los 17 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
+Los 19 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Helium. Los 3 arreglos de Chromium se quitan cuando nuestra versión ya los traiga. Los que hicimos nosotros empiezan con `kiwi-`.
 
 | Parche | Qué hace | Origen | Privacidad | Carga |
 |---|---|---|---|---|
@@ -35,6 +35,8 @@ Los 17 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Hel
 | `helium/core/network/kiwi-pedido-partido-al-proxy` | **Partir el inicio de las conexiones seguras** (`proteccion-5`) sirve también con proxies HTTP: el pedido, que va sin cifrar y dice el nombre del sitio, sale en cuatro trozos. Viene apagado | Propio, amplía `split-clienthello` (INFORME 10.85) | Mejora si lo enciendes | Igual |
 | `helium/core/kiwi-atajos-de-busqueda` | 72 sitios famosos con `!` en la barra de direcciones: `!yt gatos` o `gatos !yt` buscan en YouTube. Usa la búsqueda en sitios de Chromium, que en Android venía apagada. Un interruptor en Ajustes los quita | Versión propia de `add-native-bangs`, sin servidor | Igual: no consulta nada por internet mientras escribes | Igual |
 | `helium/core/noise/kiwi-ruido-graficos` | Ruido en lo que las páginas leen de WebGL y WebGPU, en los 2 perfiles. Ver la sección 3 | Propio, sobre el ruido de Helium | Mejora | Igual, salvo páginas que leen dibujos grandes en cada cuadro |
+| `helium/core/noise/kiwi-perfil-al-volver-a-encender` | Al apagar o encender el ruido, las pestañas abiertas se enteran enseguida de la regla de las llamadas (WebRTC) de Privacidad Kiwi (INFORME 10.106) | Propio, amplía `kiwi-perfil-privacidad` | Mejora | Igual |
+| `helium/core/noise/kiwi-ruido-solo-al-destino` | El ruido del sitio al que vas ya no le llega a la página que dejas (INFORME 10.106) | Propio, corrige el aviso de `noise/core` de Helium | Mejora | Igual |
 | `helium/ui/improve-flags-webui` | `chrome://flags` dice si "Default" significa encendido o apagado, y muestra la descripción completa en el teléfono | Helium | Igual | Igual |
 | `helium/ui/generate-standard-qr-codes` | Los códigos QR de Compartir salen normales, sin el dinosaurio, y se leen mejor | Helium | Igual | Igual |
 | `upstream-fixes/devtools-detached-contents-context` | El navegador ya no se cierra si una extensión depura una página justo cuando esa página se cierra | Arreglo de Chromium, por Helium | Igual | Igual |
@@ -52,7 +54,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | Qué puede ver un sitio | Predeterminado (Helium) | Privacidad Kiwi |
 |---|---|---|
 | Imágenes que dibuja la página (canvas) | Con ruido distinto en cada sitio | Igual |
-| Sonido (audio) | Con ruido | Igual |
+| Sonido (audio) | Con ruido. Ver **Hasta dónde protege** | Igual |
 | Núcleos del procesador | Cambiados | Igual |
 | Dibujos de WebGL y WebGPU en un lienzo, leídos punto por punto | Con ruido, por cualquier camino | Igual |
 | Dibujos escondidos de WebGPU, que la página nunca muestra | Con ruido | Igual |
@@ -65,7 +67,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | Tipo y velocidad de la conexión | Los reales, redondeados | Siempre los mismos. Tampoco avisa cuando cambias de red |
 | Voces instaladas | Todas, y delatan tus idiomas | Solo las de tu idioma principal |
 | Lista de idiomas | Completa | Solo el primero, como en Incógnito |
-| Medidas de textos y elementos | Exactas | Con un cambio de menos de 0.0004 %, distinto en cada sitio |
+| Medidas de textos y elementos | Exactas | Con un cambio de menos de 0.0004 %, distinto en cada sitio. Ver **Hasta dónde protege** |
 | Dirección real detrás de un proxy, en las llamadas (WebRTC) | Según tu ajuste | Nunca |
 
 **Cómo está cuidado**
@@ -74,6 +76,10 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 - Los valores son de un teléfono común. La memoria nunca sube, para que los sitios no manden páginas más pesadas.
 - Apagado no cuesta nada, y encendido casi nada: son cuentas pequeñas solo cuando la página pregunta.
 - Se puede quitar por sitio con el permiso del ruido.
+
+**Hasta dónde protege**
+
+El ruido del sonido y el de las medidas sirven contra los rastreadores comunes, que toman el dato tal como sale. No frenan a un sitio que se proponga a propósito quitar ese ruido. Es un límite conocido (INFORME 10.106). No cuentes con esas dos filas como si fueran un candado.
 
 **Qué precio tiene**
 

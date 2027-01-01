@@ -1,0 +1,160 @@
+description: Kiwi NXT - el ruido del sitio al que vas ya no le llega a la pagina que dejas. Antes se avisaba a todas las vistas de la pestana un momento antes del cambio, y la pagina vieja podia ver el ruido del sitio siguiente, o quedarse sin el suyo. Ahora solo lo recibe la vista de la pagina nueva, que lo guarda y lo usa cuando esa pagina entra. Las demas vistas, que solo sirven para los marcos de otros sitios, lo reciben despues. Helium (imputnet/helium, GPL-3.0) tiene el mismo aviso.
+author: Kiwi NXT
+
+---
+--- a/content/browser/renderer_host/render_frame_host_impl.cc
++++ b/content/browser/renderer_host/render_frame_host_impl.cc
+@@ -13348,12 +13348,13 @@
+     // earlier.
+     const blink::HeliumNoiseTokenMap& noise_tokens =
+         navigation_request->noise_tokens();
+-    frame_tree()->root()->render_manager()->ExecutePageBroadcastMethod(
+-        [&noise_tokens](RenderViewHostImpl* rvh) {
+-          if (auto& broadcast = rvh->GetAssociatedPageBroadcast()) {
+-            broadcast->UpdateHeliumNoiseTokens(noise_tokens);
+-          }
+-        });
++    // Kiwi NXT: only the view of the new document gets them, and it keeps them
++    // until that document commits. The page being left never uses them. The
++    // other views get them in DidCommitNavigationInternal().
++    if (auto& broadcast = render_view_host()->GetAssociatedPageBroadcast()) {
++      broadcast->UpdateHeliumNoiseTokens(noise_tokens,
++                                         /*for_next_document=*/true);
++    }
+   }
+ 
+   bool is_srcdoc = common_params->url.IsAboutSrcdoc();
+@@ -17472,6 +17473,12 @@
+   bool caused_by_ad = same_document_params ? same_document_params->caused_by_ad
+                                            : navigation_request->StartedByAd();
+ 
++  // Kiwi NXT: the same navigations that got tokens in CommitNavigation().
++  const bool has_new_noise_tokens =
++      is_main_frame() && !is_same_document_navigation &&
++      !navigation_request->is_synchronous_renderer_commit() &&
++      !navigation_request->IsPageActivation();
++
+   // TODO(crbug.com/40150370): Do not pass |params| to DidNavigate().
+   FrameTreeNode* frame_tree_node = navigation_request->frame_tree_node();
+   base::WeakPtr<RenderFrameHostImpl> weak_ptr = GetWeakPtr();
+@@ -17485,6 +17492,24 @@
+     return false;
+   }
+ 
++  // Kiwi NXT: the previous page is already out. The views that are left are the
++  // ones of subframes from other sites, which will belong to the new page. This
++  // one has the tokens, and a navigation that is about to commit has its own.
++  if (has_new_noise_tokens) {
++    RenderFrameHostManager* manager = frame_tree_node->render_manager();
++    RenderFrameHostImpl* next = manager->speculative_frame_host();
++    manager->ExecutePageBroadcastMethod([&](RenderViewHostImpl* rvh) {
++      if (rvh == render_view_host() ||
++          (next && rvh == next->render_view_host())) {
++        return;
++      }
++      if (auto& broadcast = rvh->GetAssociatedPageBroadcast()) {
++        broadcast->UpdateHeliumNoiseTokens(GetPage().noise_tokens(),
++                                           /*for_next_document=*/false);
++      }
++    });
++  }
++
+   if (navigated_to_new_document &&
+       lifecycle_state() != LifecycleStateImpl::kPrerendering &&
+       base::FeatureList::IsEnabled(blink::features::kWebMCPWaitForToolsUntil)) {
+--- a/third_party/blink/public/mojom/page/page.mojom
++++ b/third_party/blink/public/mojom/page/page.mojom
+@@ -180,8 +180,11 @@
+   // Update the page's noise tokens. This allows the browser to compute
+   // the tokens at ReadyToCommit time and update blink::WebViews that
+   // were made at request time.
++  // Kiwi NXT: with `for_next_document`, the tokens wait until the main frame
++  // commits its next document, so the current one doesn't see them.
+   UpdateHeliumNoiseTokens(
+-      map<blink.mojom.HeliumNoiseFeature, blink.mojom.HeliumNoiseToken> tokens);
++      map<blink.mojom.HeliumNoiseFeature, blink.mojom.HeliumNoiseToken> tokens,
++      bool for_next_document);
+ 
+   // Indicates that the page's main frame should collect draggable regions set
+   // using the app-region CSS property.
+--- a/third_party/blink/renderer/core/exported/web_view_impl.h
++++ b/third_party/blink/renderer/core/exported/web_view_impl.h
+@@ -324,7 +324,8 @@
+       const ColorProviderColorMaps& color_provider_colors) override;
+   void SetSupportsDraggableRegions(bool supports_draggable_regions) override;
+   void UpdateHeliumNoiseTokens(
+-      const HashMap<HeliumNoiseFeature, HeliumNoiseToken>& tokens) override;
++      const HashMap<HeliumNoiseFeature, HeliumNoiseToken>& tokens,
++      bool for_next_document) override;
+ 
+   void DispatchPersistedPageshow(base::TimeTicks navigation_start);
+   void DispatchPagehide(mojom::blink::PagehideDispatch pagehide_dispatch);
+--- a/third_party/blink/renderer/core/exported/web_view_impl.cc
++++ b/third_party/blink/renderer/core/exported/web_view_impl.cc
+@@ -3719,7 +3719,8 @@
+ }
+ 
+ void WebViewImpl::UpdateHeliumNoiseTokens(
+-    const HashMap<HeliumNoiseFeature, HeliumNoiseToken>& tokens) {
++    const HashMap<HeliumNoiseFeature, HeliumNoiseToken>& tokens,
++    bool for_next_document) {
+   // Convert the map to the expected type:
+   // HashMap<>  ->  flat_map<>
+   //  (mojo)         (blink)
+@@ -3729,7 +3730,11 @@
+     flat_map_tokens.insert({entry.key, entry.value});
+   }
+ 
+-  page_->SetHeliumNoiseTokens(flat_map_tokens);
++  if (for_next_document) {
++    page_->SetNextHeliumNoiseTokens(flat_map_tokens);
++  } else {
++    page_->SetHeliumNoiseTokens(flat_map_tokens);
++  }
+ }
+ 
+ void WebViewImpl::SetBaseBackgroundColorOverrideTransparent(
+--- a/third_party/blink/renderer/core/page/page.h
++++ b/third_party/blink/renderer/core/page/page.h
+@@ -198,6 +198,19 @@
+     noise_tokens_ = noise_tokens;
+   }
+ 
++  // Kiwi NXT: the tokens of the next document of the main frame. They replace
++  // the current ones when it commits.
++  void SetNextHeliumNoiseTokens(const HeliumNoiseTokenMap& noise_tokens) {
++    next_noise_tokens_ = noise_tokens;
++  }
++
++  void UseNextHeliumNoiseTokens() {
++    if (next_noise_tokens_) {
++      noise_tokens_ = *next_noise_tokens_;
++      next_noise_tokens_.reset();
++    }
++  }
++
+   const HeliumNoiseTokenMap& GetHeliumNoiseTokens() const {
+     return noise_tokens_;
+   }
+@@ -689,6 +702,7 @@
+ 
+   // Map of noise tokens for fingerprinting protection.
+   HeliumNoiseTokenMap noise_tokens_;
++  std::optional<HeliumNoiseTokenMap> next_noise_tokens_;
+ 
+   // This provider is used when forced color emulation is enabled via DevTools,
+   // overriding the light, dark or forced colors color providers.
+--- a/third_party/blink/renderer/core/loader/document_loader.cc
++++ b/third_party/blink/renderer/core/loader/document_loader.cc
+@@ -3135,6 +3135,11 @@
+ 
+   frame_->DomWindow()->SetCanvasNoiseToken(std::nullopt);
+ 
++  // Kiwi NXT: see Page::SetNextHeliumNoiseTokens(). Documents that the page
++  // makes itself, such as the ones of javascript: URLs, don't use them.
++  if (frame_->IsMainFrame() && commit_reason_ == CommitReason::kRegular) {
++    frame_->GetPage()->UseNextHeliumNoiseTokens();
++  }
+   frame_->DomWindow()->SetHeliumNoiseTokens(
+       frame_->GetPage()->GetHeliumNoiseTokens());
+ 

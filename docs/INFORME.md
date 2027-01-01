@@ -2921,3 +2921,43 @@ Osmin pidió poder actualizar uBlock Origin desde su GitHub, y bajar las version
 2. Cerrar y abrir el navegador: sigue la preliminar.
 3. Quitar la marca, **Volver a la** estable e instalarla.
 4. Que **Abrir Extensiones** abra la página.
+
+### 10.106 El ruido contra el rastreo (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y si sigue el octavo y último grupo. Es un cambio del navegador: llega con un APK nuevo.
+
+Es el séptimo grupo de las fallas bajas de 10.95. De las 4, se corrigieron 2. Las otras 2 quedan como límite conocido, por decisión de Osmin.
+
+| Antes | Ahora |
+|---|---|
+| Con Privacidad Kiwi, si apagabas el ruido y lo volvías a encender, las pestañas abiertas seguían con la regla normal de las llamadas (WebRTC) | Se enteran al momento, y las llamadas nuevas van solo a través de servidores |
+| Al ir de un sitio a otro, el ruido del segundo le llegaba un momento antes a la página que dejabas | Solo lo recibe la página nueva, cuando entra |
+
+**Cómo quedó:** la vista de la página nueva guarda su ruido y lo usa cuando esa página entra. Las demás vistas de la pestaña, que son de marcos de otros sitios, lo reciben después, cuando la página vieja ya salió. Helium tiene hoy el mismo aviso adelantado.
+
+**Páginas guardadas para el botón Atrás:** no reciben los avisos de ajustes. Por eso se descartan cuando cambia la regla de las llamadas. Lo único que se nota es que esa vez Atrás vuelve a cargar la página.
+
+**No se corrigió:** el ruido del sonido y el de las medidas. Sirven contra rastreadores comunes, pero no frenan a un sitio que se proponga quitarlos. Hacerlos más fuertes podía romper páginas, y el mismo dato sale por otros caminos del navegador. Está explicado en `docs/PARCHES-HELIUM.md`, sección 3.
+
+**Archivos:** `kiwi-perfil-al-volver-a-encender` y `kiwi-ruido-solo-al-destino`, nuevos, en `helium/core/noise/`.
+
+**Qué se probó:**
+
+- **`ruido` (nueva), 40 comprobaciones:** compila el código real con piezas simuladas. Con los parches de antes fallan 19. Con los nuevos pasan todas.
+- **Otros caminos que se intentaron:** que las 2 páginas compartan vista, que el destino no lleve ruido, un documento que la página vieja hace ella misma, los marcos de otros sitios, otra navegación que empieza antes de que termine la primera, y volver con Atrás.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 98 de Kiwi NXT entran en la 159.
+- También pasan `shellcheck` sin avisos, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `ublock`, `pagina-proxy`, `otra-app`, `al-salir` e `instalar-extensiones`: 486 comprobaciones con las de `ruido`.
+- No se corrieron `publicar` (aquí falta `apksigner`) ni las del DevKit: este cambio no las toca.
+
+**Qué falló en el camino:** la primera idea era mandar el ruido solo a la vista de la página nueva. No alcanzaba cuando las 2 páginas comparten vista, así que ahora se guarda hasta que la nueva entra.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. El orden de los avisos se revisó leyendo el código de Chromium, y la prueba lo simula.
+- Una llamada que ya está en curso no cambia al encender el ruido: hay que colgar y volver a llamar.
+
+**Qué probar en el teléfono:**
+
+1. Con un proxy y Privacidad Kiwi, abrir una página que muestre la dirección de WebRTC. Apagar el ruido, encenderlo y repetir la medida sin recargar: no sale tu dirección real.
+2. En una página que mida la huella del canvas, entrar, ir a otro sitio y volver con Atrás: la huella de cada sitio se mantiene.
+3. Abrir una página con marcos de otros sitios, como un video de YouTube dentro de un blog: todo carga igual.
