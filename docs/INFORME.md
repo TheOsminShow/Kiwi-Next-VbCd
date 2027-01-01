@@ -2795,3 +2795,48 @@ Es el cuarto grupo de las fallas bajas de 10.95. Las 3 existían en el código, 
 2. Encender **Preguntar si hay un proxy encendido** y repetir: debe salir el aviso. Probar los 2 botones.
 3. Apagar el Proxy y repetir: debe ir a la app, sin preguntar.
 4. Encender las cookies, salir de Ajustes y volver: deben seguir encendidas.
+
+### 10.103 Borrar datos y cerrar pestañas al salir (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue. Es un cambio del navegador: llega con un APK nuevo.
+
+Es el quinto grupo de las fallas bajas de 10.95. Las 3 existían en el código. Solo afectan a quien enciende estas opciones, que vienen apagadas.
+
+| Antes | Ahora |
+|---|---|
+| El historial se borraba al abrir, pero cada pestaña que volvía recordaba sus páginas anteriores | Si elegiste borrar el historial, cada pestaña que vuelve olvida las páginas de atrás y de adelante. Se queda en la que muestra |
+| Si Android dejaba vivo el proceso, por ejemplo por una descarga o un sonido, al volver a abrir no siempre se borraba | Se borra cada vez que empieza una sesión, antes de cargar páginas |
+| En ese mismo caso, **Cerrar todas las pestañas al salir** quitaba las pestañas pero dejaba los grupos guardados | Los grupos se van junto con las pestañas |
+
+**Qué cuenta como sesión nueva:** la ventana que se abre es nueva, y no hay otra de Kiwi NXT abierta ni en la lista de aplicaciones recientes. Cambiar de tema, abrir otra ventana, o un enlace de otra app con tu ventana aún en recientes, no borran nada.
+
+**Decisión de Osmin:** las pestañas se quedan abiertas en su página. Para cerrarlas está la otra opción. La pantalla **Borrar datos al salir** ahora lo explica.
+
+**Además:**
+
+- Las pestañas que Chromium archiva por llevar mucho tiempo sin usarse vuelven más tarde que las demás. También olvidan lo anterior.
+- Si lo último abierto era Ajustes u otra pantalla, al deslizar el navegador también se borra.
+- Cerrar una ventana que abrió otra app ya no borra si la tuya sigue en recientes.
+
+**Qué se probó:**
+
+- **`al-salir` (nueva), 39 comprobaciones:** compila el código real de los 2 parches con piezas simuladas. Con los parches de antes fallan 15. Con los nuevos pasan todas.
+- El Java también compila contra las clases reales de Android 14. Las funciones de Chromium se compararon con las de la 159.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 93 de Kiwi NXT entran en la 159. También pasan `shellcheck` sin avisos, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `pagina-proxy` y `otra-app`.
+
+**Qué falló en el camino:** al cambiar el texto de la pantalla, 6 parches que lo usan para ubicarse dejaron de entrar. El texto nuevo va aparte, en su propio párrafo.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. La lista de recientes de la prueba es simulada.
+- La página que muestra cada pestaña se queda guardada, porque así se decidió.
+- Las pestañas de una ventana que no se vuelve a abrir olvidan lo anterior cuando se abra esa ventana, no antes.
+- `publicar` no se corrió: aquí falta `apksigner`, y este cambio no lo toca.
+
+**Qué probar en el teléfono:**
+
+1. Elegir borrar el historial, visitar 3 páginas en una pestaña, cerrar desde recientes y volver a abrir: la pestaña sigue ahí, y el botón de atrás ya no lleva a las anteriores.
+2. Elegir cookies, entrar a un sitio, empezar una descarga larga, cerrar desde recientes y volver a abrir: el sitio pide entrar otra vez.
+3. Encender **Cerrar todas las pestañas al salir**, hacer un grupo y repetir el paso 2: no vuelven ni las pestañas ni el grupo.
+4. Con todo encendido, cambiar al tema oscuro y abrir otra ventana: no se pierde nada.
+5. Abrir un enlace desde otra app con Kiwi NXT cerrado: la página carga bien y la dirección se ve en la barra.

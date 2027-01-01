@@ -1,0 +1,368 @@
+Piezas simuladas para pruebas/al-salir.sh. Cada archivo empieza con "//== ruta".
+//== org/chromium/build/annotations/NullMarked.java
+package org.chromium.build.annotations;
+public @interface NullMarked {}
+//== org/chromium/build/annotations/Nullable.java
+package org.chromium.build.annotations;
+import java.lang.annotation.*;
+@Target({ElementType.TYPE_USE}) public @interface Nullable {}
+//== android/os/Bundle.java
+package android.os;
+public class Bundle {}
+//== android/content/Context.java
+package android.content;
+public class Context { public static final String ACTIVITY_SERVICE = "activity"; }
+//== android/content/SharedPreferences.java
+package android.content;
+public class SharedPreferences {
+    public boolean getBoolean(String k, boolean d) { return prueba.Android.cerrarPestanas; }
+}
+//== android/app/Activity.java
+package android.app;
+public class Activity extends android.content.Context {
+    public int tarea; public boolean terminando;
+    public int getTaskId() { return tarea; }
+    public boolean isFinishing() { return terminando; }
+    public void finish() { terminando = true; }
+    public void finishAndRemoveTask() { terminando = true; }
+    public boolean moveTaskToBack(boolean n) { return true; }
+    public Object getSystemService(String s) { return new ActivityManager(); }
+}
+//== android/app/ActivityManager.java
+package android.app;
+import java.util.*;
+public class ActivityManager {
+    public static class RecentTaskInfo { public int taskId, numActivities; }
+    public static class AppTask { public int id; }
+    public List<AppTask> getAppTasks() {
+        List<AppTask> l = new ArrayList<>();
+        for (int id : prueba.Android.recientes.keySet()) { AppTask t = new AppTask(); t.id = id; l.add(t); }
+        return l;
+    }
+}
+//== org/chromium/chrome/browser/util/AndroidTaskUtils.java
+package org.chromium.chrome.browser.util;
+import android.app.ActivityManager.*;
+public class AndroidTaskUtils {
+    public static RecentTaskInfo getTaskInfoFromTask(AppTask t) {
+        int n = prueba.Android.recientes.get(t.id);
+        if (n < 0) return null; // Android ya no la conoce.
+        RecentTaskInfo i = new RecentTaskInfo(); i.taskId = t.id; i.numActivities = n; return i;
+    }
+}
+//== org/chromium/base/ActivityState.java
+package org.chromium.base;
+public @interface ActivityState { int DESTROYED = 6; }
+//== org/chromium/base/ApplicationStatus.java
+package org.chromium.base;
+import android.app.Activity;
+import java.util.*;
+public class ApplicationStatus {
+    public interface ActivityStateListener { void onActivityStateChange(Activity a, int s); }
+    public static List<ActivityStateListener> oyen = new ArrayList<>();
+    public static void registerStateListenerForAllActivities(ActivityStateListener l) { oyen.add(l); }
+    public static List<Activity> getRunningActivities() { return new ArrayList<>(prueba.Android.vivas); }
+}
+//== org/chromium/base/ThreadUtils.java
+package org.chromium.base;
+public class ThreadUtils { public static void assertOnUiThread() {} }
+//== org/chromium/base/ContextUtils.java
+package org.chromium.base;
+public class ContextUtils {
+    public static android.content.SharedPreferences getAppSharedPreferences() { return new android.content.SharedPreferences(); }
+}
+//== org/chromium/base/CommandLine.java
+package org.chromium.base;
+public class CommandLine {
+    public static CommandLine getInstance() { return new CommandLine(); }
+    public boolean hasSwitch(String s) { return false; }
+}
+//== org/chromium/base/task/TaskTraits.java
+package org.chromium.base.task;
+public class TaskTraits { public static final int UI_DEFAULT = 0; }
+//== org/chromium/base/task/PostTask.java
+package org.chromium.base.task;
+public class PostTask {
+    public static void postDelayedTask(int t, Runnable r, long ms) { prueba.Android.despues.add(r); }
+}
+//== org/chromium/chrome/browser/app/ChromeActivity.java
+package org.chromium.chrome.browser.app;
+public class ChromeActivity extends org.chromium.chrome.browser.init.AsyncInitializationActivity {}
+//== org/chromium/chrome/browser/init/BrowserParts.java
+package org.chromium.chrome.browser.init;
+public interface BrowserParts {}
+//== org/chromium/chrome/browser/init/AsyncInitializationActivity.java
+package org.chromium.chrome.browser.init;
+public class AsyncInitializationActivity extends android.app.Activity implements BrowserParts {
+    public android.os.Bundle guardado;
+    public android.os.Bundle getSavedInstanceState() { return guardado; }
+}
+//== org/chromium/chrome/browser/lifetime/ApplicationLifetime.java
+package org.chromium.chrome.browser.lifetime;
+public class ApplicationLifetime { public static void terminateAndroid() {} }
+//== org/chromium/chrome/browser/preferences/KiwiPreferences.java
+package org.chromium.chrome.browser.preferences;
+public class KiwiPreferences {
+    public static int getClearOnExit() { int n = 0; for (int t : prueba.Android.elegidos) n |= 1 << t; return n; }
+    public static void setClearOnExit(int n) {}
+}
+//== org/chromium/chrome/browser/profiles/Profile.java
+package org.chromium.chrome.browser.profiles;
+public class Profile {}
+//== org/chromium/chrome/browser/profiles/ProfileManager.java
+package org.chromium.chrome.browser.profiles;
+public class ProfileManager {
+    public static boolean isInitialized() { return true; }
+    public static Profile getLastUsedRegularProfile() { return new Profile(); }
+}
+//== org/chromium/chrome/browser/browsing_data/TimePeriod.java
+package org.chromium.chrome.browser.browsing_data;
+public @interface TimePeriod { int ALL_TIME = 4; }
+//== org/chromium/chrome/browser/browsing_data/BrowsingDataType.java
+package org.chromium.chrome.browser.browsing_data;
+public @interface BrowsingDataType { int HISTORY = 0, CACHE = 1, SITE_DATA = 2, FORM_DATA = 4, SITE_SETTINGS = 5; }
+//== org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
+package org.chromium.chrome.browser.browsing_data;
+public class BrowsingDataBridge {
+    public interface OnClearBrowsingDataListener { void onBrowsingDataCleared(); }
+    public static BrowsingDataBridge getForProfile(org.chromium.chrome.browser.profiles.Profile p) { return new BrowsingDataBridge(); }
+    public void clearBrowsingData(OnClearBrowsingDataListener l, int[] tipos, int periodo) {
+        prueba.Android.borrados++; prueba.Android.pendiente = l;
+    }
+    public void deleteNavigationEntriesBefore(long ms) { prueba.Android.podas.add(ms); }
+}
+//== org/chromium/chrome/browser/flags/ChromeSwitches.java
+package org.chromium.chrome.browser.flags;
+public class ChromeSwitches { public static final String NO_RESTORE_STATE = "no-restore-state"; }
+//== org/chromium/chrome/browser/tab_group_sync/StartupHelper.java
+package org.chromium.chrome.browser.tab_group_sync;
+import org.chromium.base.ContextUtils;
+public class StartupHelper {
+    public static class Servicio {
+        public String[] getAllGroupIds() { return prueba.Android.grupos.toArray(new String[0]); }
+        public void removeGroup(String g) { prueba.Android.grupos.remove(g); }
+    }
+    private static boolean sRemovedGroupsFromLastSession;
+    private final Servicio mTabGroupSyncService = new Servicio();
+/* [[SESION]] */
+    public void initializeTabGroupSync() {
+/* [[GRUPOS]] */
+    }
+}
+//== org/chromium/chrome/browser/ChromeTabbedActivity.java
+package org.chromium.chrome.browser;
+import java.util.*;
+import org.chromium.base.*;
+import org.chromium.chrome.browser.browsing_data.KiwiClearOnExit;
+import org.chromium.chrome.browser.flags.ChromeSwitches;
+import org.chromium.chrome.browser.tab_group_sync.StartupHelper;
+public class ChromeTabbedActivity extends org.chromium.chrome.browser.app.ChromeActivity {
+    private static final Set<Integer> sTasksStartedInThisProcess = new HashSet<>();
+    static class Orquesta { void clearState() {} }
+    private final Orquesta mTabModelOrchestrator = new Orquesta();
+    /** Lo que pasa al cargar. Devuelve si las pestañas volvieron. */
+    public boolean carga() {
+        boolean noRestoreState = ContextUtils.getAppSharedPreferences().getBoolean("close_tabs_on_exit", false);
+/* [[INICIO]] */
+            }
+        /* [[VENTANA]] */
+        new StartupHelper().initializeTabGroupSync();
+        return !noRestoreState;
+    }
+    public static void archivadas() { /* [[ARCHIVADAS]] */ }
+}
+//== org/chromium/chrome/browser/init/Arranque.java
+package org.chromium.chrome.browser.init;
+import org.chromium.chrome.browser.browsing_data.KiwiClearOnExit;
+public class Arranque {
+    public static void empieza(BrowserParts delegate, Runnable paginas) {
+        KiwiClearOnExit.beforePagesLoad(/* [[LLAMA]] */ paginas);
+    }
+}
+//== prueba/Android.java
+package prueba;
+import android.app.Activity;
+import java.util.*;
+import org.chromium.base.ApplicationStatus;
+import org.chromium.chrome.browser.browsing_data.*;
+/** Un teléfono de mentira: ventanas vivas, tareas en recientes y lo que el navegador borró. */
+public class Android {
+    public static List<Activity> vivas; public static Map<Integer, Integer> recientes;
+    public static Set<Integer> elegidos; public static Set<String> grupos;
+    public static List<Long> podas; public static List<Runnable> despues;
+    public static boolean cerrarPestanas; public static int borrados;
+    public static BrowsingDataBridge.OnClearBrowsingDataListener pendiente;
+    static void limpio() {
+        vivas = new ArrayList<>(); recientes = new LinkedHashMap<>(); elegidos = new HashSet<>();
+        grupos = new TreeSet<>(); podas = new ArrayList<>(); despues = new ArrayList<>();
+        cerrarPestanas = false; borrados = 0; pendiente = null;
+    }
+    static <A extends Activity> A abre(A a, int tarea) {
+        a.tarea = tarea; vivas.add(a); recientes.merge(tarea, 1, Integer::sum); return a;
+    }
+    /** Android saca la ventana de memoria, o la recrea: sigue en recientes. */
+    static void destruye(Activity a) { vivas.remove(a); avisa(a); }
+    /** El usuario desliza la tarea en recientes, con todas sus ventanas. */
+    static void desliza(int tarea) {
+        recientes.remove(tarea);
+        for (Activity a : new ArrayList<>(vivas)) if (a.tarea == tarea) a.terminando = true;
+        for (Activity a : new ArrayList<>(vivas)) if (a.tarea == tarea) destruye(a);
+    }
+    private static void avisa(Activity a) {
+        for (var l : new ArrayList<>(ApplicationStatus.oyen)) l.onActivityStateChange(a, 6);
+    }
+    static void termina() { var p = pendiente; pendiente = null; if (p != null) p.onBrowsingDataCleared(); }
+}
+//== prueba/Prueba.java
+package prueba;
+import android.app.Activity;
+import android.os.Bundle;
+import java.net.*;
+import java.util.*;
+import org.chromium.chrome.browser.ChromeTabbedActivity;
+import org.chromium.chrome.browser.browsing_data.BrowsingDataType;
+import org.chromium.chrome.browser.init.*;
+import static prueba.Android.*;
+public class Prueba {
+    static void ok(String que, boolean bien) { System.out.println((bien ? "PASA  " : "FALLA ") + que); }
+    static boolean cargo;
+    /** Abre una ventana. Devuelve la ventana, y deja en "cargo" si ya empezó a cargar páginas. */
+    static ChromeTabbedActivity ventana(int tarea, boolean guardada) {
+        ChromeTabbedActivity a = new ChromeTabbedActivity();
+        if (guardada) { a.guardado = new Bundle(); recientes.merge(tarea, -1, Integer::sum); }
+        abre(a, tarea); cargo = false; Arranque.empieza(a, () -> cargo = true); return a;
+    }
+    static boolean carga(ChromeTabbedActivity a) { termina(); return a.carga(); }
+    static void datos(int... t) { for (int x : t) elegidos.add(x); }
+
+    public static void main(String[] args) throws Exception {
+        // Cada caso corre en un proceso nuevo: otro cargador de clases.
+        if (args.length == 0) {
+            URL aqui = Prueba.class.getProtectionDomain().getCodeSource().getLocation();
+            for (var m : Prueba.class.getDeclaredMethods()) if (m.getName().startsWith("caso")) {
+                try (var c = new URLClassLoader(new URL[] {aqui}, ClassLoader.getPlatformClassLoader())) {
+                    c.loadClass("prueba.Prueba").getMethod("main", String[].class).invoke(null, (Object) new String[] {m.getName()});
+                }
+            }
+            return;
+        }
+        limpio(); Prueba.class.getDeclaredMethod(args[0]).invoke(null);
+    }
+
+    // ---- Borrar datos al salir
+    static void casoPrimeraVez() {
+        datos(BrowsingDataType.SITE_DATA); ventana(1, false);
+        ok("al abrir por primera vez borra, y las páginas esperan", borrados == 1 && !cargo);
+        termina(); ok("al terminar de borrar, cargan", cargo);
+    }
+    static void casoNadaElegido() {
+        ventana(1, false); ok("sin nada elegido no borra ni espera", borrados == 0 && cargo);
+        desliza(1); ventana(2, false); ok("tampoco la segunda vez", borrados == 0 && cargo);
+    }
+    static void casoDeslizar() {
+        datos(BrowsingDataType.SITE_DATA); carga(ventana(1, false)); desliza(1);
+        ok("al deslizar la última ventana borra", borrados == 2);
+        termina(); ventana(2, false);
+        ok("con el proceso vivo, al volver a abrir borra otra vez antes de cargar", borrados == 3 && !cargo);
+        termina(); ok("y después carga", cargo);
+    }
+    static void casoSigueBorrando() {
+        datos(BrowsingDataType.SITE_DATA); carga(ventana(1, false)); desliza(1); ventana(2, false);
+        ok("si sigue borrando al volver a abrir, las páginas esperan", !cargo); termina();
+        ok("y cargan al terminar", cargo);
+    }
+    static void casoSinMemoria() {
+        datos(BrowsingDataType.SITE_DATA); ChromeTabbedActivity a = ventana(1, false); carga(a);
+        destruye(a); ok("si Android saca la ventana de memoria no borra", borrados == 1);
+        recientes.remove(1); ventana(2, false);
+        ok("si luego la deslizas, al volver a abrir borra antes de cargar", borrados == 2 && !cargo);
+    }
+    static void casoVuelveSola() {
+        datos(BrowsingDataType.SITE_DATA); ChromeTabbedActivity a = ventana(1, false); carga(a);
+        destruye(a); ventana(1, true); ok("si vuelves a esa ventana no borra", borrados == 1 && cargo);
+    }
+    static void casoEnlaceDeOtraApp() {
+        datos(BrowsingDataType.SITE_DATA); ChromeTabbedActivity a = ventana(1, false); carga(a);
+        destruye(a); ventana(2, false);
+        ok("un enlace de otra app, con tu ventana en recientes, no borra", borrados == 1 && cargo);
+    }
+    static void casoTareaVacia() {
+        datos(BrowsingDataType.SITE_DATA); ChromeTabbedActivity a = ventana(1, false); carga(a);
+        a.finish(); recientes.put(1, 0); destruye(a); termina(); int antes = borrados; recientes.put(7, -1); ventana(2, false);
+        ok("una tarea vacía en recientes no cuenta como ventana abierta", borrados == antes + 1 && !cargo);
+    }
+    static void casoTema() {
+        datos(BrowsingDataType.SITE_DATA); ChromeTabbedActivity a = ventana(1, false); carga(a);
+        destruye(a); ventana(1, true); ok("cambiar de tema no borra", borrados == 1 && cargo);
+    }
+    static void casoSegundaVentana() {
+        datos(BrowsingDataType.SITE_DATA); carga(ventana(1, false)); ventana(2, false);
+        ok("abrir otra ventana no borra", borrados == 1 && cargo);
+        desliza(2); ok("cerrar una de dos ventanas no borra", borrados == 1);
+    }
+    static void casoAjustes() {
+        datos(BrowsingDataType.SITE_DATA); ChromeTabbedActivity a = ventana(1, false); carga(a);
+        destruye(a); abre(new Activity(), 1); desliza(1);
+        ok("si lo último abierto era Ajustes, al deslizar también borra", borrados == 2);
+    }
+    static void casoPersonalizada() {
+        datos(BrowsingDataType.SITE_DATA); ChromeTabbedActivity a = ventana(1, false); carga(a); destruye(a);
+        var b = abre(new org.chromium.chrome.browser.app.ChromeActivity(), 2);
+        Arranque.empieza(b, () -> {}); desliza(2);
+        ok("cerrar una ventana de otra app no borra si la tuya sigue en recientes", borrados == 1);
+    }
+    static void casoSinVentana() {
+        datos(BrowsingDataType.SITE_DATA); carga(ventana(1, false)); cargo = false;
+        Arranque.empieza(new BrowserParts() {}, () -> cargo = true);
+        ok("una parte del navegador sin ventana no borra a media sesión", borrados == 1 && cargo);
+    }
+    static void casoNoResponde() {
+        datos(BrowsingDataType.SITE_DATA); ventana(1, false); for (Runnable r : despues) r.run();
+        ok("si el borrado no responde, a los 10 segundos carga", cargo);
+    }
+
+    // ---- Las páginas anteriores de cada pestaña
+    static void casoPaginasAnteriores() {
+        datos(BrowsingDataType.HISTORY); long antes = System.currentTimeMillis();
+        ChromeTabbedActivity a = ventana(1, false); long luego = System.currentTimeMillis();
+        ok("no toca las pestañas antes de que vuelvan", podas.isEmpty()); carga(a);
+        ok("con el historial elegido, las pestañas que vuelven olvidan lo anterior",
+            podas.size() == 1 && podas.get(0) >= antes && podas.get(0) <= luego);
+        ChromeTabbedActivity.archivadas(); ok("también las archivadas, que vuelven después", podas.size() == 2);
+        carga(ventana(2, false));
+        ok("otra ventana usa la hora en que empezó la sesión", podas.size() == 3 && podas.get(2).equals(podas.get(0)));
+    }
+    static void casoOtraSesion() throws Exception {
+        datos(BrowsingDataType.HISTORY); carga(ventana(1, false)); Thread.sleep(5); desliza(1); termina(); carga(ventana(2, false));
+        ok("una sesión nueva en el mismo proceso usa una hora nueva", podas.size() == 2 && podas.get(1) > podas.get(0));
+    }
+    static void casoTemaYPaginas() throws Exception {
+        datos(BrowsingDataType.HISTORY); ChromeTabbedActivity a = ventana(1, false); carga(a); Thread.sleep(5);
+        destruye(a); carga(ventana(1, true));
+        ok("cambiar de tema no olvida lo visitado en esta sesión", new HashSet<>(podas).size() == 1);
+    }
+    static void casoSoloCookies() {
+        datos(BrowsingDataType.SITE_DATA, BrowsingDataType.CACHE); carga(ventana(1, false));
+        ok("sin el historial elegido, las pestañas no olvidan nada", podas.isEmpty());
+    }
+
+    // ---- Cerrar todas las pestañas al salir, con sus grupos
+    static void casoGrupos() {
+        cerrarPestanas = true; grupos.add("viejo");
+        ok("al abrir no vuelven ni pestañas ni grupos", !carga(ventana(1, false)) && grupos.isEmpty());
+        grupos.add("hoy"); ChromeTabbedActivity b = ventana(2, false); b.carga();
+        ok("otra ventana no borra los grupos de hoy", grupos.contains("hoy"));
+        destruye(b); ok("cambiar de tema conserva pestañas y grupos", ventana(2, true).carga() && grupos.contains("hoy"));
+        desliza(1); desliza(2);
+        ok("con el proceso vivo, al volver a abrir no vuelven ni pestañas ni grupos", !ventana(3, false).carga() && grupos.isEmpty());
+    }
+    static void casoGruposApagado() {
+        grupos.add("mio"); carga(ventana(1, false)); desliza(1);
+        ok("apagado, pestañas y grupos vuelven siempre", ventana(2, false).carga() && grupos.contains("mio"));
+    }
+    static void casoGruposEnRecientes() {
+        cerrarPestanas = true; ChromeTabbedActivity a = ventana(1, false); a.carga(); grupos.add("hoy"); destruye(a);
+        ventana(2, false).carga();
+        ok("si tu ventana sigue en recientes, sus grupos se quedan", grupos.contains("hoy"));
+    }
+}

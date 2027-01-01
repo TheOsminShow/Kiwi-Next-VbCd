@@ -95,7 +95,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Función de Kiwi | Estado en NXT | Nota |
 |---|---|---|
 | Bloquear cookies de terceros | ✅ | Base (Vanadium) |
-| Borrar datos al salir | ✅ por probar en teléfonos | Ajustes > Privacidad y seguridad (`salir-borra-los-datos`): se elige qué borrar. También borra al volver a abrir, por si Android cerró el navegador sin avisar. Todo apagado por defecto. La base solo tenía una bandera de `chrome://flags` |
+| Borrar datos al salir | ✅ por probar en teléfonos | Ajustes > Privacidad y seguridad (`salir-borra-los-datos`): se elige qué borrar. También borra al volver a abrir, por si Android cerró el navegador sin avisar. Las pestañas se quedan, pero con el historial elegido olvidan sus páginas anteriores (INFORME 10.103). Todo apagado por defecto. La base solo tenía una bandera de `chrome://flags` |
 | Limpiar los enlaces que copias o compartes | ✅ por probar en teléfonos | Kiwi no lo tenía. Protección contra el rastreo (`sin-rastreo-al-compartir`). Apagado por defecto |
 | Pedir a los sitios que no rastreen (Do Not Track) | ✅ por probar en teléfonos | Encendido de fábrica (`kiwi-privacidad-de-fabrica`); se apaga en Ajustes > Privacidad y seguridad |
 | Sin cuenta de Google | ✅ por probar en teléfonos | Sin botón de cuenta, sin **Tú y Google** y sin invitaciones a iniciar sesión (`kiwi-sin-cuenta-de-google`). Las sugerencias de búsqueda y **Tocar para buscar** están en Ajustes > Privacidad y seguridad |
@@ -103,7 +103,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Quitar AMP | ✅ parcial | Base (Cromite) ❓ confirmar si redirige a la página original |
 | Proteger pestañas de incógnito (sin capturas) | ✅ | Chromium 158. Para pedir huella al volver a ellas: Ajustes > Privacidad y seguridad, desde Android 11 |
 | Aceptar avisos de cookies solo | 🔧 Más adelante | Sin año fijo; uBlock ya oculta muchos banners. Kiwi: `accept_cookie_consent` |
-| Cerrar todas las pestañas al salir | ✅ por probar en el Note 9 | La base ya lo trae (de Cromite) en Ajustes > Privacidad y seguridad. `kiwi-cerrar-pestanas-al-salir` corrige que también borrara las pestañas al cambiar de tema, y pone los textos en español |
+| Cerrar todas las pestañas al salir | ✅ por probar en el Note 9 | La base ya lo trae (de Cromite) en Ajustes > Privacidad y seguridad. `kiwi-cerrar-pestanas-al-salir` corrige que también borrara las pestañas al cambiar de tema, borra sus grupos en cada sesión (INFORME 10.103) y pone los textos en español |
 | Cerrar el navegador al cerrar la última pestaña | ⛔ descartada | Descartada para 2027: preferencia menor. Kiwi |
 | Preferir apps nativas (Maps, YouTube...) | ⛔ descartada | Descartada para 2027. Kiwi: `open_in_external_app` |
 | Gestor de descargas externo (ADM) | ✅ por probar en teléfonos | Ajustes > Descargas > "Descargar con otra app" (`kiwi-usar-otra-app-para-descargar`). Apagado por defecto. Con un proxy en el navegador baja aquí, o pregunta si lo enciendes (INFORME 10.102). Kiwi: `enable_external_download_manager` |
