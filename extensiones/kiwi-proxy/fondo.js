@@ -434,20 +434,27 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ru
 async function alAbrir() {
   const { estado } = await leer();
   await insignia(estado.fase);
-  if (!estado.perfil) return;
-  // Se cerró a media prueba, o hay que visitar el dominio secreto otra vez: se conecta de nuevo.
+  // El navegador recuerda el proxy que estaba puesto al cerrarse, que puede ser el de una prueba a medias.
+  // Por eso se pone siempre el que toca, sin fiarse del que haya.
+  if (!estado.perfil) { await poner(null); return; }
+  // Se cerró mientras conectaba, o hay que visitar el dominio secreto otra vez: se conecta de nuevo.
   let nuevo; try { nuevo = await plan(estado.perfil); } catch (e) { await desconectar(); return; }
+  await poner(valorDe(estado.camino ? [estado.camino] : nuevo.caminos, nuevo.reglas));
+  await cuidarWebRtc(true);
   const secreto = nuevo.caminos.some((c) => puntasDe(c, nuevo.servidores).some((p) => p.servidor.dominioSecreto));
   if (estado.fase === 'conectando' || secreto) await conectar(estado.perfil);
 }
 chrome.runtime.onStartup.addListener(() => { enFila(alAbrir); });
 chrome.runtime.onInstalled.addListener(() => { enFila(alAbrir); });
-// Android puede cerrar a este trabajador en medio de una prueba: al volver se deja todo en su sitio.
-chrome.storage.session.get('probando').then(({ probando }) => {
-  if (!probando || ocupado) return;
-  enFila(async () => {
+// Android puede cerrar a este trabajador en medio de una prueba: al volver se deja todo en su sitio. Va primero
+// en la fila: si lo despertó otra prueba, esa tomaría por bueno lo que quedó a medias. No usa enFila() porque
+// haría que se ignore el aviso de error del proxy que acaba de despertarlo.
+cola = chrome.storage.session.get('probando').then(async ({ probando }) => {
+  if (!probando) return;
+  ocupado++;
+  try {
     await chrome.storage.session.set({ probando: false });
     const { estado } = await leer();
     if (estado.perfil) await conectar(estado.perfil); else await poner(null);
-  });
-});
+  } finally { ocupado--; hasta = Date.now() + 3000; }
+}).catch(() => {});

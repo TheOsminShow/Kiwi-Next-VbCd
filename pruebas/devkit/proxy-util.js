@@ -21,7 +21,7 @@ async function abrir({ masMapa = () => [] } = {}) {
   const ctx = await navegador(EXT, { colorScheme: 'light', viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, acceptDownloads: true }, ['--ignore-certificate-errors', `--host-resolver-rules=${mapa}`]); ctx.setDefaultTimeout(20000);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker'); const id = new URL(sw.url()).host;
   const m = JSON.parse(fs.readFileSync(EXT + '/manifest.json', 'utf8'));
-  ok(id === 'imdgcdkopomfgcdgjmdgfpdcigglmicp' && m.version === '0.0.5.1', `0) ID fijo ${id}, versión ${m.version}`);
+  ok(id === 'imdgcdkopomfgcdgjmdgfpdcigglmicp' && m.version === '0.0.5.2', `0) ID fijo ${id}, versión ${m.version}`);
   const errores = [];
   const pg = await ctx.newPage(); pg.on('pageerror', (e) => errores.push(String(e))); pg.on('console', (x) => { if (x.type() === 'error' && !/ERR_|Failed to load/.test(x.text())) errores.push(x.text()); });
   await pg.goto(`chrome-extension://${id}/pagina.html`);

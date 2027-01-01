@@ -8,7 +8,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 |---|---|---|---|
 | Kiwi NXT DevKit | 0.2.6 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.6 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
-| Kiwi NXT Proxy | 0.0.5.1 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
+| Kiwi NXT Proxy | 0.0.5.2 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
 
@@ -152,6 +152,8 @@ Un VPS es una computadora encendida siempre, en otra red, de unos 5 dólares al 
 El puente es HTTPS y no SOCKS5 por 2 razones: Chromium no acepta otro tipo como primer salto, y SOCKS5 viaja sin cifrar, así que tu red lo reconocería.
 
 **Cómo queda el servidor:** solo abre SSH y los puertos que usa. Pide usuario y contraseña, y a quien no los tiene le enseña una página normal. No deja entrar a la red interna del proveedor. Lo que hizo queda en `/var/log/kiwi-vps.log`.
+
+**Si hiciste un VPS con VLESS + REALITY que sale por tu proxy comprado** antes de la versión 0.0.5.2, copia el guion otra vez y córrelo en ese VPS: la extensión no puede cambiar un servidor que ya está hecho. Desde esa versión, las búsquedas de nombres que la app manda por UDP se le preguntan siempre a `1.1.1.1`, aunque en la app pongas otro DNS.
 
 **Si prefieres hacerlo a mano con Caddy** (cambia el dominio, el usuario, la contraseña y el nombre secreto):
 

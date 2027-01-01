@@ -187,6 +187,8 @@ export function configXray(d, salida) {
   const comprado = salida && { tag: 'comprado', protocol: salida.tipo === 'socks5' ? 'socks' : 'http',
     settings: { address: salida.host, port: salida.puerto, ...(salida.usuario && { user: salida.usuario, pass: salida.clave }) },
     ...(salida.tipo === 'https' && { streamSettings: { network: 'raw', security: 'tls', tlsSettings: { serverName: salida.host, fingerprint: 'chrome', alpn: ['http/1.1'] } } }) };
+  // A donde sea que vaya una búsqueda de nombres, se le pregunta a 1.1.1.1. Así nadie más recibe algo directo del VPS.
+  const nombres = { tag: 'nombres', protocol: 'freedom', settings: { redirect: '1.1.1.1:53' } };
   return {
     log: { loglevel: 'warning' },
     inbounds: [{ listen: '0.0.0.0', port: 443, protocol: 'vless', settings: { clients: [{ id: d.uuid, flow: 'xtls-rprx-vision' }], decryption: 'none' },
@@ -194,11 +196,11 @@ export function configXray(d, salida) {
       sniffing: { enabled: true, destOverride: ['http', 'tls', 'quic'], routeOnly: true } }],
     // "bloqueo" es un freedom con una regla que corta todo: Xray va a quitar "blackhole".
     // El primero es el que se usa si ninguna regla aplica. Con proxy comprado, si se cae no se sale por otro lado.
-    outbounds: [...(comprado ? [comprado, directo] : [directo]), { tag: 'bloqueo', protocol: 'freedom', settings: { firewall: [{ action: 'block' }] } }],
+    outbounds: [...(comprado ? [comprado, nombres] : [directo]), { tag: 'bloqueo', protocol: 'freedom', settings: { firewall: [{ action: 'block' }] } }],
     routing: { domainStrategy: 'IPIfNonMatch', rules: [
       regla({ ip: RED_INTERNA, outboundTag: 'bloqueo' }),
       // Los proxies comprados casi nunca llevan UDP. Solo se dejan pasar las búsquedas de nombres.
-      ...(comprado ? [regla({ network: 'udp', port: '53', outboundTag: 'directo' }), regla({ network: 'udp', outboundTag: 'bloqueo' }), regla({ network: 'tcp', outboundTag: 'comprado' })] : []),
+      ...(comprado ? [regla({ network: 'udp', port: '53', outboundTag: 'nombres' }), regla({ network: 'udp', outboundTag: 'bloqueo' }), regla({ network: 'tcp', outboundTag: 'comprado' })] : []),
     ] },
   };
 }

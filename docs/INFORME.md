@@ -2661,3 +2661,35 @@ Compilar sin tu llave una versión sin anotar sigue permitido, porque ahí no ha
 - Nadie ha probado todavía la r6 en un teléfono.
 - Anotar una versión es confiar en ella. Si trae algo malo y nadie lo ve en los enlaces, puede cambiar el navegador que se compila. En GitHub no alcanza la llave, pero en el servidor rentado y en la PC sí podría, porque ahí la llave está en la misma máquina.
 - Los árboles guardados de antes de este cambio no llevan la marca de base sin anotar. Los 4 que quedan salieron de la base anotada, y duran 3 días.
+
+### 10.99 Kiwi NXT Proxy 0.0.5.2: las 2 fallas bajas del Proxy (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue.
+
+Osmin pidió corregir las fallas bajas de 10.95 por grupos. Este es el primero. Las 2 existían en el código. Él vio el plan y aprobó corregir las 2.
+
+| Dónde | Qué cambia |
+|---|---|
+| `fondo.js` | Al abrir el navegador se pone siempre el proxy del perfil activo, o se quita si estaba apagado. Antes se confiaba en el que hubiera quedado, que podía ser el de una revisión a medias |
+| `fondo.js` | Si Android cierra la extensión durante una revisión, eso se arregla antes de atender otra cosa |
+| `pac.js` | Las reglas de prueba caducan solas al minuto |
+| `vps.js` | En el guion de VLESS + REALITY con un proxy comprado, las búsquedas de nombres por UDP van siempre a `1.1.1.1`. Nada más sale directo del VPS |
+
+**Lo que se pierde:** en ese VPS ya no se puede usar otro DNS por UDP, y Cloudflare ve esas búsquedas.
+
+**Un VPS que ya está hecho no cambia solo.** Hay que copiar el guion otra vez y correrlo ahí. Quedó anotado en `extensiones/README.md`. El puente HTTPS no cambia.
+
+**Qué se probó:**
+
+- **`proxy-a-medias` (nueva) y `vps`:** con el código de antes fallan 6 comprobaciones. Con el de ahora pasan todas.
+- **`devkit`:** 509 comprobaciones, en Chromium 159.0.8154.112 de escritorio. También `extensiones`.
+- **La configuración del VPS** con Xray 26.12.31 y 26.12.22 de verdad, en una red aislada: los nombres se encuentran, también si la app pide otro DNS, y a los demás destinos por UDP, también por nombre o IPv6, no les llega nada.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96), `shellcheck` y los enlaces.
+
+**Qué se aprendió:** Chromium guarda en el disco el proxy que pone una extensión, también si es uno de prueba. En cambio, lo de `storage.session` se pierde al cerrar. Una marca de "esto quedó a medias" guardada ahí no sirve si se cierra todo el navegador.
+
+**Límites:**
+
+- El cierre del navegador se imitó: Chromium de escritorio borra la extensión de prueba al reabrir. Falta hacerlo en un teléfono.
+- Si el navegador se cierra a media revisión y se abre antes de un minuto, una pestaña podría cargar con las reglas de prueba en el instante antes de que despierte la extensión.
+- No se probó un VPS rentado, v2rayNG ni un APK compilado. `vps-real.js` no se corrió completo, porque aquí no se pudo bajar mihomo.
