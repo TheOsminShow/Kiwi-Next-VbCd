@@ -46,15 +46,20 @@ llave "$T/k.jks" uc clave123; LLAVE="$(base64 -w0 "$T/k.jks")"
 rechaza() { ! revisar 7 "$1" && grep -qF "title=continuar_run::$2" "$T/log"; }  # datos del run, mensaje
 de_cero() { revisar "" "" && [[ ! -e "$T/gh/llamadas.txt" ]]; }
 AJENO="El run 7 no se lanzo con Run workflow en este repositorio"
-ok "continuar un run lanzado aqui: sigue" revisar 7 '{"event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"}}'
-ok "continuar el pull request de un fork: no" rechaza '{"event":"pull_request","head_repository":{"full_name":"otro/repo"}}' "$AJENO"
-ok "continuar un pull request de este repositorio: no" rechaza '{"event":"pull_request","head_repository":{"full_name":"dueno/repo"}}' "$AJENO"
-ok "continuar un run de otro repositorio: no" rechaza '{"event":"workflow_dispatch","head_repository":{"full_name":"otro/repo"}}' "$AJENO"
-ok "continuar un run de un fork borrado: no" rechaza '{"event":"workflow_dispatch","head_repository":null}' "$AJENO"
+ok "continuar un run lanzado aqui: sigue" revisar 7 '{"path":".github/workflows/compilar.yml","event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"}}'
+ok "continuar el pull request de un fork: no" rechaza '{"path":".github/workflows/compilar.yml","event":"pull_request","head_repository":{"full_name":"otro/repo"}}' "$AJENO"
+ok "continuar un pull request de este repositorio: no" rechaza '{"path":".github/workflows/compilar.yml","event":"pull_request","head_repository":{"full_name":"dueno/repo"}}' "$AJENO"
+ok "continuar un run de otro repositorio: no" rechaza '{"path":".github/workflows/compilar.yml","event":"workflow_dispatch","head_repository":{"full_name":"otro/repo"}}' "$AJENO"
+ok "continuar un run de un fork borrado: no" rechaza '{"path":".github/workflows/compilar.yml","event":"workflow_dispatch","head_repository":null}' "$AJENO"
+OTRO="El run 7 no es de Compilar Kiwi NXT"
+for otro in '".github/workflows/capturas.yml"' '".github/workflows/compilar.yml.yml"' '"compilar.yml"' null; do
+  ok "continuar un run que no es de Compilar ($otro): no" rechaza '{"path":'"$otro"',"event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"}}' "$OTRO"
+done
+ok "la ruta con la rama al final tambien vale" revisar 7 '{"path":".github/workflows/compilar.yml@refs/heads/main","event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"}}'
 ok "continuar un run que no existe: no" rechaza '' "No pude leer el run 7"
 ok "empezar de cero: no busca ningun run" de_cero
 # Una base sin anotar en config.env: con tu llave no se compila, ni se continua su arbol.
-MIO='{"event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"}}'
+MIO='{"path":".github/workflows/compilar.yml","event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"}}'
 marcado() { echo '{"total_count":'"${2:-1}"',"jobs":[{"name":"'"$MARCA"'","conclusion":"'"$1"'"}]}'; }  # como termino la marca, total
 queda() { grep -qx "comprobada=$1" "$T/salida"; }
 ok "base anotada, con tu llave: sigue" eval 'SIN=false revisar "" "" && queda si'

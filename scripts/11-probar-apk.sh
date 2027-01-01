@@ -19,7 +19,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 # shellcheck source=../config.env
 source "$ROOT/config.env"
-no_se_puede() { echo "$*" >&2; exit 2; }
+no_se_puede() { local t="$*"; echo "${t//[[:cntrl:]]/?}" >&2; exit 2; }   # el nombre del archivo tambien puede traer ordenes para la terminal
 
 APK=""; EQUIPO="${ANDROID_SERIAL:-}"; ESPERA=20; SALIDA=""; HERRAMIENTA=""
 while (( $# )); do
@@ -73,7 +73,9 @@ try:
     with open(sys.argv[1], "rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):
             h.update(b)
-    print(v["package"], h.hexdigest(), v.get("versionCode", "?"), v.get("versionName", "?"))
+    # La version puede ser cualquier texto, tambien uno que tape en la terminal el SHA-256 de verdad.
+    limpio = lambda t: " ".join("".join(c if c.isprintable() else " " for c in t).split())[:60]
+    print(v["package"], h.hexdigest(), limpio(v.get("versionCode", "?")).replace(" ", "_") or "?", limpio(v.get("versionName", "?")))
 except Exception:
     sys.exit(1)
 EOF
@@ -122,13 +124,20 @@ EQUIPO="${EQUIPO:-$LISTOS}"
 grep -qxF -- "$EQUIPO" <<< "$LISTOS" || no_se_puede "$EQUIPO no esta conectado. Hay: $(tr '\n' ' ' <<< "$LISTOS")"
 
 # --- Donde se guarda: nunca dentro del repositorio ---
-SALIDA="${SALIDA:-$HOME/kiwi-next-pruebas/$(date +%Y-%m-%d_%H%M%S)-$(basename "$APK" .apk)}"
+NOMBRE="$(basename "$APK" .apk)"
+SALIDA="${SALIDA:-$HOME/kiwi-next-pruebas/$(date +%Y-%m-%d_%H%M%S)-${NOMBRE//[^A-Za-z0-9._-]/_}}"
 SALIDA="$(python3 -I -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$SALIDA")"
 [[ "$SALIDA/" != "$ROOT"/* ]] || no_se_puede "La carpeta de salida no puede estar dentro del repositorio."
 mkdir -p "$SALIDA" || no_se_puede "No pude crear $SALIDA"
 INFORME="$SALIDA/informe.txt"; : > "$INFORME"
 FALLAS=0
-di() { echo "$*" | tee -a "$INFORME"; }
+# Lo que viene del APK o del equipo puede traer ordenes para la terminal (colores, subir una linea y borrarla) o
+# letras invisibles. Aqui se cambian por "?", en la pantalla y en el informe. Cada llamada escribe un solo renglon.
+di() {
+  python3 -I -c 'import sys
+t = sys.argv[1].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+sys.stdout.buffer.write(("".join(c if c.isprintable() else "?" for c in t) + "\n").encode())' "$*" | tee -a "$INFORME"
+}
 falla() { FALLAS=$((FALLAS+1)); di "FALLA  $*"; }
 aviso() { di "AVISO  $*"; }
 terminar() {
@@ -223,7 +232,7 @@ vuelta() {  # numero, titulo
   cierres "$SALIDA/$n-logcat.txt" | awk '!visto[$0]++' > "$SALIDA/$n-cierres.txt"
   if [[ -s "$SALIDA/$n-cierres.txt" ]]; then
     falla "$que: hay cierres en el registro"
-    texto="$(head -n 4 "$SALIDA/$n-cierres.txt" | cut -c1-220)"; di "$texto"
+    while IFS= read -r texto; do di "$texto"; done < <(head -n 4 "$SALIDA/$n-cierres.txt" | cut -c1-220)
   else
     rm -f "$SALIDA/$n-cierres.txt"
   fi

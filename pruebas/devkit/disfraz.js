@@ -82,7 +82,25 @@ const net = require('net');
   ok(cifrado === 'https:443' && !oido.length && /Solo se probó HTTPS/.test(await pg.innerText('#r-salida')), `3) a un servidor HTTPS con clave le busca camino solo por HTTPS, y lo dice (${cifrado}; sin cifrar llegó ${oido.length})`);
   const tipos = async (id) => [...new Set((await pedir('camino', { id })).resultados.map((r) => r.camino.tipo))].sort().join();
   await guardar({ caminos: 'solo' }); const conSolo = await tipos('plano'); ok(conSolo === 'https' && !oido.length, `3) con Solo los cifrados, también a uno HTTP (${conSolo}; sin cifrar llegó ${oido.length})`);
+  // Probar, Probar todos y Mi red, Revisar: con Solo los cifrados tampoco la mandan, y dicen que no se probó.
+  const conPuente = S('mixto', 'http', 8080, { ...conClave, entrada: 'https', entradaCuando: 'bloqueo' });
+  await guardar({ servidores: [S('https', 'https', P.https.puerto), S('puente', 'https', 443, conClave), S('plano', 'http', 8080, conClave), conPuente, S('calcetin', 'socks5', 8081, conClave), S('libre', 'http', 8080, { host: '203.0.113.50' })] });
+  let p = await pedir('probar', { ids: ['plano', 'calcetin'] });
+  ok(!oido.length && p.length === 2 && p.every((r) => !r.ok && r.error === 'CLAVE_SIN_CIFRAR'), `3) Probar con Solo los cifrados: no manda la clave sin cifrar (llegó ${oido.length}; ${p.map((r) => r.error || 'conecta')})`); oido.length = 0;
+  p = await pedir('probar', { ids: ['mixto'] });
+  ok(!oido.length && p.length === 2 && p[0].camino.entrada && p[0].error !== 'CLAVE_SIN_CIFRAR' && p[1].error === 'CLAVE_SIN_CIFRAR', `3) si tiene un puente, prueba solo por dentro de él, y ese resultado va primero (llegó ${oido.length})`); oido.length = 0;
+  let v = await pedir('revisar', { id: 'plano' });
+  ok(!oido.length && v.causa === 'sin-cifrar' && v.puerto === true && !v.proxy.ok, `3) Revisar un servidor: mira el puerto, pero no manda la clave (llegó ${oido.length}; ${v.causa})`); oido.length = 0;
+  v = await pedir('revisar', { id: 'mixto' }); ok(!oido.length && v.conEntrada === true, `3) y con un puente revisa el puente, que es lo que usaría al conectar (llegó ${oido.length})`); oido.length = 0;
+  await pedir('probar', { ids: ['libre'] }); ok(oido.length > 0 && !oido.some((t) => /^proxy-authorization:/im.test(t)), '3) uno sin usuario se prueba como siempre: no hay clave que cuidar'); oido.length = 0;
+  await pg.click('#t-servidores'); await pg.locator('#lista-servidores [data-id="plano"]').getByRole('button', { name: 'Probar' }).click(); await pg.locator('#lista-servidores [data-id="plano"] .resultado').waitFor();
+  const fila = await pg.innerText('#lista-servidores [data-id="plano"] .resultado'); ok(/^No se probó: .*sin cifrar/.test(fila) && !oido.length, `3) la lista lo explica (${fila})`);
+  await pg.getByRole('button', { name: 'Probar todos' }).click(); await pg.waitForFunction(() => /conectan desde esta red/.test(document.getElementById('aviso').textContent), null, { timeout: 60000 });
+  const total = await pg.innerText('#aviso'); ok(/^2 de 6 conectan desde esta red\. 2 no se probaron/.test(total) && !oido.some((t) => /^proxy-authorization:/im.test(t)), `3) Probar todos cuenta aparte los que no se probaron (${total})`);
+  await pg.click('#t-red'); await pg.locator('#r-servidor').selectOption('plano'); await pg.locator('#r-revisar').tap(); await pg.locator('#r-salida [data-causa="sin-cifrar"]').waitFor({ timeout: 60000 });
+  const dicho = await pg.innerText('#r-salida'); ok(/Conexión con el proxy\s+no se probó/.test(dicho) && /abierto/.test(dicho), '3) y Mi red dice que la conexión no se probó, no que falla'); oido.length = 0;
   await guardar({ caminos: 'rapido' }); const conTodos = await tipos('plano'); ok(conTodos === 'http,https,socks5', `3) uno que ya va sin cifrar se busca con todos los tipos, como siempre (${conTodos})`);
+  oido.length = 0; p = await pedir('probar', { ids: ['plano'] }); ok(p[0].ok && oido.some((t) => /^proxy-authorization:/im.test(t)), '3) y con El más rápido, Probar sigue probándolo');
   const detectar = async (host, puerto) => {
     await pg.click('#t-servidores'); await pg.getByRole('button', { name: 'Agregar', exact: true }).click();
     for (const [campo, valor] of Object.entries({ host, puerto, usuario: 'ana', clave: 'inventada' })) await pg.fill(`#s-${campo}`, valor);

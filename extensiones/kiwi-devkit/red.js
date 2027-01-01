@@ -95,15 +95,16 @@ function comillas(valor) {
     return b < 32 || b > 126 || letra === '!' ? octal(b) : letra;
   }).join('') + "'";
 }
-// Mismo formato que "Copy as cURL (bash)" de DevTools.
+// Como "Copy as cURL (bash)" de DevTools. --globoff: sin eso, unos [1-9] o {a,b} en la dirección son muchas peticiones, o un error.
+// La cookie va con -H y no con -b, porque -b lee un archivo si el valor no lleva "=" o empieza con "@".
 export function aCurl(r) {
   const c = comillas;
-  const partes = ['curl ' + c(r.url)];
+  const partes = ['curl --globoff ' + c(r.url)];
   const cuerpo = r.peticion.postData;
   if (r.metodo !== (cuerpo ? 'POST' : 'GET')) partes.push('-X ' + c(r.metodo));
   for (const [k, v] of encabezados(r, 'peticion')) {
     if (k.startsWith(':') || /^(content-length|connection|host|accept-encoding)$/i.test(k)) continue;
-    partes.push((k.toLowerCase() === 'cookie' ? '-b ' : '-H ') + c(k.toLowerCase() === 'cookie' ? v : `${k}: ${v}`));
+    partes.push('-H ' + c(`${k}: ${v}`));
   }
   if (cuerpo) partes.push('--data-raw ' + c(cuerpo));
   partes.push('--compressed');

@@ -3152,3 +3152,44 @@ Mientras corría la compilación 29, Osmin pidió volver a revisar los 19 parche
 **Qué se aprendió**
 
 - Un arreglo que cubre solo los casos que nombró la revisión puede dejar fuera al vecino. Aquí, la misma falla seguía en las demás extensiones y en la última casilla de la página.
+
+### 10.112 Las 9 correcciones que faltaba volver a revisar: 4 huecos pequeños (1 ene 2027)
+
+La segunda revisión (10.111) no miró 9 correcciones: 3 de extensiones, 3 de los scripts de GitHub, la de la llave de firma y 2 de `scripts/11-probar-apk.sh`. Osmin pidió revisarlas igual, leyendo el código y probando cómo saltárselas. Las 9 corrigen su falla. Alrededor salieron 4 huecos pequeños. Osmin vio el plan y pidió corregir los 4.
+
+| Dónde | Antes | Ahora |
+|---|---|---|
+| Kiwi NXT Proxy | Con **Solo los cifrados**, **Probar**, **Probar todos** y **Mi red > Revisar** mandaban el usuario y la contraseña sin cifrar si el servidor era HTTP o SOCKS5 | No se prueba por ahí, y dice por qué |
+| Kiwi NXT DevKit, Copiar cURL | Una dirección con `[ ]` o `{ }` daba error, o hacía muchas peticiones. Una cookie sin `=`, o que empieza con `@`, se leía como el nombre de un archivo | Hace una sola petición, igual a la del navegador, y no lee archivos |
+| `11-probar-apk.sh` | La versión que trae un APK, o el nombre de su archivo, podían tapar en la terminal el SHA-256 verdadero | Lo invisible se cambia por `?`, y cada dato ocupa un solo renglón |
+| `kn-bajar-apk.sh` (**Capturas**) y `kn-revisar.sh` (**continuar_run**) | Capturas aceptaba la corrida de un pull request. Continuar no miraba que la corrida fuera de Compilar | Solo corridas de Compilar lanzadas con **Run workflow** en este repositorio |
+
+**Detalles del Proxy:**
+
+- Si el servidor tiene un servidor de entrada, se prueba solo por dentro de él, que es lo que usaría al conectar.
+- **Revisar** sigue mirando el nombre y el puerto, porque para eso no hace falta la contraseña.
+- Con los otros 2 modos no cambia nada. Un servidor sin usuario también se prueba como antes.
+
+**Lo que se revisó y aguanta:** la llave de firma entra solo en los pasos que la revisan, firman o publican, y ninguno corre programas de la base. `kn-publicar.sh` rechaza corridas ajenas y firmas distintas. Las acciones de GitHub están fijas en el commit de su etiqueta oficial. Los 314 paquetes del revisor de CSS llevan huella. La Tienda baja de Edge solo por `https`.
+
+**Versiones:** Kiwi NXT Proxy sigue en 0.0.6 y Kiwi NXT DevKit en 0.2.7, porque ningún APK los ha llevado todavía. Se regeneraron su parche y sus `.zip`.
+
+**Qué se corrió**
+
+- **Las pruebas nuevas se escribieron antes que los arreglos,** y con el código de antes fallan. Quedan en `disfraz` (41), `peticiones` (41), `probar-apk` (56), `tramo` (39) y `capturas` (46).
+- **Las 25 pruebas de las extensiones**, en Chromium 159.0.8154.112 de escritorio: 642 comprobaciones.
+- **También `publicar` (104)**, que en 10.111 no se había podido correr, `base`, `firma`, `extensiones`, `actualizaciones` y `ublock`. `apks` (27) se corrió durante la revisión, antes de los arreglos, que no tocan lo que prueba.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 102 de Kiwi NXT entran en la 159. `shellcheck` sin avisos y los enlaces bien.
+
+**Qué falta comprobar**
+
+- No se compiló el navegador ni se probó en un teléfono. **La compilación 29 se canceló a la media hora**, sin APK y sin avance guardado.
+- El camino de SOCKS5 con contraseña solo existe en Kiwi NXT, no en Chromium de escritorio. Ahí se vio que la extensión ya no lo prueba, pero no la contraseña saliendo antes del arreglo.
+
+**Qué probar en el teléfono**
+
+1. En Kiwi NXT Proxy, elegir **Más > Qué caminos usar > Solo los cifrados** y tocar **Probar** en un servidor HTTP con contraseña: dice que no se probó. Con **El más rápido que conecte**, lo prueba.
+
+**Qué se aprendió**
+
+- Cuando una opción protege algo, hay que buscar todos los botones que hacen lo mismo. Conectar y Buscar un camino ya la respetaban, y Probar y Revisar no.

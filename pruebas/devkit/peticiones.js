@@ -1,12 +1,12 @@
 // Panel Red, detalle: encabezados reales, cookies, carga, respuesta, tiempos,
 // redirecciones, iframes de otro sitio, WebSocket, filtros, cURL y HAR.
 const { EXT, TMP, ok, navegador, terminar, romper } = require('./util.js');
-const http = require('http'); const crypto = require('crypto'); const { execFile } = require('child_process');
+const http = require('http'); const crypto = require('crypto'); const { execFile } = require('child_process'); const fs = require('fs'); const path = require('path');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 let puerto; const recibidas = [];
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x'); const h = q.headers.host || '';
-  if (u.pathname === '/api/pedido') { let b = ''; q.on('data', d => b += d); q.on('end', () => { recibidas.push({ metodo: q.method, cookie: q.headers.cookie || '', mio: q.headers['x-mio'] || '', cuerpo: b });
+  if (u.pathname === '/api/pedido') { let b = ''; q.on('data', d => b += d); q.on('end', () => { recibidas.push({ metodo: q.method, url: q.url, cookie: q.headers.cookie || '', mio: q.headers['x-mio'] || '', cuerpo: b });
     r.writeHead(201, { 'Content-Type': 'application/json', 'X-Prueba': 'servidor', 'Set-Cookie': ['carrito=5; Path=/; HttpOnly', 'mala=1; Domain=ajeno.com; Path=/'], 'Server-Timing': 'bd;desc="Base de datos";dur=12' }); r.end('{"ok":true,"id":7}'); }); return; }
   if (u.pathname === '/formulario') { q.resume(); r.writeHead(200, { 'Content-Type': 'text/plain' }); return r.end('listo'); }
   if (u.pathname === '/viejo') { r.writeHead(302, { Location: '/nuevo.txt', 'Set-Cookie': 'salto=1; Path=/' }); return r.end(); }
@@ -99,6 +99,18 @@ const errores = [];
   ok(raro.split(' \\\n').every((l) => /^[ -~]+$/.test(l)) && !raro.includes('!'), '5) el cURL no lleva caracteres de control, "!" ni nada fuera de ASCII: ' + JSON.stringify(raro.slice(raro.indexOf('--data-raw'))));
   await new Promise((f) => execFile('bash', ['-c', raro + ` --noproxy '*' --resolve 'tienda.prueba:${puerto}:127.0.0.1' -s`], { timeout: 8000 }, f));
   ok(recibidas.length === van + 1 && recibidas[van - 1].cuerpo.startsWith('a\x03\n\x1b') && JSON.stringify(recibidas[van]) === JSON.stringify(recibidas[van - 1]), '5) y el servidor recibe esos caracteres igual: ' + JSON.stringify(recibidas[van]));
+
+  // Para curl, [1-40] y {a,b} en la dirección son muchas peticiones, y una cookie sin "=" o con "@" es el nombre de un archivo.
+  // La dirección y la cookie las elige la página. El cURL hace una sola petición, igual a la del navegador, y no lee archivos.
+  const carpeta = fs.mkdtempSync(path.join(TMP, 'curl-')); for (const n of ['galleta', 'a=1']) fs.writeFileSync(path.join(carpeta, n), 'Set-Cookie: dentro=del-archivo\n');
+  for (const [cookie, ruta] of [['galleta', '/api/pedido?filtro[nombre]=x&n=[1-40]&t={uno,dos}'], ['@a=1', '/api/pedido?c=]{']]) {
+    await ctx.clearCookies(); await page.evaluate(([c, r]) => { document.cookie = c; return fetch(r); }, [cookie, ruta]);
+    await dk.waitForFunction((fin) => { const r = kiwiDevKitPagina.peticiones().at(-1); return r.url.endsWith(fin) && r.fin && r.extraPeticion; }, new URL(ruta, 'http://x').search);
+    const orden = await dk.evaluate(() => kiwiDevKitPagina.curl(kiwiDevKitPagina.peticiones().at(-1))); const n = recibidas.length; const mia = JSON.stringify(recibidas[n - 1]);
+    await new Promise((f) => execFile('bash', ['-c', orden + ` --noproxy '*' --resolve 'tienda.prueba:${puerto}:127.0.0.1' -s`], { timeout: 8000, cwd: carpeta }, f));
+    ok(mia.includes(cookie) && recibidas.length === n + 1 && JSON.stringify(recibidas[n]) === mia, `5) cURL con "${ruta}" y la cookie "${cookie}": una sola petición, igual (llegaron ${recibidas.length - n}; ${JSON.stringify(recibidas[n])})`);
+  }
+  ps = await datos();
 
   // 6) HAR
   const har = await dk.evaluate(() => [JSON.stringify(kiwiDevKitPagina.har(false)), JSON.stringify(kiwiDevKitPagina.har(true))]);

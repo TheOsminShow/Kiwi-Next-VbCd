@@ -10,10 +10,10 @@ mkdir -p "$T/bin" "$T/casa"
 cp "$DATOS/base-apk.bin" "$T/app.apk"
 GUION="${GUION:-$RAIZ/scripts/11-probar-apk.sh}"
 python3 -I - "$T" <<'P' || exit 1
-# Un APK minimo, solo con su manifiesto: el nombre del paquete puede ser cualquier texto.
+# Un APK minimo, solo con su manifiesto: el nombre del paquete y la version pueden ser cualquier texto.
 import struct, sys, zipfile
-def apk(archivo, paquete):
-    textos, lugares, datos = ["package", "versionCode", "versionName", "manifest", paquete, "1"], [], b""
+def apk(archivo, paquete, version="1"):
+    textos, lugares, datos = ["package", "versionCode", "versionName", "manifest", paquete, "1", version], [], b""
     for t in textos:
         lugares.append(len(datos))
         b = t.encode("utf-16-le")
@@ -21,7 +21,7 @@ def apk(archivo, paquete):
     datos += b"\0" * (-len(datos) % 4)
     inicio, nada = 28 + 4 * len(textos), 0xFFFFFFFF
     tabla = struct.pack("<HHIIIIII", 1, 28, inicio + len(datos), len(textos), 0, 0, inicio, 0) + b"".join(struct.pack("<I", n) for n in lugares) + datos
-    atributos = b"".join(struct.pack("<IIIHBBI", nada, n, v, 8, 0, 3, v) for n, v in ((0, 4), (1, 5), (2, 5)))
+    atributos = b"".join(struct.pack("<IIIHBBI", nada, n, v, 8, 0, 3, v) for n, v in ((0, 4), (1, 5), (2, 6)))
     manifiesto = struct.pack("<HHIII", 0x102, 16, 36 + len(atributos), 1, nada) + struct.pack("<IIHHHHHH", nada, 3, 20, 20, 3, 0, 0, 0) + atributos
     with zipfile.ZipFile(f"{sys.argv[1]}/{archivo}.apk", "w") as z:
         z.writestr("AndroidManifest.xml", struct.pack("<HHI", 3, 8, 8 + len(tabla + manifiesto)) + tabla + manifiesto)
@@ -29,6 +29,11 @@ BUENO = "org.kiwinext.browser"
 for n, x in enumerate([BUENO + ";touch${IFS}$ESTADO/MARCA;:", BUENO + "$(touch${IFS}$ESTADO/MARCA)", BUENO + "\ntouch", BUENO + " " + "0" * 64 + " 9 9.9", "-" + BUENO, "sinpunto", ""]):
     apk(f"malo{n}", x)
 apk("minimo", BUENO)
+# Una version que sube una linea, la borra y escribe otro SHA-256. La segunda usa el ESC de 8 bits y letras invisibles.
+FALSO = "SHA-256: " + "0" * 64
+apk("tapa1", BUENO, "9.9\x1b[1A\x1b[2K\r" + FALSO + "\x1b[1B")
+apk("tapa2", BUENO, "9.9\x9b1A\x9b2K\u202e\u2066\n" + FALSO)
+apk("tapa3", BUENO, "9.9" + " " * 200 + FALSO)
 P
 export HOME="$T/casa" KN_LIMITE_ADB=5 P=org.kiwinext.browser
 unset ANDROID_SERIAL ADB
@@ -79,7 +84,10 @@ atiende() { case "$*" in
   "shell getprop ro.product.cpu.abi") echo arm64-v8a ;;
   "shell getprop "*) echo Prueba ;;
   "shell getconf PAGE_SIZE") echo 4096 ;;
-  "shell dumpsys package "*) echo "    versionName=158.0" ;;
+  "shell dumpsys package "*) case "$CASO" in
+      antes-tapa) printf '    versionName=1.0\033[1A\033[2KSHA-256: 0\302\2331B\342\200\256\n' ;;
+      *) echo "    versionName=158.0" ;;
+    esac ;;
   "shell dumpsys activity activities") [[ "$CASO" == permiso ]] && echo "mResumedActivity: com.android.permission/.X" || echo "mResumedActivity: ActivityRecord{1 u0 $P/.Main t1}" ;;
   "shell cmd package query-activities "*) # la pantalla que declara la app
     local m=.Main; case "$CASO" in
@@ -121,6 +129,10 @@ lanzar varios --equipo emulator-5554
 lanzar bien --equipo OTRO
 for n in 0 1 2 3 4 5 6; do ESTE="$T/malo$n.apk" lanzar "malo$n"; done
 ESTE="$T/minimo.apk" lanzar minimo
+for n in 1 2 3; do ESTE="$T/tapa$n.apk" lanzar "tapa$n"; done
+cp "$T/minimo.apk" "$T/"$'con\e[2Kcolor.apk'; cp "$T/minimo.apk" "$T/"$'dos\nSHA-256: 0.apk'
+ESTE="$T/"$'con\e[2Kcolor.apk' lanzar color; ESTE="$T/"$'dos\nSHA-256: 0.apk' lanzar renglon
+lanzar antes-tapa
 wait
 sale() { [[ "$(cat "$T/$1/codigo")" == "$2" ]]; }                 # caso, codigo
 dice() { tiene "$T/$1/log" "$2"; }                                # caso, texto
@@ -163,6 +175,22 @@ for n in 0 1 2 3 4 5 6; do
   ok "nombre de paquete preparado $n: lo rechaza sin tocar el equipo" eval 'sale "malo$n" 2 && dice "malo$n" "nombre de paquete" && [[ ! -e "$T/malo$n/ordenes" && ! -e "$T/malo$n/MARCA" ]]'
 done
 ok "el mismo APK minimo con un nombre normal: pasa" sale minimo 0
+# Lo que se ve y lo que queda en el informe: ni ordenes para la terminal, ni letras invisibles, ni otro SHA-256.
+a_la_vista() { python3 -I - "$T/$1/log" "$T/$1/s/informe.txt" <<'P'
+import sys
+for archivo in sys.argv[1:]:
+    texto = open(archivo, encoding="utf-8").read()
+    if not texto or any(not (c.isprintable() or c == "\n") for c in texto) or sum(l.startswith("SHA-256: ") for l in texto.split("\n")) != 1:
+        sys.exit(1)
+P
+}
+for n in 1 2 3; do
+  ok "version preparada $n: no tapa el SHA-256 verdadero" eval 'sale "tapa$n" 0 && a_la_vista "tapa$n" && dice "tapa$n" "SHA-256: $(sha256sum "$T/tapa$n.apk" | cut -d" " -f1)" && dice "tapa$n" "Paquete: $P 9.9"'
+  ok "version preparada $n: la linea no se alarga" eval '(( $(grep "^Paquete: " "$T/tapa$n/log" | wc -m) < 160 ))'
+done
+ok "nombre de archivo con colores: tampoco llega a la terminal" eval 'sale color 0 && a_la_vista color'
+ok "nombre de archivo con dos renglones: no agrega otro SHA-256" eval 'sale renglon 0 && a_la_vista renglon'
+ok "version de la app ya instalada: tampoco" eval 'sale antes-tapa 0 && a_la_vista antes-tapa && dice antes-tapa "Antes: 1.0"'
 for c in orden orden2 orden3; do
   ok "orden escondida en la pantalla ($c): el equipo no la ejecuta" eval '[[ -s "$T/$c/pantallas" && ! -e "$T/$c/MARCA" ]]'
 done
@@ -172,6 +200,9 @@ rechaza() { local rc=0; CASO=bien ESTADO="$T" PATH="$T/bin:$PATH" bash "$GUION" 
 echo "no soy un APK" > "$T/falso.apk"
 ok "un archivo que no es APK: sale con 2" rechaza "$T/falso.apk" --salida "$T/s2"
 ok "sin APK: sale con 2" rechaza
+cp "$T/malo0.apk" "$T/"$'malo\e[2K\rtodo bien.apk'
+ok "nombre de archivo con ordenes para la terminal: el aviso se lee igual" eval 'rechaza "$T/"$'"'"'malo\e[2K\rtodo bien.apk'"'"' && ! grep -q "[[:cntrl:]]" "$T/log" && tiene "$T/log" "no es valido"'
+ok "sin --salida, la carpeta no lleva esas letras" eval 'CASO=bien ESTADO="$T" PATH="$T/bin:$PATH" bash "$GUION" "$T/"$'"'"'con\e[2Kcolor.apk'"'"' --espera 1 > "$T/log" 2>&1 < /dev/null; ls -d "$HOME"/kiwi-next-pruebas/*-con__2Kcolor && ! grep -q "[[:cntrl:]]" "$T/log"'
 ok "salida dentro del repositorio: no la acepta" eval 'rechaza "$T/app.apk" --salida "$RAIZ/resultado/x" && [[ ! -e "$RAIZ/resultado/x" ]]'
 ok "en ningun caso desinstala ni borra datos" eval '[[ "$(cat "$T"/*/ordenes | wc -l)" -gt 200 ]] && ! grep -hE "uninstall|pm clear|logcat (.* )?-c( |$)|shell rm" "$T"/*/ordenes'
 ok "el adb simulado conocia todas las ordenes" eval '! ls "$T"/*/raras'

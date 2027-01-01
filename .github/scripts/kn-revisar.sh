@@ -60,6 +60,8 @@ sin_comprobar() {  # titulo, que pasa, que hacer
 if [[ -n "${CONTINUAR_RUN:-}" ]]; then
   if ! DATOS="$(gh api "repos/${GITHUB_REPOSITORY:-}/actions/runs/$CONTINUAR_RUN" 2>/dev/null)"; then
     error "continuar_run" "No pude leer el run $CONTINUAR_RUN en este repositorio. Revisa el numero (lo que sale despues de /runs/ en la direccion) y vuelve a intentarlo."
+  elif ! jq -e '(.path // "") | split("@")[0] == ".github/workflows/compilar.yml"' <<<"$DATOS" >/dev/null; then
+    error "continuar_run" "El run $CONTINUAR_RUN no es de Compilar Kiwi NXT. Ahi no hay un arbol que continuar."
   elif ! jq -e --arg repo "${GITHUB_REPOSITORY:-}" '.event == "workflow_dispatch" and .head_repository.full_name == $repo' <<<"$DATOS" >/dev/null; then
     error "continuar_run" "El run $CONTINUAR_RUN no se lanzo con Run workflow en este repositorio (puede venir de un pull request). No continuo desde su arbol."
   elif ! TRABAJOS="$(gh api "repos/${GITHUB_REPOSITORY:-}/actions/runs/$CONTINUAR_RUN/jobs?filter=all&per_page=100" 2>/dev/null)"; then
