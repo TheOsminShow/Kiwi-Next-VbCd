@@ -69,8 +69,8 @@ Al 31 de diciembre de 2026:
 - **También en `main` desde el 30 de diciembre y en ese APK:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
 - **En la r5, además de lo de la r4:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
 - **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas (INFORME 10.95).
-- **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir, menos las 6 del punto que sigue.
-- **En `claude/aportes`, sin publicar:** Kiwi NXT Proxy 0.0.5.2, con las 2 fallas bajas del Proxy corregidas (INFORME 10.99), y Kiwi NXT DevKit 0.2.7, con las 4 del DevKit (INFORME 10.100).
+- **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir, menos las 10 del punto que sigue.
+- **En `claude/aportes`, sin publicar:** Kiwi NXT Proxy 0.0.5.2, con las 2 fallas bajas del Proxy corregidas (INFORME 10.99), y Kiwi NXT DevKit 0.2.7, con las 4 del DevKit (INFORME 10.100). También las 4 de `chrome://proxy`, en un parche del navegador: llegan con el siguiente APK (INFORME 10.101).
 
 Lo que trae:
 
@@ -172,7 +172,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 13 corregidas, INFORME 10.96 a 10.100), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
+**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 17 corregidas, INFORME 10.96 a 10.101), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
 
 1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
 2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.

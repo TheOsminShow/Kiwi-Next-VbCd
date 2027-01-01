@@ -23,6 +23,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `ublock` | La propuesta semanal de uBlock Origin nuevo |
 | `ublock-navegador` | uBlock Origin con los cambios de Kiwi NXT en un Chrome 138 de verdad: que bloquee y esconda como siempre, y que descubra a los rastreadores disfrazados |
 | `extensiones` | Que las extensiones no desaparezcan: compila las funciones reales de los parches y las corre sobre carpetas con el enlace que usa Android, con el Chromium original como control |
+| `pagina-proxy` | Que `chrome://proxy` no deje al navegador sin proxy sin decirlo: compila las funciones reales de Chromium y de los parches con piezas simuladas, y guarda y vuelve a leer listas, cadenas y direcciones PAC buenas y malas. Con Playwright instalado, también abre la página |
 | `actualizaciones` | Que **Buscar actualizaciones** acierte: compila la clase del parche que compara el APK instalado con las releases y la corre con 16 casos (versión nueva, versiones de prueba, APK sin publicar, respuestas raras) |
 | `probar-apk` | `11-probar-apk.sh` con un adb simulado: app que va bien, que se cierra (Java, nativa, sin responder o sin dejar registro), instalación rechazada, ningún equipo o varios, y un equipo trabado. También que nunca desinstale ni borre datos |
 | `capturas` | `12-capturas.py` con un adb simulado que hace de Android: toca el botón correcto, baja por las listas, quita los avisos, espera a que cargue, sigue si falta una pantalla, guarda el motivo si la app se cierra, pone la interfaz limpia, el tema oscuro y Negro puro, y deja el estilo como estaba. También `kn-sitio.sh`: la página de prueba abre como `cafe.example` con su certificado |
@@ -37,10 +38,10 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 ## Qué necesitan
 
 - Java, `apksigner` y un `android.jar`: el SDK de Android, o en Ubuntu `sudo apt install default-jdk-headless apksigner aapt android-sdk-platform-23`.
-- Para `extensiones`: `g++` (`sudo apt install g++`).
+- Para `extensiones` y `pagina-proxy`: `g++` (`sudo apt install g++`).
 - Para `devkit`: Node y un Chromium 158. `npx playwright install chromium` dentro de `pruebas/devkit` lo baja. Si ya tienes uno, pon su ruta en la variable `CHROMIUM`.
 - Para `ublock-navegador`: Node, y un Chrome 138, el último que acepta extensiones MV2. Lo baja solo (170 MB). Si ya tienes uno, pon su ruta en `CHROMIUM_MV2`.
-- Internet la primera vez, para `bundletool`, `org.json`, los scripts de la base y 6 archivos de Chromium. Quedan en `~/.cache/kiwi-next`.
+- Internet la primera vez, para `bundletool`, `org.json`, los scripts de la base y 11 archivos de Chromium. Quedan en `~/.cache/kiwi-next`.
 
 Ninguna usa tu llave, tus secretos ni tu repositorio de GitHub: las llaves de prueba se crean al momento y se borran al final.
 

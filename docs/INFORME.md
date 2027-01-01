@@ -2721,3 +2721,38 @@ Es el segundo grupo de las fallas bajas de 10.95. Las 4 existían en el código 
 
 - Si la clave es parte de la ruta, o del nombre de un parámetro con valor, sigue en el HAR. El mensaje al guardar pide revisar las rutas.
 - No se probó en un teléfono ni en un APK compilado.
+
+### 10.101 `chrome://proxy`: las 4 fallas bajas de la página de proxy (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue. Este arreglo es del navegador: llega con un APK nuevo.
+
+Es el tercer grupo de las fallas bajas de 10.95. Las 4 existían en el código. Osmin vio el plan y pidió aceptar también los proxies escritos como `socks5://1.2.3.4:1080`.
+
+Todo va en un parche nuevo, `kiwi-proxy-pagina-sin-errores-callados`. El de la base no se tocó.
+
+| Antes | Ahora |
+|---|---|
+| Una lista que no se entendía se guardaba como conexión directa | No se guarda nada, sigue lo que había, y la página marca la casilla y dice cómo escribirlo |
+| Una dirección PAC inválida también, aunque estuviera marcado que no se conectara directo | Igual: se rechaza. Solo se aceptan `https`, `http` y `data`, las que Chromium sabe abrir |
+| De una cadena de proxies solo quedaba el primero | Se guarda y se enseña completa |
+| Un proxy HTTP en **Fallback** se guardaba como SOCKS4 | Cada proxy se guarda con su tipo |
+
+**Lo que se pierde:** una lista con una parte mala se rechaza entera. Antes se guardaba lo que se entendiera.
+
+**Lo que ya se guardó mal no se corrige solo.** Hay que escribirlo otra vez en `chrome://proxy` y tocar **Apply**.
+
+**Qué se probó:**
+
+- **`pagina-proxy` (nueva), 63 comprobaciones:** compila las funciones reales de Chromium 159 y de los parches con piezas simuladas, y abre la página real en Chromium. Sin el parche fallan 40. Con el parche pasan todas, también compilada con clang.
+- **En Chromium 159.0.8154.112 de escritorio**, con un proxy y un sitio de mentira: una lista que no se entiende sale directo al sitio, `socks=` sin tipo habla SOCKS4, y con `http://` delante llega bien al proxy.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 93 de Kiwi NXT entran en la 159. También `shellcheck`, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `extensiones` y `segundo-plano`.
+
+**Qué se aprendió:** guardar la cadena completa sin nada más habría cerrado el navegador al abrir `chrome://proxy`. `ProxyList::ToPacString()` se detiene si encuentra una cadena, así que la página la escribe por su cuenta.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. Las piezas simuladas leen los nombres y las direcciones de forma más simple que Chromium.
+- Una casilla vacía en el modo por tipo sigue saliendo por **Fallback**, o directo si **Fallback** también está vacía. Así funciona Chromium.
+- `publicar` no se corrió: aquí falta `apksigner`, y este cambio no lo toca.
+
+**Qué probar en el teléfono:** escribir en `chrome://proxy` una lista mala y ver el error, poner `socks5://` con un proxy de verdad, y poner una cadena, cerrar la página y volver a abrirla.
