@@ -15,6 +15,11 @@ if [[ "$VERSION" =~ ^[0-9]{1,6}$ ]]; then
   for pagina in $(seq 1 10); do
     lote="$(api "actions/workflows/compilar.yml/runs?per_page=100&page=$pagina")"
     id="$(jq -r --argjson n "$((10#$VERSION))" '[.workflow_runs[] | select(.run_number == $n) | .id][0] // empty' <<<"$lote")"
+    # Un pull request tambien crea aqui corridas de Compilar, con el APK que quiera quien lo mando.
+    # Run workflow solo lo puede usar quien escribe en el repositorio.
+    [[ -z "$id" ]] || jq -e --argjson id "$id" --arg repo "$REPO" \
+      '.workflow_runs[] | select(.id == $id) | .event == "workflow_dispatch" and .head_repository.full_name == $repo' <<<"$lote" >/dev/null \
+      || falla "Run" "El run #$VERSION no se lanzo con Run workflow en este repositorio (puede venir de un pull request). No pruebo su APK."
     [[ -z "$id" ]] || break
     (( $(jq '.workflow_runs | length' <<<"$lote") == 100 )) || break
   done

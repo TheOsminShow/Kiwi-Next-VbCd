@@ -10,6 +10,7 @@ CHROMIUM_FUENTE="$KN_CHROMIUM"
 command -v g++ >/dev/null || { echo "Falta g++ (sudo apt install g++)"; exit 1; }
 S="$T/src"
 DE_CHROMIUM=(net/base/proxy_chain.cc net/base/proxy_string_util.cc net/proxy_resolution/proxy_list.cc
+  net/base/scheme_host_port_matcher.cc net/base/scheme_host_port_matcher_rule.cc net/proxy_resolution/proxy_host_matching_rules.cc
   net/proxy_resolution/proxy_config.cc components/proxy_config/proxy_config_dictionary.cc)
 DE_LA_PAGINA=(chrome/browser/ui/webui/proxy_config_ui.cc chrome/browser/resources/proxy_config.{html,js,css})
 for a in "${DE_CHROMIUM[@]}"; do
@@ -45,12 +46,17 @@ def funcion(texto, nombre, falta=False):
     return m.group(0) if m else ''
 QUE = {
     'net/base/proxy_chain.cc': ['ProxyChain::IsValidInternal'],
+    'net/base/scheme_host_port_matcher_rule.cc': ['SchemeHostPortMatcherRule::FromUntrimmedRawString',
+        'SchemeHostPortMatcherHostnamePatternRule::Evaluate', 'SchemeHostPortMatcherHostnamePatternRule::ToString'],
+    'net/base/scheme_host_port_matcher.cc': ['SchemeHostPortMatcher::Evaluate', 'SchemeHostPortMatcher::ToString'],
+    'net/proxy_resolution/proxy_host_matching_rules.cc': ['ParseRule'] + ['ProxyHostMatchingRules::' + x for x in
+        ('Matches', 'ParseFromString', 'AddRuleFromString')],
     'net/proxy_resolution/proxy_list.cc': ['ProxyList::AddProxyChain', 'ProxyList::SetFromPacString', 'ProxyList::ToPacString'],
     'net/proxy_resolution/proxy_config.cc': ['AddProxyURIListToProxyList', 'ProxyConfig::ProxyRules::ParseFromString',
         'ProxyConfig::ProxyRules::ToString', 'ProxyConfig::ProxyRules::MapUrlSchemeToProxyListNoFallback'],
     'components/proxy_config/proxy_config_dictionary.cc': ['ProxyConfigDictionary::Create' + x for x in
         ('Direct', 'AutoDetect', 'PacScript', 'FixedServers', 'System', 'Dictionary')],
-    'chrome/browser/ui/webui/proxy_config_ui.cc': ['?ReadProxyList', '?WriteProxyList', 'omitDirect'] +
+    'chrome/browser/ui/webui/proxy_config_ui.cc': ['?ReadProxyList', '?WriteProxyList', '?ReadBypassRules', 'omitDirect'] +
         ['ProxyConfigMessageHandler::' + x for x in ('encodeConfig', 'OnClear', 'OnApply', '?RejectBox', 'apply')],
 }
 def pieza(m):
@@ -62,7 +68,7 @@ def pieza(m):
 t = re.sub(r'^// \[\[(.+)\]\]$', pieza, open(plantilla, encoding='utf-8').read(), flags=re.M)
 open(salida, 'w', encoding='utf-8').write(t)
 P
-if g++ -std=c++20 -O0 -o "$T/prueba" "$T/prueba.cc" 2> "$T/g.txt"; then
+if g++ -std=c++23 -O0 -o "$T/prueba" "$T/prueba.cc" 2> "$T/g.txt"; then
   "$T/prueba" > "$T/salida.txt"; cat "$T/salida.txt"
   BIEN=$((BIEN + $(grep -c '^PASA ' "$T/salida.txt"))); MAL=$((MAL + $(grep -c '^FALLA' "$T/salida.txt")))
 else

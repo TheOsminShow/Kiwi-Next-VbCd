@@ -27,7 +27,12 @@ const archivo = (n) => fs.readFileSync(path.join(process.argv[2], n), 'utf8');
   ok(await p.evaluate(() => document.getElementById('apply-error').getBoundingClientRect().right <= innerWidth && document.getElementById('single-proxies').nextElementSibling.id === 'apply-error'), 'página: el error cabe en la pantalla de un teléfono, junto a la casilla');
   if (process.env.CAPTURAS) await p.screenshot({ path: path.join(process.env.CAPTURAS, 'pagina-proxy.png'), fullPage: true });
   await p.click('#reset'); ok(!await p.isVisible('#apply-error') && await p.inputValue('#single-proxies') === 'SOCKS5 previo:1' && !await p.$('[aria-invalid]'), 'página: Reset quita el error y vuelve a lo que hay');
-  for (const [id, dice] of [['pac-url', /must start with https/], ['http-proxies', /at least one proxy/]]) { await vista('onApplyError', id); ok(dice.test(await p.textContent('#apply-error')), `página: mensaje de ${id}`); }
+  for (const [id, dice] of [['pac-url', /must start with https/], ['http-proxies', /at least one proxy/], ['bypass-rules', /nothing would use the proxy/]]) { await vista('onApplyError', id); ok(dice.test(await p.textContent('#apply-error')), `página: mensaje de ${id}`); }
+  await p.fill('#bypass-rules', 'otro.com\nhttps://banco.com/'); await p.check('#reverse-bypass'); await p.click('#apply');
+  ok(await p.evaluate(() => JSON.stringify(enviado.at(-1)[1][0].rules)).then((r) => /otro\.com\\nhttps/.test(r) && /"reverse_bypass":true/.test(r)), 'página: manda las reglas, una por línea');
+  await vista('onApplyError', 'bypass-rules'); const regla = await p.textContent('#apply-error');
+  ok(/Nothing was saved/.test(regla) && /\*\.example\.com/.test(regla) && /without anything after/.test(regla) && await p.getAttribute('#bypass-rules', 'aria-invalid') === 'true' && await p.inputValue('#bypass-rules') === 'otro.com\nhttps://banco.com/', 'página: una regla que no sirve se marca, con cómo escribirla');
+  ok(/www\.example\.com/.test(await p.textContent('.outline-box:has(#bypass-rules)')), 'página: dice que example.com no incluye www.example.com');
   await vista('onProxyConfigChanged', puesto); ok(!await p.isVisible('#apply-error'), 'página: al guardar bien se quita el error');
   ok(errores.length === 0, 'página: sin errores de JavaScript ' + errores.join(' / '));
   await b.close(); terminar('pagina-proxy');

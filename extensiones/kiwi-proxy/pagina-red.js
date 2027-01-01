@@ -65,7 +65,7 @@ export function iniciarRed(lugar) {
     const paso = (nombre, v, si = 'bien', no = 'bloqueado') => fila({ nombre, estado: v, texto: v === true ? si : v === false ? no : 'no se sabe' });
     $('r-salida').replaceChildren(el('div', { clase: 'veredicto', 'data-causa': r.causa }, el('h3', { texto: r.titulo }),
       el('ul', { clase: 'pasos' }, paso('Nombre del servidor (DNS)', r.nombre, 'bien', r.nombreAfuera && r.nombreAfuera.length ? 'bloqueado' : 'no existe'), paso(`Puerto ${r.puertoNum} del servidor`, r.puerto, 'abierto', 'no contesta'),
-        typeof r.enGeneral === 'boolean' && paso(`Puerto ${r.puertoNum} en tu red`, r.enGeneral, 'pasa'), paso(r.conEntrada ? 'Conexión por la entrada' : 'Conexión con el proxy', r.proxy.ok, 'bien', 'falla')),
+        typeof r.enGeneral === 'boolean' && paso(`Puerto ${r.puertoNum} en tu red`, r.enGeneral, 'pasa'), r.proxy.error === 'CLAVE_SIN_CIFRAR' ? fila({ nombre: 'Conexión con el proxy', estado: null, texto: 'no se probó' }) : paso(r.conEntrada ? 'Conexión por la entrada' : 'Conexión con el proxy', r.proxy.ok, 'bien', 'falla')),
       el('p', { clase: 'meta', texto: textoResultado(r.proxy) }), r.consejos.length > 0 && el('ul', {}, r.consejos.map((texto) => el('li', { texto })))));
   });
 

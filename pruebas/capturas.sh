@@ -200,6 +200,20 @@ ok "pantalla que no existe: sale con 2 y dice cuales hay" eval 'sale mal-pedido 
 ok "pagina de prueba: abre como cafe.example con su certificado, y con las fotos dentro" eval '[[ "$(cat "$T/con-nombre/direccion")" == https://cafe.example/ ]] && tiene "$T/con-nombre/pagina.html" "Café Kiwi" && grep -q "id=\"portada\" src=\"data:image/svg" "$T/con-nombre/pagina.html" && tiene "$T/con-nombre/instala" "127.0.0.1 cafe.example"'
 ok "pagina de prueba: la llave que firma se borra" eval '[[ -s "$T/con-nombre/s/ca.pem" && ! -e "$T/con-nombre/s/ca-k.pem" ]]'
 ok "si Android no acepta el certificado: avisa y usa localhost" eval '[[ "$(cat "$T/sin-nombre/direccion")" == http://localhost:18220/ ]] && tiene "$T/sin-nombre/log" "::warning"'
+# kn-bajar-apk.sh: un pull request tambien crea corridas de Compilar, con el APK que quiera quien lo mando.
+# El numero de Capturas lo elige Osmin, pero la prueba solo vale con un APK compilado aqui. Usa el gh simulado, sin red.
+mkdir -p "$T/gh" "$T/zip"; cp "$DATOS/gh-simulado" "$T/gh/gh"; echo apk > "$T/zip/KiwiNXT-arm64-smalldownload.apk"
+(cd "$T/zip" && python3 -I -c 'import zipfile; zipfile.ZipFile("../gh/art_2.zip", "w").write("KiwiNXT-arm64-smalldownload.apk")')
+echo '{"artifacts":[{"id":1,"name":"build-tree-arm64","expired":false},{"id":2,"name":"KiwiNXT-arm64","expired":false}]}' > "$T/gh/arts_700.json"
+bajar() {  # como se lanzo la corrida 30
+  rm -rf "$T/baja"; echo '{"workflow_runs":[{"run_number":31,"id":701,"event":"workflow_dispatch","head_repository":{"full_name":"dueno/repo"}},{"run_number":30,"id":700,'"$1"'}]}' > "$T/gh/lista.json"
+  PATH="$T/gh:$PATH" MOCK_DIR="$T/gh" REPO=dueno/repo VERSION=30 GITHUB_OUTPUT="$T/baja.txt" bash "$RAIZ/.github/scripts/kn-bajar-apk.sh" "$T/baja" > "$T/baja.log" 2>&1
+}
+no_baja() { ! bajar "$1" && ! ls "$T/baja/"*.apk && tiene "$T/baja.log" "no se lanzo con Run workflow en este repositorio"; }
+ok "bajar el APK de una corrida lanzada aqui: si" eval 'bajar "\"event\":\"workflow_dispatch\",\"head_repository\":{\"full_name\":\"dueno/repo\"}" && [[ -s "$T/baja/KiwiNXT-arm64-smalldownload.apk" ]]'
+ok "el de un pull request de un fork: no" no_baja '"event":"pull_request","head_repository":{"full_name":"otro/repo"}'
+ok "el de un pull request de este repositorio: no" no_baja '"event":"pull_request","head_repository":{"full_name":"dueno/repo"}'
+ok "el de un fork borrado: no" no_baja '"event":"workflow_dispatch","head_repository":null'
 ok "en ningun caso instala, desinstala ni borra datos" eval '! grep -hE "install|pm clear|logcat .*(-c|--clear)( |$)" "$T"/*/ordenes'
 ok "el adb simulado conocia todas las ordenes" eval '! ls "$T"/*/raras'
 fin

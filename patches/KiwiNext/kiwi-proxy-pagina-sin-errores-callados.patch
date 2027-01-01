@@ -1,4 +1,4 @@
-description: Kiwi NXT - chrome://proxy ya no deja al navegador sin proxy sin decirlo. En la pagina de la base (Cromite), una lista o una direccion PAC que no se entendia se guardaba como conexion directa, una cadena de proxies perdia todos menos el primero, y un proxy HTTP en "Fallback" se guardaba como SOCKS4. Ahora, si algo no se entiende, no se guarda nada: sigue lo que habia y la pagina dice que casilla corregir. Las cadenas se guardan y se ensenan completas, y cada proxy se guarda con su tipo. Tambien acepta los proxies escritos como direccion: socks5://1.2.3.4:1080. Lo que ya se guardo mal hay que escribirlo otra vez.
+description: Kiwi NXT - chrome://proxy ya no deja al navegador sin proxy sin decirlo. En la pagina de la base (Cromite), una lista o una direccion PAC que no se entendia se guardaba como conexion directa, una cadena de proxies perdia todos menos el primero, y un proxy HTTP en "Fallback" se guardaba como SOCKS4. Ahora, si algo no se entiende, no se guarda nada: sigue lo que habia y la pagina dice que casilla corregir. Las cadenas se guardan y se ensenan completas, y cada proxy se guarda con su tipo. Con las reglas de los sitios que no usan el proxy pasa lo mismo: se pueden escribir una por linea, y una que no serviria se rechaza, porque con su significado al reves ese sitio saldria sin proxy. Tambien acepta los proxies escritos como direccion: socks5://1.2.3.4:1080. Lo que ya se guardo mal hay que escribirlo otra vez.
 author: Kiwi NXT
 
 ---
@@ -20,7 +20,13 @@ author: Kiwi NXT
 +}
 --- a/chrome/browser/resources/proxy_config.html
 +++ b/chrome/browser/resources/proxy_config.html
-@@ -66,6 +66,7 @@
+@@ -61,11 +61,12 @@
+               <label for="use-list-per-scheme">Fallback (used when the URL does not match any of the standard schemes, <a target="_blank" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Proxy_servers_and_tunneling/Proxy_Auto-Configuration_(PAC)_file#Description">PAC format</a>):<br/>
+               <textarea id="fallback-proxies"></textarea></label>
+           <div class="outline-box">
+-            Bypass rules (a list of matching expressions for the hostname separated by comma or semicolon, can use asterisk; matches against port numbers and IPv4/IPv6); in use only with single or per-scheme proxy lists.<br/>
++            Bypass rules (a list of matching expressions for the hostname separated by comma, semicolon or line, can use asterisk; example.com does not include www.example.com, so add *.example.com too; matches against port numbers and IPv4/IPv6); in use only with single or per-scheme proxy lists.<br/>
+             <textarea id="bypass-rules"></textarea><br/>
              <input type="checkbox" id="reverse-bypass" name="reverse-bypass"><label for="reverse-bypass">Reverse the meaning of bypass rules</label>
            </div>
        </div>
@@ -30,7 +36,7 @@ author: Kiwi NXT
        <div class="section-container">
 --- a/chrome/browser/resources/proxy_config.js
 +++ b/chrome/browser/resources/proxy_config.js
-@@ -95,6 +95,32 @@
+@@ -95,6 +95,39 @@
        $('extension-controlled').hidden = !controlled;
      },
  
@@ -42,6 +48,13 @@ author: Kiwi NXT
 +      error.textContent = 'Nothing was saved, and your previous settings are still in use. ' +
 +          (id == kIdPacURL ?
 +               'The PAC URL must start with https://, http:// or data:.' :
++           id == kIdBypassRules ?
++               (box.value.trim() ?
++                    'The marked box has a rule that would do nothing. Write each one as ' +
++                    'example.com, *.example.com, https://example.com:443 or 10.0.0.0/8, ' +
++                    'without anything after it, separated by commas, semicolons or lines.' :
++                    'Write at least one rule: with their meaning reversed and none, ' +
++                    'nothing would use the proxy.') :
 +           box.value.trim() ?
 +               'The marked box has something that is not a proxy. Write each one as ' +
 +               'SOCKS5 1.2.3.4:1080 or socks5://1.2.3.4:1080, separated by semicolons. ' +
@@ -63,7 +76,7 @@ author: Kiwi NXT
      /**
       * Updates the UI to reflect the current state. The state transitions are
       * sent by the browser controller (ProxyConfigMessageHandler):
-@@ -129,6 +155,7 @@
+@@ -129,6 +162,7 @@
          this.currentConfig = state.config;
        }
  
@@ -71,7 +84,7 @@ author: Kiwi NXT
        this.renderConfig_();
  
        this.toggleButtons_(false);
-@@ -245,6 +272,7 @@
+@@ -245,6 +279,7 @@
       * Apply the configuration currently displayed.
       */
      onApply_: function() {
@@ -79,7 +92,7 @@ author: Kiwi NXT
        var config = this.serializeConfig_();
  
        // disable buttons; will be enabled back when UI receives a state update
-@@ -275,6 +303,7 @@
+@@ -275,6 +310,7 @@
       * Reset currently displayed configuration to the last known configuration in use.
       */
      onReset_: function() {
@@ -89,26 +102,28 @@ author: Kiwi NXT
    };
 --- a/chrome/browser/ui/webui/proxy_config_ui.cc
 +++ b/chrome/browser/ui/webui/proxy_config_ui.cc
-@@ -27,6 +27,7 @@
+@@ -27,6 +27,8 @@
  #include "base/logging.h"
  #include "base/lazy_instance.h"
  #include "base/memory/ref_counted.h"
++#include "base/strings/strcat.h"
 +#include "base/strings/string_split.h"
  #include "base/strings/string_util.h"
  #include "base/strings/utf_string_conversions.h"
  #include "base/values.h"
-@@ -47,6 +48,10 @@
+@@ -47,6 +49,11 @@
  #include "content/public/browser/web_ui.h"
  #include "content/public/browser/web_ui_data_source.h"
  #include "content/public/browser/web_ui_message_handler.h"
 +#include "net/base/proxy_chain.h"
 +#include "net/base/proxy_server.h"
 +#include "net/base/proxy_string_util.h"
++#include "net/proxy_resolution/proxy_host_matching_rules.h"
 +#include "net/proxy_resolution/proxy_list.h"
  
  #include "url/gurl.h"
  
-@@ -56,6 +61,57 @@
+@@ -56,6 +63,90 @@
  
  namespace {
  
@@ -136,6 +151,39 @@ author: Kiwi NXT
 +  }
 +  return !proxies->IsEmpty() ||
 +         base::TrimWhitespaceASCII(text, base::TRIM_ALL).empty();
++}
++
++// Kiwi NXT: reads the bypass rules, which can also go one per line. Returns false
++// if any of them would do nothing: ProxyHostMatchingRules::ParseFromString()
++// skips the ones that it doesn't understand ("https://example.com/"), and keeps
++// names that no address has ("example .com").
++bool ReadBypassRules(const std::string& text,
++                     net::ProxyHostMatchingRules* rules) {
++  for (std::string_view entry :
++       base::SplitStringPiece(text, ",;\r\n", base::TRIM_WHITESPACE,
++                              base::SPLIT_WANT_NONEMPTY)) {
++    if (!rules->AddRuleFromString(entry)) {
++      return false;
++    }
++    const size_t scheme_end = entry.find("://");
++    if (scheme_end != std::string_view::npos) {
++      if (!GURL(base::StrCat({entry.substr(0, scheme_end), "://a"}))
++               .IsStandard()) {
++        return false;
++      }
++      entry.remove_prefix(scheme_end + 3);
++    }
++    if (rules->rules().back()->IsHostnamePatternRule()) {
++      const std::string_view host = entry.substr(0, entry.rfind(':'));
++      if (host.empty() || host.ends_with('.') ||
++          host.find_first_not_of("abcdefghijklmnopqrstuvwxyz"
++                                 "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
++                                 "0123456789.-_*?") != std::string_view::npos) {
++        return false;
++      }
++    }
++  }
++  return true;
 +}
 +
 +// Kiwi NXT: the opposite, for the page. ProxyList::ToPacString() stops the
@@ -166,7 +214,7 @@ author: Kiwi NXT
  // This class receives javascript messages from the renderer.
  // Note that the WebUI infrastructure runs on the UI thread, therefore all of
  // this class's public methods are expected to run on the UI thread.
-@@ -100,6 +156,9 @@
+@@ -100,6 +191,9 @@
  
    void apply(const net::ProxyConfig& config);
  
@@ -176,7 +224,7 @@ author: Kiwi NXT
    void NotifyExtensionControl();
  
    base::WeakPtrFactory<ProxyConfigMessageHandler> weak_ptr_factory_{this};
-@@ -181,15 +240,15 @@
+@@ -181,15 +275,15 @@
      case net::ProxyConfig::ProxyRules::Type::PROXY_LIST:
        type = "list";
  
@@ -197,7 +245,7 @@ author: Kiwi NXT
        break;
      default:
       NOTREACHED();
-@@ -288,8 +347,15 @@
+@@ -288,8 +382,15 @@
  
    if (const std::string* pacURL = config.FindString("pac_url")) {
      std::optional<bool> pacMandatory = config.FindBool("pac_mandatory");
@@ -215,7 +263,7 @@ author: Kiwi NXT
      proxyConfig.set_pac_mandatory(pacMandatory.value_or(false));
      apply(proxyConfig);
      return;
-@@ -311,7 +377,11 @@
+@@ -311,7 +412,11 @@
        if (single_proxies == nullptr)
          return;
        proxyConfig.proxy_rules().type = net::ProxyConfig::ProxyRules::Type::PROXY_LIST;
@@ -228,7 +276,7 @@ author: Kiwi NXT
        readBypass = true;
    } else if (*type == "list_per_scheme") {
        const std::string* http = rules->FindString("proxies_for_http");
-@@ -320,14 +390,30 @@
+@@ -320,14 +425,30 @@
        const std::string* fallback = rules->FindString("fallback_proxies");
  
        proxyConfig.proxy_rules().type = net::ProxyConfig::ProxyRules::Type::PROXY_LIST_PER_SCHEME;
@@ -267,7 +315,24 @@ author: Kiwi NXT
        readBypass = true;
    } else if (*type == "direct") {
        proxyConfig.proxy_rules().type = net::ProxyConfig::ProxyRules::Type::EMPTY;
-@@ -356,6 +442,11 @@
+@@ -349,13 +470,26 @@
+ 
+     std::optional<bool> reverse_bypass = rules->FindBool("reverse_bypass");
+ 
+-    proxyConfig.proxy_rules().bypass_rules.ParseFromString(*bypass_rules);
+-    proxyConfig.proxy_rules().reverse_bypass = reverse_bypass.value_or(false);
++    auto& proxy_rules = proxyConfig.proxy_rules();
++    proxy_rules.reverse_bypass = reverse_bypass.value_or(false);
++    // Kiwi NXT: reversed, only the addresses in the rules use the proxy. The ones
++    // in a rule that is skipped would go without it, and without any rule, all.
++    if (!ReadBypassRules(*bypass_rules, &proxy_rules.bypass_rules) ||
++        (proxy_rules.reverse_bypass &&
++         proxy_rules.bypass_rules.rules().empty())) {
++      RejectBox("bypass-rules");
++      return;
++    }
+   }
+ 
    apply(proxyConfig);
  }
  

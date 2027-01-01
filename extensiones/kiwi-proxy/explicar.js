@@ -2,6 +2,7 @@
 
 const TEXTOS = [
   [/SOLO_CIFRADOS/, 'Ninguno de sus caminos va cifrado, y en Más elegiste usar solo esos.'],
+  [/CLAVE_SIN_CIFRAR/, 'No se probó: tu usuario y tu contraseña irían sin cifrar, y en Más elegiste usar solo los caminos cifrados.'],
   [/NAME_NOT_RESOLVED|NAME_RESOLUTION|DNS_/, 'No se encontró la dirección (DNS).'],
   [/PROXY_CONNECTION_FAILED/, 'No se pudo llegar al servidor: el puerto está bloqueado, o el servidor está apagado.'],
   [/CONNECTION_REFUSED/, 'El puerto rechazó la conexión.'],
@@ -53,6 +54,8 @@ export function veredicto(hecho) {
     OTRA_RED, 'Si tampoco conecta con datos móviles, está apagado o tu plan venció: pregunta a tu proveedor.',
     'Si con datos móviles sí conecta, tu red bloquea la dirección de tu proveedor: pídele otra dirección de entrada.', ...salidas] };
   if (puerto === false) return { causa: 'puerto', titulo: `Desde esta red no se llega al puerto ${puertoNum} de este servidor.`, consejos: [OTRA_RED, ...salidas] };
+  if (/CLAVE_SIN_CIFRAR/.test(error)) return { causa: 'sin-cifrar', titulo: puerto ? 'El puerto está abierto, pero la conexión no se probó.' : 'La conexión no se probó.', consejos: [
+    ENTRADA, 'Si tu proveedor ofrece este servidor como HTTPS, usa ese tipo.', 'Para usarlo sin cifrar, cambia Qué caminos usar en Más. Tu red podrá leer tu usuario y tu contraseña.'] };
   return { causa: 'contenido', titulo: puerto ? 'El puerto está abierto, pero la conexión con el proxy se corta.' : 'La conexión con el proxy no se completa.', consejos: [
     ...(tipo === 'https' ? [] : ['Toca Detectar el tipo en el servidor: con el tipo equivocado pasa lo mismo.']),
     `Si los datos están bien, tu red puede estar reconociendo el proxy. ${PARTIR}`, OTRA_RED, ...salidas] };

@@ -42,6 +42,12 @@ const botonConectar = (id) => (datos.estado.perfil === id
   : boton('', 'Conectar', (ev) => conectar(ev.currentTarget, id), 'primario-chico'));
 const guardarResultados = (lista) => { for (const [id, rs] of Map.groupBy(lista, (r) => r.camino.servidor)) resultados.set(id, rs.filter((r) => r.ok).sort((a, b) => a.ms - b.ms)[0] || rs[0]); pintar(); };
 
+// Los que con "Solo los cifrados" no tienen ningún camino que no deje ver su clave.
+function sinProbar(lista) {
+  const n = [...Map.groupBy(lista, (r) => r.camino.servidor).values()].filter((rs) => rs.every((r) => r.error === 'CLAVE_SIN_CIFRAR')).length;
+  return n ? ` ${n} no se ${n === 1 ? 'probó' : 'probaron'}, porque su contraseña iría sin cifrar.` : '';
+}
+
 function filaServidor(s) {
   const r = resultados.get(s.id); const id = `s:${s.id}`; const caminos = caminosDe(s, datos.servidores);
   return el('li', { 'data-id': s.id },
@@ -70,7 +76,7 @@ function pintar() {
   const { servidores, perfiles, estado } = datos; const hay = servidores.length > 0;
   $('puesto').textContent = { conectado: `Conectado: ${estado.nombre}`, conectando: 'Buscando un camino...', 'sin-conexion': `${estado.nombre} no conecta` }[estado.fase] || 'Apagado';
   $('barra-servidores').replaceChildren(...(hay ? [boton('agregar', 'Agregar', () => abrirServidor()), boton('pegar', 'Pegar lista', abrirLista),
-    boton('probar', 'Probar todos', async (ev) => { const x = await intentar(ev.currentTarget, () => pedir('probar', { ids: servidores.map((s) => s.id) })); if (x) { guardarResultados(x); avisar(`${new Set(x.filter((r) => r.ok).map((r) => r.camino.servidor)).size} de ${servidores.length} conectan desde esta red.`); } })] : []));
+    boton('probar', 'Probar todos', async (ev) => { const x = await intentar(ev.currentTarget, () => pedir('probar', { ids: servidores.map((s) => s.id) })); if (x) { guardarResultados(x); avisar(`${new Set(x.filter((r) => r.ok).map((r) => r.camino.servidor)).size} de ${servidores.length} conectan desde esta red.${sinProbar(x)}`); } })] : []));
   $('lista-servidores').replaceChildren(...(hay ? servidores.map(filaServidor) : [el('li', { clase: 'vacio' },
     el('p', { texto: 'Pega los proxies de tu proveedor tal como te los da, o escribe uno.' }),
     el('div', { clase: 'botones' }, boton('pegar', 'Pegar lista', abrirLista, 'primario-chico'), boton('agregar', 'Escribir uno', () => abrirServidor())))]));

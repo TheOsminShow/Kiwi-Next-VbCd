@@ -314,15 +314,19 @@ async function buscarCamino(id) {
   });
 }
 
+// Con "Solo los cifrados", probar o revisar un servidor tampoco manda su clave sin cifrar: ese camino no se prueba, y se dice.
+const sinProbar = (camino) => ({ camino, ok: false, error: 'CLAVE_SIN_CIFRAR' });
+const sePrueba = (servidor, camino, modo) => modo !== 'solo' || !muestraClave(servidor, camino);
+
 async function revisarServidor(id) {
-  const { servidores } = await leer();
+  const { servidores, modo } = await leer();
   const s = servidores.find((x) => x.id === id);
   if (!s) throw new Error('Ese servidor ya no existe.');
   return sinTocarLoDemas(async (base) => {
     // Con servidor de entrada, lo que tiene que pasar tu red es la entrada.
-    const [camino] = caminosDe(s, servidores);
+    const caminos = caminosDe(s, servidores); const puede = caminos.find((c) => sePrueba(s, c, modo)); const camino = puede || caminos[0];
     const punta = camino.entrada ? { ...camino.entrada, tipo: 'https' } : camino;
-    const [proxy] = await probar([camino], servidores, base);
+    const [proxy] = puede ? await probar([camino], servidores, base) : [sinProbar(camino)];
     const hecho = { proxy, tipo: punta.tipo, puertoNum: punta.puerto, conEntrada: !!camino.entrada, nombre: true, puerto: true, enGeneral: null };
     if (!proxy.ok) {
       const directo = { [punta.host]: 'DIRECT', 'cloudflare-dns.com': 'DIRECT' };
@@ -351,9 +355,9 @@ const ACCIONES = {
   conectar: ({ id }) => enFila(() => aMano(id)),
   desconectar: () => enFila(desconectar),
   probar: ({ ids }) => enFila(async () => {
-    const { servidores } = await leer();
-    const caminos = ids.map((id) => servidores.find((s) => s.id === id)).filter(Boolean).flatMap((s) => caminosDe(s, servidores));
-    return sinTocarLoDemas((base) => probar(caminos, servidores, base));
+    const { servidores, modo } = await leer(); const caminos = []; const quedan = [];
+    for (const s of ids.map((id) => servidores.find((x) => x.id === id)).filter(Boolean)) for (const c of caminosDe(s, servidores)) (sePrueba(s, c, modo) ? caminos : quedan).push(c);
+    return [...await sinTocarLoDemas((base) => probar(caminos, servidores, base)), ...quedan.map(sinProbar)];
   }),
   // El servidor puede no estar guardado todavía: se prueba con los datos del formulario. Los tipos que dejarían
   // leer su clave van aparte, con "sinCifrar": la página lo pide solo si la persona vio el aviso y aceptó.
