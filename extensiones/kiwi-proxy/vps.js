@@ -33,7 +33,7 @@ export function limpiarDominio(texto) {
 export const dominioDeIp = (ip) => `${ip.replaceAll('.', '-')}.sslip.io`;
 
 // ---- Lo común de los dos guiones ----
-const RED_INTERNA = ['0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24', '192.168.0.0/16', '198.18.0.0/15', '224.0.0.0/4', '240.0.0.0/4', '::1/128', 'fc00::/7', 'fe80::/10'];
+const RED_INTERNA = ['0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24', '192.168.0.0/16', '198.18.0.0/15', '224.0.0.0/4', '240.0.0.0/4', '::/128', '::1/128', 'fc00::/7', 'fe80::/10'];
 const cabeza = (que, puertos) => `#!/bin/bash
 # ${que}
 # Hecho por Kiwi NXT Proxy. Para un VPS nuevo con Ubuntu 22.04 o 24.04, o Debian 12 o 13.
@@ -65,7 +65,7 @@ else
   ufw --force enable
 fi
 `;
-const servicio = (nombre, mandato, recarga) => `cat > /etc/systemd/system/${nombre}.service << 'FIN_KIWI'
+const servicio = (nombre, mandato) => `cat > /etc/systemd/system/${nombre}.service << 'FIN_KIWI'
 [Unit]
 Description=${nombre} (Kiwi NXT Proxy)
 After=network-online.target
@@ -75,7 +75,7 @@ Wants=network-online.target
 User=${nombre}
 Group=${nombre}
 ExecStart=${mandato}
-${recarga ? `ExecReload=${recarga}\n` : ''}Restart=always
+Restart=always
 RestartSec=5
 LimitNOFILE=1048576
 AmbientCapabilities=CAP_NET_BIND_SERVICE
@@ -105,6 +105,7 @@ const PAGINAS = [
   ['Fotos del barrio', 'Calles, mercados y atardeceres.', 'El álbum nuevo está en camino.'],
 ];
 export const caddyfile = ({ usuario: u, clave, secreto }, dominio) => `{
+	admin off
 	order forward_proxy before file_server
 	servers {
 		protocols h1 h2
@@ -168,7 +169,7 @@ if [ ! -e /var/www/html/index.html ]; then cat > /var/www/html/index.html << 'FI
 FIN_KIWI
 fi
 HOME=$temporal "$caddy" validate --config /etc/caddy/Caddyfile --adapter caddyfile || falla "la configuración de Caddy no es válida"
-${servicio('caddy', '/usr/local/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile', '/usr/local/bin/caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile')}
+${servicio('caddy', '/usr/local/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile')}
 # El certificado tarda un poco: Let's Encrypt visita el servidor por los puertos 80 y 443.
 for _ in $(seq 30); do
   if curl -fsS --max-time 10 --resolve "$dominio:443:127.0.0.1" "https://$dominio/" > /dev/null 2>&1; then echo "KIWI LISTO: https://$dominio"; exit 0; fi

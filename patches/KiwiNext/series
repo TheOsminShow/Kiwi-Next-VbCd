@@ -24,3 +24,4 @@ helium/core/kiwi-atajos-de-busqueda.patch
 helium/core/noise/kiwi-ruido-graficos.patch
 helium/core/noise/kiwi-perfil-al-volver-a-encender.patch
 helium/core/noise/kiwi-ruido-solo-al-destino.patch
+helium/core/network/kiwi-llamadas-con-proxy.patch

@@ -36,7 +36,7 @@
       <h2>Qué bloquea esta red</h2>
       <p class="meta">Revisa tu conexión por partes, sin el proxy, y dice qué tipo de bloqueo hay y qué te sirve. No necesitas tener un servidor. Tarda cerca de medio minuto y gasta menos de 1 MB.</p>
       <label class="campo-suelto">Sitios que no te abren aquí<input id="d-sitios" class="campo" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
-      <details><summary>Qué visita y quién lo ve</summary><p class="meta">Se abren sin proxy, así que esos sitios ven tu IP y tu red ve que los pediste. Si visitar alguno te puede traer problemas donde estás, quítalo de la lista de arriba. El resultado se queda en tu teléfono.</p><p class="meta" id="d-visitas"></p></details>
+      <details><summary>Qué visita y quién lo ve</summary><p class="meta">Se abren sin proxy, así que esos sitios ven tu IP y tu red ve que los pediste. Si visitar alguno te puede traer problemas donde estás, quítalo de la lista de arriba. El resultado se queda en tu teléfono.</p><p class="meta">Con un proxy puesto, mientras dura la revisión esos sitios no abren en ninguna pestaña, para que otra página no los use y vea tu IP. Si una página queda incompleta, recárgala al terminar.</p><p class="meta" id="d-visitas"></p></details>
       <button id="d-revisar" class="primario" type="button">Revisar mi red</button>
       <div id="d-salida" role="status"></div>
       <h2>Un servidor</h2>
@@ -138,6 +138,7 @@
           <li><b>Mi VPS conecta, pero tu proxy detrás de él no:</b> si tu proveedor pide autorizar IP, autoriza la del VPS. También hace falta un Kiwi NXT más nuevo que la v159.0.8154.112-r3.</li>
           <li><b>REALITY no conecta desde la app:</b> pon la hora del teléfono en automático y cambia el sitio que se imita. Hay que volver a correr el guion.</li>
           <li><b>Con datos móviles conecta y en tu red no:</b> la red bloquea la dirección del VPS. Crea otro en otra empresa u otra ciudad.</li>
+          <li><b>Hiciste el puente antes de la versión 0.0.6:</b> tu VPS todavía no tiene un arreglo de seguridad. Copia otra vez el guion de su guía y córrelo como root en la consola del VPS. Si no tocaste <b>Hacer otras claves</b>, el servidor que ya guardaste sigue igual.</li>
           <li><b>Ver qué pasó en el VPS:</b> en su consola escribe <code>tail -n 30 /var/log/kiwi-vps.log</code>. Las líneas que empiezan con KIWI dicen qué falló.</li>
         </ul>
       </details>

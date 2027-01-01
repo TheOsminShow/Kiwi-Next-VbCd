@@ -3004,3 +3004,53 @@ Es el séptimo grupo de las fallas bajas de 10.95. De las 4, se corrigieron 2. L
 2. El reproductor con gestos en YouTube y en otro sitio de videos: que tome el video solo, que salgan sus controles, y que pausa y ventana flotante respondan. También al pasar al siguiente video de una lista y con anuncios.
 3. El panel lateral con sitios de nombre corto y largo, y una pestaña de Ajustes.
 4. **Nombre del sitio al leer** en una página normal, en una `blob:` y en una `about:blank` con contenido largo.
+
+### 10.108 Las llamadas con un proxy, y Kiwi NXT Proxy 0.0.6 (1 ene 2027)
+
+Tres fallas medias de la revisión de 10.95. Las tres existían en el código y están en la r6. Con estas hay 39 de 45 corregidas.
+
+| Parte | Qué cambia |
+|---|---|
+| Llamadas de los sitios (WebRTC) | Si hay un proxy de `chrome://proxy` o de una extensión, solo pasan por servidores. Antes podían mostrar la dirección de verdad aunque el proxy estuviera puesto |
+| Kiwi NXT Proxy, al revisar la red o un servidor | Mientras dura la revisión, los sitios que se visitan sin proxy solo los puede pedir la extensión. En otra pestaña no abren |
+| Kiwi NXT Proxy, guion del VPS | El puente se instala con una configuración más cerrada |
+
+**Lo que decidió Osmin:**
+
+- **Un interruptor para las llamadas:** en **Protección contra el rastreo > Avanzado** está **Proteger las llamadas cuando hay un proxy**, encendido de fábrica. Quien no logre conectar sus llamadas lo puede apagar, y ahí dice el riesgo que asume. Apagado, vale lo elegido en **Lo que ven las llamadas**, aunque una extensión pida otra cosa: si no, con Kiwi NXT Proxy conectado el interruptor no serviría. Con el perfil **Privacidad Kiwi** las llamadas se protegen siempre, y el interruptor sale encendido y sin poderse tocar.
+- **La versión 0.0.6:** tiene tres números, como la Tienda y el DevKit. El tema de colores, las letras y los tamaños ya eran el mismo archivo en las tres.
+
+**Quien ya tiene un VPS de puente** tiene que copiar otra vez el guion y correrlo ahí, porque la extensión no puede cambiar un servidor que ya está hecho. Lo dicen sus **Guías** y `extensiones/README.md`.
+
+**Archivos:** `helium/core/network/kiwi-llamadas-con-proxy` (nuevo) y `extensiones/kiwi-proxy/`. La extensión pide un permiso nuevo, `declarativeNetRequest`. No muestra un aviso distinto, porque ya tenía acceso a todos los sitios.
+
+**Qué se probó:**
+
+- **`llamadas` (nueva), 22 comprobaciones:** compila el código real del parche con piezas simuladas. Con los parches de antes fallan 15. Con los nuevos pasan todas.
+- **`devkit/solo-la-extension` (nueva), 16 comprobaciones** en un Chromium de verdad: una página intenta llegar a un sitio que se está revisando, con pedidos, imágenes, marcos, ventanas, enlaces, WebSocket y trabajadores. Con la extensión de antes llegaba. Ahora no, ni con un perfil conectado ni con otro proxy en el navegador. Si la revisión se corta a la mitad, no queda nada bloqueado.
+- **`devkit/vps-real`** con Caddy 2.11.9 y su módulo de proxy, compilados aquí: el puente conecta, no deja entrar a su red interna y su panel está apagado. Xray y mihomo no se probaron.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 99 de Kiwi NXT entran en la 159.
+- **Resto:** `shellcheck` sin avisos, 208 enlaces sin rotos, 620 comprobaciones de `pruebas/` y 325 del Proxy, la Tienda y el tema en `devkit`, sin fallas.
+- No se corrieron `publicar` (aquí falta `apksigner`), `apks`, `servidor`, `capturas`, `ublock-navegador` ni las pruebas propias del DevKit: este cambio no las toca.
+
+**Qué falló en el camino:**
+
+- La primera versión dejaba abrir en una pestaña los sitios que se están revisando. Una página podía aprovecharlo abriendo ella la ventana, así que ahora tampoco abren.
+- El parche de las llamadas pedía los ajustes de una forma que Chromium no permite en ese archivo. `06-probar-version.sh` no ve eso, porque solo revisa que el parche entre. Se vio leyendo el código original.
+- La prueba de UDP de **Revisar mi red** habría dicho que la red bloquea el UDP cuando lo que lo frena es la protección nueva. Con otro proxy puesto ahora dice que no se puede saber.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono.
+- El proxy de la red Wi-Fi de Android y las VPN no encienden la protección de las llamadas: el navegador no los ve en ese ajuste.
+- Con un proxy puesto, las llamadas directas entre dos personas pueden no conectar. Para eso está el interruptor.
+- **En Incógnito, el proxy de una extensión no se usa** si no se le da permiso. Así es Chromium y no cambió, pero no estaba escrito en ningún lado. Ya lo dice `extensiones/README.md`.
+
+**Qué probar en el teléfono:**
+
+1. Con Kiwi NXT Proxy conectado, una página de fugas de WebRTC: no tiene que salir tu dirección. Repetir con un proxy de `chrome://proxy` y sin la extensión.
+2. Con la misma página abierta, conectar y desconectar el proxy, y recargarla cada vez.
+3. Apagar **Proteger las llamadas cuando hay un proxy** y hacer una llamada en un sitio, con el proxy puesto. Después volver a encenderlo.
+4. Elegir el perfil **Privacidad Kiwi**: el interruptor tiene que verse encendido y gris.
+5. **Revisar mi red** con el proxy conectado, mientras otra pestaña carga páginas. Al terminar, todo tiene que abrir normal.
+6. Que al actualizar el APK, Kiwi NXT Proxy siga encendida, en la versión 0.0.6 y con tus servidores.

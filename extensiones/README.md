@@ -8,7 +8,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 |---|---|---|---|
 | Kiwi NXT DevKit | 0.2.7 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.7 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
-| Kiwi NXT Proxy | 0.0.5.2 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
+| Kiwi NXT Proxy | 0.0.6 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
 
@@ -126,9 +126,11 @@ Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los j
 | **Guías** | Cómo tener tu propio VPS de puente sin saber Linux, y qué VPN usar si no quieres rentar nada |
 | **Ruido en la conexión** | Visitas de relleno por el proxy, con tamaños y tiempos al azar. Viene apagado |
 
-**Si el proxy se cae, no sales con tu IP.** Los sitios dejan de cargar hasta que vuelva o la apagues. Mientras está conectada, las llamadas de los sitios (WebRTC) tampoco muestran tu IP.
+**Si el proxy se cae, no sales con tu IP.** Los sitios dejan de cargar hasta que vuelva o la apagues. Mientras está conectada, las llamadas de los sitios (WebRTC) tampoco muestran tu IP. Si tus llamadas no conectan, en **Ajustes > Privacidad y seguridad > Protección contra el rastreo > Avanzado** puedes apagar **Proteger las llamadas cuando hay un proxy**: entonces los sitios sí podrán ver tu IP de verdad.
 
-**Privacidad:** los servidores, sus contraseñas y las llaves de tu VPS se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. **Revisar mi red** visita varios sitios sin el proxy: esos sitios ven tu IP y tu red ve que los pediste. La pantalla dice cuáles son antes de empezar, y el resultado no sale del teléfono.
+**En Incógnito no va el proxy** si no le das permiso a la extensión: en `chrome://extensions`, en los detalles de Kiwi NXT Proxy, activa **Permitir en Incógnito**. Sin eso, esas pestañas salen con tu IP.
+
+**Privacidad:** los servidores, sus contraseñas y las llaves de tu VPS se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. **Revisar mi red** visita varios sitios sin el proxy: esos sitios ven tu IP y tu red ve que los pediste. Con un proxy puesto, mientras dura la revisión esos sitios no abren en ninguna pestaña, para que otra página no los use y vea tu IP. La pantalla dice cuáles son antes de empezar, y el resultado no sale del teléfono.
 
 ### En redes que bloquean los proxies
 
@@ -166,6 +168,8 @@ Un VPS es una computadora encendida siempre, en otra red, de unos 5 dólares al 
 El puente es HTTPS y no SOCKS5 por 2 razones: Chromium no acepta otro tipo como primer salto, y SOCKS5 viaja sin cifrar, así que tu red lo reconocería.
 
 **Cómo queda el servidor:** solo abre SSH y los puertos que usa. Pide usuario y contraseña, y a quien no los tiene le enseña una página normal. No deja entrar a la red interna del proveedor. Lo que hizo queda en `/var/log/kiwi-vps.log`.
+
+**Si hiciste un VPS de puente antes de la versión 0.0.6**, copia el guion otra vez y córrelo como root en ese VPS: trae un arreglo de seguridad. Si no tocas **Hacer otras claves**, lo que ya guardaste en Servidores sigue igual.
 
 **Si hiciste un VPS con VLESS + REALITY que sale por tu proxy comprado** antes de la versión 0.0.5.2, copia el guion otra vez y córrelo en ese VPS: la extensión no puede cambiar un servidor que ya está hecho. Desde esa versión, las búsquedas de nombres que la app manda por UDP se le preguntan siempre a `1.1.1.1`, aunque en la app pongas otro DNS.
 

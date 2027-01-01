@@ -50,6 +50,19 @@ async function poner(valor) {
   else await chrome.proxy.settings.clear({ scope: 'regular' });
   await dormir(150); // lo que tarda en llegar a la parte de red del navegador
 }
+// Mientras se revisa algo sin proxy, esas direcciones salen directo para todo el navegador: las reglas del
+// proxy no saben quién pide. Para que otra página no las use y vea tu IP, solo esta extensión puede pedirlas.
+// "hosts" es la lista, o null para cualquier sitio.
+const NO_TUYAS = { excludedInitiatorDomains: [chrome.runtime.id], resourceTypes: Object.values(chrome.declarativeNetRequest.ResourceType) }; // también abrirlo en una pestaña
+async function reservar(hosts) {
+  const condiciones = hosts ? hosts.map((h) => ({ ...NO_TUYAS, regexFilter: `^[a-z]+://([^/]*@)?${conCorchetes(h).replace(/[.[\]]/g, '\\$&')}\\.?[:/]` })) : [NO_TUYAS];
+  await cambiarReservas(condiciones.map((condition, i) => ({ id: i + 1, priority: 1, action: { type: 'block' }, condition })));
+}
+const soltar = () => cambiarReservas([]);
+async function cambiarReservas(addRules) {
+  const puestas = await chrome.declarativeNetRequest.getSessionRules();
+  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: puestas.map((r) => r.id), addRules });
+}
 // Con un proxy puesto, WebRTC podría enseñar tu IP de verdad por UDP: se le pide que use el proxy o nada.
 const cuidarWebRtc = (si) => {
   const politica = chrome.privacy.network.webRTCIPHandlingPolicy;
@@ -136,6 +149,11 @@ async function medir(host) {
 
 // Lo que rige para el resto del navegador mientras se prueba: lo que ya estaba puesto.
 const baseDe = (caminos, reglas) => (pruebas, nombres) => valorPac(listaDe(caminos), reglas, pruebas, nombres);
+// Pone reglas que dejan salir directo a unos hosts. Si hay un perfil, antes se los reserva la extensión.
+async function ponerDirecto(base, pruebas, nombres) {
+  if (base !== baseApagada) await reservar(Object.keys(pruebas));
+  await poner(base(pruebas, nombres));
+}
 const baseApagada = (pruebas, nombres) => valorPac('DIRECT', REGLAS_APAGADO, pruebas, nombres);
 async function baseActual() {
   const datos = await leer(); const { estado, local } = datos;
@@ -176,14 +194,24 @@ async function probar(caminos, servidores, base, parar) {
   return resultados;
 }
 
+async function hayOtroProxy() {
+  const { value, levelOfControl } = await chrome.proxy.settings.get({});
+  return levelOfControl === 'controllable_by_this_extension' && !['direct', 'system'].includes(value.mode);
+}
+
 // Hace algo con el proxy cambiado por un momento y siempre lo deja como estaba.
 async function sinTocarLoDemas(hacer) {
   const { estado } = await leer();
   const antes = estado.perfil ? (await chrome.proxy.settings.get({})).value : null;
   await chrome.storage.session.set({ probando: true });
-  try { return await conErrores(async () => hacer(await baseActual())); } finally {
+  try {
+    // Apagada, pero con otro proxy en el navegador: sus reglas lo tapan un momento y todo saldría directo.
+    if (!estado.perfil && await hayOtroProxy()) await reservar(null);
+    return await conErrores(async () => hacer(await baseActual()));
+  } finally {
     temporales.clear();
     await poner(antes);
+    await soltar();
     // La clave que manda es otra vez la del perfil activo.
     if (estado.perfil) { const d = await leer(); const p = perfilDe(estado.perfil, d); if (p) await prepararClaves(estado.camino ? [estado.camino] : caminosPuestos(p, d), d.servidores); temporales.clear(); }
     await chrome.storage.session.set({ probando: false });
@@ -255,9 +283,9 @@ async function desconectar() {
 const aMano = (id) => chrome.storage.session.set({ espera: 0, siguiente: 0 }).then(() => conectar(id));
 
 // ---- Revisar qué bloquea la red ----
-const herramientas = (base) => ({ pedir, azar, poner: (pruebas, nombres) => poner(base(pruebas, nombres)), avisar: (texto) => { chrome.runtime.sendMessage({ tipo: 'avance', texto }).catch(() => {}); } });
+const herramientas = (base) => ({ pedir, azar, poner: (pruebas, nombres) => ponerDirecto(base, pruebas, nombres), avisar: (texto) => { chrome.runtime.sendMessage({ tipo: 'avance', texto }).catch(() => {}); } });
 async function puertosAbiertos(lista, base) {
-  await poner(base(Object.fromEntries(hostsQueVisita([]).map((h) => [h, 'DIRECT']))));
+  await ponerDirecto(base, Object.fromEntries(hostsQueVisita([]).map((h) => [h, 'DIRECT'])));
   return mirarPuertos(herramientas(base), lista);
 }
 // Los puertos que de verdad usaría la persona: los de sus servidores, contando el de entrada.
@@ -270,7 +298,7 @@ async function buscarCamino(id) {
   return sinTocarLoDemas(async (base) => {
     // Primero qué puertos contestan, para no esperar por cada tipo en un puerto que no pasa. Los que
     // escribió la persona se prueban siempre: algunos proxies no contestan a un saludo que no conocen.
-    await poner(base({ [s.host]: 'DIRECT' }));
+    await ponerDirecto(base, { [s.host]: 'DIRECT' });
     const suyos = [s.puerto, ...s.puertosExtra];
     const contesta = await Promise.all(puertosPosibles(s).map(async (puerto) => {
       const r = await pedir(`http://${direccion({ host: s.host, puerto })}/`, { redirect: 'manual' }, 7000);
@@ -298,7 +326,7 @@ async function revisarServidor(id) {
     const hecho = { proxy, tipo: punta.tipo, puertoNum: punta.puerto, conEntrada: !!camino.entrada, nombre: true, puerto: true, enGeneral: null };
     if (!proxy.ok) {
       const directo = { [punta.host]: 'DIRECT', 'cloudflare-dns.com': 'DIRECT' };
-      await poner(base(directo));
+      await ponerDirecto(base, directo);
       const r = await pedir(`${punta.tipo === 'https' ? 'https' : 'http'}://${direccion(punta)}/`, { redirect: 'manual' }, 8000);
       hecho.puerto = r.llego ? true : puertoAbierto(r.error === 'TIEMPO' ? 'TIMED_OUT' : r.error || 'DESCONOCIDO');
       if (/NAME_NOT_RESOLVED|NAME_RESOLUTION/.test(r.error || '')) {
@@ -339,7 +367,7 @@ const ACCIONES = {
   // ¿Ya contesta el VPS? Se visita sin proxy, como lo vería la red.
   'mirar-vps': ({ host }) => enFila(() => sinTocarLoDemas(async (base) => {
     const limpio = limpiarHost(host); if (!limpio) throw new Error('Esa dirección no es válida.');
-    await poner(base({ [limpio]: 'DIRECT' }));
+    await ponerDirecto(base, { [limpio]: 'DIRECT' });
     const { llego, ok, codigo, error } = await pedir(`https://${conCorchetes(limpio)}/?${azar()}`, { redirect: 'manual' }, 10000);
     return { llego, ok, codigo, error };
   })),
@@ -434,6 +462,7 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ru
 async function alAbrir() {
   const { estado } = await leer();
   await insignia(estado.fase);
+  await soltar();
   // El navegador recuerda el proxy que estaba puesto al cerrarse, que puede ser el de una prueba a medias.
   // Por eso se pone siempre el que toca, sin fiarse del que haya.
   if (!estado.perfil) { await poner(null); return; }
@@ -456,5 +485,6 @@ cola = chrome.storage.session.get('probando').then(async ({ probando }) => {
     await chrome.storage.session.set({ probando: false });
     const { estado } = await leer();
     if (estado.perfil) await conectar(estado.perfil); else await poner(null);
+    await soltar();
   } finally { ocupado--; hasta = Date.now() + 3000; }
 }).catch(() => {});

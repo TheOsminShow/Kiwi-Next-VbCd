@@ -33,6 +33,7 @@ Los 19 parches están en `patches/KiwiNext/`, en las mismas carpetas que usa Hel
 | `helium/core/kiwi-wifi-con-inicio-de-sesion` | Si una página no carga porque la wifi pide iniciar sesión, como en un hotel, lo dice y abre la página de esa red | Versión propia de `connectivity-check`, sin servidor | Igual | Igual |
 | `helium/core/network/kiwi-ech-opcional` | En **Avanzado**, un ajuste para apagar ECH cuando una red o un sitio falla con él. Viene encendido. Si una página no carga y puede ser por eso, el navegador ofrece probar sin él | Versión propia de `disable-ech-flag` | Baja solo mientras lo apagues | Igual |
 | `helium/core/network/kiwi-pedido-partido-al-proxy` | **Partir el inicio de las conexiones seguras** (`proteccion-5`) sirve también con proxies HTTP: el pedido, que va sin cifrar y dice el nombre del sitio, sale en cuatro trozos. Viene apagado | Propio, amplía `split-clienthello` (INFORME 10.85) | Mejora si lo enciendes | Igual |
+| `helium/core/network/kiwi-llamadas-con-proxy` | Si el navegador o una extensión usa un proxy, las llamadas de los sitios (WebRTC) solo pasan por servidores. En **Avanzado**, un interruptor lo apaga para quien no logre conectarlas (INFORME 10.108) | Propio, amplía `kiwi-perfil-privacidad` | Mejora | Igual. Con un proxy, algunas llamadas no conectan |
 | `helium/core/kiwi-atajos-de-busqueda` | 72 sitios famosos con `!` en la barra de direcciones: `!yt gatos` o `gatos !yt` buscan en YouTube. Usa la búsqueda en sitios de Chromium, que en Android venía apagada. Un interruptor en Ajustes los quita | Versión propia de `add-native-bangs`, sin servidor | Igual: no consulta nada por internet mientras escribes | Igual |
 | `helium/core/noise/kiwi-ruido-graficos` | Ruido en lo que las páginas leen de WebGL y WebGPU, en los 2 perfiles. Ver la sección 3 | Propio, sobre el ruido de Helium | Mejora | Igual, salvo páginas que leen dibujos grandes en cada cuadro |
 | `helium/core/noise/kiwi-perfil-al-volver-a-encender` | Al apagar o encender el ruido, las pestañas abiertas se enteran enseguida de la regla de las llamadas (WebRTC) de Privacidad Kiwi (INFORME 10.106) | Propio, amplía `kiwi-perfil-privacidad` | Mejora | Igual |
@@ -68,7 +69,7 @@ El motor del ruido de Helium ya estaba completo en `proteccion-1`: imágenes, so
 | Voces instaladas | Todas, y delatan tus idiomas | Solo las de tu idioma principal |
 | Lista de idiomas | Completa | Solo el primero, como en Incógnito |
 | Medidas de textos y elementos | Exactas | Con un cambio de menos de 0.0004 %, distinto en cada sitio. Ver **Hasta dónde protege** |
-| Dirección real detrás de un proxy, en las llamadas (WebRTC) | Según tu ajuste | Nunca |
+| Dirección real detrás de un proxy, en las llamadas (WebRTC) | No, salvo que apagues **Proteger las llamadas cuando hay un proxy** | Nunca |
 
 **Cómo está cuidado**
 

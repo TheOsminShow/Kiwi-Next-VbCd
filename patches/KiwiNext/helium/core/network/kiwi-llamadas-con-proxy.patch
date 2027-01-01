@@ -1,0 +1,199 @@
+description: Kiwi NXT - las llamadas de los sitios (WebRTC) no usan el proxy del navegador, y con el puesto podian mostrar la direccion real. Ahora, si hay un proxy de chrome://proxy o de una extension, solo pasan por servidores. En Ajustes, Proteccion contra el rastreo, Avanzado, se puede apagar para quien no logre conectar sus llamadas: entonces vale lo elegido en "Lo que ven las llamadas", aunque una extension pida otra cosa. El perfil Privacidad Kiwi las protege siempre. Un proxy de la red Wi-Fi o una VPN no cuentan: el navegador no los ve aqui. Necesita helium/core/noise/kiwi-perfil-al-volver-a-encender y helium/core/network/kiwi-ech-opcional.
+author: Kiwi NXT
+
+---
+--- a/chrome/android/java/res/xml/kiwi_tracking_protection_preferences.xml
++++ b/chrome/android/java/res/xml/kiwi_tracking_protection_preferences.xml
+@@ -39,6 +39,11 @@
+     <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
+         android:key="kiwi_advanced"
+         android:title="@string/prefs_section_advanced" />
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_protect_calls_with_proxy"
++        android:title="@string/kiwi_protect_calls_with_proxy_title"
++        android:summary="@string/kiwi_protect_calls_with_proxy_summary"
++        android:persistent="false" />
+     <org.chromium.components.browser_ui.settings.ChromeBaseListPreference
+         android:key="kiwi_ech"
+         android:title="@string/kiwi_ech_title"
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/KiwiTrackingProtectionSettings.java
+@@ -37,6 +37,7 @@
+     @VisibleForTesting static final String PREF_NOISE = "helium_noise";
+     @VisibleForTesting static final String PREF_NOISE_PROFILE = "kiwi_noise_profile";
+     @VisibleForTesting static final String PREF_CALLS_ADDRESS = "kiwi_calls_address";
++    private static final String PREF_PROTECT_CALLS_WITH_PROXY = "kiwi_protect_calls_with_proxy";
+     private static final String PREF_SITE_TIME_ZONE = "kiwi_site_time_zone";
+     private static final String PREF_SPLIT_CLIENT_HELLO = "kiwi_split_client_hello";
+     private static final String PREF_CLEAN_LINKS = "kiwi_clean_links";
+@@ -69,6 +70,15 @@
+ 
+         initNoiseProfile();
+         initCallsAddress();
++        findPreference(PREF_PROTECT_CALLS_WITH_PROXY)
++                .setOnPreferenceChangeListener(
++                        (preference, newValue) -> {
++                            UserPrefs.get(getProfile())
++                                    .setBoolean(
++                                            Pref.KIWI_PROTECT_CALLS_WITH_PROXY,
++                                            (boolean) newValue);
++                            return true;
++                        });
+         initSiteTimeZone();
+ 
+         ChromeSwitchPreference splitClientHello =
+@@ -155,6 +165,14 @@
+         // The list puts the chosen title in %s.
+         calls.setSummary(
+                 callsByProfile ? getString(R.string.kiwi_calls_address_by_profile) : "%s");
++
++        ChromeSwitchPreference withProxy =
++                (ChromeSwitchPreference) findPreference(PREF_PROTECT_CALLS_WITH_PROXY);
++        withProxy.setEnabled(!callsByProfile);
++        withProxy.setChecked(
++                callsByProfile
++                        || UserPrefs.get(getProfile())
++                                .getBoolean(Pref.KIWI_PROTECT_CALLS_WITH_PROXY));
+     }
+ 
+     @VisibleForTesting
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -1655,6 +1655,7 @@
+   registry->RegisterBooleanPref(prefs::kEnableHyperlinkAuditing, false);
+   registry->RegisterBooleanPref(prefs::kHeliumNoiseEnabled, true);
+   registry->RegisterIntegerPref(prefs::kKiwiNoiseProfile, 0);
++  registry->RegisterBooleanPref(prefs::kKiwiProtectCallsWithProxy, true);
+   // Register user prefs for mapping SitePerProcess and IsolateOrigins in
+   // user policy in addition to the same named ones in Local State (which are
+   // used for mapping the command-line flags).
+--- a/chrome/browser/renderer_preferences_util.cc
++++ b/chrome/browser/renderer_preferences_util.cc
+@@ -26,6 +26,9 @@
+ #include "components/language/core/browser/language_prefs.h"
+ #include "components/language/core/browser/pref_names.h"
+ #include "components/prefs/pref_service.h"
++#include "components/proxy_config/proxy_config_dictionary.h"
++#include "components/proxy_config/proxy_config_pref_names.h"
++#include "components/proxy_config/proxy_prefs.h"
+ #include "components/universal_optout/features.h"
+ #include "components/universal_optout/prefs.h"
+ #include "content/public/browser/renderer_preferences_util.h"
+@@ -55,6 +58,34 @@
+ 
+ namespace {
+ 
++// Kiwi NXT: whether the browser or an extension has a proxy of its own. The one
++// of Android and a VPN are not here.
++bool HasOwnProxy(const PrefService* pref_service) {
++  ProxyConfigDictionary proxy(
++      pref_service->GetDict(proxy_config::prefs::kProxy).Clone());
++  ProxyPrefs::ProxyMode mode;
++  return !proxy.GetMode(&mode) || (mode != ProxyPrefs::MODE_DIRECT &&
++                                   mode != ProxyPrefs::MODE_SYSTEM);
++}
++
++// Kiwi NXT: what calls can see while there is a proxy. They don't use it, so
++// they would show the real address behind it.
++blink::mojom::WebRtcIpHandlingPolicy GetCallsPolicyWithProxy(
++    const PrefService* pref_service) {
++  if (pref_service->GetBoolean(prefs::kKiwiProtectCallsWithProxy)) {
++    return blink::mojom::WebRtcIpHandlingPolicy::kDisableNonProxiedUdp;
++  }
++  // The person turned the protection off in the advanced settings because the
++  // calls don't connect. An extension with a proxy also asks for it, so here
++  // only what was chosen in Settings counts.
++  const base::Value* chosen =
++      pref_service->GetUserPrefValue(prefs::kWebRTCIPHandlingPolicy);
++  if (!chosen || !chosen->is_string()) {
++    chosen = pref_service->GetDefaultPrefValue(prefs::kWebRTCIPHandlingPolicy);
++  }
++  return blink::ToWebRTCIPHandlingPolicy(chosen->GetString());
++}
++
+ // Parses a string |range| with a port range in the form "<min>-<max>".
+ // If |range| is not in the correct format or contains an invalid range, zero
+ // is written to |min_port| and |max_port|.
+@@ -173,6 +204,9 @@
+ 
+   prefs->webrtc_ip_handling_policy = blink::ToWebRTCIPHandlingPolicy(
+       pref_service->GetString(prefs::kWebRTCIPHandlingPolicy));
++  if (HasOwnProxy(pref_service)) {
++    prefs->webrtc_ip_handling_policy = GetCallsPolicyWithProxy(pref_service);
++  }
+   // Kiwi NXT: calls don't use the proxy of the browser, so a page could ask for
+   // the real address behind it. "Kiwi Privacy" doesn't let it.
+   if (helium_noise::IsKiwiNoiseProfileEnabled(profile)) {
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -1470,6 +1470,12 @@
+       <message name="IDS_KIWI_CALLS_ADDRESS_BY_PROFILE" desc="Shown in the setting of what calls can see, when the Kiwi Privacy noise profile decides it.">
+         Only through servers, because of the Kiwi Privacy profile
+       </message>
++      <message name="IDS_KIWI_PROTECT_CALLS_WITH_PROXY_TITLE" desc="Title of the switch that keeps the calls of websites from showing the real address while the browser uses a proxy.">
++        Protect calls when there is a proxy
++      </message>
++      <message name="IDS_KIWI_PROTECT_CALLS_WITH_PROXY_SUMMARY" desc="Explains the switch that keeps the calls of websites from showing the real address while the browser uses a proxy.">
++        If the browser or an extension uses a proxy, calls only go through servers, so websites can’t see your real address. Turn it off only if your calls won’t connect: websites will then be able to see your real address even with the proxy on.
++      </message>
+       <message name="IDS_KIWI_SITE_TIME_ZONE_TITLE" desc="Title of the setting to choose the time zone that websites see. [CHAR_LIMIT=40]">
+         Time zone that websites see
+       </message>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
+@@ -80,6 +80,8 @@
+ <translation id="3375729096805898432">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y la cantidad de núcleos del procesador que ven los sitios. Casi nunca lo notan.</translation>
+ <translation id="7806899670518435074">Privacidad Kiwi. También esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
+ <translation id="1887599683434456610">Solo a través de servidores, por el perfil Privacidad Kiwi</translation>
++<translation id="6552256915474684860">Proteger las llamadas cuando hay un proxy</translation>
++<translation id="8986751367906969131">Si el navegador o una extensión usa un proxy, las llamadas solo pasan por servidores, para que los sitios no vean tu dirección real. Apágalo solo si tus llamadas no conectan: los sitios podrán ver tu dirección real aunque el proxy esté puesto.</translation>
+ <translation id="6770672311104330904">Sugerencias de tu historial</translation>
+ <translation id="253057390130150587">La barra de direcciones muestra páginas que visitaste y búsquedas que hiciste. Salen de tu teléfono y no se envían a nadie.</translation>
+ <translation id="2538916127292280845">Sugerencias de tus favoritos</translation>
+--- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
++++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
+@@ -80,6 +80,8 @@
+ <translation id="3375729096805898432">Predeterminado (Helium). Cambia un poco las imágenes, el sonido y el número de núcleos del procesador que ven los sitios. Casi nunca lo notan.</translation>
+ <translation id="7806899670518435074">Privacidad Kiwi. También esconde el modelo del teléfono y de sus gráficos, la memoria, el tipo de conexión, las voces instaladas y tus otros idiomas. Las llamadas solo pasan por servidores. Algún sitio puede pedirte que demuestres que no eres un robot. Vuelve a cargar las páginas que ya estén abiertas.</translation>
+ <translation id="1887599683434456610">Solo a través de servidores, por el perfil Privacidad Kiwi</translation>
++<translation id="6552256915474684860">Proteger las llamadas cuando hay un proxy</translation>
++<translation id="8986751367906969131">Si el navegador o una extensión usa un proxy, las llamadas solo pasan por servidores, para que los sitios no vean tu dirección real. Apágalo solo si tus llamadas no conectan: los sitios podrán ver tu dirección real aunque el proxy esté puesto.</translation>
+ <translation id="6770672311104330904">Sugerencias de tu historial</translation>
+ <translation id="253057390130150587">La barra de direcciones muestra páginas que visitaste y búsquedas que hiciste. Salen de tu teléfono y no se envían a nadie.</translation>
+ <translation id="2538916127292280845">Sugerencias de tus marcadores</translation>
+--- a/chrome/browser/ui/prefs/pref_watcher.cc
++++ b/chrome/browser/ui/prefs/pref_watcher.cc
+@@ -26,6 +26,7 @@
+ #include "components/language/core/browser/pref_names.h"
+ #include "components/live_caption/pref_names.h"
+ #include "components/prefs/pref_change_registrar.h"
++#include "components/proxy_config/proxy_config_pref_names.h"
+ #include "components/universal_optout/prefs.h"
+ #include "content/public/browser/browser_context.h"
+ #include "extensions/buildflags/buildflags.h"
+@@ -154,6 +155,11 @@
+   // Kiwi NXT: it changes the policy above and the languages.
+   profile_pref_change_registrar_.Add(prefs::kKiwiNoiseProfile,
+                                      renderer_callback);
++  // Kiwi NXT: with a proxy, calls only go through servers.
++  profile_pref_change_registrar_.Add(proxy_config::prefs::kProxy,
++                                     renderer_callback);
++  profile_pref_change_registrar_.Add(prefs::kKiwiProtectCallsWithProxy,
++                                     renderer_callback);
+   profile_pref_change_registrar_.Add(prefs::kWebRTCIPHandlingUrl,
+                                      renderer_callback);
+   profile_pref_change_registrar_.Add(prefs::kWebRTCPostQuantumKeyAgreement,
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -3130,6 +3130,11 @@
+ // 1 is "Kiwi Privacy", which hides more about the phone.
+ inline constexpr char kKiwiNoiseProfile[] = "kiwi.noise.profile";
+ 
++// Kiwi NXT: whether calls only go through servers while the browser or an
++// extension uses a proxy.
++inline constexpr char kKiwiProtectCallsWithProxy[] =
++    "kiwi.calls.protect_with_proxy";
++
+ // Boolean indicating whether clearing window.name when the navigation is
+ // top-level, cross-site and swaps BrowsingContextGroup is allowed or not.
+ inline constexpr char kClearWindowNameForNewBrowsingContextGroup[] =
