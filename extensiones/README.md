@@ -7,7 +7,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 | Extensión | Versión | ID fijo | De dónde sale |
 |---|---|---|---|
 | Kiwi NXT DevKit | 0.2.7 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
-| Kiwi NXT Tienda | 0.2.6 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
+| Kiwi NXT Tienda | 0.2.7 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
 | Kiwi NXT Proxy | 0.0.5.2 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
@@ -22,7 +22,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 5. **Si ya tenías una con el mismo nombre** (por ejemplo, uBlock Origin instalado desde su `.zip`), se queda la tuya y no se agrega otra.
 6. Funcionan con el **Modo de desarrollador apagado**, igual que cualquier extensión que instales desde un `.zip` (como en Kiwi). Para volver a la regla de Chromium (extensiones .zip apagadas sin modo desarrollador): `chrome://flags/#kiwi-unpacked-require-developer-mode`.
 
-**uBlock Origin se actualiza solo en el repositorio.** El navegador no puede actualizar el código de uBlock Origin por su cuenta (va instalado desde un `.zip`, sin dirección de actualización), pero sus **listas de filtros sí se actualizan solas** en el teléfono, que es lo que importa para la protección. Para el código:
+**uBlock Origin se actualiza con cada Kiwi NXT nuevo.** Si no quieres esperar, [Kiwi NXT Tienda lo baja de GitHub](#ublock-origin-desde-github). El navegador no puede actualizar el código de uBlock Origin por su cuenta (va instalado desde un `.zip`, sin dirección de actualización), pero sus **listas de filtros sí se actualizan solas** en el teléfono, que es lo que importa para la protección. Para el código:
 1. Cada lunes, el flujo **Actualizar uBlock Origin** (Actions) revisa si salió una versión estable nueva (las de prueba, como `1.77.5rc4`, no cuentan).
 2. Si salió, baja `uBlock0_<versión>.chromium.zip` de [sus releases](https://github.com/gorhill/uBlock/releases), revisa que sea uBlock Origin MV2 con la versión correcta, regenera el parche y abre un pull request. Tú solo lo revisas y lo unes.
 3. Compilas como siempre. Quien ya tenga Kiwi NXT recibe el uBlock Origin nuevo al instalar el APK encima, con sus filtros y ajustes.
@@ -64,7 +64,21 @@ Pone un botón **Añadir a Kiwi NXT** en las tiendas de Chrome, Edge y Opera. El
 2. Sale tu lista con la versión que tienes y la que hay en su tienda. Primero van las que se pueden actualizar.
 3. Toca **Actualizar**: se abre su ficha. Ahí toca **Añadir a Kiwi NXT** y confirma.
 
-El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se le pregunta solo por las extensiones que vinieron de ella, sin decirle qué versión tienes. Cada tienda usa sus propios ID, por eso no se compara una extensión de Chrome con la de Edge. Las que pusiste a mano (un `.zip`, por ejemplo) salen en la lista, pero hay que revisarlas donde las bajaste. Las cinco incluidas se actualizan con Kiwi NXT.
+El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se le pregunta solo por las extensiones que vinieron de ella, sin decirle qué versión tienes. Cada tienda usa sus propios ID, por eso no se compara una extensión de Chrome con la de Edge. Las que pusiste a mano (un `.zip`, por ejemplo) salen en la lista, pero hay que revisarlas donde las bajaste. Las cinco incluidas se actualizan con Kiwi NXT, y uBlock Origin también desde GitHub.
+
+### uBlock Origin desde GitHub
+
+1. Toca **Buscar actualizaciones**. uBlock Origin sale de primero, con la versión que tienes y la última estable de [su autor](https://github.com/gorhill/uBlock/releases).
+2. Toca **Actualizar**. La Tienda baja el `.zip` oficial, revisa que sea el que publicó su autor, lo prepara y lo guarda en tus descargas.
+3. Toca **Abrir Extensiones**, luego **+ .crx / .zip**, y elige ese archivo.
+4. Sale una advertencia de que reemplaza a uBlock Origin. Con ese archivo es normal: confirma. Tus filtros y ajustes se conservan.
+
+**Versiones preliminares:** marca **Ver versiones preliminares**. Son de prueba: pueden fallar o dejar pasar anuncios. Si tienes una y quitas la marca, la Tienda ofrece **volver a la estable**.
+
+- **No uses el `.zip` de GitHub sin preparar:** entra como otra extensión, sin tus filtros y sin las 2 mejoras de Kiwi NXT. La Tienda se las pone, junto con la identidad del incluido.
+- **Si una mejora no entra en la versión nueva**, lo dice antes de guardar el archivo y tú decides.
+- **El navegador respeta la que pusiste:** solo la cambia cuando trae una más nueva.
+- Las piezas están en `kiwi-tienda/ublock.json`. Lo genera `07-extensiones-incluidas.py` con lo mismo que lleva el incluido: no se edita a mano.
 
 **Si una tienda numera las versiones de otra forma:** algunas usan la fecha. uBlock Origin 1.78.0 sale en Edge como 2026.1220.78.0, que siempre parece mayor.
 
@@ -87,9 +101,9 @@ El navegador no revisa nada por su cuenta. Al tocar el botón, a cada tienda se 
 - **Lo que instales así no se actualiza solo.** Usa **Buscar actualizaciones** de vez en cuando.
 - No todas las extensiones de escritorio funcionan en un teléfono.
 - **La tienda de Edge** manda a los teléfonos a bajar la app de Edge. Para poder verla, la extensión pide esa página como si fuera una computadora. Solo ahí: en los demás sitios no cambia nada.
-- No guarda datos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones cuando tocas **Buscar actualizaciones**. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
+- No guarda datos tuyos. Solo pregunta a la tienda de la ficha que tengas abierta, o a las tiendas de tus extensiones y a GitHub cuando tocas **Buscar actualizaciones**. Solo recuerda el tema y si quieres ver preliminares. Para armar esa lista usa el permiso de ver las extensiones instaladas, y la lista no sale del teléfono.
 
-**Pruebas** (`pruebas/devkit/tienda.js`, 48 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas.
+**Pruebas** (`pruebas/devkit/tienda.js`, 48 comprobaciones con tiendas simuladas): las tres tiendas, cambiar de ficha sin recargar, tienda caída, extensión que no se entrega, crx4chrome, la barra en una página más ancha que el teléfono y buscar actualizaciones. A mano, contra las tiendas reales y en Chromium de escritorio: uBlock Origin desde Edge y Opera, y uBlock Origin Lite desde Chrome. **Buscar actualizaciones** también se probó contra las tres tiendas reales, con versiones viejas simuladas. Lo de uBlock Origin va aparte (`pruebas/devkit/tienda-ublock.js`, 26 comprobaciones).
 
 ## Kiwi NXT Proxy (`kiwi-proxy.zip`)
 
@@ -345,6 +359,6 @@ cd extensiones/kiwi-devkit && rm -f ../kiwi-devkit.zip && zip -q -r -X ../kiwi-d
 
 Con la Tienda y con Kiwi NXT Proxy se hace lo mismo. El navegador usa la carpeta, así que un `.zip` viejo no da error y es fácil olvidarlo:
 ```bash
-cd extensiones/kiwi-tienda && rm -f ../kiwi-tienda.zip && zip -q -r -X ../kiwi-tienda.zip manifest.json *.js *.html *.css iconos
+cd extensiones/kiwi-tienda && rm -f ../kiwi-tienda.zip && zip -q -r -X ../kiwi-tienda.zip *.json *.js *.html *.css iconos
 cd ../kiwi-proxy && rm -f ../kiwi-proxy.zip && zip -q -r -X ../kiwi-proxy.zip manifest.json *.js *.html *.css iconos
 ```

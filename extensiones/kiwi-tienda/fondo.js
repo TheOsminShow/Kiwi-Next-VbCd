@@ -97,6 +97,27 @@ const INCLUIDAS = [
   'daaabidocimgmoahfgmiekilfmenicke', // Tamper Dev
   'bncimfmgabhhplnbdohifclfceoimpjo', // uBlock Origin
 ];
+const UBLOCK = 'bncimfmgabhhplnbdohifclfceoimpjo';
+
+// Las versiones de uBlock Origin en el GitHub de su autor. Las preliminares llevan letras: la 1.78.3b5
+// es la 1.78.3.5 en su manifest, y la 1.77.5rc4, la 1.77.5.104. También cuenta la que el autor marca como tal.
+const GITHUB_UBLOCK = 'https://api.github.com/repos/gorhill/uBlock/releases?per_page=30';
+async function ublockEnGitHub() {
+  const respuesta = await pedir(GITHUB_UBLOCK);
+  if (!respuesta.ok) throw new Error(`GitHub contestó ${respuesta.status}`);
+  const hay = { estable: null, preliminar: null };
+  for (const { tag_name: nombre, prerelease, draft, assets } of await respuesta.json()) {
+    const [, base, letras, numero] = /^(\d+\.\d+\.\d+)(?:(b|rc)(\d+))?$/.exec(nombre) || [];
+    const archivo = (assets || []).find((a) => a.name === `uBlock0_${nombre}.chromium.zip`);
+    if (!base || draft || !archivo?.digest) continue; // sin huella no se podría revisar
+    const version = letras ? `${base}.${(letras === 'rc' ? 100 : 0) + Number(numero)}` : base;
+    const cual = letras || prerelease ? 'preliminar' : 'estable';
+    if (!hay[cual] || esMayor(version, hay[cual].version)) hay[cual] = { nombre, version, huella: archivo.digest };
+  }
+  if (!hay.estable) throw new Error('GitHub no trae una versión estable');
+  return hay;
+}
+
 // De qué tienda vino, según la dirección de actualización que trae cada extensión.
 const ORIGEN = { 'clients2.google.com': 'chrome', 'edge.microsoft.com': 'edge', 'extension-updates.opera.com': 'opera' };
 const FICHA = { chrome: 'https://chromewebstore.google.com/detail/', edge: 'https://microsoftedge.microsoft.com/addons/detail/' };
@@ -143,6 +164,10 @@ function decidir(instalada, hay) {
 async function comparar(instalada, deKiwi) {
   const { id, name, updateUrl } = instalada;
   const datos = { nombre: name, tiene: soloNumeros(instalada.versionName) || instalada.version };
+  if (id === UBLOCK) {
+    const mia = { ...datos, tiene: instalada.version, estado: 'ublock' };
+    return ublockEnGitHub().then((hay) => ({ ...mia, hay }), (error) => ({ ...mia, detalle: String(error) }));
+  }
   if (INCLUIDAS.includes(id)) return { ...datos, estado: 'incluida' };
   const tienda = ORIGEN[URL.parse(updateUrl || '')?.hostname];
   if (!tienda) return { ...datos, estado: 'a-mano' };
@@ -164,7 +189,7 @@ async function comparar(instalada, deKiwi) {
 
 async function buscarActualizaciones() {
   const instaladas = (await chrome.management.getAll()).filter((e) => ['extension', 'theme'].includes(e.type));
-  const deKiwi = new Map(instaladas.filter((e) => e.enabled && INCLUIDAS.includes(e.id)).map((e) => [e.name, e.version]));
+  const deKiwi = new Map(instaladas.filter((e) => e.enabled && INCLUIDAS.includes(e.id)).map((e) => [e.name.replace(/ development build$/, ''), e.version]));
   return Promise.all(instaladas.map((e) => comparar(e, deKiwi)));
 }
 

@@ -71,6 +71,7 @@ Al 31 de diciembre de 2026:
 - **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas (INFORME 10.95).
 - **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir, menos las 22 del punto que sigue.
 - **En `claude/aportes`, sin publicar:** Kiwi NXT Proxy 0.0.5.2, con las 2 fallas bajas del Proxy corregidas (INFORME 10.99), y Kiwi NXT DevKit 0.2.7, con las 4 del DevKit (INFORME 10.100). También las 4 de `chrome://proxy` (INFORME 10.101), las 3 de **Descargar con otra app** (INFORME 10.102) las 3 de borrar datos y pestañas al salir (INFORME 10.103) y 6 de instalar y manejar extensiones (INFORME 10.104), en parches del navegador: llegan con el siguiente APK.
+- **uBlock Origin desde GitHub** (Kiwi NXT Tienda 0.2.7, INFORME 10.105, en `claude/aportes`): la Tienda baja la última estable, y las preliminares si se activan, con su advertencia. Falta probarlo en un teléfono.
 
 Lo que trae:
 

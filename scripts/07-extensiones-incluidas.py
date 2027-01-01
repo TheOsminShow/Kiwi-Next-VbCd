@@ -12,6 +12,8 @@ Lee extensiones/incluidas.json. Por cada extension:
   6. La empaca en .zip y la guarda en base64 en
      patches/KiwiNext/kiwi-extensiones-incluidas-datos.patch, que crea
      chrome/browser/extensions/kiwi_extensiones_incluidas_datos.cc.
+Tambien escribe extensiones/kiwi-tienda/ublock.json: lo que la Tienda le pone a un uBlock
+Origin bajado de GitHub (la misma key, los mismos cambios y el mismo aviso).
 El codigo que las instala esta en kiwi-extensiones-incluidas.patch.
 
 Uso:
@@ -39,6 +41,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXT = os.path.join(RAIZ, 'extensiones')
 PARCHE = os.path.join(RAIZ, 'patches', 'KiwiNext', 'kiwi-extensiones-incluidas-datos.patch')
 DESTINO = 'chrome/browser/extensions/kiwi_extensiones_incluidas_datos.cc'
+UBLOCK_EN_TIENDA = os.path.join(EXT, 'kiwi-tienda', 'ublock.json')
 ANCHO = 72  # caracteres de base64 por linea del .cc (cabe en 80 columnas)
 FECHA = (1980, 1, 1, 0, 0, 0)  # fija: el zip sale igual cada vez
 
@@ -129,6 +132,18 @@ def huella_de_cambios(conf):
     for parche in conf['cambios']:
         h.update(open(os.path.join(EXT, 'cambios', parche), 'rb').read())
     return h.hexdigest()[:12]
+
+
+def ublock_para_la_tienda(conf):
+    u = next(c for c in conf['extensiones'] if c['nombre'] == 'uBlock Origin')
+    leer = lambda *ruta: open(os.path.join(EXT, *ruta), encoding='utf-8', newline='').read()
+    return json.dumps({
+        '_leeme': 'Generado por scripts/07-extensiones-incluidas.py: no editar a mano.',
+        'key': u['key'],
+        'permisos': u.get('permisos', []),
+        'cambios': {c: leer('cambios', c) for c in u.get('cambios', [])},
+        'agregar': {d: leer(o) for d, o in u.get('agregar', {}).items()},
+    }, ensure_ascii=False, indent=2) + '\n'
 
 
 def preparar(conf):
@@ -271,6 +286,11 @@ def leer_parche_actual():
 def main():
     args = sys.argv[1:]
     conf = json.load(open(os.path.join(EXT, 'incluidas.json'), encoding='utf-8'))
+    para_tienda = ublock_para_la_tienda(conf)
+    tienda_al_dia = os.path.exists(UBLOCK_EN_TIENDA) and open(UBLOCK_EN_TIENDA, encoding='utf-8', newline='').read() == para_tienda
+    if not tienda_al_dia and not args:
+        open(UBLOCK_EN_TIENDA, 'w', encoding='utf-8', newline='').write(para_tienda)
+        print('Escrito ' + os.path.relpath(UBLOCK_EN_TIENDA, RAIZ) + ': rehaz tambien kiwi-tienda.zip')
     extensiones = [preparar(c) for c in conf['extensiones']]
     ids = [e['id'] for e in extensiones]
     if len(set(ids)) != len(ids):
@@ -286,6 +306,8 @@ def main():
         if actual is None:
             fallar('falta ' + os.path.relpath(PARCHE, RAIZ))
         problemas = []
+        if not tienda_al_dia:
+            problemas.append('kiwi-tienda/ublock.json no tiene los cambios de uBlock Origin de hoy')
         if sorted(actual) != sorted(ids):
             problemas.append('la lista de extensiones cambio')
         for e in extensiones:

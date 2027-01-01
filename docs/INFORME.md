@@ -2884,3 +2884,40 @@ Es el sexto grupo de las fallas bajas de 10.95. De las 7, se corrigieron 6.
 4. Abrir el DevKit y Tamper Dev: no sale el aviso de depuración.
 5. Ajustes de Android > Aplicaciones > Kiwi NXT > Almacenamiento > administrar espacio: no está el botón de extensiones, y la pantalla abre bien.
 6. Abrir la ventana de varias extensiones: se ven igual que antes.
+
+### 10.105 uBlock Origin desde GitHub, con preliminares (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`. Va en Kiwi NXT Tienda 0.2.7 y llega con un APK nuevo.
+
+Osmin pidió poder actualizar uBlock Origin desde su GitHub, y bajar las versiones preliminares con una advertencia. Antes la Tienda solo decía que viene con el navegador.
+
+**Cómo quedó:** **Buscar actualizaciones** mira el GitHub de su autor. Si hay una estable más nueva, sale **Actualizar**. Las preliminares están apagadas, y al marcarlas se lee que son de prueba y pueden fallar. La Tienda baja el `.zip`, lo prepara y lo guarda. Se instala con **+ .crx / .zip**. Los pasos están en `extensiones/README.md`.
+
+**Por qué hay que prepararlo:** el `.zip` de GitHub entra como otra extensión, sin los filtros de la persona ni las 2 mejoras de Kiwi NXT. La Tienda le pone la identidad del incluido, las 2 mejoras, su permiso y el aviso de licencia.
+
+**Decisiones:**
+
+- **No se instala sola.** El navegador pregunta siempre (10.104), y esa advertencia de reemplazo es normal con este archivo. La Tienda lo explica.
+- **Si una mejora no entra** en la versión nueva, avisa antes de guardar. uBlock funciona sin ella.
+- **Revisa la huella** SHA-256 que publica GitHub, el nombre y la versión. Si algo no coincide, no guarda nada.
+- **Se agregó volver a la estable**, para quien pruebe una preliminar y no le guste.
+- **Permisos nuevos de la Tienda:** `github.com`, `api.github.com` y `release-assets.githubusercontent.com`, que es donde GitHub guarda los archivos. Solo los usa al tocar los botones.
+
+**Qué se probó:**
+
+- **`devkit/tienda-ublock.js` (nueva), 26 comprobaciones**, con un GitHub simulado y el `.zip` de verdad. Con la versión incluida salen los mismos 671 archivos que arma el navegador. El manifest lleva lo mismo, con unas líneas en otro orden.
+- **Contra el GitHub real**, en Chromium de escritorio: leyó las versiones (estable 1.78.2 y preliminar 1.78.3b5), bajó la preliminar y rechazó una huella equivocada.
+- **La 1.78.3b5 real, ya preparada**, pasa las 13 comprobaciones de `ublock-navegador` en Chrome 138. Las 2 mejoras entran.
+- También pasan `devkit` completo, `ublock`, `ublock-navegador`, `extensiones` e `instalar-extensiones` (686 comprobaciones), `shellcheck`, los enlaces y `06-probar-version.sh` con el rodeo de 10.96.
+- `publicar` no se corrió (falta `apksigner`): este cambio no la toca.
+
+**Qué falló en el camino:** `tienda.js` esperaba la lista sin GitHub y se puso al día.
+
+**Límites:** no se probó en Kiwi NXT ni en un teléfono. GitHub limita cuántas veces se le pregunta por hora desde una misma red: si se pasa, la Tienda dice que no contestó.
+
+**Qué probar en el teléfono:**
+
+1. Marcar **Ver versiones preliminares**, bajar una e instalarla con **+ .crx / .zip**: sale la advertencia, y al aceptar siguen tus filtros.
+2. Cerrar y abrir el navegador: sigue la preliminar.
+3. Quitar la marca, **Volver a la** estable e instalarla.
+4. Que **Abrir Extensiones** abra la página.

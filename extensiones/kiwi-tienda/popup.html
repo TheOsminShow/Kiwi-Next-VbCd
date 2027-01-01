@@ -16,7 +16,7 @@
   <a href="https://addons.opera.com/extensions/" target="_blank">Opera Addons</a>
   <h2>Actualizaciones</h2>
   <button id="actualizaciones" class="primario" type="button">Buscar actualizaciones</button>
-  <p id="resumen" role="status">Nada se actualiza solo. Al tocar el botón se le pregunta su versión a la tienda de donde vino cada extensión.</p>
+  <p id="resumen" role="status">Nada se actualiza solo. Al tocar el botón se le pregunta su versión a la tienda de donde vino cada extensión, y a GitHub la de uBlock Origin.</p>
   <ul id="lista"></ul>
   <h2>Tema</h2>
   <div class="selector-tema" role="radiogroup" aria-label="Tema">
@@ -24,6 +24,6 @@
     <button type="button" role="radio" data-tema-opcion="claro" aria-checked="false">Claro</button>
     <button type="button" role="radio" data-tema-opcion="oscuro" aria-checked="false">Oscuro</button>
   </div>
-  <script src="popup.js"></script>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>
