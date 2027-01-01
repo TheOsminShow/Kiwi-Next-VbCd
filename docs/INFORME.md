@@ -2756,3 +2756,42 @@ Todo va en un parche nuevo, `kiwi-proxy-pagina-sin-errores-callados`. El de la b
 - `publicar` no se corrió: aquí falta `apksigner`, y este cambio no lo toca.
 
 **Qué probar en el teléfono:** escribir en `chrome://proxy` una lista mala y ver el error, poner `socks5://` con un proxy de verdad, y poner una cadena, cerrar la página y volver a abrirla.
+
+### 10.102 Descargar con otra app: el proxy, las cookies y lo que va sin cifrar (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue. Es un cambio del navegador: llega con un APK nuevo.
+
+Es el cuarto grupo de las fallas bajas de 10.95. Las 3 existían en el código, y la de los archivos sin cifrar era más amplia de lo que decía el informe. Solo afectan a quien enciende la opción, que viene apagada.
+
+| Antes | Ahora |
+|---|---|
+| El archivo iba a la otra app aunque hubiera un proxy en el navegador, y esa app no lo usa | Con un proxy puesto, por una extensión o en `chrome://proxy`, se baja en Kiwi NXT |
+| Las cookies iban a cualquier app con el nombre de la elegida | Solo si la firma es la misma que tenía al encender las cookies. Si cambia, se apagan |
+| Solo se quedaba un archivo `http` si lo pedía una página `https` | Se queda todo lo que va sin cifrar en algún paso, y lo que pide una página `http` |
+
+**Interruptor nuevo, pedido por Osmin:** Ajustes > Descargas > **Preguntar si hay un proxy encendido**, apagado de fábrica. Su texto dice que el proxy del navegador no protege la IP en la app de descargas. Encendido, cada archivo muestra un aviso con 2 botones, **Descargar aquí** y **Enviar a la app**. El aviso sale también después de elegir la app en la lista.
+
+**Lo que se pierde:**
+
+- Con un proxy puesto, aunque sea solo para algunos sitios, la otra app no recibe archivos sin ese interruptor.
+- Los archivos de sitios `http`, o de un servidor de casa sin `https`, se bajan siempre en Kiwi NXT.
+- Quien ya mandaba cookies tiene que encenderlo otra vez, porque no había firma guardada. También si la app cambia de llave de firma, que es raro.
+
+**Lo que no cambia:** una VPN del teléfono y el proxy del wifi de Android no cuentan como proxy del navegador.
+
+**Qué se probó:**
+
+- **`otra-app` (nueva), 62 comprobaciones:** compila el código real del parche, el de C++ y el de Java, con piezas simuladas. Con el parche de antes fallan 29. Con el nuevo pasan todas.
+- El Java también compila contra las clases reales de Android 14. Las funciones de Chromium que usa se compararon con las de la 159.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 93 de Kiwi NXT entran en la 159. También pasan `shellcheck` sin avisos, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones` y `pagina-proxy`.
+
+**Qué falló en el camino:** los textos y las claves nuevas quedaron junto a líneas que otros parches usan para ubicarse, y 18 dejaron de entrar. Se movieron. Las 2 claves nuevas están lejos de las demás de Kiwi en `ChromePreferenceKeys.java` por eso.
+
+**Límites:** no se compiló el navegador, no se vio la pantalla de Ajustes dibujada y no se pasó un archivo a una app de verdad. `publicar` no se corrió, porque aquí falta `apksigner`.
+
+**Qué probar en el teléfono:**
+
+1. Con el Proxy conectado, bajar un archivo: debe bajarse en Kiwi NXT.
+2. Encender **Preguntar si hay un proxy encendido** y repetir: debe salir el aviso. Probar los 2 botones.
+3. Apagar el Proxy y repetir: debe ir a la app, sin preguntar.
+4. Encender las cookies, salir de Ajustes y volver: deben seguir encendidas.

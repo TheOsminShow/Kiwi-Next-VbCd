@@ -106,7 +106,7 @@ De las 18 funciones que quedaban por portar: **10 se añaden** (🔧 2027), **3 
 | Cerrar todas las pestañas al salir | ✅ por probar en el Note 9 | La base ya lo trae (de Cromite) en Ajustes > Privacidad y seguridad. `kiwi-cerrar-pestanas-al-salir` corrige que también borrara las pestañas al cambiar de tema, y pone los textos en español |
 | Cerrar el navegador al cerrar la última pestaña | ⛔ descartada | Descartada para 2027: preferencia menor. Kiwi |
 | Preferir apps nativas (Maps, YouTube...) | ⛔ descartada | Descartada para 2027. Kiwi: `open_in_external_app` |
-| Gestor de descargas externo (ADM) | ✅ por probar en teléfonos | Ajustes > Descargas > "Descargar con otra app" (`kiwi-usar-otra-app-para-descargar`). Apagado por defecto. Kiwi: `enable_external_download_manager` |
+| Gestor de descargas externo (ADM) | ✅ por probar en teléfonos | Ajustes > Descargas > "Descargar con otra app" (`kiwi-usar-otra-app-para-descargar`). Apagado por defecto. Con un proxy en el navegador baja aquí, o pregunta si lo enciendes (INFORME 10.102). Kiwi: `enable_external_download_manager` |
 | Traducir | ❓ | ungoogled-chromium lo maneja con un interruptor; confirmar si funciona |
 
 ## 6. No se porta

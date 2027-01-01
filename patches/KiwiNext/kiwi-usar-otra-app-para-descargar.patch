@@ -1,4 +1,4 @@
-description: Kiwi NXT - interruptor "Descargar con otra app" en Ajustes > Descargas, desactivado de fabrica. Con el, los archivos que pides van al gestor de descargas instalado que elijas, o pregunta cada vez, con "Este navegador" como primera opcion. Solo pasan archivos http y https que pidio la persona: nunca los de Incognito, ni los que una pagina baja por su cuenta, ni las extensiones, ni los que Chromium advierte por ir sin cifrar. Las cookies del sitio solo se envian con otro interruptor, tambien desactivado, a una app fija, y se apaga al cambiar de app. Si la app no abre, el archivo se baja aqui. Adaptado de BareExternalDownload de Bare Browser 2.3.0 (https://github.com/BareBrowser/bare-browser), licencia BSD de 3 clausulas, Copyright (c) 2026, Bare contributors; el texto de la licencia va dentro de los archivos
+description: Kiwi NXT - interruptor "Descargar con otra app" en Ajustes > Descargas, desactivado de fabrica. Con el, los archivos que pides van al gestor de descargas instalado que elijas, o pregunta cada vez, con "Este navegador" como primera opcion. Solo pasan archivos http y https que pidio la persona: nunca los de Incognito, ni los que una pagina baja por su cuenta, ni las extensiones, ni los que en algun paso van sin cifrar o los pide una pagina sin cifrar. Con un proxy en el navegador los archivos se bajan aqui, porque la otra app no lo usa y mostraria la IP real; otro interruptor, desactivado, hace que pregunte y lo advierta con cada archivo. Las cookies del sitio solo se envian con otro interruptor, tambien desactivado, a una app fija con la misma firma que tenia al activarlo, y se apaga al cambiar de app. Si la app no abre, el archivo se baja aqui. Adaptado de BareExternalDownload de Bare Browser 2.3.0 (https://github.com/BareBrowser/bare-browser), licencia BSD de 3 clausulas, Copyright (c) 2026, Bare contributors; el texto de la licencia va dentro de los archivos
 author: Kiwi NXT
 
 ---
@@ -13,6 +13,14 @@ author: Kiwi NXT
        "android/new_navigation_observer.cc",
        "android/open_download_dialog_bridge.cc",
        "android/open_download_dialog_bridge_delegate.cc",
+@@ -276,6 +278,7 @@
+       "//chrome/browser/permissions",
+       "//chrome/browser/ui/android/pdf:pdf_jni_headers",
+       "//chrome/browser/ui/android/tab_model",
++      "//components/proxy_config",
+       "//components/safe_browsing/android:safe_browsing_api_handler",
+       "//ui/android",
+     ]
 --- a/chrome/browser/download/android/BUILD.gn
 +++ b/chrome/browser/download/android/BUILD.gn
 @@ -64,6 +64,7 @@
@@ -41,7 +49,7 @@ author: Kiwi NXT
      "java/src/org/chromium/chrome/browser/download/StringUtils.java",
 --- a/chrome/browser/download/android/java/res/xml/download_preferences.xml
 +++ b/chrome/browser/download/android/java/res/xml/download_preferences.xml
-@@ -22,4 +22,23 @@
+@@ -22,4 +22,29 @@
          android:key="auto_open_pdf_enabled"
          android:title="@string/auto_open_pdf_enabled_title"
          android:summaryOff="@string/text_off"/>
@@ -60,6 +68,12 @@ author: Kiwi NXT
 +        android:persistent="false" />
 +
 +    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="kiwi_download_app_proxy_ask"
++        android:title="@string/kiwi_download_app_proxy_ask_title"
++        android:summary="@string/kiwi_download_app_proxy_ask_summary"
++        android:persistent="false" />
++
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
 +        android:key="kiwi_download_app_cookies"
 +        android:title="@string/kiwi_download_app_cookies_title"
 +        android:summary="@string/kiwi_download_app_cookies_summary"
@@ -67,7 +81,7 @@ author: Kiwi NXT
  </PreferenceScreen>
 --- /dev/null
 +++ b/chrome/browser/download/android/java/src/org/chromium/chrome/browser/download/KiwiExternalDownload.java
-@@ -0,0 +1,362 @@
+@@ -0,0 +1,453 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -131,6 +145,7 @@ author: Kiwi NXT
 +import org.chromium.base.Callback;
 +import org.chromium.base.ContextUtils;
 +import org.chromium.base.Log;
++import org.chromium.base.PackageUtils;
 +import org.chromium.build.annotations.NullMarked;
 +import org.chromium.build.annotations.Nullable;
 +import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
@@ -186,21 +201,27 @@ author: Kiwi NXT
 +        private final String mUserAgent;
 +        private final String mCookie;
 +        private final String mFileName;
++        private final boolean mHasProxy;
 +
-+        /** Everything but the address may be empty. */
++        /**
++         * Every text but the address may be empty. `hasProxy` is whether the browser uses a proxy,
++         * which the other app will not use.
++         */
 +        public Request(
 +                String url,
 +                String mimeType,
 +                String referrer,
 +                String userAgent,
 +                String cookie,
-+                String fileName) {
++                String fileName,
++                boolean hasProxy) {
 +            mUrl = url;
 +            mMimeType = mimeType;
 +            mReferrer = referrer;
 +            mUserAgent = userAgent;
 +            mCookie = cookie;
 +            mFileName = fileName;
++            mHasProxy = hasProxy;
 +        }
 +    }
 +
@@ -212,13 +233,52 @@ author: Kiwi NXT
 +    }
 +
 +    /**
++     * Whether to ask, for each file, if it may go to another app while the browser uses a proxy. That
++     * app does not use the proxy, so the website sees the real address of the user. When it is off,
++     * the browser downloads those files.
++     */
++    public static boolean asksWithProxy() {
++        return KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_PROXY_ASK);
++    }
++
++    /**
 +     * Whether the app also gets the cookies of the file's website. Only one that the user chose in
-+     * Settings: a list of apps is too easy to tap by mistake.
++     * Settings: a list of apps is too easy to tap by mistake. And only while it is signed by whoever
++     * signed it when the user trusted it: after removing it, anyone can make an app with its name.
 +     */
 +    @CalledByNative
 +    public static boolean sendsCookies() {
-+        return KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_COOKIES)
-+                && !getChosenApp().isEmpty();
++        String chosen = getChosenApp();
++        if (chosen.isEmpty()
++                || !KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_COOKIES)) {
++            return false;
++        }
++        String signer = getSigner(chosen);
++        // The app is not here now, so there is nobody to send them to.
++        if (signer.isEmpty()) return false;
++        String trusted =
++                ChromeSharedPreferences.getInstance()
++                        .readString(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_SIGNER, "");
++        if (signer.equals(trusted)) return true;
++        setSendsCookies(false);
++        return false;
++    }
++
++    /** Turns the cookies on for the chosen app, as it is signed now, or off. */
++    public static void setSendsCookies(boolean isOn) {
++        String signer = isOn ? getSigner(getChosenApp()) : "";
++        ChromeSharedPreferences.getInstance()
++                .writeString(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_SIGNER, signer);
++        KiwiPreferences.setEnabled(
++                ChromePreferenceKeys.KIWI_DOWNLOAD_APP_COOKIES, !signer.isEmpty());
++    }
++
++    /** Who signed an app, or an empty text if Android does not say. */
++    private static String getSigner(String component) {
++        ComponentName name = ComponentName.unflattenFromString(component);
++        if (name == null) return "";
++        String signer = PackageUtils.computeCertSignatureSha256ForPackage(name.getPackageName());
++        return signer == null ? "" : signer;
 +    }
 +
 +    /** The chosen app, as a flattened component, or an empty text to ask every time. */
@@ -244,11 +304,16 @@ author: Kiwi NXT
 +     */
 +    @CalledByNative
 +    public static boolean canSend(
-+            @JniType("std::string") String url, @JniType("std::string") String mimeType) {
-+        if (!isEnabled()) return false;
++            @JniType("std::string") String url,
++            @JniType("std::string") String mimeType,
++            boolean hasProxy) {
++        if (!isEnabled() || (hasProxy && !asksWithProxy())) return false;
 +        List<App> apps = findApps(ContextUtils.getApplicationContext(), url, mimeType);
 +        String chosen = getChosenApp();
-+        if (!chosen.isEmpty()) return findApp(apps, chosen) != null;
++        if (!chosen.isEmpty()) {
++            if (findApp(apps, chosen) == null) return false;
++            if (!hasProxy) return true;
++        }
 +        // Asking needs a screen to ask on.
 +        return !apps.isEmpty() && getActivity() != null;
 +    }
@@ -261,8 +326,11 @@ author: Kiwi NXT
 +            @JniType("std::string") String userAgent,
 +            @JniType("std::string") String cookie,
 +            @JniType("std::u16string") String fileName,
++            boolean hasProxy,
 +            Callback<Boolean> onDone) {
-+        send(new Request(url, mimeType, referrer, userAgent, cookie, fileName), onDone);
++        send(
++                new Request(url, mimeType, referrer, userAgent, cookie, fileName, hasProxy),
++                onDone);
 +    }
 +
 +    /**
@@ -272,6 +340,10 @@ author: Kiwi NXT
 +     * @param onDone Gets whether the browser has to download the file after all.
 +     */
 +    public static void send(Request request, Callback<Boolean> onDone) {
++        if (request.mHasProxy && !asksWithProxy()) {
++            onDone.onResult(true);
++            return;
++        }
 +        Context context = ContextUtils.getApplicationContext();
 +        List<App> apps = findApps(context, request.mUrl, request.mMimeType);
 +        String chosen = getChosenApp();
@@ -280,7 +352,7 @@ author: Kiwi NXT
 +            if (app == null) {
 +                onDone.onResult(true);
 +            } else {
-+                sendTo(context, app, request, onDone);
++                warnAndSendTo(context, app, request, onDone);
 +            }
 +            return;
 +        }
@@ -379,10 +451,41 @@ author: Kiwi NXT
 +                            if (which == 0) {
 +                                onDone.onResult(true);
 +                            } else {
-+                                sendTo(activity, apps.get(which - 1), request, onDone);
++                                warnAndSendTo(
++                                        activity, apps.get(which - 1), request, onDone);
 +                            }
 +                        })
 +                .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.cancel())
++                .setOnCancelListener((dialog) -> onDone.onResult(false))
++                .show();
++    }
++
++    /**
++     * With a proxy, nothing reaches the app until the user reads that it will not use it. The button
++     * that stands out is the one that keeps the address hidden.
++     */
++    private static void warnAndSendTo(
++            Context context, App app, Request request, Callback<Boolean> onDone) {
++        if (!request.mHasProxy) {
++            sendTo(context, app, request, onDone);
++            return;
++        }
++        Activity activity = getActivity();
++        if (activity == null) {
++            onDone.onResult(true);
++            return;
++        }
++        new AlertDialog.Builder(activity, R.style.ThemeOverlay_BrowserUI_AlertDialog)
++                .setTitle(R.string.kiwi_download_app_proxy_warning_title)
++                .setMessage(
++                        activity.getString(
++                                R.string.kiwi_download_app_proxy_warning, app.label.toString()))
++                .setPositiveButton(
++                        R.string.kiwi_download_app_proxy_here,
++                        (dialog, which) -> onDone.onResult(true))
++                .setNegativeButton(
++                        R.string.kiwi_download_app_proxy_send,
++                        (dialog, which) -> sendTo(activity, app, request, onDone))
 +                .setOnCancelListener((dialog) -> onDone.onResult(false))
 +                .show();
 +    }
@@ -417,7 +520,9 @@ author: Kiwi NXT
 +            intent.putExtra(Intent.EXTRA_REFERRER, Uri.parse(request.mReferrer));
 +        }
 +        if (!request.mUserAgent.isEmpty()) headers.putString("User-Agent", request.mUserAgent);
-+        if (!request.mCookie.isEmpty()) headers.putString("Cookie", request.mCookie);
++        if (!request.mCookie.isEmpty() && sendsCookies()) {
++            headers.putString("Cookie", request.mCookie);
++        }
 +        if (!headers.isEmpty()) intent.putExtra(Browser.EXTRA_HEADERS, headers);
 +
 +        // Android has no standard name for this. These are the ones that download managers read.
@@ -461,25 +566,27 @@ author: Kiwi NXT
  /** Fragment containing Download settings. */
  @NullMarked
  public class DownloadSettings extends ChromeBaseSettingsFragment
-@@ -41,6 +48,11 @@
+@@ -41,6 +48,12 @@
      public static final String PREF_LOCATION_PROMPT_ENABLED = "location_prompt_enabled";
      public static final String PREF_AUTO_OPEN_PDF_ENABLED = "auto_open_pdf_enabled";
  
 +    // Kiwi NXT: the downloads that go to another app.
 +    public static final String PREF_KIWI_DOWNLOAD_APP = "kiwi_download_app";
 +    public static final String PREF_KIWI_DOWNLOAD_APP_CHOICE = "kiwi_download_app_choice";
++    public static final String PREF_KIWI_DOWNLOAD_APP_PROXY_ASK = "kiwi_download_app_proxy_ask";
 +    public static final String PREF_KIWI_DOWNLOAD_APP_COOKIES = "kiwi_download_app_cookies";
 +
      private DownloadLocationPreference mLocationChangePref;
      private ChromeSwitchPreference mLocationPromptEnabledPref;
      private ManagedPreferenceDelegate mLocationPromptEnabledPrefDelegate;
-@@ -87,6 +99,61 @@
+@@ -87,6 +100,65 @@
                              : getActivity().getString(R.string.auto_open_pdf_enabled_description);
              mAutoOpenPdfEnabledPref.setSummaryOn(summary);
          }
 +
 +        findPreference(PREF_KIWI_DOWNLOAD_APP).setOnPreferenceChangeListener(this);
 +        findPreference(PREF_KIWI_DOWNLOAD_APP_CHOICE).setOnPreferenceChangeListener(this);
++        findPreference(PREF_KIWI_DOWNLOAD_APP_PROXY_ASK).setOnPreferenceChangeListener(this);
 +        findPreference(PREF_KIWI_DOWNLOAD_APP_COOKIES).setOnPreferenceChangeListener(this);
 +    }
 +
@@ -492,12 +599,16 @@ author: Kiwi NXT
 +                (ChromeSwitchPreference) findPreference(PREF_KIWI_DOWNLOAD_APP);
 +        ChromeBaseListPreference choice =
 +                (ChromeBaseListPreference) findPreference(PREF_KIWI_DOWNLOAD_APP_CHOICE);
++        ChromeSwitchPreference proxyAsk =
++                (ChromeSwitchPreference) findPreference(PREF_KIWI_DOWNLOAD_APP_PROXY_ASK);
 +        ChromeSwitchPreference cookies =
 +                (ChromeSwitchPreference) findPreference(PREF_KIWI_DOWNLOAD_APP_COOKIES);
 +
 +        boolean isEnabled = KiwiExternalDownload.isEnabled();
 +        enabled.setChecked(isEnabled);
 +        choice.setVisible(isEnabled);
++        proxyAsk.setVisible(isEnabled);
++        proxyAsk.setChecked(KiwiExternalDownload.asksWithProxy());
 +        if (!isEnabled) {
 +            cookies.setVisible(false);
 +            return;
@@ -517,7 +628,7 @@ author: Kiwi NXT
 +            // The cookies were for that app, not for the next one.
 +            chosen = "";
 +            KiwiExternalDownload.setChosenApp(chosen);
-+            KiwiPreferences.setEnabled(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_COOKIES, false);
++            KiwiExternalDownload.setSendsCookies(false);
 +        }
 +        boolean hasApps = components.size() > 1;
 +        choice.setEntries(labels.toArray(new CharSequence[0]));
@@ -530,12 +641,11 @@ author: Kiwi NXT
 +                        : getString(R.string.kiwi_download_app_none));
 +
 +        cookies.setVisible(!chosen.isEmpty());
-+        cookies.setChecked(
-+                KiwiPreferences.isEnabled(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_COOKIES));
++        cookies.setChecked(KiwiExternalDownload.sendsCookies());
      }
  
      private static boolean shouldHideLocationPromptPref(Profile profile) {
-@@ -132,6 +199,7 @@
+@@ -132,6 +204,7 @@
      }
  
      private void updateDownloadSettings() {
@@ -543,7 +653,7 @@ author: Kiwi NXT
          mLocationChangePref.updateSummary();
  
          boolean isLocationDialogManaged =
-@@ -178,6 +246,20 @@
+@@ -178,6 +251,24 @@
              }
          } else if (PREF_AUTO_OPEN_PDF_ENABLED.equals(preference.getKey())) {
              UserPrefs.get(getProfile()).setBoolean(Pref.AUTO_OPEN_PDF_ENABLED, (boolean) newValue);
@@ -554,22 +664,27 @@ author: Kiwi NXT
 +        } else if (PREF_KIWI_DOWNLOAD_APP_CHOICE.equals(preference.getKey())) {
 +            // Each app has to be trusted with the cookies on its own.
 +            if (!KiwiExternalDownload.getChosenApp().equals(newValue)) {
-+                KiwiPreferences.setEnabled(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_COOKIES, false);
++                KiwiExternalDownload.setSendsCookies(false);
 +            }
 +            KiwiExternalDownload.setChosenApp((String) newValue);
 +            updateKiwiDownloadApp();
 +        } else if (PREF_KIWI_DOWNLOAD_APP_COOKIES.equals(preference.getKey())) {
++            KiwiExternalDownload.setSendsCookies((boolean) newValue);
++            // The switch stays off if Android does not say who signed the app.
++            return KiwiExternalDownload.sendsCookies() == (boolean) newValue;
++        } else if (PREF_KIWI_DOWNLOAD_APP_PROXY_ASK.equals(preference.getKey())) {
 +            KiwiPreferences.setEnabled(
-+                    ChromePreferenceKeys.KIWI_DOWNLOAD_APP_COOKIES, (boolean) newValue);
++                    ChromePreferenceKeys.KIWI_DOWNLOAD_APP_PROXY_ASK, (boolean) newValue);
          }
          return true;
      }
-@@ -209,6 +291,12 @@
+@@ -209,6 +300,13 @@
                      if (shouldEnableAutoOpenPdf(profile)) {
                          indexData.removeEntry(getUniqueId(PREF_AUTO_OPEN_PDF_ENABLED));
                      }
 +                    if (!KiwiExternalDownload.isEnabled()) {
 +                        indexData.removeEntry(getUniqueId(PREF_KIWI_DOWNLOAD_APP_CHOICE));
++                        indexData.removeEntry(getUniqueId(PREF_KIWI_DOWNLOAD_APP_PROXY_ASK));
 +                    }
 +                    if (!KiwiExternalDownload.sendsCookies()) {
 +                        indexData.removeEntry(getUniqueId(PREF_KIWI_DOWNLOAD_APP_COOKIES));
@@ -579,7 +694,7 @@ author: Kiwi NXT
  }
 --- /dev/null
 +++ b/chrome/browser/download/android/kiwi_external_download.cc
-@@ -0,0 +1,332 @@
+@@ -0,0 +1,360 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -642,6 +757,10 @@ author: Kiwi NXT
 +#include "components/download/public/common/download_source.h"
 +#include "components/download/public/common/download_url_parameters.h"
 +#include "components/embedder_support/user_agent_utils.h"
++#include "components/prefs/pref_service.h"
++#include "components/proxy_config/proxy_config_dictionary.h"
++#include "components/proxy_config/proxy_config_pref_names.h"
++#include "components/proxy_config/proxy_prefs.h"
 +#include "content/public/browser/browser_context.h"
 +#include "content/public/browser/browser_thread.h"
 +#include "content/public/browser/download_manager.h"
@@ -684,6 +803,8 @@ author: Kiwi NXT
 +  net::ReferrerPolicy referrer_policy;
 +  std::optional<url::Origin> initiator;
 +  base::WeakPtr<content::WebContents> web_contents;
++  // The other app does not use the proxy of the browser.
++  bool has_proxy = false;
 +};
 +
 +// The addresses that the user, when asked for an app, chose to download here.
@@ -728,12 +849,32 @@ author: Kiwi NXT
 +  }
 +}
 +
-+// The browser warns before it saves a file that a secure page asks for over an
-+// insecure connection. Another app would not, so that file stays here.
-+bool NeedsInsecureDownloadWarning(const download::DownloadCreateInfo& info) {
-+  return info.request_initiator &&
-+         info.request_initiator->scheme() == url::kHttpsScheme &&
-+         !info.url().SchemeIsCryptographic();
++// Whether someone on the network could have changed the file, its address or the
++// page that asks for it. The browser warns about most of these. Another app
++// would not, so they all stay here.
++bool IsInsecure(const download::DownloadCreateInfo& info) {
++  for (const GURL& url : info.url_chain) {
++    if (!url.SchemeIsCryptographic()) {
++      return true;
++    }
++  }
++  if (info.request_initiator) {
++    // A sandboxed frame has no address of its own: look at the one it came from.
++    return info.request_initiator->GetTupleOrPrecursorTupleIfOpaque()
++               .scheme() == url::kHttpScheme;
++  }
++  return info.tab_url.SchemeIs(url::kHttpScheme);
++}
++
++// Whether the browser uses a proxy of its own: the one of an extension, or else
++// the one of chrome://proxy. The one of Android, or a VPN, is not: other apps
++// use it too. It does not matter that the proxy may be only for some websites.
++bool HasProxy(Profile* profile) {
++  ProxyConfigDictionary proxy(
++      profile->GetPrefs()->GetDict(proxy_config::prefs::kProxy).Clone());
++  ProxyPrefs::ProxyMode mode;
++  return !proxy.GetMode(&mode) || (mode != ProxyPrefs::MODE_DIRECT &&
++                                   mode != ProxyPrefs::MODE_SYSTEM);
 +}
 +
 +// The browser installs these by itself.
@@ -787,7 +928,7 @@ author: Kiwi NXT
 +      handoff.referrer.SchemeIsHTTPOrHTTPS()
 +          ? handoff.referrer.GetAsReferrer().spec()
 +          : std::string(),
-+      handoff.user_agent, cookie, handoff.file_name,
++      handoff.user_agent, cookie, handoff.file_name, handoff.has_proxy,
 +      base::android::ToJniCallback(env, std::move(on_done)));
 +}
 +
@@ -865,7 +1006,7 @@ author: Kiwi NXT
 +  const GURL& url = info.url();
 +  if (info.method != net::HttpRequestHeaders::kGetMethod ||
 +      !url.SchemeIsHTTPOrHTTPS() || !IsAskedByUser(info) ||
-+      NeedsInsecureDownloadWarning(info)) {
++      IsInsecure(info)) {
 +    return false;
 +  }
 +
@@ -885,8 +1026,10 @@ author: Kiwi NXT
 +    return false;
 +  }
 +
++  handoff.has_proxy = HasProxy(profile);
 +  JNIEnv* env = base::android::AttachCurrentThread();
-+  if (!Java_KiwiExternalDownload_canSend(env, url.spec(), info.mime_type)) {
++  if (!Java_KiwiExternalDownload_canSend(env, url.spec(), info.mime_type,
++                                         handoff.has_proxy)) {
 +    return false;
 +  }
 +
@@ -914,7 +1057,7 @@ author: Kiwi NXT
 +DEFINE_JNI(KiwiExternalDownload)
 --- /dev/null
 +++ b/chrome/browser/download/android/kiwi_external_download.h
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,36 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -941,7 +1084,8 @@ author: Kiwi NXT
 +// browser must not start the download.
 +//
 +// Only a file that the other app can ask for again and that the user asked for:
-+// a plain GET of a web address, after a tap. Never from Incognito.
++// a plain GET of an https address, after a tap. Never from Incognito, and with a
++// proxy only after the user reads that the other app will not use it.
 +bool MaybeSendDownloadToOtherApp(Profile* profile,
 +                                 const download::DownloadCreateInfo& info,
 +                                 const std::string& user_agent,
@@ -995,7 +1139,17 @@ author: Kiwi NXT
                    base::FilePath* download_save_dir) override;
 --- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
 +++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
-@@ -534,6 +534,9 @@
+@@ -391,6 +391,9 @@
+     public static final String DOWNLOAD_PENDING_DOWNLOAD_NOTIFICATIONS =
+             "PendingDownloadNotifications";
+     public static final String DOWNLOAD_PENDING_OMA_DOWNLOADS = "PendingOMADownloads";
++    // Kiwi NXT: the rest of its keys are further down.
++    public static final String KIWI_DOWNLOAD_APP_PROXY_ASK = "Chrome.Kiwi.DownloadAppProxyAsk";
++    public static final String KIWI_DOWNLOAD_APP_SIGNER = "Chrome.Kiwi.DownloadAppSigner";
+     public static final String DOWNLOAD_UMA_ENTRY = "DownloadUmaEntry";
+ 
+     /**
+@@ -534,6 +537,9 @@
      public static final String KIWI_BAR_BUTTON_EXTRA = "Chrome.Kiwi.BarButtonExtra";
      public static final String KIWI_BAR_BUTTON_HOME = "Chrome.Kiwi.BarButtonHome";
      public static final String KIWI_BAR_BUTTON_NEW_TAB = "Chrome.Kiwi.BarButtonNewTab";
@@ -1005,7 +1159,16 @@ author: Kiwi NXT
      public static final String KIWI_EDGE_SWIPE_NAVIGATION = "Chrome.Kiwi.EdgeSwipeNavigation";
      public static final String KIWI_KEEP_BAR_TEXT = "Chrome.Kiwi.KeepBarText";
      public static final String KIWI_MENU_EXTENSIONS_FIRST = "Chrome.Kiwi.MenuExtensionsFirst";
-@@ -1325,6 +1328,9 @@
+@@ -1260,6 +1266,8 @@
+                 DEPRECATED_HOMEPAGE_PARTNER_CUSTOMIZED_DEFAULT_URI,
+                 DEVICE_LOCK_SHOW_ALERT_IF_REMOVED,
+                 DOWNLOAD_INTERSTITIAL_DOWNLOAD_PENDING_REMOVAL,
++                KIWI_DOWNLOAD_APP_PROXY_ASK,
++                KIWI_DOWNLOAD_APP_SIGNER,
+                 DSE_NEW_TAB_URL,
+                 HOME_MODULES_IMPRESSION_COUNT_BEFORE_INTERACTION.pattern(),
+                 EDUCATIONAL_TIP_LAST_DEFAULT_BROWSER_PROMO_TIMESTAMP,
+@@ -1325,6 +1333,9 @@
                  KIWI_BAR_BUTTON_EXTRA,
                  KIWI_BAR_BUTTON_HOME,
                  KIWI_BAR_BUTTON_NEW_TAB,
@@ -1017,7 +1180,7 @@ author: Kiwi NXT
                  KIWI_MENU_EXTENSIONS_FIRST,
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -2447,6 +2447,36 @@
+@@ -2447,6 +2447,54 @@
        <message name="IDS_AUTO_OPEN_PDF_ENABLED_DESCRIPTION" desc="Description for preference that allows other apps to automatically open a pdf after download completion if the download is triggered by an external app.">
          Downloaded PDFs automatically open with one of the PDF viewers on your device
        </message>
@@ -1025,7 +1188,7 @@ author: Kiwi NXT
 +        Download with another app
 +      </message>
 +      <message name="IDS_KIWI_DOWNLOAD_APP_SUMMARY" desc="Summary of the switch that sends the downloads to another app.">
-+        Sends the files that you download to a download manager that you have installed. Incognito downloads always stay in this browser.
++        Sends the files that you download to a download manager that you have installed. Incognito downloads and files without https always stay in this browser.
 +      </message>
 +      <message name="IDS_KIWI_DOWNLOAD_APP_CHOICE_TITLE" desc="Title of the setting that chooses which app gets the downloads.">
 +        App for downloads
@@ -1042,6 +1205,24 @@ author: Kiwi NXT
 +      <message name="IDS_KIWI_DOWNLOAD_APP_COOKIES_SUMMARY" desc="Summary of the switch that sends the cookies of a website to the app that downloads its files.">
 +        Only needed for files that ask you to sign in. With the cookies of a website, an app can act as you there: turn this on only if you trust it.
 +      </message>
++      <message name="IDS_KIWI_DOWNLOAD_APP_PROXY_ASK_TITLE" desc="Title of the switch that asks, for each file, whether it may go to another app while the browser uses a proxy.">
++        Ask when a proxy is on
++      </message>
++      <message name="IDS_KIWI_DOWNLOAD_APP_PROXY_ASK_SUMMARY" desc="Summary of the switch that asks, for each file, whether it may go to another app while the browser uses a proxy. It is a warning about privacy.">
++        The download app does not use the proxy of this browser or of its extensions, so it does not protect your IP address there. That is why, with a proxy on, files are downloaded here. If you turn this on, you choose for each file.
++      </message>
++      <message name="IDS_KIWI_DOWNLOAD_APP_PROXY_WARNING_TITLE" desc="Title of the warning shown before a file goes to another app while the browser uses a proxy.">
++        Your IP address will not be protected
++      </message>
++      <message name="IDS_KIWI_DOWNLOAD_APP_PROXY_WARNING" desc="Warning shown before a file goes to another app while the browser uses a proxy.">
++        <ph name="APP_NAME">%1$s<ex>1DM</ex></ph> does not use the proxy of this browser. The website will be able to see your real IP address.
++      </message>
++      <message name="IDS_KIWI_DOWNLOAD_APP_PROXY_HERE" desc="Button that downloads the file in this browser, through the proxy, instead of in another app.">
++        Download here
++      </message>
++      <message name="IDS_KIWI_DOWNLOAD_APP_PROXY_SEND" desc="Button that sends the file to another app, without the proxy.">
++        Send to the app
++      </message>
 +      <message name="IDS_KIWI_DOWNLOAD_APP_ASK_TITLE" desc="Title of the list of apps that can download a file.">
 +        Download with
 +      </message>
@@ -1056,38 +1237,50 @@ author: Kiwi NXT
        </message>
 --- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
 +++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es-419.xtb
-@@ -5,6 +5,16 @@
+@@ -5,6 +5,22 @@
  <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
  <translation id="1019783565821094606"><ph name="SITE" />, mostrar la barra de direcciones</translation>
  <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
 +<translation id="4395046225063499646">No se pudo abrir la app. El archivo se descargará aquí.</translation>
 +<translation id="7476184123172822481">Este navegador</translation>
 +<translation id="3703621559210515473">Descargar con</translation>
++<translation id="1896087395197251473">Enviar a la app</translation>
++<translation id="3450933206380218706">Descargar aquí</translation>
++<translation id="2587999232075638868"><ph name="APP_NAME" /> no usa el proxy de este navegador. El sitio web podrá ver tu IP real.</translation>
++<translation id="7997096081477717624">Tu IP no estará protegida</translation>
++<translation id="3224778757601382188">La app de descargas no usa el proxy de este navegador ni el de sus extensiones, así que ahí no protege tu IP. Por eso, con un proxy encendido, los archivos se descargan aquí. Si activas esto, eliges con cada archivo.</translation>
++<translation id="705373204157079460">Preguntar si hay un proxy encendido</translation>
 +<translation id="6780784041246395886">Solo hace falta para archivos que piden iniciar sesión. Con las cookies de un sitio, una app puede entrar ahí como si fueras tú: actívalo solo si confías en ella.</translation>
 +<translation id="7954450970781721428">Enviar cookies a la app</translation>
 +<translation id="2443251550552678766">No hay ninguna app para descargar instalada</translation>
 +<translation id="6240821072888636753">Preguntar siempre</translation>
 +<translation id="7645988443140070686">App para descargar</translation>
-+<translation id="5525444264398672249">Envía los archivos que descargas a un gestor de descargas que tengas instalado. Las descargas de Incógnito siempre se quedan en este navegador.</translation>
++<translation id="4863731998683599202">Envía los archivos que descargas a un gestor de descargas que tengas instalado. Las descargas de Incógnito y los archivos sin https siempre se quedan en este navegador.</translation>
 +<translation id="5395982214317642828">Descargar con otra app</translation>
  <translation id="1987760888424855404">Abrir el selector de pestañas</translation>
  <translation id="2220064301871084092">Mostrar vista previa de las páginas</translation>
  <translation id="991638436728790734">A la derecha</translation>
 --- a/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
 +++ b/chrome/browser/ui/android/strings/translations/android_chrome_strings_es.xtb
-@@ -5,6 +5,16 @@
+@@ -5,6 +5,22 @@
  <translation id="6069712686913691967">Muestra las extensiones arriba del menú, antes de la nueva pestaña</translation>
  <translation id="1019783565821094606"><ph name="SITE" />, mostrar la barra de direcciones</translation>
  <translation id="704975847190844639">Mostrar siempre la barra de direcciones</translation>
 +<translation id="4395046225063499646">No se pudo abrir la app. El archivo se descargará aquí.</translation>
 +<translation id="7476184123172822481">Este navegador</translation>
 +<translation id="3703621559210515473">Descargar con</translation>
++<translation id="1896087395197251473">Enviar a la app</translation>
++<translation id="3450933206380218706">Descargar aquí</translation>
++<translation id="2587999232075638868"><ph name="APP_NAME" /> no usa el proxy de este navegador. El sitio web podrá ver tu IP real.</translation>
++<translation id="7997096081477717624">Tu IP no estará protegida</translation>
++<translation id="3224778757601382188">La app de descargas no usa el proxy de este navegador ni el de sus extensiones, así que ahí no protege tu IP. Por eso, con un proxy encendido, los archivos se descargan aquí. Si activas esto, eliges con cada archivo.</translation>
++<translation id="705373204157079460">Preguntar si hay un proxy encendido</translation>
 +<translation id="6780784041246395886">Solo hace falta para archivos que piden iniciar sesión. Con las cookies de un sitio, una app puede entrar ahí como si fueras tú: actívalo solo si confías en ella.</translation>
 +<translation id="7954450970781721428">Enviar cookies a la app</translation>
 +<translation id="2443251550552678766">No hay ninguna app para descargar instalada</translation>
 +<translation id="6240821072888636753">Preguntar siempre</translation>
 +<translation id="7645988443140070686">App para descargar</translation>
-+<translation id="5525444264398672249">Envía los archivos que descargas a un gestor de descargas que tengas instalado. Las descargas de Incógnito siempre se quedan en este navegador.</translation>
++<translation id="4863731998683599202">Envía los archivos que descargas a un gestor de descargas que tengas instalado. Las descargas de Incógnito y los archivos sin https siempre se quedan en este navegador.</translation>
 +<translation id="5395982214317642828">Descargar con otra app</translation>
  <translation id="1987760888424855404">Abrir el selector de pestañas</translation>
  <translation id="2220064301871084092">Mostrar vista previa de las páginas</translation>

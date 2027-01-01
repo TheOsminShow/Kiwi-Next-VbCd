@@ -1,0 +1,317 @@
+Piezas simuladas de Android y de Chromium para otra-app.sh. Cada bloque es un archivo.
+//== android/content/ActivityNotFoundException.java
+package android.content;
+public class ActivityNotFoundException extends RuntimeException {}
+//== android/content/ComponentName.java
+package android.content;
+public class ComponentName {
+    final String p, c;
+    public ComponentName(String p, String c) { this.p = p; this.c = c; }
+    public String getPackageName() { return p; }
+    public String flattenToString() { return p + "/" + c; }
+    public static ComponentName unflattenFromString(String s) {
+        int i = s.indexOf('/');
+        return i < 0 ? null : new ComponentName(s.substring(0, i), s.substring(i + 1));
+    }
+}
+//== android/content/Context.java
+package android.content;
+import android.content.pm.*;
+import java.util.*;
+public class Context {
+    public static List<Intent> abiertos = new ArrayList<>();
+    public static boolean falla;
+    public PackageManager getPackageManager() { return new PackageManager(); }
+    public String getPackageName() { return "kiwi"; }
+    public ApplicationInfo getApplicationInfo() { return new ApplicationInfo(); }
+    public android.content.res.Resources getResources() { return new android.content.res.Resources(); }
+    public String getString(int id) { return "texto" + id; }
+    public String getString(int id, Object... x) { return "texto" + id + Arrays.toString(x); }
+    public void startActivity(Intent i) { if (falla) throw new ActivityNotFoundException(); abiertos.add(i); }
+}
+//== android/content/res/Resources.java
+package android.content.res;
+public class Resources { public android.util.DisplayMetrics getDisplayMetrics() { return new android.util.DisplayMetrics(); } }
+//== android/util/DisplayMetrics.java
+package android.util;
+public class DisplayMetrics { public float density = 1; }
+//== android/content/Intent.java
+package android.content;
+import java.util.*;
+public class Intent {
+    public static final String ACTION_VIEW = "view", EXTRA_REFERRER = "ref", EXTRA_TITLE = "t";
+    public static final int FLAG_ACTIVITY_NEW_TASK = 1;
+    public Map<String, Object> extras = new HashMap<>();
+    public ComponentName c; public String url, tipo;
+    public Intent(String a) {}
+    public Intent setDataAndType(android.net.Uri u, String t) { url = u.toString(); tipo = t; return this; }
+    public Intent setComponent(ComponentName c) { this.c = c; return this; }
+    public Intent addFlags(int f) { return this; }
+    public Intent putExtra(String k, String v) { extras.put(k, v); return this; }
+    public Intent putExtra(String k, android.os.Bundle v) { extras.put(k, v); return this; }
+    public Intent putExtra(String k, android.net.Uri v) { extras.put(k, v); return this; }
+}
+//== android/net/Uri.java
+package android.net;
+public class Uri { String s; public static Uri parse(String s) { Uri u = new Uri(); u.s = s; return u; } public String toString() { return s; } }
+//== android/os/Bundle.java
+package android.os;
+public class Bundle { public java.util.Map<String, String> m = new java.util.HashMap<>(); public void putString(String k, String v) { m.put(k, v); } public boolean isEmpty() { return m.isEmpty(); } }
+//== android/provider/Browser.java
+package android.provider;
+public class Browser { public static final String EXTRA_HEADERS = "headers"; }
+//== android/graphics/drawable/Drawable.java
+package android.graphics.drawable;
+public class Drawable { public void setBounds(int a, int b, int c, int d) {} }
+//== android/app/Activity.java
+package android.app;
+public class Activity extends android.content.Context { public boolean isFinishing() { return false; } public boolean isDestroyed() { return false; } }
+//== android/content/pm/ApplicationInfo.java
+package android.content.pm;
+public class ApplicationInfo { public android.graphics.drawable.Drawable loadIcon(PackageManager p) { return null; } }
+//== android/content/pm/ActivityInfo.java
+package android.content.pm;
+public class ActivityInfo { public String packageName, name; public boolean exported = true; }
+//== android/content/pm/ResolveInfo.java
+package android.content.pm;
+public class ResolveInfo {
+    public ActivityInfo activityInfo = new ActivityInfo();
+    public CharSequence loadLabel(PackageManager p) { return activityInfo.packageName; }
+    public android.graphics.drawable.Drawable loadIcon(PackageManager p) { return null; }
+}
+//== android/content/pm/PackageManager.java
+package android.content.pm;
+import java.util.*;
+public class PackageManager {
+    /** Las apps instaladas: paquete y firma. */
+    public static Map<String, String> apps = new LinkedHashMap<>();
+    public List<ResolveInfo> queryIntentActivities(android.content.Intent i, int f) {
+        List<ResolveInfo> l = new ArrayList<>();
+        for (String p : apps.keySet()) { ResolveInfo r = new ResolveInfo(); r.activityInfo.packageName = p; r.activityInfo.name = "Bajar"; l.add(r); }
+        return l;
+    }
+}
+//== android/view/View.java
+package android.view;
+public class View { public android.content.res.Resources getResources() { return null; } }
+//== android/view/ViewGroup.java
+package android.view;
+public class ViewGroup extends View {}
+//== android/widget/TextView.java
+package android.widget;
+import android.graphics.drawable.Drawable;
+public class TextView extends android.view.View { public void setCompoundDrawablesRelative(Drawable a, Drawable b, Drawable c, Drawable d) {} public void setCompoundDrawablePadding(int p) {} }
+//== android/widget/ListAdapter.java
+package android.widget;
+public interface ListAdapter {}
+//== android/widget/ArrayAdapter.java
+package android.widget;
+public class ArrayAdapter<T> implements ListAdapter {
+    public java.util.List<T> l;
+    public ArrayAdapter(android.content.Context c, int r, java.util.List<T> l) { this.l = l; }
+    public android.view.View getView(int p, android.view.View v, android.view.ViewGroup g) { return null; }
+}
+//== android/content/DialogInterface.java
+package android.content;
+public interface DialogInterface {
+    void cancel();
+    interface OnClickListener { void onClick(DialogInterface d, int w); }
+    interface OnCancelListener { void onCancel(DialogInterface d); }
+}
+//== android/R.java
+package android;
+public class R { public static class layout { public static final int simple_list_item_1 = 0; } }
+//== androidx/appcompat/app/AlertDialog.java
+package androidx.appcompat.app;
+import android.content.*;
+public class AlertDialog {
+    public static Builder ultimo;
+    public static class Builder {
+        Context c; public int titulo, botonSi, botonNo; public CharSequence mensaje; public java.util.List<?> lista;
+        public DialogInterface.OnClickListener elegir, si, no; public DialogInterface.OnCancelListener cerrar;
+        public Builder(Context c, int estilo) { this.c = c; }
+        public Context getContext() { return c; }
+        public Builder setTitle(int t) { titulo = t; return this; }
+        public Builder setMessage(CharSequence m) { mensaje = m; return this; }
+        public Builder setAdapter(android.widget.ListAdapter a, DialogInterface.OnClickListener x) { lista = ((android.widget.ArrayAdapter<?>) a).l; elegir = x; return this; }
+        public Builder setPositiveButton(int t, DialogInterface.OnClickListener x) { botonSi = t; si = x; return this; }
+        public Builder setNegativeButton(int t, DialogInterface.OnClickListener x) { botonNo = t; no = x; return this; }
+        public Builder setOnCancelListener(DialogInterface.OnCancelListener x) { cerrar = x; return this; }
+        public AlertDialog show() { ultimo = this; return new AlertDialog(); }
+    }
+}
+//== org/jni_zero/CalledByNative.java
+package org.jni_zero;
+public @interface CalledByNative {}
+//== org/jni_zero/JNINamespace.java
+package org.jni_zero;
+public @interface JNINamespace { String value(); }
+//== org/jni_zero/JniType.java
+package org.jni_zero;
+@java.lang.annotation.Target({java.lang.annotation.ElementType.PARAMETER, java.lang.annotation.ElementType.TYPE_USE})
+public @interface JniType { String value(); }
+//== org/chromium/build/annotations/NullMarked.java
+package org.chromium.build.annotations;
+public @interface NullMarked {}
+//== org/chromium/build/annotations/Nullable.java
+package org.chromium.build.annotations;
+@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
+public @interface Nullable {}
+//== org/chromium/base/ApplicationStatus.java
+package org.chromium.base;
+public class ApplicationStatus { public static android.app.Activity activa = new android.app.Activity(); public static android.app.Activity getLastTrackedFocusedActivity() { return activa; } }
+//== org/chromium/base/Callback.java
+package org.chromium.base;
+public interface Callback<T> { void onResult(T t); }
+//== org/chromium/base/ContextUtils.java
+package org.chromium.base;
+public class ContextUtils { public static android.content.Context getApplicationContext() { return new android.app.Activity(); } }
+//== org/chromium/base/Log.java
+package org.chromium.base;
+public class Log { public static void w(String t, String m, Object... x) {} }
+//== org/chromium/base/PackageUtils.java
+package org.chromium.base;
+public class PackageUtils { public static String computeCertSignatureSha256ForPackage(String p) { return android.content.pm.PackageManager.apps.get(p); } }
+//== org/chromium/ui/widget/Toast.java
+package org.chromium.ui.widget;
+public class Toast { public static final int LENGTH_LONG = 1; public static Toast makeText(android.content.Context c, int t, int d) { return new Toast(); } public void show() {} }
+//== org/chromium/chrome/browser/preferences/ChromeSharedPreferences.java
+package org.chromium.chrome.browser.preferences;
+import java.util.*;
+public class ChromeSharedPreferences {
+    public static Map<String, Object> m = new HashMap<>();
+    public static ChromeSharedPreferences getInstance() { return new ChromeSharedPreferences(); }
+    public String readString(String k, String d) { return (String) m.getOrDefault(k, d); }
+    public void writeString(String k, String v) { m.put(k, v); }
+}
+//== org/chromium/chrome/browser/preferences/KiwiPreferences.java
+package org.chromium.chrome.browser.preferences;
+public class KiwiPreferences {
+    public static boolean isEnabled(String k) { return (Boolean) ChromeSharedPreferences.m.getOrDefault(k, false); }
+    public static void setEnabled(String k, boolean b) { ChromeSharedPreferences.m.put(k, b); }
+}
+//== org/chromium/chrome/browser/download/Preference.java
+package org.chromium.chrome.browser.download;
+public class Preference {
+    final String clave; public boolean visible = true, puesto; public CharSequence resumen; public CharSequence[] valores;
+    Preference(String k) { clave = k; }
+    public String getKey() { return clave; }
+    public void setVisible(boolean b) { visible = b; }
+    public void setChecked(boolean b) { puesto = b; }
+    public void setEnabled(boolean b) {}
+    public void setEntries(CharSequence[] e) {}
+    public void setEntryValues(CharSequence[] e) { valores = e; }
+    public void setValue(String s) {}
+    public void setSummary(CharSequence s) { resumen = s; }
+}
+//== org/chromium/chrome/browser/download/Ajustes.java
+package org.chromium.chrome.browser.download;
+import org.chromium.chrome.browser.preferences.*;
+import java.util.*;
+/** La parte nuestra de DownloadSettings, con su codigo de verdad. */
+public class Ajustes {
+    static class ChromeSwitchPreference extends Preference { ChromeSwitchPreference(String k) { super(k); } }
+    static class ChromeBaseListPreference extends Preference { ChromeBaseListPreference(String k) { super(k); } }
+    Map<String, Preference> todas = new HashMap<>();
+    Preference findPreference(String k) { return todas.computeIfAbsent(k, x -> k.endsWith("choice") ? new ChromeBaseListPreference(k) : new ChromeSwitchPreference(k)); }
+    String getString(int i) { return "texto" + i; }
+    android.content.Context requireContext() { return new android.app.Activity(); }
+    // [[AJUSTES]]
+}
+//== org/chromium/chrome/browser/download/Prueba.java
+package org.chromium.chrome.browser.download;
+import android.content.*;
+import android.content.pm.PackageManager;
+import androidx.appcompat.app.AlertDialog;
+import org.chromium.base.*;
+import org.chromium.chrome.browser.preferences.*;
+import java.lang.reflect.*;
+import java.util.*;
+public class Prueba {
+    static final String APP = "gestor/Bajar", APAGADO = "no va a otra app", URL = "https://a/b.zip";
+    static String fin; static String sigue;
+    static void ok(boolean b, String q) { System.out.println((b ? "PASA  " : "FALLA ") + q); }
+    /** Llama a un metodo por su nombre. Las versiones viejas del parche no reciben si hay proxy. */
+    static Object llama(String nombre, int minimo, Object... x) throws Exception {
+        for (Method m : KiwiExternalDownload.class.getDeclaredMethods()) {
+            if (!m.getName().equals(nombre) || m.getParameterCount() < minimo) continue;
+            m.setAccessible(true);
+            List<Object> l = new ArrayList<>(Arrays.asList(x));
+            if (m.getParameterCount() < l.size()) l.removeIf(y -> y instanceof Boolean);
+            return m.invoke(null, l.toArray());
+        }
+        return null;
+    }
+    /** Lo que pasa al bajar un archivo, como lo pide kiwi_external_download.cc. */
+    static String bajar(boolean proxy) throws Exception {
+        Context.abiertos.clear(); AlertDialog.ultimo = null; fin = null;
+        if (!(Boolean) llama("canSend", 2, URL, "application/zip", proxy)) return "aqui";
+        String cookie = KiwiExternalDownload.sendsCookies() ? "sesion=1" : "";
+        llama("send", 7, URL, "application/zip", "", "UA", cookie, "b.zip", proxy, (Callback<Boolean>) b -> fin = b ? "aqui" : "fuera");
+        return estado();
+    }
+    static String estado() {
+        if (!Context.abiertos.isEmpty()) {
+            Intent i = Context.abiertos.get(0);
+            return "app " + i.c.getPackageName() + (((android.os.Bundle) i.extras.get("headers")).m.containsKey("Cookie") ? " con cookies" : "");
+        }
+        if (fin != null) return fin.equals("aqui") ? "aqui" : "nada";
+        AlertDialog.Builder d = AlertDialog.ultimo;
+        return d == null ? "?" : d.lista != null ? "lista" : "aviso";
+    }
+    static void es(String r, String espero, String q) { ok(r.equals(espero), q + ": " + r); }
+    static Ajustes abrir() { Ajustes a = new Ajustes(); a.updateKiwiDownloadApp(); return a; }
+    static boolean toca(Ajustes a, String clave, Object v) { return a.onPreferenceChange(a.findPreference(clave), v); }
+    static final String ON = "kiwi_download_app", CUAL = ON + "_choice", COOKIES = ON + "_cookies", PROXY = ON + "_proxy_ask";
+
+    public static void main(String[] x) throws Exception {
+        PackageManager.apps.put("gestor", "firma1"); PackageManager.apps.put("otra", "firma2");
+        es(bajar(false), "aqui", "de fabrica no sale nada");
+        Ajustes a = abrir();
+        ok(!a.findPreference(PROXY).visible, "apagado, no se ve lo del proxy");
+        toca(a, ON, true);
+        ok(a.todas.containsKey(PROXY) && a.findPreference(PROXY).visible && !a.findPreference(PROXY).puesto, "encendido, se ve 'preguntar con proxy', apagado de fabrica");
+        es(bajar(false), "lista", "sin app elegida pregunta"); AlertDialog.ultimo.elegir.onClick(null, 1); es(estado(), "app gestor", "y va a la que se toca");
+        es(bajar(true), "aqui", "con proxy, sin app elegida");
+        toca(a, CUAL, APP);
+        es(bajar(false), "app gestor", "con app elegida");
+        es(bajar(true), "aqui", "con proxy, con app elegida");
+
+        toca(a, PROXY, true);
+        ok(abrir().findPreference(PROXY).puesto, "'preguntar con proxy' queda encendido");
+        es(bajar(false), "app gestor", "sin proxy no pregunta de mas");
+        es(bajar(true), "aviso", "con proxy y 'preguntar'");
+        AlertDialog.Builder d = AlertDialog.ultimo;
+        if (d != null) {
+            ok(d.mensaje.toString().contains("gestor") && d.botonSi == R.string.kiwi_download_app_proxy_here, "el aviso nombra la app y destaca 'Descargar aqui'");
+            d.si.onClick(null, 0); es(estado(), "aqui", "Descargar aqui");
+            bajar(true); AlertDialog.ultimo.no.onClick(null, 0); es(estado(), "app gestor", "Enviar a la app");
+            bajar(true); AlertDialog.ultimo.cerrar.onCancel(null); es(estado(), "nada", "cerrar el aviso no baja ni envia");
+            toca(a, CUAL, "");
+            es(bajar(true), "lista", "con proxy, 'preguntar' y sin app elegida"); AlertDialog.ultimo.elegir.onClick(null, 2);
+            es(estado(), "aviso", "elegir una app no se salta el aviso"); AlertDialog.ultimo.no.onClick(null, 0); es(estado(), "app otra", "y despues va a esa");
+            bajar(true); AlertDialog.ultimo.elegir.onClick(null, 0); es(estado(), "aqui", "Este navegador");
+            toca(a, CUAL, APP);
+            android.app.Activity antes = ApplicationStatus.activa; ApplicationStatus.activa = null; es(bajar(true), "aqui", "sin pantalla donde avisar"); ApplicationStatus.activa = antes;
+            bajar(true); AlertDialog.Builder abierto = AlertDialog.ultimo; Context.falla = true; abierto.no.onClick(null, 0); es(estado(), "aqui", "si la app no abre"); Context.falla = false;
+        }
+        toca(a, PROXY, false); es(bajar(true), "aqui", "al apagar 'preguntar' vuelve a quedarse aqui");
+
+        ok(toca(a, COOKIES, true) && abrir().findPreference(COOKIES).puesto, "las cookies se encienden");
+        es(bajar(false), "app gestor con cookies", "cookies a la app aprobada");
+        PackageManager.apps.put("otra", "firma9"); es(bajar(false), "app gestor con cookies", "que cambie otra app no importa");
+        PackageManager.apps.remove("gestor"); es(bajar(false), "aqui", "app desinstalada");
+        PackageManager.apps.put("gestor", "firma1"); es(bajar(false), "app gestor con cookies", "la misma app, instalada otra vez");
+        PackageManager.apps.put("gestor", "firmaX"); es(bajar(false), "app gestor", "una copia con otra firma no recibe cookies");
+        ok(!abrir().findPreference(COOKIES).puesto, "y el interruptor queda apagado");
+        PackageManager.apps.put("gestor", "firma1"); es(bajar(false), "app gestor", "volver a la original no las enciende solo");
+        toca(a, COOKIES, true); toca(a, CUAL, "otra/Bajar"); toca(a, CUAL, APP); es(bajar(false), "app gestor", "cambiar de app las apaga");
+        toca(a, COOKIES, true); PackageManager.apps.remove("gestor"); abrir(); PackageManager.apps.put("gestor", "firma1"); toca(a, CUAL, APP); es(bajar(false), "app gestor", "abrir Ajustes sin la app las apaga");
+        // Cambia entre que se piden las cookies y que se envian.
+        toca(a, COOKIES, true); Context.abiertos.clear(); PackageManager.apps.put("gestor", "firmaX");
+        llama("send", 7, URL, "application/zip", "", "UA", "sesion=1", "b.zip", false, (Callback<Boolean>) b -> {}); es(estado(), "app gestor", "la firma se revisa otra vez al enviar");
+        ChromeSharedPreferences.m.put(ChromePreferenceKeys.KIWI_DOWNLOAD_APP_COOKIES, true); ChromeSharedPreferences.m.remove("Chrome.Kiwi.DownloadAppSigner");
+        es(bajar(false), "app gestor", "encendidas desde una version anterior, sin firma guardada");
+        PackageManager.apps.put("gestor", null); ok(!toca(a, COOKIES, true), "si Android no dice quien firma, no se encienden");
+    }
+}
