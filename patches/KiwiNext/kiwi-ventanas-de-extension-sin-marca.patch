@@ -1,0 +1,26 @@
+description: Kiwi NXT - las ventanas de las extensiones se presentan a los sitios igual que Chrome en Android. Decian "Thorium", un nombre que casi nadie mas manda y que servia para reconocer al usuario.
+author: Kiwi NXT
+
+---
+--- a/extensions/browser/extension_host.cc
++++ b/extensions/browser/extension_host.cc
+@@ -323,12 +323,16 @@
+ 
+ #if BUILDFLAG(IS_ANDROID)
+   if (extension_host_type() == mojom::ViewType::kExtensionPopup) {
+-    constexpr char kOsOverrideForThorium[] = "Linux; Android 10; Thorium";
++    // Kiwi NXT: the same text as Chrome on Android. It said "Thorium", which
++    // almost nobody else sends, so it told the user apart. Without "Mobile", as
++    // on a tablet, and the client hints say the same.
++    constexpr char kOsOverride[] = "Linux; Android 10; K";
+     const std::string product = embedder_support::GetProductAndVersion();
+     blink::UserAgentOverride ua_override;
+     ua_override.ua_string_override =
+-        embedder_support::BuildUserAgentFromOSAndProduct(kOsOverrideForThorium,
+-                                                        product);
++        embedder_support::BuildUserAgentFromOSAndProduct(kOsOverride, product);
++    ua_override.ua_metadata_override = embedder_support::GetUserAgentMetadata();
++    ua_override.ua_metadata_override->mobile = false;
+     host_contents_->SetUserAgentOverride(ua_override,
+                                          false /*override_in_new_tabs=*/);
+     params.override_user_agent = content::NavigationController::UA_OVERRIDE_TRUE;

@@ -17,7 +17,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 **Cómo se comporta:**
 1. La primera vez que abres el navegador, las instala solas (unos segundos después de arrancar).
 2. Si el navegador trae otra versión de ellas, las cambia por esa. Tus datos se conservan: el ID no cambia. Si pusiste una a mano encima, solo la cambia por una más nueva.
-3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**: se sigue actualizando como antes.
+3. **Si quitas una, no vuelve.** Para recuperarla, instala su zip a mano con **+ .crx / .zip**: se sigue actualizando como antes. Si el archivo no es igual al que trae Kiwi NXT (por ejemplo, un DevKit más nuevo), sale una advertencia de que reemplaza a la incluida: sigue solo si confías en quien te lo dio.
 4. **Si una se pierde sin que la quites, vuelve sola** la siguiente vez que abres el navegador, con sus ajustes y filtros. Los `.zip` van dentro del APK, así que no se pueden borrar por error.
 5. **Si ya tenías una con el mismo nombre** (por ejemplo, uBlock Origin instalado desde su `.zip`), se queda la tuya y no se agrega otra.
 6. Funcionan con el **Modo de desarrollador apagado**, igual que cualquier extensión que instales desde un `.zip` (como en Kiwi). Para volver a la regla de Chromium (extensiones .zip apagadas sin modo desarrollador): `chrome://flags/#kiwi-unpacked-require-developer-mode`.
@@ -236,7 +236,7 @@ Herramientas de desarrollo para el teléfono, en lugar de las DevTools que Chrom
    - **Memoria:** memoria JS, nodos del DOM, listeners, hilo principal ocupado, layouts y estilos, con gráfico de los últimos 3 minutos.
    - **Grabar traza:** "Grabar" o "Grabar recarga". Guarda un `.json` que se abre en una PC con DevTools > Rendimiento > Cargar perfil, o en ui.perfetto.dev.
    - **Recargar y medir** mide desde el inicio. Si abres el panel tarde, avisa que los toques rápidos de antes no cuentan.
-8. Mientras hay una velocidad activa o el DevKit está abierto, Chromium avisa que la extensión está depurando la página: es normal. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
+8. Mientras hay una velocidad activa o el DevKit está abierto, Chromium puede avisar que la extensión está depurando la página: es normal. En Kiwi NXT ese aviso no sale con el DevKit ni con Tamper Dev, pero sí con cualquier otra extensión que depure. Con **Sin modificación** y el DevKit cerrado, el aviso se quita solo.
 
 **Perfiles de red**
 

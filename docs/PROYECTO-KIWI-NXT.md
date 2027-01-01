@@ -69,13 +69,13 @@ Al 31 de diciembre de 2026:
 - **También en `main` desde el 30 de diciembre y en ese APK:** 13 correcciones más de la Consola, el DevKit con el número **0.2.5b**, y **Seguir activo en segundo plano** en los ajustes avanzados del reproductor, apagado de fábrica (INFORME 10.89).
 - **En la r5, además de lo de la r4:** los atajos de sitios famosos, como `!yt gatos`, y el ruido en WebGL y WebGPU para los 2 perfiles (INFORME 10.94).
 - **Revisión de seguridad del 31 de diciembre:** se escaneó el código hasta `26d2dde`. No salió ninguna falla crítica ni alta, y sí medias y bajas (INFORME 10.95).
-- **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir, menos las 16 del punto que sigue.
-- **En `claude/aportes`, sin publicar:** Kiwi NXT Proxy 0.0.5.2, con las 2 fallas bajas del Proxy corregidas (INFORME 10.99), y Kiwi NXT DevKit 0.2.7, con las 4 del DevKit (INFORME 10.100). También las 4 de `chrome://proxy` (INFORME 10.101), las 3 de **Descargar con otra app** (INFORME 10.102) y las 3 de borrar datos y pestañas al salir (INFORME 10.103), en parches del navegador: llegan con el siguiente APK.
+- **Primeras 7 correcciones de esa revisión, en `main` desde el 31 de diciembre ([PR 89](https://github.com/TheOsminShow/Kiwi-Next-VbCd/pull/89)) y publicadas en la r6, sin probar en un teléfono:** Kiwi NXT Proxy 0.0.5.1, Kiwi NXT Tienda 0.2.6, Kiwi NXT DevKit 0.2.6, 3 arreglos en los scripts de GitHub y la llave de firma fuera de los trabajos que corren programas de la base (INFORME 10.96, 10.97 y 10.98). Las demás siguen sin corregir, menos las 22 del punto que sigue.
+- **En `claude/aportes`, sin publicar:** Kiwi NXT Proxy 0.0.5.2, con las 2 fallas bajas del Proxy corregidas (INFORME 10.99), y Kiwi NXT DevKit 0.2.7, con las 4 del DevKit (INFORME 10.100). También las 4 de `chrome://proxy` (INFORME 10.101), las 3 de **Descargar con otra app** (INFORME 10.102) las 3 de borrar datos y pestañas al salir (INFORME 10.103) y 6 de instalar y manejar extensiones (INFORME 10.104), en parches del navegador: llegan con el siguiente APK.
 
 Lo que trae:
 
 1. **Kiwi NXT DevKit**: la extensión propia de desarrollo, con tema oscuro (abajo tiene su sección). La r3 trae la 0.2.1.
-2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`.
+2. **Parche `kiwi-sin-aviso-depuracion`**: en Android oculta por defecto el aviso "la extensión empezó a depurar este navegador". Ese aviso salía enorme arriba, estorbaba, y al descartarlo (swipe o Cancelar) cerraba la extensión que estaba depurando. Ahora no aparece. Para volver a verlo: `chrome://flags/#kiwi-mostrar-aviso-depuracion`. Desde INFORME 10.104 se oculta solo con el DevKit y Tamper Dev: con cualquier otra extensión vuelve a salir.
 3. **El resto de la base ya puesta al día**: extensiones incluidas (DevKit, Kiwi NXT Tienda y Tamper Dev preinstaladas), extensiones .zip sin modo desarrollador, uBlock Origin incluido, DNS seguro (Quad9 y más), aislamiento de sitios como Chrome, `chrome://extensions` adaptado a pantallas chicas y grandes, rebranding a Kiwi NXT.
 
 **Verificación:** `scripts/06-probar-version.sh` confirma que los parches de la base y de Kiwi entran en Chromium 159.0.8154.112. `pruebas/correr.sh`: 933 comprobaciones.
@@ -123,7 +123,7 @@ Verificados en Chromium 158.0.8127.88. Están en `docs/PLAN-DEVKIT.md`, aquí va
 - **SameSite=Strict entre sitios:** una recarga o una navegación disparada por la extensión cuenta como "entre sitios" y tira las cookies Strict. La navegación final tiene que dispararla un script dentro de la página (mismo sitio, con `location.replace` o `location.reload`) para que las Strict viajen. Así entró bien el login en la prueba.
 - **Dominios bloqueados para extensiones:** `DOMStorage`, `IndexedDB`, `ServiceWorker`, `HeapProfiler` y `Memory` por CDP están bloqueados para extensiones. localStorage/sessionStorage/IndexedDB se leen dentro de la página con `Runtime.evaluate`.
 - **Peticiones de iframes de otro sitio:** llegan con `Target.setAutoAttach` en modo flatten y `Network.enable` por sesión; los eventos traen `sessionId`.
-- **El aviso de depuración en Android:** nace en `chrome/browser/extensions/api/debugger/debugger_api.cc`, en `ExtensionDevToolsClientHost::Attach()`. En Android llama a `CreateWarningMessage()`. Ese aviso es solo UI (la conexión ya está hecha); descartarlo desconecta la extensión. Por eso se oculta con un `HasSwitch`.
+- **El aviso de depuración en Android:** nace en `chrome/browser/extensions/api/debugger/debugger_api.cc`, en `ExtensionDevToolsClientHost::Attach()`. En Android llama a `CreateWarningMessage()`. Ese aviso es solo UI (la conexión ya está hecha); descartarlo desconecta la extensión. Por eso se oculta, solo con el DevKit y Tamper Dev (`KiwiHidesDebuggingNotice`).
 
 ---
 
@@ -172,7 +172,7 @@ Además, en el DevKit: modo oscuro propio y tamaño por dispositivo (0.2.0) y pa
 
 ## 8. Qué sigue
 
-**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 23 corregidas, INFORME 10.96 a 10.103), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
+**Primero:** seguir con las fallas de la revisión de seguridad para la siguiente actualización (ya hay 29 corregidas, INFORME 10.96 a 10.104), y probar la r6 en un teléfono: que el Proxy conecte, que la Tienda instale desde Edge, que el DevKit copie cURL, y los puntos 9 a 12.
 
 1. Usar la r3 en el teléfono y pasar la lista de `docs/PLAN-CHROMIUM-159.md`, sección 8, y la de INFORME 10.73. Lo que falle se corrige en una versión de mantenimiento.
 2. Vigilar los avisos de seguridad de Chromium 159 y de Android, y traer como parche los graves o críticos.

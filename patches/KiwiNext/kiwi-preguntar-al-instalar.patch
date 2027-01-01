@@ -1,0 +1,558 @@
+description: Kiwi NXT - antes de instalar una extension desde un archivo (.crx o .zip) se muestra lo que podra hacer, y se puede cancelar. Antes se encendia al momento. Si el archivo ocupa el lugar de una extension incluida (DevKit, Tienda, Proxy, Tamper Dev o uBlock Origin) y no es la misma que trae el navegador, el aviso lo dice: la que entra puede leer lo que guardo la otra.
+author: Kiwi NXT
+
+---
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -254,6 +254,8 @@
+     "kiwi_extensiones_incluidas.cc",
+     "kiwi_extensiones_incluidas.h",
+     "kiwi_extensiones_incluidas_datos.cc",
++    "kiwi_preguntar_al_instalar.cc",
++    "kiwi_preguntar_al_instalar.h",
+     "commands/command_service.cc",
+     "commands/command_service.h",
+     "component_extensions_allowlist/allowlist.cc",
+--- a/chrome/browser/extensions/api/developer_private/developer_private_functions.cc
++++ b/chrome/browser/extensions/api/developer_private/developer_private_functions.cc
+@@ -36,6 +36,7 @@
+ #include "chrome/browser/extensions/extension_ui_util.h"
+ #include "chrome/browser/extensions/extension_util.h"
+ #include "chrome/browser/extensions/install_verifier_factory.h"
++#include "chrome/browser/extensions/kiwi_preguntar_al_instalar.h"
+ #include "chrome/browser/extensions/sync/account_extension_tracker.h"
+ #include "chrome/browser/extensions/sync/extension_sync_util.h"
+ #include "chrome/browser/extensions/updater/extension_updater.h"
+@@ -1015,6 +1016,9 @@
+   installer->set_be_noisy_on_failure(!fail_quietly_);
+   installer->set_completion_callback(base::BindOnce(
+       &DeveloperPrivateLoadUnpackedFunction::OnLoadComplete, this));
++  // Kiwi NXT: asks if the folder replaces an extension that comes with Kiwi NXT.
++  installer->set_confirm_callback(kiwi::PreguntarAntesDeInstalar(
++      GetSenderWebContents(), kiwi::Origen::kCarpeta));
+   installer->Load(file_path);
+ 
+   retry_guid_ = DeveloperPrivateAPI::Get(browser_context())
+@@ -1030,6 +1034,12 @@
+     return;
+   }
+ 
++  // Kiwi NXT: no error means that the user said no.
++  if (error.empty()) {
++    Finish(Error(kFileSelectionCanceled));
++    return;
++  }
++
+   if (!populate_error_) {
+     Finish(Error(base::UTF16ToUTF8(error)));
+     return;
+@@ -1132,30 +1142,49 @@
+ 
+ void DeveloperPrivateLoadCRXFunction::StartFileLoad(
+     const base::FilePath file_path) {
+-  scoped_refptr<CrxInstaller> installer(
+-      CrxInstaller::CreateSilent(browser_context()));
++  // Kiwi NXT: same route as dropping a .crx on chrome://extensions. It shows
++  // what the extension can do, and once accepted it is left turned on.
++  content::WebContents* web_contents = GetSenderWebContents();
++  if (!web_contents) {
++    Finish(Error(kCouldNotFindWebContentsError));
++    return;
++  }
++  auto prompt = std::make_unique<ExtensionInstallPrompt>(
++      web_contents, std::make_unique<InstallPromptData>(
++                        InstallPromptData::UNSET_PROMPT_TYPE));
++  scoped_refptr<CrxInstaller> installer =
++      CrxInstaller::Create(browser_context(), std::move(prompt));
++  installer->set_error_on_unsupported_requirements(true);
+   installer->set_off_store_install_allow_reason(
+       CrxInstaller::OffStoreInstallAllowedFromSettingsPage);
+-  // Kiwi Next: the user picked this file with developer mode on, so grant its
+-  // permissions, same as with a .zip. A silent installer has no prompt, and
+-  // without this Chromium installs the .crx disabled ("requires more
+-  // permissions") until the user turns it on by hand.
+-  installer->set_allow_silent_install(true);
++  installer->set_install_immediately(true);
++  installer->AddInstallerCallback(base::BindOnce(
++      [](scoped_refptr<DeveloperPrivateLoadCRXFunction> function,
++         const std::optional<CrxInstallError>& error) {
++        function->OnInstallDone(!error.has_value());
++      },
++      base::WrapRefCounted(this)));
+   installer->InstallCrx(file_path);
+-  Finish(NoArguments());
+ }
+ 
+ void DeveloperPrivateLoadCRXFunction::StartZipLoad(
+     const base::FilePath& zip_path) {
+   // Kiwi Next: same route as dropping a .zip on chrome://extensions. The zip
+   // is unpacked inside the profile and loaded as an unpacked extension.
+-  ExtensionRegistrar* registrar = ExtensionRegistrar::Get(browser_context());
+-  ZipFileInstaller::Create(
+-      GetExtensionFileTaskRunner(),
+-      MakeRegisterInExtensionServiceCallback(browser_context()))
+-      ->InstallZipFileToUnpackedExtensionsDir(
+-          zip_path, registrar->unpacked_install_directory());
+-  Finish(NoArguments());
++  content::WebContents* web_contents = GetSenderWebContents();
++  if (!web_contents) {
++    Finish(Error(kCouldNotFindWebContentsError));
++    return;
++  }
++  kiwi::InstalarZip(
++      web_contents, zip_path,
++      base::BindOnce(&DeveloperPrivateLoadCRXFunction::OnInstallDone, this));
++}
++
++void DeveloperPrivateLoadCRXFunction::OnInstallDone(bool installed) {
++  // If it failed, the reason was already shown. The page ignores this error, so
++  // it just doesn't say that the extension was loaded.
++  Finish(installed ? NoArguments() : Error(kFileSelectionCanceled));
+ }
+ 
+ void DeveloperPrivateLoadCRXFunction::Finish(ResponseValue response_value) {
+@@ -1190,12 +1219,8 @@
+   }
+ 
+   if (MatchesExtension(file, FILE_PATH_LITERAL(".zip"))) {
+-    ExtensionRegistrar* registrar = ExtensionRegistrar::Get(browser_context());
+-    ZipFileInstaller::Create(
+-        GetExtensionFileTaskRunner(),
+-        MakeRegisterInExtensionServiceCallback(browser_context()))
+-        ->InstallZipFileToUnpackedExtensionsDir(
+-            file.path, registrar->unpacked_install_directory());
++    // Kiwi NXT: asks first, like with a .crx.
++    kiwi::InstalarZip(web_contents, file.path, base::DoNothing());
+   } else {
+     auto prompt = std::make_unique<ExtensionInstallPrompt>(
+         web_contents, std::make_unique<extensions::InstallPromptData>(
+--- a/chrome/browser/extensions/api/developer_private/developer_private_functions.h
++++ b/chrome/browser/extensions/api/developer_private/developer_private_functions.h
+@@ -396,6 +396,8 @@
+   void StartFileLoad(const base::FilePath file_path);
+   // Kiwi Next: installs a .zip picked with the same button.
+   void StartZipLoad(const base::FilePath& zip_path);
++  // Kiwi NXT: the user answered and the file was installed, or not.
++  void OnInstallDone(bool installed);
+   void Finish(ResponseValue response_value);
+ 
+   scoped_refptr<ui::SelectFileDialog> select_file_dialog_;
+--- /dev/null
++++ b/chrome/browser/extensions/kiwi_preguntar_al_instalar.cc
+@@ -0,0 +1,269 @@
++// Kiwi NXT. Use of this source code is governed by a
++// BSD-style license that can be found in the LICENSE file.
++
++#include "chrome/browser/extensions/kiwi_preguntar_al_instalar.h"
++
++#include <memory>
++#include <string>
++#include <utility>
++
++#include "base/base64.h"
++#include "base/files/file_enumerator.h"
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/functional/bind.h"
++#include "base/i18n/rtl.h"
++#include "base/location.h"
++#include "base/memory/scoped_refptr.h"
++#include "base/memory/weak_ptr.h"
++#include "base/strings/strcat.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/task/sequenced_task_runner.h"
++#include "chrome/browser/extensions/extension_install_prompt.h"
++#include "chrome/browser/extensions/kiwi_extensiones_incluidas.h"
++#include "content/public/browser/browser_context.h"
++#include "content/public/browser/web_contents.h"
++#include "extensions/browser/extension_file_task_runner.h"
++#include "extensions/browser/extension_prefs.h"
++#include "extensions/browser/extension_registrar.h"
++#include "extensions/browser/install_prompt_data.h"
++#include "extensions/browser/load_error_reporter.h"
++#include "extensions/browser/zipfile_installer.h"
++#include "extensions/common/constants.h"
++#include "extensions/common/extension.h"
++#include "extensions/common/permissions/api_permission_set.h"
++#include "extensions/common/permissions/permission_message.h"
++#include "third_party/zlib/google/zip_reader.h"
++
++namespace extensions::kiwi {
++
++namespace {
++
++using Responder = base::OnceCallback<void(bool)>;
++
++// The name of a bundled extension, or empty if `id` is not one of them. The id
++// comes from the "key" of the manifest, which is public: anybody can make an
++// extension with the id of a bundled one.
++std::string NombreDeIncluida(const std::string& id) {
++  for (const ExtensionIncluida& incluida : ExtensionesIncluidas()) {
++    if (incluida.id == id) {
++      return incluida.nombre;
++    }
++  }
++  return std::string();
++}
++
++// File thread: whether `carpeta` has exactly the files of `zip`.
++bool MismoContenido(const std::string& zip, const base::FilePath& carpeta) {
++  zip::ZipReader lector;
++  if (!lector.OpenFromString(zip)) {
++    return false;
++  }
++  int del_zip = 0;
++  while (const zip::ZipReader::Entry* entrada = lector.Next()) {
++    if (entrada->is_directory) {
++      continue;
++    }
++    std::string esperado;
++    std::string hay;
++    if (!lector.ExtractCurrentEntryToString(&esperado) ||
++        !base::ReadFileToString(carpeta.Append(entrada->path), &hay) ||
++        esperado != hay) {
++      return false;
++    }
++    ++del_zip;
++  }
++  if (!lector.ok() || del_zip == 0) {
++    return false;
++  }
++  // And nothing else. Chromium writes its own files in _metadata: the ones that
++  // came in the .zip were already deleted.
++  const base::FilePath de_chromium = carpeta.Append(kMetadataFolder);
++  int en_disco = 0;
++  base::FileEnumerator archivos(carpeta, /*recursive=*/true,
++                                base::FileEnumerator::FILES);
++  for (base::FilePath ruta = archivos.Next(); !ruta.empty();
++       ruta = archivos.Next()) {
++    if (!de_chromium.IsParent(ruta)) {
++      ++en_disco;
++    }
++  }
++  return en_disco == del_zip;
++}
++
++// File thread.
++bool EsLaIncluida(const std::string& id, const base::FilePath& carpeta) {
++  std::string zip;
++  return base::Base64Decode(ZipBase64DeExtensionIncluida(id), &zip) &&
++         MismoContenido(zip, carpeta);
++}
++
++void AlContestar(std::unique_ptr<ExtensionInstallPrompt> aviso,
++                 base::WeakPtr<content::WebContents> pagina,
++                 scoped_refptr<const Extension> extension,
++                 Responder responder,
++                 ExtensionInstallPrompt::DoneCallbackPayload respuesta) {
++  // It may be in the middle of one of its own functions.
++  base::SequencedTaskRunner::GetCurrentDefault()->DeleteSoon(FROM_HERE,
++                                                            std::move(aviso));
++  using Result = ExtensionInstallPrompt::Result;
++  const bool sin_sitios =
++      respuesta.result == Result::ACCEPTED_WITH_WITHHELD_PERMISSIONS;
++  if (sin_sitios && pagina) {
++    ExtensionPrefs::Get(pagina->GetBrowserContext())
++        ->SetWithholdingPermissions(extension->id(), true);
++  }
++  std::move(responder).Run(respuesta.result == Result::ACCEPTED ||
++                           (sin_sitios && pagina));
++}
++
++// Shows what the extension can do. `reemplaza` is the name of the bundled
++// extension whose place it takes, or empty.
++void MostrarAviso(base::WeakPtr<content::WebContents> pagina,
++                  scoped_refptr<const Extension> extension,
++                  Responder responder,
++                  const std::string& reemplaza) {
++  if (!pagina) {
++    std::move(responder).Run(false);
++    return;
++  }
++  auto datos =
++      std::make_unique<InstallPromptData>(InstallPromptData::INSTALL_PROMPT);
++  if (!reemplaza.empty()) {
++    const bool es = base::i18n::GetConfiguredLocale().starts_with("es");
++    const std::u16string nombre = base::UTF8ToUTF16(reemplaza);
++    datos->set_kiwi_title(
++        es ? base::StrCat({u"Cuidado: esto reemplaza a ", nombre})
++           : base::StrCat({u"Warning: this replaces ", nombre}));
++    // First in the list of what it can do.
++    PermissionMessages mensajes;
++    mensajes.emplace_back(
++        es ? base::StrCat(
++                 {u"Ocupar el lugar de ", nombre,
++                  u" y leer todo lo que tiene guardado. No es la que trae "
++                  u"Kiwi NXT: sigue solo si confías en quien te la dio"})
++           : base::StrCat(
++                 {u"Take the place of ", nombre,
++                  u" and read everything it has saved. It is not the one that "
++                  u"comes with Kiwi NXT: go on only if you trust who gave it "
++                  u"to you"}),
++        PermissionIDSet());
++    datos->AddPermissionMessages(mensajes);
++  }
++  auto aviso =
++      std::make_unique<ExtensionInstallPrompt>(pagina.get(), std::move(datos));
++  ExtensionInstallPrompt* mostrar = aviso.get();
++  mostrar->ShowDialog(
++      base::BindOnce(&AlContestar, std::move(aviso), pagina, extension,
++                     std::move(responder)),
++      extension.get(), /*icon=*/nullptr,
++      ExtensionInstallPrompt::GetDefaultShowDialogCallback());
++}
++
++void AlComparar(base::WeakPtr<content::WebContents> pagina,
++                scoped_refptr<const Extension> extension,
++                Responder responder,
++                const std::string& nombre,
++                bool es_la_incluida) {
++  MostrarAviso(std::move(pagina), std::move(extension), std::move(responder),
++               es_la_incluida ? std::string() : nombre);
++}
++
++void Preguntar(base::WeakPtr<content::WebContents> pagina,
++               Origen origen,
++               scoped_refptr<const Extension> extension,
++               Responder responder) {
++  const std::string nombre = NombreDeIncluida(extension->id());
++  if (origen == Origen::kCarpeta) {
++    if (nombre.empty()) {
++      std::move(responder).Run(true);
++      return;
++    }
++    // Without comparing: what is in a folder of the phone can change later.
++    MostrarAviso(std::move(pagina), std::move(extension), std::move(responder),
++                 nombre);
++    return;
++  }
++  if (nombre.empty()) {
++    MostrarAviso(std::move(pagina), std::move(extension), std::move(responder),
++                 std::string());
++    return;
++  }
++  const std::string id = extension->id();
++  const base::FilePath carpeta = extension->path();
++  GetExtensionFileTaskRunner()->PostTaskAndReplyWithResult(
++      FROM_HERE, base::BindOnce(&EsLaIncluida, id, carpeta),
++      base::BindOnce(&AlComparar, std::move(pagina), std::move(extension),
++                     std::move(responder), nombre));
++}
++
++void AlCargar(const base::FilePath& carpeta,
++              base::OnceCallback<void(bool)> al_terminar,
++              const Extension* extension,
++              const base::FilePath& /*ruta*/,
++              const std::u16string& /*error*/) {
++  if (!extension) {
++    GetExtensionFileTaskRunner()->PostTask(
++        FROM_HERE, base::GetDeletePathRecursivelyCallback(carpeta));
++  }
++  std::move(al_terminar).Run(extension != nullptr);
++}
++
++void AlDescomprimir(base::WeakPtr<content::BrowserContext> contexto,
++                    UnpackedInstaller::ConfirmCallback preguntar,
++                    base::OnceCallback<void(bool)> al_terminar,
++                    const base::FilePath& zip,
++                    const base::FilePath& descomprimida,
++                    const std::string& error) {
++  if (!contexto) {
++    return;
++  }
++  if (descomprimida.empty()) {
++    LoadErrorReporter::GetInstance()->ReportLoadError(
++        zip, base::UTF8ToUTF16(error), contexto.get(),
++        /*be_noisy=*/true);
++    std::move(al_terminar).Run(false);
++    return;
++  }
++  scoped_refptr<UnpackedInstaller> instalador =
++      UnpackedInstaller::Create(contexto.get());
++  instalador->set_confirm_callback(std::move(preguntar));
++  // The manifest can be in a subfolder of the .zip: the folder to delete if it
++  // isn't installed is the one that holds everything.
++  const base::FilePath raiz =
++      ExtensionRegistrar::Get(contexto.get())->unpacked_install_directory();
++  base::FilePath completa = descomprimida;
++  while (raiz.IsParent(completa.DirName())) {
++    completa = completa.DirName();
++  }
++  instalador->set_completion_callback(
++      base::BindOnce(&AlCargar, completa, std::move(al_terminar)));
++  instalador->Load(descomprimida);
++}
++
++}  // namespace
++
++UnpackedInstaller::ConfirmCallback PreguntarAntesDeInstalar(
++    content::WebContents* pagina,
++    Origen origen) {
++  return base::BindOnce(&Preguntar,
++                        pagina ? pagina->GetWeakPtr()
++                               : base::WeakPtr<content::WebContents>(),
++                        origen);
++}
++
++void InstalarZip(content::WebContents* pagina,
++                 const base::FilePath& zip,
++                 base::OnceCallback<void(bool)> al_terminar) {
++  content::BrowserContext* contexto = pagina->GetBrowserContext();
++  ZipFileInstaller::Create(
++      GetExtensionFileTaskRunner(),
++      base::BindOnce(&AlDescomprimir, contexto->GetWeakPtr(),
++                     PreguntarAntesDeInstalar(pagina, Origen::kZip),
++                     std::move(al_terminar)))
++      ->InstallZipFileToUnpackedExtensionsDir(
++          zip,
++          ExtensionRegistrar::Get(contexto)->unpacked_install_directory());
++}
++
++}  // namespace extensions::kiwi
+--- /dev/null
++++ b/chrome/browser/extensions/kiwi_preguntar_al_instalar.h
+@@ -0,0 +1,41 @@
++// Kiwi NXT. Use of this source code is governed by a
++// BSD-style license that can be found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_EXTENSIONS_KIWI_PREGUNTAR_AL_INSTALAR_H_
++#define CHROME_BROWSER_EXTENSIONS_KIWI_PREGUNTAR_AL_INSTALAR_H_
++
++#include "base/functional/callback_forward.h"
++#include "extensions/browser/unpacked_installer.h"
++
++namespace base {
++class FilePath;
++}  // namespace base
++
++namespace content {
++class WebContents;
++}  // namespace content
++
++namespace extensions::kiwi {
++
++enum class Origen {
++  // A .zip, unpacked inside the profile: always asks.
++  kZip,
++  // A folder of the phone ("Load unpacked"), for developers: asks only if it
++  // replaces an extension that comes with Kiwi NXT.
++  kCarpeta,
++};
++
++// Asks the user, over `pagina`, before an unpacked extension is installed.
++UnpackedInstaller::ConfirmCallback PreguntarAntesDeInstalar(
++    content::WebContents* pagina,
++    Origen origen);
++
++// Unpacks `zip` inside the profile and installs it if the user agrees. If not,
++// deletes what it unpacked. `al_terminar` gets whether it was installed.
++void InstalarZip(content::WebContents* pagina,
++                 const base::FilePath& zip,
++                 base::OnceCallback<void(bool)> al_terminar);
++
++}  // namespace extensions::kiwi
++
++#endif  // CHROME_BROWSER_EXTENSIONS_KIWI_PREGUNTAR_AL_INSTALAR_H_
+--- a/extensions/browser/install_prompt_data.cc
++++ b/extensions/browser/install_prompt_data.cc
+@@ -72,6 +72,9 @@
+ }
+ 
+ std::u16string InstallPromptData::GetDialogTitle() const {
++  if (!kiwi_title_.empty()) {
++    return kiwi_title_;
++  }
+   int id = -1;
+   switch (type_) {
+     case INSTALL_PROMPT:
+--- a/extensions/browser/install_prompt_data.h
++++ b/extensions/browser/install_prompt_data.h
+@@ -73,6 +73,9 @@
+   void SetInitialExtensionsProviderName(
+       std::u16string initial_extensions_provider_name);
+ 
++  // Kiwi NXT: a title that replaces the one of `type_`.
++  void set_kiwi_title(std::u16string title) { kiwi_title_ = std::move(title); }
++
+   PromptType type() const { return type_; }
+   void set_type(PromptType type) { type_ = type; }
+ 
+@@ -134,6 +137,8 @@
+  private:
+   PromptType type_;
+ 
++  std::u16string kiwi_title_;
++
+   // When this is non empty, means that this extension is an initial
+   // pre-installed one.
+   std::u16string initial_extensions_provider_name_;
+--- a/extensions/browser/unpacked_installer.cc
++++ b/extensions/browser/unpacked_installer.cc
+@@ -256,6 +256,11 @@
+   }
+ 
+   if (errors.empty()) {
++    if (confirm_callback_) {
++      std::move(confirm_callback_)
++          .Run(extension_, base::BindOnce(&UnpackedInstaller::OnConfirmed, this));
++      return;
++    }
+     InstallExtension();
+     return;
+   }
+@@ -271,6 +276,18 @@
+   ReportExtensionLoadError(error_message);
+ }
+ 
++void UnpackedInstaller::OnConfirmed(bool install) {
++  DCHECK_CURRENTLY_ON(BrowserThread::UI);
++  if (install) {
++    InstallExtension();
++    return;
++  }
++  // The user said no: that is not an error to report.
++  if (!callback_.is_null()) {
++    std::move(callback_).Run(nullptr, extension_path_, std::u16string());
++  }
++}
++
+ int UnpackedInstaller::GetFlags() {
+   DCHECK_CURRENTLY_ON(BrowserThread::UI);
+   std::string id = crx_file::id_util::GenerateIdForPath(extension_path_);
+--- a/extensions/browser/unpacked_installer.h
++++ b/extensions/browser/unpacked_installer.h
+@@ -91,6 +91,15 @@
+     callback_ = std::move(callback);
+   }
+ 
++  // Kiwi NXT: asks whether the extension, already loaded from its folder and
++  // checked, may be installed. Without it, it is installed right away.
++  using ConfirmCallback =
++      base::OnceCallback<void(scoped_refptr<const Extension> extension,
++                              base::OnceCallback<void(bool)> respond)>;
++  void set_confirm_callback(ConfirmCallback callback) {
++    confirm_callback_ = std::move(callback);
++  }
++
+   void set_allow_file_access(bool allow) { allow_file_access_ = allow; }
+ 
+   void set_allow_incognito_access(bool allow) {
+@@ -138,6 +147,9 @@
+   // Notify the frontend that there was an error loading an extension.
+   void ReportExtensionLoadError(const std::u16string& error);
+ 
++  // Kiwi NXT: the answer to `confirm_callback_`.
++  void OnConfirmed(bool install);
++
+   // Passes the extension onto extension service.
+   void InstallExtension();
+ 
+@@ -195,6 +207,8 @@
+ 
+   CompletionCallback callback_;
+ 
++  ConfirmCallback confirm_callback_;
++
+   // Override default file access.
+   std::optional<bool> allow_file_access_;
+ 

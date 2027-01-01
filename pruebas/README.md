@@ -26,6 +26,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 | `pagina-proxy` | Que `chrome://proxy` no deje al navegador sin proxy sin decirlo: compila las funciones reales de Chromium y de los parches con piezas simuladas, y guarda y vuelve a leer listas, cadenas y direcciones PAC buenas y malas. Con Playwright instalado, también abre la página |
 | `otra-app` | Que **Descargar con otra app** no salte el proxy del navegador sin avisar, que las cookies solo vayan a la app aprobada y que lo que va sin cifrar se baje aquí: compila el código real del parche con piezas simuladas de Android y de Chromium |
 | `al-salir` | Que **Borrar datos al salir** y **Cerrar todas las pestañas al salir** borren cada vez que empieza una sesión, aunque el proceso siga vivo, y nunca a media sesión: compila el código real de los 2 parches con piezas simuladas de Android y de Chromium |
+| `instalar-extensiones` | Que una extensión de un archivo no entre sin decir qué puede hacer, que una ajena con la identidad de una incluida avise, que el aviso de depuración solo se esconda con el DevKit y Tamper Dev, que las ventanas de las extensiones se presenten como Chrome y que los botones de Almacenamiento hagan algo: compila el código real con piezas simuladas |
 | `actualizaciones` | Que **Buscar actualizaciones** acierte: compila la clase del parche que compara el APK instalado con las releases y la corre con 16 casos (versión nueva, versiones de prueba, APK sin publicar, respuestas raras) |
 | `probar-apk` | `11-probar-apk.sh` con un adb simulado: app que va bien, que se cierra (Java, nativa, sin responder o sin dejar registro), instalación rechazada, ningún equipo o varios, y un equipo trabado. También que nunca desinstale ni borre datos |
 | `capturas` | `12-capturas.py` con un adb simulado que hace de Android: toca el botón correcto, baja por las listas, quita los avisos, espera a que cargue, sigue si falta una pantalla, guarda el motivo si la app se cierra, pone la interfaz limpia, el tema oscuro y Negro puro, y deja el estilo como estaba. También `kn-sitio.sh`: la página de prueba abre como `cafe.example` con su certificado |
@@ -40,7 +41,7 @@ Corren a la vez, menos `red` y `rendimiento` del DevKit: miden tiempos, así que
 ## Qué necesitan
 
 - Java, `apksigner` y un `android.jar`: el SDK de Android, o en Ubuntu `sudo apt install default-jdk-headless apksigner aapt android-sdk-platform-23`.
-- Para `extensiones`, `pagina-proxy`, `otra-app` y `al-salir`: `g++` (`sudo apt install g++`). `otra-app` y `al-salir` también piden `javac` (`sudo apt install default-jdk-headless`).
+- Para `extensiones`, `pagina-proxy`, `otra-app`, `al-salir` e `instalar-extensiones`: `g++` (`sudo apt install g++`). `otra-app` y `al-salir` también piden `javac` (`sudo apt install default-jdk-headless`).
 - Para `devkit`: Node y un Chromium 158. `npx playwright install chromium` dentro de `pruebas/devkit` lo baja. Si ya tienes uno, pon su ruta en la variable `CHROMIUM`.
 - Para `ublock-navegador`: Node, y un Chrome 138, el último que acepta extensiones MV2. Lo baja solo (170 MB). Si ya tienes uno, pon su ruta en `CHROMIUM_MV2`.
 - Internet la primera vez, para `bundletool`, `org.json`, los scripts de la base y 11 archivos de Chromium. Quedan en `~/.cache/kiwi-next`.

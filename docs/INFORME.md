@@ -2840,3 +2840,47 @@ Es el quinto grupo de las fallas bajas de 10.95. Las 3 existían en el código. 
 3. Encender **Cerrar todas las pestañas al salir**, hacer un grupo y repetir el paso 2: no vuelven ni las pestañas ni el grupo.
 4. Con todo encendido, cambiar al tema oscuro y abrir otra ventana: no se pierde nada.
 5. Abrir un enlace desde otra app con Kiwi NXT cerrado: la página carga bien y la dirección se ve en la barra.
+
+### 10.104 Instalar y manejar extensiones (1 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`, y qué grupo de fallas sigue. Es un cambio del navegador: llega con un APK nuevo. También pidió que uBlock Origin se pueda actualizar desde GitHub: falta que apruebe el plan.
+
+Es el sexto grupo de las fallas bajas de 10.95. De las 7, se corrigieron 6.
+
+| Antes | Ahora |
+|---|---|
+| Un archivo elegido con **+ .crx / .zip** se instalaba y encendía al momento | Sale lo que podrá hacer, y se puede cancelar. Al aceptar queda encendida, como antes. También al arrastrar un `.zip` |
+| Una extensión ajena con la identidad de una incluida ocupaba su lugar sin decir nada, y podía leer lo que tenía guardado (eran 2 fallas con la misma causa) | El aviso dice "Cuidado: esto reemplaza a..." y explica el riesgo |
+| El aviso de que una extensión está depurando se escondía con todas | Se esconde solo con Kiwi NXT DevKit y Tamper Dev |
+| En Almacenamiento (ajustes de Android), el botón de borrar los datos de extensiones no hacía nada | Ese botón ya no está. El de borrar todos los datos sigue y sí funciona |
+| Las ventanas de las extensiones decían "Thorium" a los sitios | Dicen lo mismo que Chrome en Android |
+
+**Cómo decide la advertencia:** compara todos los archivos con los de la extensión incluida. Si son los mismos, el aviso es el normal: sirve para recuperar una que quitaste. Si cambia algo, aunque sea un archivo, sale la advertencia. Al cargar una carpeta siempre sale, porque su contenido puede cambiar después.
+
+**Decisiones de Osmin:** esconder el aviso de depuración fue pedido suyo (10.40). Aceptó mostrarlo con las demás extensiones. Reemplazar una incluida se advierte pero no se prohíbe, para poder probar a mano un DevKit nuevo.
+
+**No se corrigió:** una regla de red muy nueva que la consulta de nombres de uBlock no respeta. Casi ningún sitio la usa, y el arreglo toca el camino por el que pasan todas las peticiones. Solo se puede comprobar compilando.
+
+**Archivos:** `kiwi-preguntar-al-instalar`, `kiwi-sin-boton-que-no-borra` y `kiwi-ventanas-de-extension-sin-marca` son nuevos. Cambió `kiwi-sin-aviso-depuracion`.
+
+**Qué se probó:**
+
+- **`instalar-extensiones` (nueva), 54 comprobaciones:** compila el código real con piezas simuladas y usa el contenido real de las 5 extensiones incluidas. Con los parches de antes fallan 38. Con los nuevos pasan todas.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 96 de Kiwi NXT entran en la 159.
+- También pasan `shellcheck` sin avisos, los enlaces y las pruebas `base`, `errores`, `arbol`, `tramo`, `segundo-plano`, `extensiones`, `ublock`, `pagina-proxy`, `otra-app` y `al-salir`: 446 comprobaciones con las de `instalar-extensiones`.
+- No se corrieron `publicar` (aquí falta `apksigner`) ni las del DevKit: este cambio no las toca.
+
+**Límites:**
+
+- No se compiló el navegador ni se probó en un teléfono. Los avisos y el instalador de la prueba son simulados.
+- Si alguien acepta la advertencia, la extensión que entra sí puede leer lo que guardó la otra.
+- Cargar una carpeta cualquiera sigue sin preguntar, como en Chromium. Es para quien programa extensiones.
+
+**Qué probar en el teléfono:**
+
+1. Instalar una `.crx` y un `.zip` con **+ .crx / .zip**: sale el aviso. Cancelar no instala nada. Aceptar la deja encendida.
+2. Quitar Kiwi NXT Proxy e instalar `kiwi-proxy.zip` de la misma versión: aviso normal.
+3. Instalar un DevKit de otra versión: sale la advertencia, y al aceptar funciona.
+4. Abrir el DevKit y Tamper Dev: no sale el aviso de depuración.
+5. Ajustes de Android > Aplicaciones > Kiwi NXT > Almacenamiento > administrar espacio: no está el botón de extensiones, y la pantalla abre bien.
+6. Abrir la ventana de varias extensiones: se ven igual que antes.
