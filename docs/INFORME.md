@@ -3054,3 +3054,18 @@ Tres fallas medias de la revisión de 10.95. Las tres existían en el código y 
 4. Elegir el perfil **Privacidad Kiwi**: el interruptor tiene que verse encendido y gris.
 5. **Revisar mi red** con el proxy conectado, mientras otra pestaña carga páginas. Al terminar, todo tiene que abrir normal.
 6. Que al actualizar el APK, Kiwi NXT Proxy siga encendida, en la versión 0.0.6 y con tus servidores.
+
+### 10.109 El script que prueba los APK no confía en los nombres que trae el APK (1 ene 2027)
+
+Las 2 fallas medias de `scripts/11-probar-apk.sh` de la revisión de 10.95. Con estas hay 41 de 45 corregidas.
+
+**Qué pasaba:** el script lee del APK el nombre del paquete y el de su pantalla principal, y los usa en órdenes de `adb shell`. Un APK preparado por otra persona podía traer ahí una orden escondida, y el equipo conectado la ejecutaba. Afectaba a quien probara con el script un APK ajeno, no a quien usa el navegador.
+
+**Qué cambia:**
+
+- Si el nombre del paquete no es válido, el script se detiene con código 2 antes de hablar con el equipo. De paso, ese nombre ya no puede poner un SHA-256 falso en el informe.
+- Todo lo que se manda por `adb shell` va entre comillas, así que el equipo lo lee como texto. De paso, abre bien las pantallas con `$` en el nombre, que es válido.
+
+**Qué se probó:** `probar-apk`, 45 comprobaciones, 12 de ellas nuevas. El equipo simulado ahora junta las palabras y las pasa por un `sh`, como el de verdad. Se intentó con `;`, `$( )`, comillas, saltos de línea, espacios, un guion al principio y un nombre vacío. Con el script de antes fallan 10 y con el nuevo pasan todas. `shellcheck` y los enlaces también pasan. No se corrió con un teléfono ni con un emulador real.
+
+**Otros sitios revisados:** `scripts/12-capturas.py` y los scripts de **Capturas** usan el nombre de paquete fijo de Kiwi NXT o el que escribe la persona, no uno que venga del APK. No se cambiaron.

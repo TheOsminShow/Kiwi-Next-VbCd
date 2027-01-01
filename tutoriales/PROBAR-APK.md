@@ -30,7 +30,7 @@ Tinydroid y zeroemu son proyectos ajenos y cambian rápido. Se bajan de sus pág
 |---|---|
 | 0 | Se instaló, abrió 3 veces, siguió viva y no hubo cierres. Falta que mires las capturas |
 | 1 | Algo falló. Dice en qué apertura y muestra el error |
-| 2 | No se pudo probar: no hay equipo, hay varios sin elegir o el archivo no es un APK |
+| 2 | No se pudo probar: no hay equipo, hay varios sin elegir, el archivo no es un APK o su nombre de paquete no es válido |
 
 Todo queda en `~/kiwi-next-pruebas/`, en una carpeta por prueba:
 
@@ -173,6 +173,7 @@ No corre en Windows, en Linux, en Mac con Intel ni en las Mac de GitHub Actions.
 | Qué pasa | Qué hacer |
 |---|---|
 | "No hay ningún equipo conectado" | Acepta el aviso en la pantalla del teléfono y revisa con `adb devices` |
+| "El nombre de paquete no es válido" | No instales ese APK. Bájalo otra vez de un lugar de confianza y compara su SHA-256 |
 | El equipo deja de contestar | A Tinydroid le pasó varias veces después de cerrar Kiwi NXT por adb. Ciérralo y ábrelo de nuevo. El script tiene límites de tiempo, así que no se queda esperando |
 | La app se cierra en Tinydroid y el informe no dice por qué | Tinydroid no manda los cierres a adb. Mira su propio registro (secciones 3 y 4) |
 | "Al frente quedó otra pantalla" | Casi siempre es un permiso o un aviso de Android. Mira la captura, ciérralo y repite |
