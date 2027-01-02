@@ -3221,6 +3221,7 @@ Osmin pidió comprobar si los arreglos de los 8 grupos de fallas bajas de 10.95 
 - **Otros caminos que se intentaron** en Chromium 159.0.8154.112 de escritorio, con un proxy fijo y con uno por archivo PAC: varias formas de conectarse desde una página a un sitio que no se está revisando. Con el código de antes llegaban 7 conexiones. Ahora ninguna.
 - **Los resultados de las revisiones** (puertos, servidores, caminos y red) son iguales con el código de antes y con el nuevo.
 - **`pruebas/correr.sh` completo.** Fallaron 2 comprobaciones. Una avisó de que faltaba regenerar `kiwi-proxy.zip`, y ya pasa. La otra, en `devkit/proxy2`, no volvió a fallar en 4 repeticiones: ese rato la computadora corría también `06-probar-version.sh`.
+- **En GitHub**, el grupo del DevKit falló 2 veces por la prueba de velocidad de la Consola: pide menos de 12 segundos y tardó 12.3 y 12.7. Corría junto con más de 20 pruebas. `devkit/consola3` pasó al grupo que mide tiempos, que corre al final y de una en una. El límite no cambió.
 - **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 102 de Kiwi NXT entran en la 159.
 - **`shellcheck`** sin errores ni advertencias, solo notas de estilo que ya estaban, y 208 enlaces sin rotos.
 

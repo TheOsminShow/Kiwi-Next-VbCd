@@ -11,8 +11,8 @@
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS=(publicar firma base apks servidor errores arbol tramo ublock extensiones pagina-proxy otra-app al-salir ruido dibujos pantalla llamadas interfaz instalar-extensiones actualizaciones probar-apk capturas reabrir segundo-plano ublock-navegador)
-DEVKIT=(peticiones consola consola2 consola3 aplicacion aplicacion2 sesion datos-ajenos fuentes incluidas tienda tienda-ublock proxy proxy2 proxy-a-medias solo-la-extension texto-al-zoom red-bloqueada disfraz vps tema tema-cambio diseno)
-DEVKIT_TIEMPOS=(red rendimiento)
+DEVKIT=(peticiones consola consola2 aplicacion aplicacion2 sesion datos-ajenos fuentes incluidas tienda tienda-ublock proxy proxy2 proxy-a-medias solo-la-extension texto-al-zoom red-bloqueada disfraz vps tema tema-cambio diseno)
+DEVKIT_TIEMPOS=(consola3 red rendimiento)
 PEDIDAS=("$@")
 (( $# )) || PEDIDAS=("${SCRIPTS[@]}" devkit)
 
