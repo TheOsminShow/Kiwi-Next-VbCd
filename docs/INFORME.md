@@ -3193,3 +3193,52 @@ La segunda revisión (10.111) no miró 9 correcciones: 3 de extensiones, 3 de lo
 **Qué se aprendió**
 
 - Cuando una opción protege algo, hay que buscar todos los botones que hacen lo mismo. Conectar y Buscar un camino ya la respetaban, y Probar y Revisar no.
+
+### 10.113 Las 31 fallas bajas, revisadas otra vez, y Kiwi NXT Proxy 0.0.7 (2 ene 2027)
+
+**Lo siguiente:** que Osmin decida cuándo entra a `main`. Llega a los teléfonos con un APK nuevo.
+
+Osmin pidió comprobar si los arreglos de los 8 grupos de fallas bajas de 10.95 están en el código y si aguantan. De las 31:
+
+- **27 están bien corregidas.**
+- **3 siguen como estaban, por decisión suya:** las mismas de 10.104 y 10.106.
+- **1 había quedado a medias:** la de las reglas de prueba de Kiwi NXT Proxy (10.99). Osmin vio el plan y pidió completarla.
+
+| Antes | Ahora |
+|---|---|
+| Con Kiwi NXT Proxy apagada y otro proxy en el navegador, durante una revisión de red algunas conexiones de otras páginas, a cualquier sitio, podían salir sin ese proxy | Lo que no se está revisando no tiene salida directa |
+| Si el navegador se cerraba a media revisión, al reabrirlo una pestaña podía cargar sin ese proxy hasta que la extensión despertara | No carga hasta que la extensión despierta. Después vuelve a mandar el proxy de la persona |
+
+**Lo que se pierde:** nada en el uso normal. En ese caso las demás páginas ya no cargaban durante la revisión.
+
+**Archivos:** `extensiones/kiwi-proxy/fondo.js`, su parche y su `.zip`. La versión sube a 0.0.7 porque la r7 ya lleva la 0.0.6. El guion del VPS no cambia: no hay que volver a correrlo.
+
+**La r7 ya salió** (2 de enero, hora UTC). Se bajó su APK `smallinstall`: su SHA-256 es el de la ficha y trae las 5 extensiones iguales a las del código `78db406`. `PROYECTO-KIWI-NXT.md` ya lo dice. Esta corrección **no** va en la r7.
+
+**Qué se corrió**
+
+- **`devkit/solo-la-extension`, 18 comprobaciones, 2 nuevas.** Se escribieron antes que el arreglo: con el código de antes fallan las 2. Con el nuevo pasaron las 7 veces que se corrió.
+- **Otros caminos que se intentaron** en Chromium 159.0.8154.112 de escritorio, con un proxy fijo y con uno por archivo PAC: varias formas de conectarse desde una página a un sitio que no se está revisando. Con el código de antes llegaban 7 conexiones. Ahora ninguna.
+- **Los resultados de las revisiones** (puertos, servidores, caminos y red) son iguales con el código de antes y con el nuevo.
+- **`pruebas/correr.sh` completo.** Fallaron 2 comprobaciones. Una avisó de que faltaba regenerar `kiwi-proxy.zip`, y ya pasa. La otra, en `devkit/proxy2`, no volvió a fallar en 4 repeticiones: ese rato la computadora corría también `06-probar-version.sh`.
+- **`06-probar-version.sh`** (con el mismo rodeo de 10.96): los 94 parches de la base y los 102 de Kiwi NXT entran en la 159.
+- **`shellcheck`** sin errores ni advertencias, solo notas de estilo que ya estaban, y 208 enlaces sin rotos.
+
+**Qué falta comprobar**
+
+- No se compiló el navegador ni se probó en un teléfono. El cierre del navegador se imitó, como en 10.99.
+- Los grupos de `chrome://proxy`, otra app, borrar al salir, extensiones, ruido e interfaz se revisaron leyendo el código y con las pruebas de piezas simuladas.
+
+**Límites**
+
+- Mientras dura una revisión, con un perfil o con otro proxy, queda un caso raro en que otra página abierta puede llegar sin proxy a los sitios que se están revisando, y solo a esos. No se encontró un arreglo sin romper otra cosa. Para más cuidado, hay que cerrar las demás pestañas antes de revisar. Fuera de una revisión no pasa. Si el navegador se cierra a la mitad, sigue valiendo para esos sitios lo que dice 10.99 del primer minuto.
+- El proxy de la red Wi-Fi de Android no cuenta aquí como otro proxy: el navegador no se lo dice a la extensión.
+
+**Qué probar en el teléfono**
+
+1. Apagar Kiwi NXT Proxy, poner un proxy en `chrome://proxy` y tocar **Mi red > Revisar mi red**. El resultado tiene que salir completo, y al terminar las páginas abren otra vez por ese proxy.
+2. Repetirlo, cerrar el navegador a la mitad y abrirlo enseguida: las páginas vuelven a cargar en unos segundos, con la IP del proxy.
+
+**Qué se aprendió**
+
+- Cortar los pedidos de las páginas no corta todas sus conexiones. Lo seguro es que tampoco haya una salida directa.

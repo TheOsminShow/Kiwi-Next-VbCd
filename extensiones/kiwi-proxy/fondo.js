@@ -151,14 +151,17 @@ async function medir(host) {
 const baseDe = (caminos, reglas) => (pruebas, nombres) => valorPac(listaDe(caminos), reglas, pruebas, nombres);
 // Pone reglas que dejan salir directo a unos hosts. Si hay un perfil, antes se los reserva la extensión.
 async function ponerDirecto(base, pruebas, nombres) {
-  if (base !== baseApagada) await reservar(Object.keys(pruebas));
+  if (base !== baseApagada && base !== baseCerrada) await reservar(Object.keys(pruebas));
   await poner(base(pruebas, nombres));
 }
 const baseApagada = (pruebas, nombres) => valorPac('DIRECT', REGLAS_APAGADO, pruebas, nombres);
-async function baseActual() {
+// Apagada, pero con otro proxy en el navegador: lo que no se revisa se queda sin salida, también si el navegador
+// se cierra a medias y estas reglas siguen puestas al reabrirlo.
+const baseCerrada = (pruebas, nombres) => valorPac(listaDe([]), REGLAS_APAGADO, pruebas, nombres);
+async function baseActual(hayOtro) {
   const datos = await leer(); const { estado, local } = datos;
   const perfil = estado.perfil && perfilDe(estado.perfil, datos);
-  if (!perfil) return baseApagada;
+  if (!perfil) return hayOtro ? baseCerrada : baseApagada;
   return baseDe(estado.camino ? [estado.camino] : caminosPuestos(perfil, datos), { alcance: perfil.alcance, sitios: perfil.sitios, local });
 }
 
@@ -205,9 +208,10 @@ async function sinTocarLoDemas(hacer) {
   const antes = estado.perfil ? (await chrome.proxy.settings.get({})).value : null;
   await chrome.storage.session.set({ probando: true });
   try {
-    // Apagada, pero con otro proxy en el navegador: sus reglas lo tapan un momento y todo saldría directo.
-    if (!estado.perfil && await hayOtroProxy()) await reservar(null);
-    return await conErrores(async () => hacer(await baseActual()));
+    // Las reglas de prueba tapan un momento el otro proxy: mientras, ninguna página puede pedir nada.
+    const hayOtro = !estado.perfil && await hayOtroProxy();
+    if (hayOtro) await reservar(null);
+    return await conErrores(async () => hacer(await baseActual(hayOtro)));
   } finally {
     temporales.clear();
     await poner(antes);
