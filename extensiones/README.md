@@ -8,7 +8,7 @@ Kiwi NXT trae instaladas **Kiwi NXT DevKit**, **Kiwi NXT Tienda**, **Kiwi NXT Pr
 |---|---|---|---|
 | Kiwi NXT DevKit | 0.2.7 | `daeaildgcdpanmpafgjopdcddbljnclm` | carpeta `kiwi-devkit/` |
 | Kiwi NXT Tienda | 0.2.7 | `hcjdabmnhcdmbbbhgpengebklglfamnc` | carpeta `kiwi-tienda/` |
-| Kiwi NXT Proxy | 0.0.6 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
+| Kiwi NXT Proxy | 0.0.7 | `imdgcdkopomfgcdgjmdgfpdcigglmicp` | carpeta `kiwi-proxy/` |
 | Tamper Dev | 2.1.0 | `daaabidocimgmoahfgmiekilfmenicke` | `tamper-dev-mv3.zip` (tu versión MV3) |
 | uBlock Origin | 1.78.2 | `bncimfmgabhhplnbdohifclfceoimpjo` | `ublock-origin.zip` (`uBlock0_1.78.2.chromium.zip` de sus releases, con los 2 cambios de `cambios/`) |
 
@@ -130,7 +130,7 @@ Usa tus proxies HTTP, HTTPS, SOCKS4 y SOCKS5, con usuario y contraseña, y los j
 
 **En Incógnito no va el proxy** si no le das permiso a la extensión: en `chrome://extensions`, en los detalles de Kiwi NXT Proxy, activa **Permitir en Incógnito**. Sin eso, esas pestañas salen con tu IP.
 
-**Privacidad:** los servidores, sus contraseñas y las llaves de tu VPS se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. **Revisar mi red** visita varios sitios sin el proxy: esos sitios ven tu IP y tu red ve que los pediste. Con un proxy puesto, mientras dura la revisión esos sitios no abren en ninguna pestaña, para que otra página no los use y vea tu IP. La pantalla dice cuáles son antes de empezar, y el resultado no sale del teléfono.
+**Privacidad:** los servidores, sus contraseñas y las llaves de tu VPS se guardan solo en el teléfono, sin cifrar aparte, como los de cualquier extensión. Para saber tu IP abre `/cdn-cgi/trace` de Cloudflare a través del proxy, solo al conectar o probar. **Revisar mi red** visita varios sitios sin el proxy: esos sitios ven tu IP y tu red ve que los pediste. Con un proxy puesto, mientras dura la revisión esos sitios no abren en ninguna pestaña, para que otra página no los use y vea tu IP. Si la extensión está apagada pero el navegador usa otro proxy, mientras tanto no carga ninguna otra página. Para más cuidado, cierra las demás pestañas antes de revisar. La pantalla dice cuáles son antes de empezar, y el resultado no sale del teléfono.
 
 ### En redes que bloquean los proxies
 
