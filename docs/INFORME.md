@@ -3243,3 +3243,19 @@ Osmin pidió comprobar si los arreglos de los 8 grupos de fallas bajas de 10.95 
 **Qué se aprendió**
 
 - Cortar los pedidos de las páginas no corta todas sus conexiones. Lo seguro es que tampoco haya una salida directa.
+
+### 10.114 Publicada la r8, con el resumen de lo corregido desde la r6 (2 ene 2027)
+
+**Lo siguiente:** probar la r8 en un teléfono. No hay constancia de que se haya hecho antes de publicarla.
+
+Osmin lanzó la corrida 31 (`53320296504`) desde `main`, sobre el árbol de la r7. Solo cambió el parche con los datos de las extensiones incluidas, y tardó 32 minutos. Después pidió publicarla con un changelog de la r6 a la r8. Salió como `v159.0.8154.112-r8`, hecha con `ef61a91`.
+
+**Antes de publicar,** Osmin pidió revisar otra vez las 31 fallas bajas de 10.95. Se releyó el código de los 8 grupos y no salió nada nuevo: 28 corregidas y 3 que siguen como estaban, por decisión suya (10.104 y 10.106).
+
+**Qué se corrió**
+
+- **`pruebas/correr.sh` completo**, sobre `ef61a91`: 1701 comprobaciones, sin fallas.
+- **El APK publicado**, ya bajado de Releases: las huellas SHA-256 de los 2 archivos son las de la ficha. El `smallinstall` trae completos los datos de las 5 extensiones incluidas, con Kiwi NXT Proxy 0.0.7, y nada de la 0.0.6.
+- **La firma** la revisó el flujo **Publicar en Releases**: es la llave de Osmin y la misma de la r7.
+
+**Las notas de la r8** dicen también qué tiene que hacer quien viene de la r6 o de una anterior: correr otra vez el guion de su VPS, revisar `chrome://proxy` y volver a encender las cookies para la app de descargas.
